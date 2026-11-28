@@ -79,19 +79,34 @@ describe('addIntegrationsWhenIdle', () => {
 describe('scheduleIdle (default scheduler)', () => {
   let frames: Array<() => void>
   let idle: Array<() => void>
+  let loadListeners: Array<() => void>
+  let doc: { readyState: DocumentReadyState }
 
+  // These tests run in the node project (see vitest.config.ts), so provide
+  // the minimal browser state `scheduleIdle` relies on explicitly. This also
+  // keeps document readiness deterministic under jsdom.
   beforeEach(() => {
     vi.useFakeTimers()
     frames = []
     idle = []
-    vi.stubGlobal('requestAnimationFrame', (cb: () => void) => {
-      frames.push(cb)
-      return frames.length
+    loadListeners = []
+    doc = { readyState: 'complete' }
+    vi.stubGlobal('window', {
+      requestAnimationFrame: (cb: () => void) => {
+        frames.push(cb)
+        return frames.length
+      },
+      requestIdleCallback: (cb: () => void) => {
+        idle.push(cb)
+        return idle.length
+      },
+      addEventListener: (type: string, cb: () => void) => {
+        if (type === 'load') {
+          loadListeners.push(cb)
+        }
+      },
     })
-    vi.stubGlobal('requestIdleCallback', (cb: () => void) => {
-      idle.push(cb)
-      return idle.length
-    })
+    vi.stubGlobal('document', doc)
   })
 
   afterEach(() => {
@@ -116,6 +131,21 @@ describe('scheduleIdle (default scheduler)', () => {
     // The frame fallback timer must not schedule a second run.
     vi.advanceTimersByTime(FRAME_FALLBACK_MS)
     expect(idle).toHaveLength(1)
+  })
+
+  it('waits for the window load event when the document is still loading', () => {
+    doc.readyState = 'loading'
+    const cb = vi.fn()
+    scheduleIdle(cb)
+
+    expect(frames).toHaveLength(0)
+    expect(loadListeners).toHaveLength(1)
+
+    loadListeners[0]?.()
+    expect(frames).toHaveLength(1)
+    frames[0]?.()
+    idle[0]?.()
+    expect(cb).toHaveBeenCalledTimes(1)
   })
 
   it('falls back to a timer when animation frames are paused', () => {

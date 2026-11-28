@@ -11,7 +11,7 @@ import type { addIntegration } from '@sentry/astro'
 
 type Integration = Parameters<typeof addIntegration>[0]
 
-export interface DeferredIntegrationDeps {
+interface DeferredIntegrationDeps {
   addIntegration: (integration: Integration) => void
   hasClient: () => boolean
   captureException: (error: unknown) => void
@@ -19,7 +19,7 @@ export interface DeferredIntegrationDeps {
 
 type IdleCallback = () => void
 
-export const IDLE_TIMEOUT_MS = 2000
+const IDLE_TIMEOUT_MS = 2000
 /**
  * Upper bound on waiting for an animation frame. Browsers pause
  * `requestAnimationFrame` in hidden tabs; nothing renders there anyway, so
