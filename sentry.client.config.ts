@@ -1,11 +1,11 @@
 import * as Sentry from '@sentry/astro'
 
-import { addIntegrationsWhenIdle } from '@/lib/sentry/deferred-integrations'
 import {
   initSentry,
   resolveSentryDsn,
   resolveSentryRelease,
 } from '@/lib/sentry/config'
+import { addIntegrationsWhenIdle } from '@/lib/sentry/deferred-integrations'
 
 const clientDsn = resolveSentryDsn()
 

@@ -19,51 +19,88 @@ export interface DeferredIntegrationDeps {
 
 type IdleCallback = () => void
 
-const IDLE_TIMEOUT_MS = 2000
+export const IDLE_TIMEOUT_MS = 2000
+/**
+ * Upper bound on waiting for an animation frame. Browsers pause
+ * `requestAnimationFrame` in hidden tabs; nothing renders there anyway, so
+ * fall through instead of never adding the integrations.
+ */
+export const FRAME_FALLBACK_MS = 100
 
 /**
- * Run `cb` when the browser is idle (or after `IDLE_TIMEOUT_MS` at the
- * latest). Falls back to a macrotask after the window `load` event when
- * `requestIdleCallback` is unavailable (e.g. Safari).
+ * Resolve `cb` after the browser has had a rendering opportunity: on the next
+ * animation frame, or after `FRAME_FALLBACK_MS` when frames are paused.
+ */
+function afterNextFrame(cb: IdleCallback): void {
+  let done = false
+  const run = (): void => {
+    if (done) {
+      return
+    }
+    done = true
+    cb()
+  }
+  if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(run)
+  }
+  setTimeout(run, FRAME_FALLBACK_MS)
+}
+
+/**
+ * Run `cb` once a frame has rendered and the browser is idle (or after
+ * `IDLE_TIMEOUT_MS` at the latest). Falls back to a macrotask after the window
+ * `load` event when `requestIdleCallback` is unavailable (e.g. Safari).
  */
 export function scheduleIdle(cb: IdleCallback): void {
   if (typeof window === 'undefined') {
     return
   }
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(() => cb(), { timeout: IDLE_TIMEOUT_MS })
-    return
+  const whenIdle = (): void => {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(() => cb(), { timeout: IDLE_TIMEOUT_MS })
+    } else {
+      setTimeout(cb, 0)
+    }
   }
-  const run = (): void => {
-    setTimeout(cb, 0)
+  const start = (): void => {
+    afterNextFrame(whenIdle)
   }
   if (document.readyState === 'complete') {
-    run()
+    start()
   } else {
-    window.addEventListener('load', run, { once: true })
+    window.addEventListener('load', start, { once: true })
   }
 }
 
 /**
- * Add each integration in its own idle task so no two integration setups
- * share a single frame. Failures are reported to Sentry rather than swallowed.
+ * Add integrations one at a time. The next integration is only scheduled
+ * after the previous setup has finished, and `schedule` waits for a rendering
+ * opportunity first, so no two setups share a task or a frame. A skipped or
+ * failing setup still lets the remaining integrations run; failures are
+ * reported to Sentry rather than swallowed.
  */
 export function addIntegrationsWhenIdle(
   factories: Array<() => Integration>,
   deps: DeferredIntegrationDeps,
   schedule: (cb: IdleCallback) => void = scheduleIdle,
 ): void {
-  for (const factory of factories) {
+  const runAt = (index: number): void => {
+    const factory = factories[index]
+    if (factory === undefined) {
+      return
+    }
     schedule(() => {
-      if (!deps.hasClient()) {
-        return
-      }
       try {
-        deps.addIntegration(factory())
+        if (deps.hasClient()) {
+          deps.addIntegration(factory())
+        }
       } catch (err) {
         console.warn('[Sentry] Failed to add deferred integration:', err)
         deps.captureException(err)
+      } finally {
+        runAt(index + 1)
       }
     })
   }
+  runAt(0)
 }
