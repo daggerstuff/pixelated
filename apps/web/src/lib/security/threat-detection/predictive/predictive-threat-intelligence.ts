@@ -1329,8 +1329,6 @@ interface ModelRegistry {
 }
 
 class ThreatModelRegistry implements ModelRegistry {
-  constructor(private readonly _mongoClient: MongoClient) {}
-
   async registerModel(_id: string, _model: unknown): Promise<void> {
     // Implementation placeholder
   }

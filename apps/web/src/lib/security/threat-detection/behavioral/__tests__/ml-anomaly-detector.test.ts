@@ -4,7 +4,7 @@ import { MLAnomalyDetector } from '../analyzers/ml-anomaly-detector'
 
 describe('MLAnomalyDetector reconstruction threshold mapping', () => {
   it('prefers dedicated reconstruction baseline threshold', () => {
-    const detector = new MLAnomalyDetector('/tmp/model') as any
+    const detector = new MLAnomalyDetector() as any
 
     const threshold = detector.getReconstructionThreshold({
       baselineMetrics: {
@@ -20,7 +20,7 @@ describe('MLAnomalyDetector reconstruction threshold mapping', () => {
   })
 
   it('falls back to anomaly threshold then sequential baseline', () => {
-    const detector = new MLAnomalyDetector('/tmp/model') as any
+    const detector = new MLAnomalyDetector() as any
 
     const fromAnomalyThreshold = detector.getReconstructionThreshold({
       baselineMetrics: {
@@ -45,7 +45,7 @@ describe('MLAnomalyDetector reconstruction threshold mapping', () => {
   })
 
   it('uses a safe default when profile thresholds are missing', () => {
-    const detector = new MLAnomalyDetector('/tmp/model') as any
+    const detector = new MLAnomalyDetector() as any
 
     const threshold = detector.getReconstructionThreshold({
       baselineMetrics: {},
