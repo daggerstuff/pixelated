@@ -87,7 +87,6 @@ describe('ResponseGenerationService', () => {
 
   it('forwards dispose to the AI service', () => {
     const mockDispose = createChatCompletion.mock.calls as unknown
-    void mockDispose
     const aiService = (
       (service as unknown as { aiService: { dispose: ReturnType<typeof vi.fn> } })
         .aiService

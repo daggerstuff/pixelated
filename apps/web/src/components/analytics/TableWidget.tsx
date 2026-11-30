@@ -209,7 +209,6 @@ export function TableWidget({
 
     // Pagination is not currently implemented
     // The pagination object is intentionally unused for now
-    void pagination
 
     return result
   }, [data, debouncedSearchTerm, sortConfig, columns, pagination])

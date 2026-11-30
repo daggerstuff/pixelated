@@ -118,8 +118,6 @@ export class GlobalThreatIntelligenceNetworkCore
   ) {
     super()
     this.existingResponseOrchestrator = existingServices?.responseOrchestrator
-    void existingServices?.intelligenceService
-    void existingServices?.predictiveService
   }
 
   async initialize(): Promise<void> {

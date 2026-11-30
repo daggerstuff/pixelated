@@ -789,7 +789,6 @@ export class ResearchPlatform {
                 ),
                 metadata,
               )
-              void initialized
 
               result = await this.consentService.requestWithdrawal(
                 clientId,

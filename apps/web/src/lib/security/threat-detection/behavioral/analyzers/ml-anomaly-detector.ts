@@ -164,7 +164,6 @@ export class MLAnomalyDetector implements AnomalyDetector {
   private isolationForest: IsolationForest | null = null
 
   constructor(private readonly modelPath: string) {
-    void this.modelPath
   }
 
   async detectAnomalies(

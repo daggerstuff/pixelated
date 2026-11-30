@@ -126,21 +126,18 @@ describe('carePlanSchema', () => {
 
   it('rejects missing required status', () => {
     const { status: _status, ...rest } = validCarePlan
-    void _status
     const result = carePlanSchema.safeParse(rest)
     expect(result.success).toBe(false)
   })
 
   it('rejects missing required intent', () => {
     const { intent: _intent, ...rest } = validCarePlan
-    void _intent
     const result = carePlanSchema.safeParse(rest)
     expect(result.success).toBe(false)
   })
 
   it('rejects missing required subject', () => {
     const { subject: _subject, ...rest } = validCarePlan
-    void _subject
     const result = carePlanSchema.safeParse(rest)
     expect(result.success).toBe(false)
   })
