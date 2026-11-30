@@ -29,7 +29,6 @@ export class MonitoringService extends EventEmitter {
 
   constructor(_redis: RedisService, config: Partial<MonitoringConfig> = {}) {
     super()
-    void _redis
     this.config = {
       enableWebVitals: true,
       enableErrorTracking: true,

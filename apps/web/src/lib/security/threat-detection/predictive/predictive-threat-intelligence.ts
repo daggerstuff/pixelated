@@ -23,7 +23,7 @@ export interface ThreatData {
   attribution?: ThreatAttribution
 }
 
-export interface ThreatIndicator {
+interface ThreatIndicator {
   indicatorId: string
   indicatorType: string
   value: string
@@ -32,7 +32,7 @@ export interface ThreatIndicator {
   timestamp: Date
 }
 
-export interface ThreatContext {
+interface ThreatContext {
   geographicLocation?: string
   affectedSystems?: string[]
   industrySector?: string
@@ -41,7 +41,7 @@ export interface ThreatContext {
   campaign?: string
 }
 
-export interface ThreatAttribution {
+interface ThreatAttribution {
   actor: string
   motivation: string
   sophistication: string
@@ -78,7 +78,7 @@ export interface PredictedThreat {
   timeHorizon: string
 }
 
-export interface ThreatCharacteristics {
+interface ThreatCharacteristics {
   attackVectors: string[]
   patterns: string[]
   signatures: string[]
@@ -126,7 +126,7 @@ export interface RiskAssessment {
   confidenceLevel: number
 }
 
-export interface TimeSeriesPrediction {
+interface TimeSeriesPrediction {
   timestamp: Date
   predictedValue: number
   confidence: number
@@ -143,7 +143,7 @@ export interface TimeSeriesForecast {
   validationMetrics: ValidationMetrics
 }
 
-export interface PredictiveThreatIntelligence {
+interface PredictiveThreatIntelligence {
   predictThreatTrends(
     historicalData: ThreatData[],
     timeframe: TimeWindow,
@@ -1329,9 +1329,7 @@ interface ModelRegistry {
 }
 
 class ThreatModelRegistry implements ModelRegistry {
-  constructor(private readonly _mongoClient: MongoClient) {
-    void this._mongoClient
-  }
+  constructor(private readonly _mongoClient: MongoClient) {}
 
   async registerModel(_id: string, _model: unknown): Promise<void> {
     // Implementation placeholder

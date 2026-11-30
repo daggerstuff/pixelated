@@ -30,7 +30,7 @@ interface ChartDataResponse {
     labels: string[]
     datasets: Array<{
       label: string
-      data: number[]
+      data: number[] | Array<{ x: number; y: number }>
       backgroundColor?: string | string[]
       borderColor?: string
       fill?: boolean
@@ -371,7 +371,7 @@ async function generateEmotionChartData(params: {
           datasets: [
             {
               label: 'Valence vs Arousal',
-              data: scatterData as unknown[],
+              data: scatterData,
               backgroundColor: 'rgba(59, 130, 246, 0.6)',
             },
           ],
@@ -397,8 +397,6 @@ async function generateSessionChartData(params: {
   endDate: Date
   dataPoints: number
 }): Promise<ChartDataResponse> {
-  void params
-
   const sessionMetrics = [
     { metric: 'Engagement', value: 85 },
     { metric: 'Progress', value: 72 },
