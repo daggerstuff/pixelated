@@ -26,9 +26,9 @@ type FhirResourceType = (typeof IMPLEMENTED_FHIR_RESOURCES)[number]
 
 /**
  * The interactions supported per resource type.
- * Most resources support: read, search-type, create, update, patch.
- * Patient, Encounter, Observation, and Appointment support versioned updates
- * guarded by `If-Match`. Notes (DocumentReference) also support a custom
+ * Most resources support: read, search-type, create, patch.
+ * Patient, Encounter, Observation, and Appointment support version-aware
+ * patch guarded by `If-Match`. Notes (DocumentReference) also support a custom
  * "sign" operation.
  */
 const RESOURCE_INTERACTIONS: Record<
@@ -46,7 +46,7 @@ const RESOURCE_INTERACTIONS: Record<
     read: true,
     search: true,
     create: true,
-    update: true,
+    update: false,
     patch: true,
     delete: true,
   },
@@ -54,7 +54,7 @@ const RESOURCE_INTERACTIONS: Record<
     read: true,
     search: true,
     create: true,
-    update: true,
+    update: false,
     patch: true,
     delete: false,
   },
@@ -62,7 +62,7 @@ const RESOURCE_INTERACTIONS: Record<
     read: true,
     search: true,
     create: true,
-    update: true,
+    update: false,
     patch: true,
     delete: false,
   },
@@ -70,7 +70,7 @@ const RESOURCE_INTERACTIONS: Record<
     read: true,
     search: true,
     create: true,
-    update: true,
+    update: false,
     patch: true,
     delete: false,
   },
@@ -231,11 +231,11 @@ export function generateCapabilityStatement(): Record<string, unknown> {
       {
         mode: 'server',
         documentation:
-          'Pixelated Empathy EHR FHIR R4 API. Supports read, search, create, update, and patch ' +
+          'Pixelated Empathy EHR FHIR R4 API. Supports read, search, create, and patch ' +
           'operations for clinical resources with multi-tenant isolation (RLS), ' +
-          'audit hash chaining, and consent-gated access. Updates to Patient, Encounter, ' +
+          'audit hash chaining, and consent-gated access. Patches to Patient, Encounter, ' +
           'Observation, and Appointment support optimistic concurrency: reads return a weak ' +
-          'ETag, and a conditional update whose If-Match no longer matches returns 412.',
+          'ETag, and a conditional patch whose If-Match no longer matches returns 412.',
         security: {
           cors: true,
           service: [

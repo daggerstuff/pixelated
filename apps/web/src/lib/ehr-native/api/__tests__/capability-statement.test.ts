@@ -43,9 +43,10 @@ describe('generateCapabilityStatement — update interactions', () => {
   })
 
   it.each(['Patient', 'Encounter', 'Observation', 'Appointment'])(
-    'declares the update interaction for %s',
+    'declares the patch interaction for %s',
     (type) => {
-      expect(interactionsFor(statement, type)).toContain('update')
+      expect(interactionsFor(statement, type)).toContain('patch')
+      expect(interactionsFor(statement, type)).not.toContain('update')
     },
   )
 
