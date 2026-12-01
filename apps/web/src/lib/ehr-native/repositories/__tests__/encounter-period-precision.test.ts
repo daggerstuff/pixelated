@@ -39,6 +39,15 @@ const reducedPrecisionEncounter = {
   period: { start: '2024', end: '2024-03' },
 }
 
+function insertParams(): unknown[] {
+  const insertCall = mockQuery.mock.calls.find(([text]) =>
+    /INSERT INTO ehr_encounter/i.test(String(text)),
+  )
+  if (!insertCall)
+    throw new Error('no INSERT INTO ehr_encounter statement was issued')
+  return insertCall[1] as unknown[]
+}
+
 describe('EncounterRepository period columns', () => {
   let repo: InstanceType<typeof EncounterRepository>
 
@@ -62,11 +71,7 @@ describe('EncounterRepository period columns', () => {
   it('binds a reduced-precision period at the start of its period', async () => {
     await repo.create(reducedPrecisionEncounter)
 
-    const insertCall = mockQuery.mock.calls.find(([text]) =>
-      /INSERT INTO ehr_encounter/i.test(String(text)),
-    )
-    expect(insertCall).toBeDefined()
-    const params = insertCall?.[1] as unknown[]
+    const params = insertParams()
     expect(params[6]).toBe('2024-01-01T00:00:00.000Z')
     expect(params[7]).toBe('2024-03-01T00:00:00.000Z')
   })
@@ -74,10 +79,7 @@ describe('EncounterRepository period columns', () => {
   it('keeps the authored period precision in the stored resource', async () => {
     await repo.create(reducedPrecisionEncounter)
 
-    const insertCall = mockQuery.mock.calls.find(([text]) =>
-      /INSERT INTO ehr_encounter/i.test(String(text)),
-    )
-    const stored = JSON.parse(String((insertCall?.[1] as unknown[])[8]))
+    const stored = JSON.parse(String(insertParams()[8]))
     expect(stored.period).toEqual({ start: '2024', end: '2024-03' })
   })
 })
