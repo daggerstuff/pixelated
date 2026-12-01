@@ -1,10 +1,17 @@
 /**
  * Route-level invalid-identifier guard (no database required).
  *
- * Every /api/ehr/v1/<resource>/[id] handler passes its path parameter to a
- * repository whose key column is a UUID, and claims/[id] additionally passes
- * the caller-supplied `patient.reference` suffix. A value that is not a UUID
- * is a malformed REQUEST, so the handler must answer 400 before any query.
+ * Every /api/ehr/v1/<resource>/[id] handler that passes its path parameter to a
+ * repository whose key column is a UUID — and every portal handler that does the
+ * same — must answer 400 for a non-UUID value, and claims/[id] additionally
+ * passes the caller-supplied `patient.reference` suffix. A value that is not a
+ * UUID is a malformed REQUEST, so the handler must answer 400 before any query.
+ *
+ * `claims/[id]` GET and PATCH are the exception: they are stateless (the path id
+ * is echoed back, never queried), so the documented `ResourceId` parameter
+ * (`^[A-Za-z0-9\-.]{1,64}$`, example `patient-001`) is what they must accept.
+ * Their DELETE sibling does look the claim up by `claim_id`, so it keeps the
+ * guard.
  *
  * Oracle: 400 `validation_failed` for a malformed identifier. Before the
  * guard, the same call fails differently: PostgreSQL answers `22P02 invalid
@@ -111,8 +118,6 @@ const GUARDED: ReadonlyArray<readonly [string, string, string]> = [
   ['patient', 'DELETE', 'Patient'],
   ['consent', 'GET', 'Patient'],
   ['consent', 'DELETE', 'Consent'],
-  ['claim', 'GET', 'Claim'],
-  ['claim', 'PATCH', 'Claim'],
   ['claim', 'DELETE', 'Claim'],
   ['noteSign', 'POST', 'note ID'],
 ]
@@ -175,6 +180,31 @@ describe('EHR v1 [id] routes reject a non-UUID identifier with 400', () => {
       expect(body.error.code).toBe('validation_failed')
     })
   }
+})
+
+describe('claims/[id] GET and PATCH serve any documented ResourceId', () => {
+  // OpenAPI `ResourceId`: `^[A-Za-z0-9\-.]{1,64}$`, example `patient-001`.
+  const DOCUMENTED_ID = 'patient-001'
+
+  it('GET reaches the stateless claim validation', async () => {
+    const res = await routes['claim']['GET'](ctxFor(DOCUMENTED_ID), CALLER)
+    expect(res.status).toBe(400)
+    const body = (await res.json()) as {
+      error: { code: string; message: string }
+    }
+    expect(body.error.code).toBe('validation_failed')
+    expect(body.error.message).toContain('`claim` query parameter')
+  })
+
+  it('PATCH reaches the body validation', async () => {
+    const res = await routes['claim']['PATCH'](ctxFor(DOCUMENTED_ID), CALLER)
+    expect(res.status).toBe(400)
+    const body = (await res.json()) as {
+      error: { code: string; message: string }
+    }
+    expect(body.error.code).toBe('validation_failed')
+    expect(body.error.message).toContain('Request body must be a JSON object')
+  })
 })
 
 describe('Portal v1 [id] routes reject a non-UUID identifier with 400', () => {

@@ -38,8 +38,6 @@ function extractPatientId(claim: unknown): string | null {
  */
 export const GET = withV1Contract('getClaim', async (ctx, caller) => {
   const claimId = ctx.params?.['id']
-  if (!isFhirUuid(claimId))
-    return ehrValidationError('Claim ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
@@ -99,8 +97,6 @@ export const PATCH = withV1Contract(
   'updateClaimStatus',
   async (ctx, caller) => {
     const claimId = ctx.params?.['id']
-    if (!isFhirUuid(claimId))
-      return ehrValidationError('Claim ID must be a UUID.')
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')
@@ -156,6 +152,9 @@ export const PATCH = withV1Contract(
  */
 export const DELETE = withV1Contract('deactivateClaim', async (ctx, caller) => {
   const claimId = ctx.params?.['id']
+  // Unlike GET and PATCH, this handler reaches Postgres with the path id: the
+  // claim is looked up through its `claim_id` uuid column, so a non-UUID segment
+  // is rejected here rather than surfacing as a driver error.
   if (!isFhirUuid(claimId))
     return ehrValidationError('Claim ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
