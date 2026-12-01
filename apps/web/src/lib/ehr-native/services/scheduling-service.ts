@@ -15,6 +15,7 @@
 
 import {
   type RLSContext,
+  type VersionedResource,
   AppointmentRepository,
   PatientRepository,
   EncounterRepository,
@@ -167,7 +168,7 @@ export class SchedulingService {
   async updateAppointment(
     appointmentId: string,
     input: UpdateAppointmentInput,
-  ): Promise<Appointment | null> {
+  ): Promise<VersionedResource<Appointment> | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       input.fhirResource,
@@ -186,7 +187,7 @@ export class SchedulingService {
     appointmentId: string,
     cancelationReason?: unknown,
     ifMatch: string | null = null,
-  ): Promise<Appointment | null> {
+  ): Promise<VersionedResource<Appointment> | null> {
     const update: Partial<Appointment> = { status: 'cancelled' }
     if (cancelationReason) {
       update.cancelationReason =
@@ -212,7 +213,7 @@ export class SchedulingService {
     newStart: string,
     newEnd: string,
     ifMatch: string | null = null,
-  ): Promise<Appointment | null> {
+  ): Promise<VersionedResource<Appointment> | null> {
     const start = validateIsoTimestamp(newStart, 'new start time')
     const end = validateIsoTimestamp(newEnd, 'new end time')
     if (Date.parse(end) <= Date.parse(start)) {
@@ -234,7 +235,7 @@ export class SchedulingService {
   async checkInAppointment(
     appointmentId: string,
     ifMatch: string | null = null,
-  ): Promise<Appointment | null> {
+  ): Promise<VersionedResource<Appointment> | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { status: 'checked-in' },
@@ -251,7 +252,7 @@ export class SchedulingService {
   async completeAppointment(
     appointmentId: string,
     ifMatch: string | null = null,
-  ): Promise<Appointment | null> {
+  ): Promise<VersionedResource<Appointment> | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { status: 'fulfilled' },
@@ -268,7 +269,7 @@ export class SchedulingService {
   async markNoShow(
     appointmentId: string,
     ifMatch: string | null = null,
-  ): Promise<Appointment | null> {
+  ): Promise<VersionedResource<Appointment> | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { status: 'no-show' },

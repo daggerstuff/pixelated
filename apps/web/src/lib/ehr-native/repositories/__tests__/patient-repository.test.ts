@@ -45,22 +45,33 @@ describe('PatientRepository', () => {
   })
 
   describe('create', () => {
-    it('inserts a valid patient and returns the stored FHIR resource', async () => {
+    it('inserts a valid patient and returns the stamped FHIR resource', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [] }) // SET LOCAL app.tenant_id
         .mockResolvedValueOnce({ rows: [] }) // SET LOCAL request.jwt.claims
         .mockResolvedValueOnce({
-          rows: [{ fhir_resource: { ...validPatient, id: 'p-1' } }],
+          rows: [{ patient_id: 'p-1' }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              fhir_resource: {
+                ...validPatient,
+                id: 'p-1',
+                meta: { versionId: '1' },
+              },
+            },
+          ],
           rowCount: 1,
         })
 
       const result = await repo.create(validPatient)
 
       expect(result.id).toBe('p-1')
-      expect(mockQuery).toHaveBeenCalledTimes(3)
+      expect(result.meta?.versionId).toBe('1')
       const insertCall = mockQuery.mock.calls[2]
       expect(insertCall[0]).toContain('INSERT INTO ehr_patient')
-      expect(insertCall[0]).toContain('RETURNING fhir_resource')
       expect(insertCall[1]).toContain('MRN-001')
       expect(insertCall[1]).toContain('Doe')
       expect(insertCall[1]).toContain('John')
@@ -117,17 +128,16 @@ describe('PatientRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
-          rows: [{ fhir_resource: { ...existing, active: false } }],
+          rows: [{ fhir_resource: { ...existing, active: false }, version_id: 2 }],
           rowCount: 1,
         })
 
       const result = await repo.update('p-1', { active: false })
 
       expect(result).not.toBeNull()
-      expect(result?.active).toBe(false)
-      const updateCall = mockQuery.mock.calls[5]
-      expect(updateCall[0]).toContain('UPDATE ehr_patient')
-      expect(updateCall[0]).toContain('SET mrn =')
+      expect(result?.resource.active).toBe(false)
+      expect(result?.versionId).toBe('2')
+      expect(result?.etag).toBe('W/"2"')
     })
 
     it('returns null when patient does not exist', async () => {

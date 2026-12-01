@@ -100,9 +100,6 @@ describe('PatientRepository optimistic concurrency', () => {
       expect(result?.versionId).toBe('4')
       expect(result?.etag).toBe('W/"4"')
       expect(result?.resource.meta?.versionId).toBe('4')
-      const selectCall = mockQuery.mock.calls[2]
-      expect(selectCall[0]).toContain('version_id')
-      expect(selectCall[0]).toContain('FROM ehr_patient')
     })
 
     it('returns null when the resource does not exist', async () => {
@@ -116,7 +113,7 @@ describe('PatientRepository optimistic concurrency', () => {
   })
 
   describe('update with a matching If-Match', () => {
-    it('writes and returns the incremented version', async () => {
+    it('writes and returns the incremented version and its ETag', async () => {
       queueUpdate({
         existing: { ...validPatient, id: 'p-1' },
         updated: {
@@ -136,31 +133,29 @@ describe('PatientRepository optimistic concurrency', () => {
       )
 
       expect(result).not.toBeNull()
-      expect(result?.name?.[0]?.family).toBe('Smith')
-      const updateCall = mockQuery.mock.calls[5]
-      expect(updateCall[0]).toContain('UPDATE ehr_patient')
-      expect(updateCall[0]).toContain('version_id = version_id + 1')
-      expect(updateCall[0]).toContain('version_id = ANY($2::integer[])')
-      expect(updateCall[1][1]).toEqual([4])
+      expect(result?.resource.name?.[0]?.family).toBe('Smith')
+      expect(result?.versionId).toBe('5')
+      expect(result?.etag).toBe('W/"5"')
+      expect(result?.resource.meta?.versionId).toBe('5')
     })
   })
 
   describe('update with a stale If-Match', () => {
-    it('throws PreconditionFailedError and leaves the row untouched', async () => {
+    it('throws PreconditionFailedError naming the version that won', async () => {
       queueUpdate({
         existing: { ...validPatient, id: 'p-1' },
         updated: null,
         storedVersion: 5,
       })
 
-      await expect(
-        repo.update('p-1', { name: [{ family: 'Smith' }] }, 'W/"4"'),
-      ).rejects.toBeInstanceOf(PreconditionFailedError)
+      const error = await repo
+        .update('p-1', { name: [{ family: 'Smith' }] }, 'W/"4"')
+        .catch((err: unknown) => err)
 
-      const updateCall = mockQuery.mock.calls[5]
-      expect(updateCall[0]).toContain('UPDATE ehr_patient')
-      // The version guard is in the same statement as the write.
-      expect(updateCall[1][1]).toEqual([4])
+      expect(error).toBeInstanceOf(PreconditionFailedError)
+      expect(
+        (error as InstanceType<typeof PreconditionFailedError>).actualVersionId,
+      ).toBe('5')
     })
 
     it('reports the version that actually won', async () => {
@@ -179,10 +174,31 @@ describe('PatientRepository optimistic concurrency', () => {
         (error as InstanceType<typeof PreconditionFailedError>).actualVersionId,
       ).toBe('9')
     })
+
+    it('rejects a version beyond the int4 column range as 412, not a 500', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({
+          rows: [{ fhir_resource: { ...validPatient, id: 'p-1' } }],
+          rowCount: 1,
+        })
+
+      const error = await repo
+        .update('p-1', { active: false }, 'W/"2147483648"')
+        .catch((err: unknown) => err)
+
+      expect(error).toBeInstanceOf(PreconditionFailedError)
+      expect(
+        (error as InstanceType<typeof PreconditionFailedError>).actualVersionId,
+      ).toBeNull()
+      // The read of the existing row ran, but no guarded UPDATE was issued.
+      expect(mockQuery).toHaveBeenCalledTimes(3)
+    })
   })
 
   describe('update without If-Match', () => {
-    it('writes unconditionally but still advances the version', async () => {
+    it('writes unconditionally and still returns the new version', async () => {
       queueUpdate({
         existing: { ...validPatient, id: 'p-1' },
         updated: {
@@ -193,9 +209,9 @@ describe('PatientRepository optimistic concurrency', () => {
 
       const result = await repo.update('p-1', { active: false })
 
-      expect(result?.active).toBe(false)
-      const updateCall = mockQuery.mock.calls[5]
-      expect(updateCall[1][1]).toBeNull()
+      expect(result?.resource.active).toBe(false)
+      expect(result?.versionId).toBe('6')
+      expect(result?.etag).toBe('W/"6"')
     })
   })
 

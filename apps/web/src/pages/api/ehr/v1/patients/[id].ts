@@ -8,7 +8,7 @@ import {
   withETag,
 } from '@/lib/ehr-native/api'
 /** EHR Native — Patient Item API (F1.6) */
-import { getIfMatch } from '@/lib/ehr-native/fhir/etag'
+import { generateETag, getIfMatch } from '@/lib/ehr-native/fhir/etag'
 import { PreconditionFailedError } from '@/lib/ehr-native/repositories'
 import { PatientService } from '@/lib/ehr-native/services'
 import type { Patient } from '@/lib/ehr-native/types'
@@ -74,15 +74,19 @@ export const PATCH = withV1Contract('updatePatient', async (ctx, caller) => {
     return ehrValidationError('Request body must be a JSON object.')
 
   try {
-    const patient = await service.updatePatient(patientId, {
+    const updated = await service.updatePatient(patientId, {
       fhirResource: raw as Partial<Patient>,
       ifMatch: getIfMatch(ctx.request),
     })
-    if (!patient) return ehrNotFound('Patient', patientId)
-    return ehrSuccess(patient)
+    if (!updated) return ehrNotFound('Patient', patientId)
+    return withETag(ehrSuccess(updated.resource), updated.etag)
   } catch (err) {
     if (err instanceof PreconditionFailedError) {
-      return ehrPreconditionFailed()
+      return ehrPreconditionFailed(
+        err.actualVersionId === null
+          ? undefined
+          : generateETag(err.actualVersionId),
+      )
     }
     return ehrValidationError(
       err instanceof Error ? err.message : 'Invalid patient update data.',
@@ -115,8 +119,8 @@ export const DELETE = withV1Contract(
     if (!perm.allowed) return perm.response
     const service = new PatientService(perm.rlsContext)
 
-    const patient = await service.deactivatePatient(patientId)
-    if (!patient) return ehrNotFound('Patient', patientId)
-    return ehrSuccess(patient)
+    const deactivated = await service.deactivatePatient(patientId)
+    if (!deactivated) return ehrNotFound('Patient', patientId)
+    return ehrSuccess(deactivated.resource)
   },
 )

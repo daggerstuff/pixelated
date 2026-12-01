@@ -1,5 +1,9 @@
 import { observationSchema, type Observation } from '../types'
-import { BaseRepository, type RLSContext } from './base-repository'
+import {
+  BaseRepository,
+  type RLSContext,
+  type VersionedResource,
+} from './base-repository'
 
 /**
  * Repository for EHR Observation resources backed by the `ehr_observation` table.
@@ -34,10 +38,10 @@ export class ObservationRepository extends BaseRepository<Observation> {
     const effectiveDate = validated.effectiveDateTime ?? null
 
     return this.withRLS(async (client) => {
-      const res = await client.query<{ fhir_resource: Observation }>(
+      const res = await client.query<{ observation_id: string }>(
         `INSERT INTO ehr_observation (tenant_id, patient_id, encounter_id, status, code, effective_date, fhir_resource)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
-         RETURNING fhir_resource`,
+         RETURNING observation_id`,
         [
           this.rlsContext.tenantId,
           patientId,
@@ -48,7 +52,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
           JSON.stringify(validated),
         ],
       )
-      return res.rows[0].fhir_resource
+      return this.stampCreateMetadata(client, res.rows[0].observation_id)
     })
   }
 
@@ -62,7 +66,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
     id: string,
     observation: Partial<Observation>,
     ifMatch: string | null = null,
-  ): Promise<Observation | null> {
+  ): Promise<VersionedResource<Observation> | null> {
     const existing = await this.findById(id)
     if (!existing) return null
     const merged = observationSchema.parse({
@@ -76,7 +80,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
     const code = merged.code?.coding?.[0]?.code ?? merged.code?.text ?? null
     const effectiveDate = merged.effectiveDateTime ?? null
 
-    const result = await this.updateVersioned(
+    return this.updateVersioned(
       id,
       ifMatch,
       [
@@ -88,7 +92,6 @@ export class ObservationRepository extends BaseRepository<Observation> {
       ],
       merged,
     )
-    return result?.resource ?? null
   }
 
   /**

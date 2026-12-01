@@ -1,5 +1,9 @@
 import { appointmentSchema, type Appointment } from '../types'
-import { BaseRepository, type RLSContext } from './base-repository'
+import {
+  BaseRepository,
+  type RLSContext,
+  type VersionedResource,
+} from './base-repository'
 
 /**
  * Repository for EHR Appointment resources backed by the `ehr_appointment` table.
@@ -37,10 +41,10 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     const endTime = validated.end ?? null
 
     return this.withRLS(async (client) => {
-      const res = await client.query<{ fhir_resource: Appointment }>(
+      const res = await client.query<{ appointment_id: string }>(
         `INSERT INTO ehr_appointment (tenant_id, patient_id, practitioner_id, status, start_time, end_time, fhir_resource)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
-         RETURNING fhir_resource`,
+         RETURNING appointment_id`,
         [
           this.rlsContext.tenantId,
           patientId,
@@ -51,7 +55,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
           JSON.stringify(validated),
         ],
       )
-      return res.rows[0].fhir_resource
+      return this.stampCreateMetadata(client, res.rows[0].appointment_id)
     })
   }
 
@@ -65,7 +69,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     id: string,
     appointment: Partial<Appointment>,
     ifMatch: string | null = null,
-  ): Promise<Appointment | null> {
+  ): Promise<VersionedResource<Appointment> | null> {
     const existing = await this.findById(id)
     if (!existing) return null
     const merged = appointmentSchema.parse({
@@ -82,7 +86,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     const startTime = merged.start ?? null
     const endTime = merged.end ?? null
 
-    const result = await this.updateVersioned(
+    return this.updateVersioned(
       id,
       ifMatch,
       [
@@ -94,7 +98,6 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
       ],
       merged,
     )
-    return result?.resource ?? null
   }
 
   /**

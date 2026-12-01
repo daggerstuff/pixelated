@@ -215,7 +215,12 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
         version_id: number
       }>(
         `UPDATE ${this.tableName}
-         SET ${assignments}, fhir_resource = $${params.length},
+         SET ${assignments},
+             fhir_resource = $${params.length}::jsonb || jsonb_build_object(
+               'id', $1::text,
+               'meta', COALESCE($${params.length}::jsonb->'meta', '{}'::jsonb) || jsonb_build_object(
+                 'versionId', (version_id + 1)::text,
+                 'lastUpdated', to_jsonb(NOW()))),
              version_id = version_id + 1, updated_at = NOW()
          WHERE ${this.idColumn} = $1
            AND ($2::integer[] IS NULL OR version_id = ANY($2::integer[]))
@@ -239,6 +244,35 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
   }
 
   /**
+   * Stamps the server-managed fields (`id`, `meta.versionId`,
+   * `meta.lastUpdated`) of a just-created row into its stored JSONB so the
+   * stored resource agrees with the row's identity and version.
+   */
+  protected async stampCreateMetadata(
+    client: PoolClient,
+    id: string,
+  ): Promise<TResource> {
+    const res = await client.query<{ fhir_resource: TResource }>(
+      `UPDATE ${this.tableName}
+       SET fhir_resource = fhir_resource || jsonb_build_object(
+         'id', ${this.idColumn}::text,
+         'meta', COALESCE(fhir_resource->'meta', '{}'::jsonb) || jsonb_build_object(
+           'versionId', version_id::text,
+           'lastUpdated', to_jsonb(NOW())))
+       WHERE ${this.idColumn} = $1
+       RETURNING fhir_resource`,
+      [id],
+    )
+    const row = res.rows[0]
+    if (!row) {
+      throw new Error(
+        `Failed to read back the created ${this.resourceType} ${id}.`,
+      )
+    }
+    return row.fhir_resource
+  }
+
+  /**
    * Helper to execute a raw query within RLS context and return rows.
    */
   protected async queryWithRLS<TResult extends QueryResultRow>(
@@ -255,6 +289,11 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
 }
 
 /**
+ * The highest value the `version_id` column (int4) can hold.
+ */
+const MAX_ROW_VERSION = 2147483647
+
+/**
  * Resolves an `If-Match` value to the set of acceptable version numbers.
  *
  * Returns null for the wildcard precondition, which asserts only that the
@@ -267,7 +306,11 @@ function expectedVersions(ifMatch: string): number[] | null {
   const versions: number[] = []
   for (const part of trimmed.split(',')) {
     const version = parseETag(part)
-    if (version === null || !/^\d+$/.test(version)) {
+    if (
+      version === null ||
+      !/^\d+$/.test(version) ||
+      Number(version) > MAX_ROW_VERSION
+    ) {
       throw new PreconditionFailedError(ifMatch, null)
     }
     versions.push(Number(version))

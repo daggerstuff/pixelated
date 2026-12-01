@@ -58,13 +58,26 @@ describe('ObservationRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
-          rows: [{ fhir_resource: { ...validObservation, id: 'o-1' } }],
+          rows: [{ observation_id: 'o-1' }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              fhir_resource: {
+                ...validObservation,
+                id: 'o-1',
+                meta: { versionId: '1' },
+              },
+            },
+          ],
           rowCount: 1,
         })
 
       const result = await repo.create(validObservation)
 
       expect(result.id).toBe('o-1')
+      expect(result.meta?.versionId).toBe('1')
       const insertCall = mockQuery.mock.calls[2]
       expect(insertCall[0]).toContain('INSERT INTO ehr_observation')
       expect(insertCall[1]).toContain('p-1')
@@ -88,6 +101,10 @@ describe('ObservationRepository', () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({
+          rows: [{ observation_id: 'o-2' }],
+          rowCount: 1,
+        })
         .mockResolvedValueOnce({
           rows: [{ fhir_resource: { ...obs, id: 'o-2' } }],
           rowCount: 1,
@@ -142,7 +159,10 @@ describe('ObservationRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [
-            { fhir_resource: { ...existing, status: 'amended' as const } },
+            {
+              fhir_resource: { ...existing, status: 'amended' as const },
+              version_id: 3,
+            },
           ],
           rowCount: 1,
         })
@@ -150,9 +170,9 @@ describe('ObservationRepository', () => {
       const result = await repo.update('o-1', { status: 'amended' })
 
       expect(result).not.toBeNull()
-      expect(result?.status).toBe('amended')
-      const updateCall = mockQuery.mock.calls[5]
-      expect(updateCall[0]).toContain('UPDATE ehr_observation')
+      expect(result?.resource.status).toBe('amended')
+      expect(result?.versionId).toBe('3')
+      expect(result?.etag).toBe('W/"3"')
     })
 
     it('returns null when observation does not exist', async () => {

@@ -15,6 +15,7 @@
 
 import {
   type RLSContext,
+  type VersionedResource,
   PatientRepository,
   EncounterRepository,
   AppointmentRepository,
@@ -190,7 +191,7 @@ export class PatientService {
   async updatePatient(
     patientId: string,
     input: UpdatePatientInput,
-  ): Promise<Patient | null> {
+  ): Promise<VersionedResource<Patient> | null> {
     return this.patientRepo.update(
       validatePatientId(patientId),
       input.fhirResource,
@@ -246,7 +247,9 @@ export class PatientService {
    * @param patientId - UUID of the patient to deactivate
    * @returns The updated (inactive) Patient resource, or null if not found
    */
-  async deactivatePatient(patientId: string): Promise<Patient | null> {
+  async deactivatePatient(
+    patientId: string,
+  ): Promise<VersionedResource<Patient> | null> {
     return this.patientRepo.update(validatePatientId(patientId), {
       active: false,
     })

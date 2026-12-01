@@ -7,7 +7,7 @@ import {
   ehrPreconditionFailed,
   withETag,
 } from '@/lib/ehr-native/api'
-import { getIfMatch } from '@/lib/ehr-native/fhir/etag'
+import { generateETag, getIfMatch } from '@/lib/ehr-native/fhir/etag'
 import {
   ObservationRepository,
   PreconditionFailedError,
@@ -69,16 +69,20 @@ export const PATCH = withV1Contract(
     if (!raw) return ehrValidationError('Request body must be valid JSON.')
 
     try {
-      const observation = await repo.update(
+      const updated = await repo.update(
         observationId,
         raw,
         getIfMatch(ctx.request),
       )
-      if (!observation) return ehrNotFound('Observation', observationId)
-      return ehrSuccess(observation)
+      if (!updated) return ehrNotFound('Observation', observationId)
+      return withETag(ehrSuccess(updated.resource), updated.etag)
     } catch (err) {
       if (err instanceof PreconditionFailedError) {
-        return ehrPreconditionFailed()
+        return ehrPreconditionFailed(
+          err.actualVersionId === null
+            ? undefined
+            : generateETag(err.actualVersionId),
+        )
       }
       throw err
     }

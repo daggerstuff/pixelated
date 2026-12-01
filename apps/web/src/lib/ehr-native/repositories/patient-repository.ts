@@ -1,5 +1,9 @@
 import { patientSchema, type Patient } from '../types'
-import { BaseRepository, type RLSContext } from './base-repository'
+import {
+  BaseRepository,
+  type RLSContext,
+  type VersionedResource,
+} from './base-repository'
 
 /**
  * Repository for EHR Patient resources backed by the `ehr_patient` table.
@@ -26,10 +30,10 @@ export class PatientRepository extends BaseRepository<Patient> {
   async create(patient: unknown): Promise<Patient> {
     const validated = patientSchema.parse(patient)
     return this.withRLS(async (client) => {
-      const res = await client.query<{ fhir_resource: Patient }>(
+      const res = await client.query<{ patient_id: string }>(
         `INSERT INTO ehr_patient (tenant_id, mrn, active, family_name, given_name, birth_date, gender, fhir_resource)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING fhir_resource`,
+         RETURNING patient_id`,
         [
           this.rlsContext.tenantId,
           validated.identifier?.[0]?.value ?? null,
@@ -41,7 +45,7 @@ export class PatientRepository extends BaseRepository<Patient> {
           JSON.stringify(validated),
         ],
       )
-      return res.rows[0].fhir_resource
+      return this.stampCreateMetadata(client, res.rows[0].patient_id)
     })
   }
 
@@ -55,7 +59,7 @@ export class PatientRepository extends BaseRepository<Patient> {
     id: string,
     patient: Partial<Patient>,
     ifMatch: string | null = null,
-  ): Promise<Patient | null> {
+  ): Promise<VersionedResource<Patient> | null> {
     const existing = await this.findById(id)
     if (!existing) return null
     const merged = patientSchema.parse({
@@ -63,7 +67,7 @@ export class PatientRepository extends BaseRepository<Patient> {
       ...patient,
       resourceType: 'Patient',
     })
-    const result = await this.updateVersioned(
+    return this.updateVersioned(
       id,
       ifMatch,
       [
@@ -79,7 +83,6 @@ export class PatientRepository extends BaseRepository<Patient> {
       ],
       merged,
     )
-    return result?.resource ?? null
   }
 
   /**

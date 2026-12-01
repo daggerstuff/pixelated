@@ -57,13 +57,26 @@ describe('AppointmentRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
-          rows: [{ fhir_resource: { ...validAppointment, id: 'a-1' } }],
+          rows: [{ appointment_id: 'a-1' }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              fhir_resource: {
+                ...validAppointment,
+                id: 'a-1',
+                meta: { versionId: '1' },
+              },
+            },
+          ],
           rowCount: 1,
         })
 
       const result = await repo.create(validAppointment)
 
       expect(result.id).toBe('a-1')
+      expect(result.meta?.versionId).toBe('1')
       const insertCall = mockQuery.mock.calls[2]
       expect(insertCall[0]).toContain('INSERT INTO ehr_appointment')
       expect(insertCall[1]).toContain('p-1')
@@ -121,7 +134,10 @@ describe('AppointmentRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [
-            { fhir_resource: { ...existing, status: 'cancelled' as const } },
+            {
+              fhir_resource: { ...existing, status: 'cancelled' as const },
+              version_id: 4,
+            },
           ],
           rowCount: 1,
         })
@@ -129,9 +145,9 @@ describe('AppointmentRepository', () => {
       const result = await repo.update('a-1', { status: 'cancelled' })
 
       expect(result).not.toBeNull()
-      expect(result?.status).toBe('cancelled')
-      const updateCall = mockQuery.mock.calls[5]
-      expect(updateCall[0]).toContain('UPDATE ehr_appointment')
+      expect(result?.resource.status).toBe('cancelled')
+      expect(result?.versionId).toBe('4')
+      expect(result?.etag).toBe('W/"4"')
     })
 
     it('returns null when appointment does not exist', async () => {

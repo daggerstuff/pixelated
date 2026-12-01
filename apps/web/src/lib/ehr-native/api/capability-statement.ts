@@ -147,6 +147,16 @@ function fhirProfile(type: FhirResourceType): string {
 }
 
 /**
+ * The resources whose updates are guarded by a row version and `If-Match`.
+ */
+const VERSIONED_RESOURCE_TYPES: ReadonlySet<FhirResourceType> = new Set([
+  'Patient',
+  'Encounter',
+  'Observation',
+  'Appointment',
+])
+
+/**
  * Builds a single resource entry for the CapabilityStatement rest.resources array.
  */
 function buildResourceEntry(type: FhirResourceType) {
@@ -164,6 +174,10 @@ function buildResourceEntry(type: FhirResourceType) {
     type,
     profile: fhirProfile(type),
     interaction: interactions,
+  }
+
+  if (VERSIONED_RESOURCE_TYPES.has(type)) {
+    entry['versioning'] = 'versioned-update'
   }
 
   const searchParams = SEARCH_PARAMS[type]
@@ -209,9 +223,6 @@ export function generateCapabilityStatement(): Record<string, unknown> {
     fhirVersion: '4.0.1',
     format: ['json'],
     patchFormat: 'application/fhir+json',
-    // Resource versioning is advertised for the resources that carry a row
-    // version and support conditional updates via If-Match.
-    versioning: 'versioned-update',
     implementation: {
       description: 'Pixelated Empathy EHR Module',
       url: 'https://api.pixelatedempathy.com',

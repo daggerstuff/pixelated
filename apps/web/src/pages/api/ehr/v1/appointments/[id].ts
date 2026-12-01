@@ -7,8 +7,12 @@ import {
   ehrPreconditionFailed,
   withETag,
 } from '@/lib/ehr-native/api'
-import { getIfMatch } from '@/lib/ehr-native/fhir/etag'
-import { PreconditionFailedError } from '@/lib/ehr-native/repositories'
+import { generateETag, getIfMatch } from '@/lib/ehr-native/fhir/etag'
+import {
+  PreconditionFailedError,
+  type VersionedResource,
+} from '@/lib/ehr-native/repositories'
+import type { Appointment } from '@/lib/ehr-native/types'
 import {
   SchedulingService,
   type UpdateAppointmentInput,
@@ -76,10 +80,10 @@ export const PATCH = withV1Contract(
     const ifMatch = getIfMatch(ctx.request)
 
     try {
-      let appointment
+      let updated: VersionedResource<Appointment> | null | undefined
       switch (action) {
         case 'cancel':
-          appointment = await service.cancelAppointment(
+          updated = await service.cancelAppointment(
             appointmentId,
             body['reason'],
             ifMatch,
@@ -90,7 +94,7 @@ export const PATCH = withV1Contract(
           const end = body['end'] as string | undefined
           if (!start || !end)
             return ehrValidationError('Reschedule requires start and end.')
-          appointment = await service.rescheduleAppointment(
+          updated = await service.rescheduleAppointment(
             appointmentId,
             start,
             end,
@@ -99,29 +103,33 @@ export const PATCH = withV1Contract(
           break
         }
         case 'check-in':
-          appointment = await service.checkInAppointment(appointmentId, ifMatch)
+          updated = await service.checkInAppointment(appointmentId, ifMatch)
           break
         case 'complete':
-          appointment = await service.completeAppointment(
+          updated = await service.completeAppointment(
             appointmentId,
             ifMatch,
           )
           break
         case 'no-show':
-          appointment = await service.markNoShow(appointmentId, ifMatch)
+          updated = await service.markNoShow(appointmentId, ifMatch)
           break
         case undefined:
         default:
-          appointment = await service.updateAppointment(appointmentId, {
+          updated = await service.updateAppointment(appointmentId, {
             ...(raw as UpdateAppointmentInput),
             ifMatch,
           })
       }
-      if (!appointment) return ehrNotFound('Appointment', appointmentId)
-      return ehrSuccess(appointment)
+      if (!updated) return ehrNotFound('Appointment', appointmentId)
+      return withETag(ehrSuccess(updated.resource), updated.etag)
     } catch (err) {
       if (err instanceof PreconditionFailedError) {
-        return ehrPreconditionFailed()
+        return ehrPreconditionFailed(
+          err.actualVersionId === null
+            ? undefined
+            : generateETag(err.actualVersionId),
+        )
       }
       return ehrValidationError(
         err instanceof Error ? err.message : 'Appointment update failed.',

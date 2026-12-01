@@ -56,19 +56,26 @@ describe('EncounterRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
-          rows: [{ encounter_id: 'e-1', fhir_resource: validEncounter }],
+          rows: [{ encounter_id: 'e-1' }],
           rowCount: 1,
         })
-        // create() stamps the DB-generated id into the stored fhir_resource
-        // with a follow-up UPDATE ... RETURNING; mock its result too.
         .mockResolvedValueOnce({
-          rows: [{ fhir_resource: { ...validEncounter, id: 'e-1' } }],
+          rows: [
+            {
+              fhir_resource: {
+                ...validEncounter,
+                id: 'e-1',
+                meta: { versionId: '1' },
+              },
+            },
+          ],
           rowCount: 1,
         })
 
       const result = await repo.create(validEncounter)
 
       expect(result.id).toBe('e-1')
+      expect(result.meta?.versionId).toBe('1')
       const insertCall = mockQuery.mock.calls[2]
       expect(insertCall[0]).toContain('INSERT INTO ehr_encounter')
       expect(insertCall[1]).toContain('p-1')
@@ -126,7 +133,10 @@ describe('EncounterRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [
-            { fhir_resource: { ...existing, status: 'finished' as const } },
+            {
+              fhir_resource: { ...existing, status: 'finished' as const },
+              version_id: 2,
+            },
           ],
           rowCount: 1,
         })
@@ -134,9 +144,9 @@ describe('EncounterRepository', () => {
       const result = await repo.update('e-1', { status: 'finished' })
 
       expect(result).not.toBeNull()
-      expect(result?.status).toBe('finished')
-      const updateCall = mockQuery.mock.calls[5]
-      expect(updateCall[0]).toContain('UPDATE ehr_encounter')
+      expect(result?.resource.status).toBe('finished')
+      expect(result?.versionId).toBe('2')
+      expect(result?.etag).toBe('W/"2"')
     })
 
     it('returns null when encounter does not exist', async () => {

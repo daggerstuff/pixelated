@@ -1,5 +1,9 @@
 import { encounterSchema, type Encounter } from '../types'
-import { BaseRepository, type RLSContext } from './base-repository'
+import {
+  BaseRepository,
+  type RLSContext,
+  type VersionedResource,
+} from './base-repository'
 
 /**
  * Repository for EHR Encounter resources backed by the `ehr_encounter` table.
@@ -34,13 +38,10 @@ export class EncounterRepository extends BaseRepository<Encounter> {
     const periodStart = validated.period?.start ?? null
     const periodEnd = validated.period?.end ?? null
     return this.withRLS(async (client) => {
-      const res = await client.query<{
-        encounter_id: string
-        fhir_resource: Encounter
-      }>(
+      const res = await client.query<{ encounter_id: string }>(
         `INSERT INTO ehr_encounter (tenant_id, patient_id, practitioner_id, status, class, period_start, period_end, fhir_resource)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING encounter_id, fhir_resource`,
+         RETURNING encounter_id`,
         [
           this.rlsContext.tenantId,
           patientId,
@@ -56,16 +57,7 @@ export class EncounterRepository extends BaseRepository<Encounter> {
       if (!row) {
         throw new Error('Failed to create encounter: no row returned')
       }
-      // Stamp the DB-generated encounter_id into the stored fhir_resource JSONB
-      // so subsequent reads return a complete FHIR resource with its id.
-      const updateRes = await client.query<{ fhir_resource: Encounter }>(
-        `UPDATE ehr_encounter
-         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2))
-         WHERE encounter_id = $1
-         RETURNING fhir_resource`,
-        [row.encounter_id, row.encounter_id],
-      )
-      return updateRes.rows[0]?.fhir_resource ?? row.fhir_resource
+      return this.stampCreateMetadata(client, row.encounter_id)
     })
   }
 
@@ -79,7 +71,7 @@ export class EncounterRepository extends BaseRepository<Encounter> {
     id: string,
     encounter: Partial<Encounter>,
     ifMatch: string | null = null,
-  ): Promise<Encounter | null> {
+  ): Promise<VersionedResource<Encounter> | null> {
     const existing = await this.findById(id)
     if (!existing) return null
     const merged = encounterSchema.parse({
@@ -93,7 +85,7 @@ export class EncounterRepository extends BaseRepository<Encounter> {
         ?.find((p) => p.individual?.reference?.startsWith('Practitioner/'))
         ?.individual?.reference?.replace('Practitioner/', '') ?? null
 
-    const result = await this.updateVersioned(
+    return this.updateVersioned(
       id,
       ifMatch,
       [
@@ -106,7 +98,6 @@ export class EncounterRepository extends BaseRepository<Encounter> {
       ],
       merged,
     )
-    return result?.resource ?? null
   }
 
   /**

@@ -190,8 +190,12 @@ describe('GET returns the resource validator', () => {
 })
 
 describe('PATCH with a matching If-Match', () => {
-  it('applies the update', async () => {
-    mockUpdatePatient.mockResolvedValue({ ...patient, active: false })
+  it('applies the update and returns the new validator', async () => {
+    mockUpdatePatient.mockResolvedValue({
+      resource: { ...patient, active: false },
+      versionId: '5',
+      etag: 'W/"5"',
+    })
 
     const res = await invoke(
       patchPatient,
@@ -203,6 +207,9 @@ describe('PATCH with a matching If-Match', () => {
     )
 
     expect(res.status).toBe(200)
+    expect(res.headers.get('ETag')).toBe('W/"5"')
+    const body = (await res.json()) as { data: typeof patient }
+    expect(body.data.active).toBe(false)
     expect(mockUpdatePatient).toHaveBeenCalledWith(
       'p-1',
       expect.objectContaining({ ifMatch: 'W/"4"' }),
@@ -210,7 +217,11 @@ describe('PATCH with a matching If-Match', () => {
   })
 
   it('passes the precondition through for encounters', async () => {
-    mockUpdate.mockResolvedValue({ resourceType: 'Encounter', id: 'p-1' })
+    mockUpdate.mockResolvedValue({
+      resource: { resourceType: 'Encounter', id: 'p-1' },
+      versionId: '3',
+      etag: 'W/"3"',
+    })
 
     const res = await invoke(
       patchEncounter,
@@ -222,6 +233,7 @@ describe('PATCH with a matching If-Match', () => {
     )
 
     expect(res.status).toBe(200)
+    expect(res.headers.get('ETag')).toBe('W/"3"')
     expect(mockUpdate).toHaveBeenCalledWith(
       'p-1',
       { status: 'finished' },
@@ -230,7 +242,11 @@ describe('PATCH with a matching If-Match', () => {
   })
 
   it('passes the precondition through for observations', async () => {
-    mockUpdate.mockResolvedValue({ resourceType: 'Observation', id: 'p-1' })
+    mockUpdate.mockResolvedValue({
+      resource: { resourceType: 'Observation', id: 'p-1' },
+      versionId: '8',
+      etag: 'W/"8"',
+    })
 
     const res = await invoke(
       patchObservation,
@@ -242,6 +258,7 @@ describe('PATCH with a matching If-Match', () => {
     )
 
     expect(res.status).toBe(200)
+    expect(res.headers.get('ETag')).toBe('W/"8"')
     expect(mockUpdate).toHaveBeenCalledWith(
       'p-1',
       { status: 'amended' },
@@ -266,6 +283,7 @@ describe('PATCH with a stale If-Match', () => {
     )
 
     expect(res.status).toBe(412)
+    expect(res.headers.get('ETag')).toBe('W/"4"')
     const body = (await res.json()) as {
       error: { code: string; message: string }
     }
@@ -285,6 +303,7 @@ describe('PATCH with a stale If-Match', () => {
     )
 
     expect(res.status).toBe(412)
+    expect(res.headers.get('ETag')).toBe('W/"2"')
   })
 
   it('answers 412 for an observation', async () => {
@@ -300,12 +319,17 @@ describe('PATCH with a stale If-Match', () => {
     )
 
     expect(res.status).toBe(412)
+    expect(res.headers.get('ETag')).toBe('W/"7"')
   })
 })
 
 describe('PATCH without If-Match', () => {
   it('performs an unconditional update', async () => {
-    mockUpdatePatient.mockResolvedValue({ ...patient, active: false })
+    mockUpdatePatient.mockResolvedValue({
+      resource: { ...patient, active: false },
+      versionId: '5',
+      etag: 'W/"5"',
+    })
 
     const res = await invoke(
       patchPatient,
@@ -313,6 +337,7 @@ describe('PATCH without If-Match', () => {
     )
 
     expect(res.status).toBe(200)
+    expect(res.headers.get('ETag')).toBe('W/"5"')
     expect(mockUpdatePatient).toHaveBeenCalledWith(
       'p-1',
       expect.objectContaining({ ifMatch: null }),
