@@ -120,4 +120,21 @@ describe('EHR v1 [id] routes reject a non-UUID identifier with 400', () => {
     expect(body.error.code).toBe('validation_failed')
     expect(body.error.message).toContain('Patient/')
   })
+
+  for (const reference of [123, true, {}, ['Patient/x'], null] as const) {
+    it(`claim GET rejects the non-string patient reference ${JSON.stringify(
+      reference,
+    )} with 400`, async () => {
+      const claim = { patient: { reference } }
+      const url = `http://localhost/api/ehr/v1/claims/${CLAIM_ID}?claim=${encodeURIComponent(
+        JSON.stringify(claim),
+      )}`
+      const res = await routes['claim']['GET'](ctxFor(CLAIM_ID, url), CALLER)
+      expect(res.status).toBe(400)
+      const body = (await res.json()) as {
+        error: { code: string; message: string }
+      }
+      expect(body.error.code).toBe('validation_failed')
+    })
+  }
 })
