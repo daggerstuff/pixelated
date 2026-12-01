@@ -35,7 +35,7 @@ describe('generateCapabilityStatement — update interactions', () => {
   it('places versioning on the versioned resources, per FHIR R4', () => {
     expect(statement['versioning']).toBeUndefined()
     for (const type of ['Patient', 'Encounter', 'Observation', 'Appointment']) {
-      expect(entryFor(statement, type).versioning).toBe('versioned-update')
+      expect(entryFor(statement, type).versioning).toBe('versioned')
     }
     for (const type of ['Claim', 'DocumentReference', 'Consent']) {
       expect(entryFor(statement, type).versioning).toBeUndefined()

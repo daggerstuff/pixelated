@@ -177,7 +177,7 @@ function buildResourceEntry(type: FhirResourceType) {
   }
 
   if (VERSIONED_RESOURCE_TYPES.has(type)) {
-    entry['versioning'] = 'versioned-update'
+    entry['versioning'] = 'versioned'
   }
 
   const searchParams = SEARCH_PARAMS[type]
