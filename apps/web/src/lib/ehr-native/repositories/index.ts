@@ -12,6 +12,8 @@
  * - EncounterRepository
  * - AppointmentRepository
  * - ObservationRepository
+ * - ClaimRepository
+ * - ServiceRequestRepository
  * - QuestionnaireRepository (F2.4) — outcome measure definitions
  * - QuestionnaireResponseRepository (F2.4) — client-completed measures
  */
@@ -26,6 +28,8 @@ export { PatientRepository } from './patient-repository'
 export { EncounterRepository } from './encounter-repository'
 export { AppointmentRepository } from './appointment-repository'
 export { ObservationRepository } from './observation-repository'
+export { ClaimRepository } from './claim-repository'
+export { ServiceRequestRepository } from './service-request-repository'
 export {
   QuestionnaireRepository,
   QuestionnaireResponseRepository,

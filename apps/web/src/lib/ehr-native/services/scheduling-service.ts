@@ -177,6 +177,24 @@ export class SchedulingService {
   }
 
   /**
+   * Soft-deletes an appointment by setting active = false.
+   *
+   * Distinct from `cancelAppointment`, which records a business-state change
+   * via FHIR `status = 'cancelled'`. Deactivation retracts the record from
+   * default reads while retaining it for audit.
+   *
+   * @param appointmentId - UUID of the appointment to deactivate
+   * @returns The updated (inactive) Appointment resource, or null if not found
+   */
+  async deactivateAppointment(
+    appointmentId: string,
+  ): Promise<(Appointment & { active: boolean }) | null> {
+    return this.appointmentRepo.deactivate(
+      validateId(appointmentId, 'appointment ID'),
+    )
+  }
+
+  /**
    * Cancels an appointment by setting status to 'cancelled'.
    *
    * @param appointmentId - UUID of the appointment to cancel

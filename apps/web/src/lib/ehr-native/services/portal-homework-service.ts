@@ -78,7 +78,7 @@ class HomeworkRepository extends BaseRepository<
   DocumentReference & { id?: string }
 > {
   protected readonly tableName = 'ehr_document_reference'
-  protected readonly idColumn = 'document_reference_id'
+  protected readonly idColumn = 'document_id'
   protected readonly resourceType = 'DocumentReference'
 
   async createAssignment(
@@ -221,7 +221,7 @@ class HomeworkRepository extends BaseRepository<
   ): Promise<DocumentReference[]> {
     return this.withRLS(async (client) => {
       let query = `SELECT fhir_resource FROM ${this.tableName}
-        WHERE patient_id = $1
+        WHERE patient_id = $1 AND active = true
           AND fhir_resource->'category' @> '[{"coding":[{"code":"homework"}]}]'`
       const params: unknown[] = [patientId]
       let paramIdx = 2
@@ -247,7 +247,7 @@ class HomeworkRepository extends BaseRepository<
   ): Promise<number> {
     return this.withRLS(async (client) => {
       let query = `SELECT COUNT(*)::int as count FROM ${this.tableName}
-         WHERE patient_id = $1
+         WHERE patient_id = $1 AND active = true
            AND fhir_resource->'category' @> '[{"coding":[{"code":"homework"}]}]'`
       const params: unknown[] = [patientId]
       if (statusFilter) {
@@ -259,8 +259,22 @@ class HomeworkRepository extends BaseRepository<
     })
   }
 
+  /**
+   * Resolves an assignment by id, hiding soft-deleted rows and rows outside
+   * this repository's `homework` category, so `getAssignment`,
+   * `updateAssignment` and `deleteAssignment` cannot reach a document homework
+   * does not own.
+   */
   override async findById(id: string): Promise<DocumentReference | null> {
-    return super.findById(id)
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ fhir_resource: DocumentReference }>(
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE ${this.idColumn} = $1 AND active = true
+           AND fhir_resource->'category' @> '[{"coding":[{"code":"homework"}]}]'`,
+        [id],
+      )
+      return res.rows[0]?.fhir_resource ?? null
+    })
   }
 
   private extractPayload(docRef: DocumentReference): Record<string, unknown> {
@@ -305,6 +319,10 @@ export class PortalHomeworkService {
 
   /**
    * Get a single homework assignment.
+   *
+   * @returns the assignment, or null when it does not exist or belongs to
+   *   another patient. A foreign assignment is reported as absent so the API
+   *   answers 404 instead of leaking its existence.
    */
   async getAssignment(
     assignmentId: string,
@@ -317,9 +335,7 @@ export class PortalHomeworkService {
     if (!docRef) return null
 
     const assignment = this.toAssignment(docRef)
-    if (assignment.patientId !== patientId) {
-      throw new Error('Assignment does not belong to this patient')
-    }
+    if (assignment.patientId !== patientId) return null
 
     return assignment
   }
@@ -349,6 +365,24 @@ export class PortalHomeworkService {
     if (!updated) return null
 
     return this.toAssignment(updated)
+  }
+
+  /**
+   * Soft-deletes a homework assignment by setting active = false.
+   * The record remains for audit purposes and is excluded from default reads.
+   */
+  async deleteAssignment(
+    assignmentId: string,
+    patientId: string,
+  ): Promise<boolean> {
+    validateId(assignmentId, 'assignmentId')
+    validateId(patientId, 'patientId')
+
+    const existing = await this.getAssignment(assignmentId, patientId)
+    if (!existing) return false
+
+    const deactivated = await this.homeworkRepo.deactivate(assignmentId)
+    return deactivated !== null
   }
 
   /**

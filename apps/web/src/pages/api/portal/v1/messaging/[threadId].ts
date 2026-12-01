@@ -12,6 +12,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import {
   requirePortalClient,
@@ -30,7 +31,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('portalGetThread', async (ctx, caller) => {
   const threadId = ctx.params?.['threadId']
-  if (!threadId) return ehrValidationError('Thread ID is required.')
+  if (!isFhirUuid(threadId))
+    return ehrValidationError('Thread ID must be a UUID.')
 
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
@@ -60,7 +62,8 @@ export const DELETE = withV1Contract(
   'portalDeleteThread',
   async (ctx, caller) => {
     const threadId = ctx.params?.['threadId']
-    if (!threadId) return ehrValidationError('Thread ID is required.')
+    if (!isFhirUuid(threadId))
+      return ehrValidationError('Thread ID must be a UUID.')
 
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
@@ -91,7 +94,8 @@ export const DELETE = withV1Contract(
  */
 export const POST = withV1Contract('portalAddMessage', async (ctx, caller) => {
   const threadId = ctx.params?.['threadId']
-  if (!threadId) return ehrValidationError('Thread ID is required.')
+  if (!isFhirUuid(threadId))
+    return ehrValidationError('Thread ID must be a UUID.')
 
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
@@ -115,6 +119,7 @@ export const POST = withV1Contract('portalAddMessage', async (ctx, caller) => {
   const patientId = resolvePortalPatientId(caller.user.id)
   const input: CreateMessageInput = {
     threadId,
+    patientId,
     senderReference: `Patient/${patientId}`,
     recipientReference:
       (body['recipientReference'] as string | undefined) ?? '',

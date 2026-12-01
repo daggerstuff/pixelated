@@ -81,6 +81,8 @@ tags:
     description: Insurance claims management (FHIR Claim)
   - name: Consents
     description: Patient consent management (FHIR Consent)
+  - name: ServiceRequests
+    description: Service request management (FHIR ServiceRequest)
   - name: API Keys
     description: Developer API key management
 
@@ -444,6 +446,30 @@ paths:
           $ref: '#/components/responses/NotFound'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+    delete:
+      tags: [Encounters]
+      summary: Deactivate an encounter
+      description: |
+        Soft-delete an encounter by setting `active = false`. The record is
+        retained for audit and remains readable by ID, but is excluded from
+        default list and search results. Requires the `write_encounter`
+        permission with active patient consent.
+      operationId: deactivateEncounter
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Encounter deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EncounterResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ─── Observations ──────────────────────────────────────
   /observations:
@@ -633,6 +659,30 @@ paths:
           $ref: '#/components/responses/NotFound'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+    delete:
+      tags: [Observations]
+      summary: Deactivate an observation
+      description: |
+        Soft-delete an observation by setting `active = false`. The record is
+        retained for audit and remains readable by ID, but is excluded from
+        default list and search results. Requires the `write_observation`
+        permission with active patient consent.
+      operationId: deactivateObservation
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Observation deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ─── Notes ─────────────────────────────────────────────
   /notes:
@@ -1251,6 +1301,32 @@ paths:
           $ref: '#/components/responses/NotFound'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+    delete:
+      tags: [Appointments]
+      summary: Deactivate an appointment
+      description: |
+        Soft-delete an appointment by setting `active = false`. The record is
+        retained for audit and remains readable by ID, but is excluded from
+        default list and search results. Distinct from PATCH with
+        `{ action: 'cancel' }`, which records a business-state change via
+        FHIR `status = 'cancelled'`. Requires the `manage_schedule`
+        permission.
+      operationId: deactivateAppointment
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Appointment deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ─── Claims ────────────────────────────────────────────
   /claims:
@@ -1355,6 +1431,30 @@ paths:
                 $ref: '#/components/schemas/ClaimResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Claims]
+      summary: Deactivate a claim
+      description: |
+        Soft-delete a persisted claim by setting `active = false`. The record
+        is retained for audit and remains readable by ID, but is excluded
+        from default list results. Requires the `submit_claim` permission
+        with active patient consent.
+      operationId: deactivateClaim
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Claim deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ─── Consents ──────────────────────────────────────────
   /consents:
@@ -1468,6 +1568,59 @@ paths:
                 $ref: '#/components/schemas/ConsentVerificationResult'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [Consents]
+      summary: Revoke a consent record
+      description: |
+        Revoke a consent record by ID. Deactivation is expressed through the
+        record's `status` column (`active` / `inactive`) rather than a parallel
+        boolean: every consent check is gated on `status = 'active'`, so a
+        revoked consent immediately denies consent-gated reads. Requires the
+        `manage_consent` permission.
+      operationId: revokeConsent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Consent ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Consent revoked; the revoked consent record is returned
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ─── Service Requests ──────────────────────────────────
+  /service-requests/{id}:
+    delete:
+      tags: [ServiceRequests]
+      summary: Deactivate a service request
+      description: |
+        Soft-delete a service request by setting `active = false`. The record
+        is retained for audit and remains readable by ID, but is excluded
+        from default list results. Requires the `write_encounter` permission
+        with active patient consent.
+      operationId: deactivateServiceRequest
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Service request deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2302,3 +2455,59 @@ components:
           description:
             The age at which a patient is considered an adult for consent
             purposes
+
+    # ─── ServiceRequest ────────────────────────────────
+    ServiceRequest:
+      type: object
+      required: [resourceType]
+      properties:
+        resourceType:
+          type: string
+          const: ServiceRequest
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+            [
+              draft,
+              active,
+              'on-hold',
+              revoked,
+              completed,
+              entered-in-error,
+              unknown,
+            ]
+        intent:
+          type: string
+          enum:
+            [
+              proposal,
+              plan,
+              order,
+              original-order,
+              reflex-order,
+              filler-order,
+              instance-order,
+              option,
+            ]
+        category:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeableConcept'
+        code:
+          $ref: '#/components/schemas/CodeableConcept'
+        subject:
+          $ref: '#/components/schemas/Reference'
+        performer:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reference'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    ServiceRequestResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ServiceRequest'

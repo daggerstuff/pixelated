@@ -6,6 +6,8 @@ import {
   ehrNotFound,
   ehrPreconditionFailed,
   withETag,
+  ehrForbidden,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import { generateETag, getIfMatch } from '@/lib/ehr-native/fhir/etag'
 import {
@@ -27,7 +29,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('getAppointment', async (ctx, caller) => {
   const appointmentId = ctx.params?.['id']
-  if (!appointmentId) return ehrValidationError('Appointment ID is required.')
+  if (!isFhirUuid(appointmentId))
+    return ehrValidationError('Appointment ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
@@ -58,7 +61,8 @@ export const PATCH = withV1Contract(
   'updateAppointment',
   async (ctx, caller) => {
     const appointmentId = ctx.params?.['id']
-    if (!appointmentId) return ehrValidationError('Appointment ID is required.')
+    if (!isFhirUuid(appointmentId))
+      return ehrValidationError('Appointment ID must be a UUID.')
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')
@@ -132,5 +136,46 @@ export const PATCH = withV1Contract(
         err instanceof Error ? err.message : 'Appointment update failed.',
       )
     }
+  },
+)
+
+/**
+ * DELETE /api/ehr/v1/appointments/[id]
+ * Deactivate an appointment (soft delete). Requires `manage_schedule` permission.
+ *
+ * Distinct from PATCH `{ action: 'cancel' }`, which records a business-state
+ * change; this retracts the record from default reads while retaining it.
+ * @returns 200 with deactivated appointment, or 403/404
+ */
+export const DELETE = withV1Contract(
+  'deactivateAppointment',
+  async (ctx, caller) => {
+    const appointmentId = ctx.params?.['id']
+    if (!isFhirUuid(appointmentId))
+      return ehrValidationError('Appointment ID must be a UUID.')
+    const tenantId = resolveTenantId(caller.user.accountId)
+    if (!tenantId)
+      return ehrValidationError('Tenant association required for EHR access.')
+    const perm = await requireEHRPermission(
+      caller.user.role,
+      'manage_schedule',
+      caller.user.id,
+      tenantId,
+    )
+    if (!perm.allowed) return perm.response
+    const service = new SchedulingService(perm.rlsContext)
+
+    // Read before writing: RLS decides read and write visibility separately, so
+    // an UPDATE that matches nothing is either an absent appointment or one the
+    // caller's role may see but not update. The pre-read separates the two.
+    const existing = await service.getAppointment(appointmentId)
+    if (!existing) return ehrNotFound('Appointment', appointmentId)
+
+    const appointment = await service.deactivateAppointment(appointmentId)
+    if (!appointment)
+      return ehrForbidden(
+        `Appointment ${appointmentId} exists, but your role may not update it.`,
+      )
+    return ehrSuccess(appointment)
   },
 )

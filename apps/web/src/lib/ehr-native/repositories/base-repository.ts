@@ -152,7 +152,29 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
   }
 
   /**
+   * Resolves the owning patient of a record by its UUID.
+   *
+   * Runs the same RLS SELECT policies as `findById`, so it returns null when
+   * the record is missing or the caller's role/consent denies the row. Route
+   * handlers use this to obtain the patient context required by the RBAC
+   * consent check before mutating a record.
+   */
+  async findPatientIdById(id: string): Promise<string | null> {
+    const result = await this.withRLS(async (client) => {
+      const res = await client.query<{ patient_id: string }>(
+        `SELECT patient_id FROM ${this.tableName} WHERE ${this.idColumn} = $1`,
+        [id],
+      )
+      return res.rows[0]?.patient_id ?? null
+    })
+    return result
+  }
+
+  /**
    * Retrieves all resources for a given patient, ordered by most recent first.
+   *
+   * Subclasses backed by tables with an `active` column override this to
+   * filter soft-deleted rows by default.
    */
   async findByPatient(
     patientId: string,
@@ -172,6 +194,40 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
   }
 
   /**
+   * Soft-deletes a resource by setting `active = false`.
+   *
+   * The record is retained for audit purposes and remains reachable by
+   * `findById`; default list queries filter on `active = true`.
+   *
+   * The UPDATE is filtered by the table's RLS UPDATE policy, so a caller whose
+   * role may read the row but not write it also gets null back: at this layer
+   * an unchanged row is indistinguishable from a missing one. Callers that can
+   * read the row first (route handlers) use that split to answer 404 for an
+   * absent record and 403 for a present record the role may not write.
+   *
+   * @returns The stored resource with its persisted `active` flag (false), or
+   * null when not found or RLS denies access.
+   */
+  async deactivate(
+    id: string,
+  ): Promise<(TResource & { active: boolean }) | null> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{
+        fhir_resource: TResource
+        active: boolean
+      }>(
+        `UPDATE ${this.tableName}
+         SET active = false, updated_at = NOW()
+         WHERE ${this.idColumn} = $1
+         RETURNING fhir_resource, active`,
+        [id],
+      )
+      const row = res.rows[0]
+      return row ? { ...row.fhir_resource, active: row.active } : null
+    })
+  }
+
+  /**
    * Deletes a resource by its UUID. Only systemAdmin role typically passes RLS for deletes.
    */
   async delete(id: string): Promise<boolean> {
@@ -186,6 +242,9 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
 
   /**
    * Counts resources for a patient within the current tenant context.
+   *
+   * Subclasses backed by tables with an `active` column override this to
+   * count only non-deleted rows.
    */
   async countByPatient(patientId: string): Promise<number> {
     return this.withRLS(async (client) => {
@@ -244,7 +303,7 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
                  'versionId', (version_id + 1)::text,
                  'lastUpdated', to_jsonb(NOW()))),
              version_id = version_id + 1, updated_at = NOW()
-         WHERE ${this.idColumn} = $1
+         WHERE ${this.idColumn} = $1::uuid
            AND ($2::integer[] IS NULL OR version_id = ANY($2::integer[]))
          RETURNING fhir_resource, version_id`,
         params,
@@ -256,7 +315,7 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
       if (expected === null) return null
 
       const current = await client.query<{ version_id: number }>(
-        `SELECT version_id FROM ${this.tableName} WHERE ${this.idColumn} = $1`,
+        `SELECT version_id FROM ${this.tableName} WHERE ${this.idColumn} = $1::uuid`,
         [id],
       )
       const stored = current.rows[0]

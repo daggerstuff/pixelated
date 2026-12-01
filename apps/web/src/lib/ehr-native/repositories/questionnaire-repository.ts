@@ -58,7 +58,7 @@ export class QuestionnaireRepository extends BaseRepository<Questionnaire> {
       // Stamp the DB-generated id into the stored fhir_resource JSONB
       const updateRes = await client.query<{ fhir_resource: Questionnaire }>(
         `UPDATE ehr_questionnaire
-         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2))
+         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
          WHERE questionnaire_id = $1
          RETURNING fhir_resource`,
         [row.questionnaire_id, row.questionnaire_id],
@@ -158,7 +158,7 @@ export class QuestionnaireResponseRepository extends BaseRepository<Questionnair
         fhir_resource: QuestionnaireResponse
       }>(
         `UPDATE ehr_questionnaire_response
-         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2))
+         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
          WHERE questionnaire_response_id = $1
          RETURNING fhir_resource`,
         [row.questionnaire_response_id, row.questionnaire_response_id],
