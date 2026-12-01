@@ -96,7 +96,7 @@ const GUARDED: ReadonlyArray<readonly [string, string, string]> = [
 describe('EHR v1 [id] routes reject a non-UUID identifier with 400', () => {
   for (const [resource, method, label] of GUARDED) {
     it(`${resource} ${method}`, async () => {
-      const handler = routes[resource]![method]!
+      const handler = routes[resource][method]
       const res = await handler(ctxFor(MALFORMED), CALLER)
       expect(res.status).toBe(400)
       const body = (await res.json()) as {
@@ -112,7 +112,7 @@ describe('EHR v1 [id] routes reject a non-UUID identifier with 400', () => {
     const url = `http://localhost/api/ehr/v1/claims/${CLAIM_ID}?claim=${encodeURIComponent(
       JSON.stringify(claim),
     )}`
-    const res = await routes['claim']!['GET']!(ctxFor(CLAIM_ID, url), CALLER)
+    const res = await routes['claim']['GET'](ctxFor(CLAIM_ID, url), CALLER)
     expect(res.status).toBe(400)
     const body = (await res.json()) as {
       error: { code: string; message: string }
