@@ -414,4 +414,250 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
       [homeworkId],
     )
   })
+
+  // ── Portal by-id reads must hide soft-deleted rows ──────────────────────
+  // BaseRepository.findById had no `active` predicate, so these handlers
+  // answered 200 for a deleted row; each case drives the real handler: 200
+  // while active, 404 once deleted.
+
+  const PORTAL_PATIENT = {
+    user: { id: PATIENT, role: 'patient', accountId: TENANT },
+  }
+
+  /** Seed a DocumentReference row and stamp its generated id into the resource. */
+  async function seedDocumentReference(
+    resource: Record<string, unknown>,
+  ): Promise<string> {
+    const inserted = await adminQuery(
+      `INSERT INTO ehr_document_reference
+         (tenant_id, patient_id, status, fhir_resource)
+       VALUES ($1, $2, 'current', $3)
+       RETURNING document_id`,
+      [TENANT, PATIENT, JSON.stringify(resource)],
+    )
+    const id = (inserted.rows[0] as { document_id: string })['document_id']
+    await adminQuery(
+      `UPDATE ehr_document_reference
+         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
+       WHERE document_id = $1`,
+      [id, id],
+    )
+    return id
+  }
+
+  function portalCtx(
+    path: string,
+    params: Record<string, string>,
+    method: string,
+  ): { request: Request; params: Record<string, string | undefined> } {
+    return {
+      request: new Request('http://localhost' + path, { method }),
+      params,
+    }
+  }
+
+  type PortalHandler = (
+    ctx: { request: Request; params?: Record<string, string | undefined> },
+    caller: unknown,
+  ) => Promise<Response>
+
+  function homeworkResource(description: string): Record<string, unknown> {
+    return {
+      resourceType: 'DocumentReference',
+      status: 'current',
+      type: { coding: [{ system: 'http://loinc.org', code: '77826-2' }] },
+      category: [{ coding: [{ code: 'homework' }] }],
+      subject: { reference: `Patient/${PATIENT}` },
+      date: new Date().toISOString(),
+      author: [{ reference: `Practitioner/${PRACTITIONER}` }],
+      description,
+      content: [
+        {
+          attachment: {
+            contentType: 'application/json',
+            data: Buffer.from(
+              JSON.stringify({
+                description: description,
+                instructions: 'Read chapter 2',
+                assignedAt: new Date().toISOString(),
+                status: 'assigned',
+              }),
+            ).toString('base64'),
+            title: description,
+          },
+        },
+      ],
+      context: {
+        related: [{ ref: { reference: `Practitioner/${PRACTITIONER}` } }],
+      },
+    }
+  }
+
+  it('portal homework GET answers 404 once the assignment is soft-deleted', async () => {
+    const homework =
+      await import('@/pages/api/portal/v1/homework/[assignmentId].ts')
+    const get = homework.GET as unknown as PortalHandler
+    const remove = homework.DELETE as unknown as PortalHandler
+    const assignmentId = await seedDocumentReference(
+      homeworkResource('Soft-delete read eval assignment'),
+    )
+    const ctx = portalCtx(
+      '/api/portal/v1/homework/' + assignmentId,
+      { assignmentId },
+      'GET',
+    )
+
+    const before = await get(ctx, PORTAL_PATIENT)
+    expect(before.status).toBe(200)
+
+    const deleted = await remove(
+      portalCtx(
+        '/api/portal/v1/homework/' + assignmentId,
+        { assignmentId },
+        'DELETE',
+      ),
+      PORTAL_PATIENT,
+    )
+    expect(deleted.status).toBe(200)
+
+    const after = await get(ctx, PORTAL_PATIENT)
+    expect(after.status).toBe(404)
+    const body = (await after.json()) as {
+      data?: unknown
+      error?: { code?: string }
+    }
+    expect(body.error?.code).toBe('not_found')
+    expect(body.data).toBeUndefined()
+
+    await adminQuery(
+      `DELETE FROM ehr_document_reference WHERE document_id = $1`,
+      [assignmentId],
+    )
+  })
+
+  it('portal messaging GET answers 404 once the thread is soft-deleted', async () => {
+    const messaging =
+      await import('@/pages/api/portal/v1/messaging/[threadId].ts')
+    const get = messaging.GET as unknown as PortalHandler
+    const remove = messaging.DELETE as unknown as PortalHandler
+    const threadId = await seedDocumentReference({
+      resourceType: 'DocumentReference',
+      status: 'current',
+      type: { coding: [{ system: 'http://loinc.org', code: '77826-2' }] },
+      category: [{ coding: [{ code: 'messaging' }] }],
+      subject: { reference: `Patient/${PATIENT}` },
+      date: new Date().toISOString(),
+      author: [{ reference: `Patient/${PATIENT}` }],
+      description: 'Soft-delete read eval thread',
+      content: [
+        {
+          attachment: {
+            contentType: 'application/json',
+            data: Buffer.from(
+              JSON.stringify({
+                body: 'Is the new dose still once a day?',
+                sender: `Patient/${PATIENT}`,
+                recipient: `Practitioner/${PRACTITIONER}`,
+                sentAt: new Date().toISOString(),
+              }),
+            ).toString('base64'),
+            title: 'Message',
+          },
+        },
+      ],
+      context: {
+        related: [{ ref: { reference: `Practitioner/${PRACTITIONER}` } }],
+      },
+    })
+    const ctx = portalCtx(
+      '/api/portal/v1/messaging/' + threadId,
+      { threadId },
+      'GET',
+    )
+
+    const before = await get(ctx, PORTAL_PATIENT)
+    expect(before.status).toBe(200)
+
+    const deleted = await remove(
+      portalCtx('/api/portal/v1/messaging/' + threadId, { threadId }, 'DELETE'),
+      PORTAL_PATIENT,
+    )
+    expect(deleted.status).toBe(200)
+
+    const after = await get(ctx, PORTAL_PATIENT)
+    expect(after.status).toBe(404)
+    const body = (await after.json()) as {
+      data?: unknown
+      error?: { code?: string }
+    }
+    expect(body.error?.code).toBe('not_found')
+    expect(body.data).toBeUndefined()
+
+    await adminQuery(
+      `DELETE FROM ehr_document_reference WHERE document_id = $1`,
+      [threadId],
+    )
+  })
+
+  it('portal statement GET answers 404 for a claim that was soft-deleted', async () => {
+    const statements =
+      await import('@/pages/api/portal/v1/statements/[statementId].ts')
+    const get = statements.GET as unknown as PortalHandler
+    const seeded = {
+      resourceType: 'Claim',
+      status: 'active',
+      use: 'claim',
+      patient: { reference: `Patient/${PATIENT}` },
+      provider: { reference: `Practitioner/${PRACTITIONER}` },
+      created: new Date().toISOString(),
+      total: { value: 200, currency: 'USD' },
+      item: [
+        {
+          sequence: 1,
+          productOrService: { text: 'Follow-up visit' },
+          net: { value: 200, currency: 'USD' },
+        },
+      ],
+      diagnosis: [],
+      insurance: [],
+    }
+    const inserted = await adminQuery(
+      `INSERT INTO ehr_claim
+         (tenant_id, patient_id, status, total, created_date, fhir_resource)
+       VALUES ($1, $2, 'active', 200, NOW(), $3)
+       RETURNING claim_id`,
+      [TENANT, PATIENT, JSON.stringify(seeded)],
+    )
+    const claimId = (inserted.rows[0] as { claim_id: string })['claim_id']
+    await adminQuery(
+      `UPDATE ehr_claim
+         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
+       WHERE claim_id = $1`,
+      [claimId, claimId],
+    )
+    const ctx = portalCtx(
+      '/api/portal/v1/statements/' + claimId,
+      { statementId: claimId },
+      'GET',
+    )
+
+    const before = await get(ctx, PORTAL_PATIENT)
+    expect(before.status).toBe(200)
+
+    await adminQuery(
+      `UPDATE ehr_claim SET active = false WHERE claim_id = $1`,
+      [claimId],
+    )
+
+    const after = await get(ctx, PORTAL_PATIENT)
+    expect(after.status).toBe(404)
+    const body = (await after.json()) as {
+      data?: unknown
+      error?: { code?: string }
+    }
+    expect(body.error?.code).toBe('not_found')
+    expect(body.data).toBeUndefined()
+
+    await adminQuery(`DELETE FROM ehr_claim WHERE claim_id = $1`, [claimId])
+  })
 })
