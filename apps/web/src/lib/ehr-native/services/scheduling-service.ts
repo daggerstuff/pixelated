@@ -188,8 +188,8 @@ export class SchedulingService {
    */
   async deactivateAppointment(
     appointmentId: string,
-  ): Promise<(Appointment & { active: boolean }) | null> {
-    return this.appointmentRepo.deactivate(
+  ): Promise<(VersionedResource<Appointment> & { active: boolean }) | null> {
+    return this.appointmentRepo.deactivateVersioned(
       validateId(appointmentId, 'appointment ID'),
     )
   }
