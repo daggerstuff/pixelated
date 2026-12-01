@@ -43,7 +43,6 @@ export const GET = withV1Contract('getEncounter', async (ctx, caller) => {
     patientId,
   )
   if (!perm.allowed) return perm.response
-  const repo = new EncounterRepository(perm.rlsContext)
 
   const versioned = await repo.findByIdVersioned(encounterId)
   if (!versioned) return ehrNotFound('Encounter', encounterId)

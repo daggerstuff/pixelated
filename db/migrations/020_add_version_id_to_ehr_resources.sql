@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 019: Row version for FHIR R4 optimistic concurrency
+-- Migration 020: Row version for FHIR R4 optimistic concurrency
 -- Description: Adds a monotonic `version_id` to the EHR resource tables that
 --              have a conditional-update path. The column backs the FHIR
 --              `meta.versionId` / ETag validator and the atomic If-Match guard

@@ -13,12 +13,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const {
   mockRequireCaller,
   mockFindVersioned,
+  mockFindPatientId,
   mockUpdate,
   mockGetPatientVersioned,
   mockUpdatePatient,
 } = vi.hoisted(() => ({
   mockRequireCaller: vi.fn(),
   mockFindVersioned: vi.fn(),
+  mockFindPatientId: vi.fn(),
   mockUpdate: vi.fn(),
   mockGetPatientVersioned: vi.fn(),
   mockUpdatePatient: vi.fn(),
@@ -56,10 +58,12 @@ vi.mock('@/lib/ehr-native/repositories', async (importOriginal) => {
     await importOriginal<typeof import('@/lib/ehr-native/repositories')>()
   class FakeEncounterRepository {
     findByIdVersioned = mockFindVersioned
+    findPatientIdById = mockFindPatientId
     update = mockUpdate
   }
   class FakeObservationRepository {
     findByIdVersioned = mockFindVersioned
+    findPatientIdById = mockFindPatientId
     update = mockUpdate
   }
   return {
@@ -108,9 +112,11 @@ const caller = {
   },
 }
 
+const resourceId = '11111111-1111-4111-8111-111111111111'
+
 const patient = {
   resourceType: 'Patient',
-  id: 'p-1',
+  id: resourceId,
   active: true,
   name: [{ family: 'Doe', given: ['John'] }],
   meta: { versionId: '4' },
@@ -124,7 +130,7 @@ function makeRequest(opts: {
   const headers: Record<string, string> = {}
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
   if (opts.ifMatch !== undefined) headers['If-Match'] = opts.ifMatch
-  return new Request('http://localhost/api/ehr/v1/patients/p-1', {
+  return new Request(`http://localhost/api/ehr/v1/patients/${resourceId}`, {
     method: opts.method ?? 'GET',
     headers,
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
@@ -137,13 +143,14 @@ function invoke(
 ): Promise<Response> {
   return (handler as unknown as (c: object) => Promise<Response>)({
     request,
-    params: { id: 'p-1' },
+    params: { id: resourceId },
   })
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
   mockRequireCaller.mockResolvedValue({ ok: true, caller })
+  mockFindPatientId.mockResolvedValue(resourceId)
 })
 
 describe('GET returns the resource validator', () => {
@@ -164,7 +171,7 @@ describe('GET returns the resource validator', () => {
 
   it('sends the weak ETag on an encounter read', async () => {
     mockFindVersioned.mockResolvedValue({
-      resource: { resourceType: 'Encounter', id: 'p-1' },
+      resource: { resourceType: 'Encounter', id: resourceId },
       versionId: '2',
       etag: 'W/"2"',
     })
@@ -177,7 +184,7 @@ describe('GET returns the resource validator', () => {
 
   it('sends the weak ETag on an observation read', async () => {
     mockFindVersioned.mockResolvedValue({
-      resource: { resourceType: 'Observation', id: 'p-1' },
+      resource: { resourceType: 'Observation', id: resourceId },
       versionId: '7',
       etag: 'W/"7"',
     })
@@ -211,14 +218,14 @@ describe('PATCH with a matching If-Match', () => {
     const body = (await res.json()) as { data: typeof patient }
     expect(body.data.active).toBe(false)
     expect(mockUpdatePatient).toHaveBeenCalledWith(
-      'p-1',
+      resourceId,
       expect.objectContaining({ ifMatch: 'W/"4"' }),
     )
   })
 
   it('passes the precondition through for encounters', async () => {
     mockUpdate.mockResolvedValue({
-      resource: { resourceType: 'Encounter', id: 'p-1' },
+      resource: { resourceType: 'Encounter', id: resourceId },
       versionId: '3',
       etag: 'W/"3"',
     })
@@ -235,7 +242,7 @@ describe('PATCH with a matching If-Match', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('ETag')).toBe('W/"3"')
     expect(mockUpdate).toHaveBeenCalledWith(
-      'p-1',
+      resourceId,
       { status: 'finished' },
       'W/"2"',
     )
@@ -243,7 +250,7 @@ describe('PATCH with a matching If-Match', () => {
 
   it('passes the precondition through for observations', async () => {
     mockUpdate.mockResolvedValue({
-      resource: { resourceType: 'Observation', id: 'p-1' },
+      resource: { resourceType: 'Observation', id: resourceId },
       versionId: '8',
       etag: 'W/"8"',
     })
@@ -260,7 +267,7 @@ describe('PATCH with a matching If-Match', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('ETag')).toBe('W/"8"')
     expect(mockUpdate).toHaveBeenCalledWith(
-      'p-1',
+      resourceId,
       { status: 'amended' },
       'W/"7"',
     )
@@ -339,7 +346,7 @@ describe('PATCH without If-Match', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('ETag')).toBe('W/"5"')
     expect(mockUpdatePatient).toHaveBeenCalledWith(
-      'p-1',
+      resourceId,
       expect.objectContaining({ ifMatch: null }),
     )
   })

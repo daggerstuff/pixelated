@@ -1,5 +1,5 @@
 -- ============================================================================
--- Rollback for Migration 019: Row version for FHIR R4 optimistic concurrency
+-- Rollback for Migration 020: Row version for FHIR R4 optimistic concurrency
 -- ============================================================================
 
 ALTER TABLE ehr_appointment DROP COLUMN IF EXISTS version_id;
