@@ -27,8 +27,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
 const signRequestSchema = z.object({
   /** The AI-drafted note to sign (FHIR DocumentReference) */
   note: z.record(z.string(), z.unknown()),
-  /** Patient ID for permission scoping and audit */
-  patient_id: z.string().min(1).max(128).optional(),
+  /** Patient ID for permission scoping and audit (signing is patient-scoped) */
+  patient_id: z.string().min(1).max(128),
   /** Encounter ID for audit context */
   encounter_id: z.string().min(1).max(128).optional(),
   /** FHIR reference for the signer (e.g., 'Practitioner/{uuid}') */
@@ -80,10 +80,10 @@ export const POST = withV1Contract('signClinicalNote', async (ctx, caller) => {
     signer_ref,
     breakGlassActivated,
     breakGlassReason,
-  } = parsed.data as Record<string, unknown>
+  } = parsed.data
 
   // Verify the note ID in the URL matches the note in the body
-  const bodyNoteId = (note as Record<string, unknown>)['id']
+  const bodyNoteId = note['id']
   if (bodyNoteId && bodyNoteId !== noteId)
     return ehrValidationError(
       'Note ID in URL does not match note ID in request body.',
@@ -100,8 +100,9 @@ export const POST = withV1Contract('signClinicalNote', async (ctx, caller) => {
     caller.user.id,
     tenantId,
     patient_id,
-    breakGlassActivated,
-    breakGlassReason,
+    breakGlassActivated && breakGlassReason
+      ? { reason: breakGlassReason, userId: caller.user.id }
+      : undefined,
   )
   if (!perm.allowed) return perm.response
 

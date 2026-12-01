@@ -427,7 +427,7 @@ export const fhirDomainResourceSchema = fhirBaseSchema.extend({
       div: fhirStringSchema,
     })
     .optional(),
-  contained: z.array(z.record(z.unknown())).optional(),
+  contained: z.array(z.record(z.string(), z.unknown())).optional(),
   extension: fhirExtensionListSchema.optional(),
   modifierExtension: fhirExtensionListSchema.optional(),
 })

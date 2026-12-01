@@ -518,11 +518,11 @@ export async function clearSandboxData(tenantId: string): Promise<number> {
 export async function isSandboxSeeded(tenantId: string): Promise<boolean> {
   let exists = false
   await transaction(async (client) => {
-    const res = await client.query(
+    const res = await client.query<{ exists: boolean }>(
       `SELECT EXISTS(SELECT 1 FROM ehr_patient WHERE tenant_id = $1 LIMIT 1)`,
       [tenantId],
     )
-    exists = Boolean(res.rows[0]?.exists)
+    exists = res.rows[0]?.exists ?? false
   })
   return exists
 }
