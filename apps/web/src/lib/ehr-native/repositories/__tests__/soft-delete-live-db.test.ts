@@ -455,6 +455,175 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
     })
   })
 
+  // The portal services share the ehr_document_reference table and separate
+  // their rows by the FHIR `category` coding: messaging owns `communication`,
+  // homework owns `homework`. A single-resource read has to keep that
+  // predicate, otherwise a patient's own homework id is a valid messaging
+  // thread (and the reverse) for read, append and soft-delete alike.
+  describe('Portal document category isolation (live PostgreSQL)', () => {
+    const seeded: string[] = []
+
+    async function seedDoc(category: 'homework' | 'communication') {
+      const isCommunication = category === 'communication'
+      const payload = isCommunication
+        ? {
+            body: 'Live eval seed message',
+            sender: `Patient/${PATIENT}`,
+            recipient: `Practitioner/${PRACTITIONER}`,
+            sentAt: new Date().toISOString(),
+          }
+        : {
+            description: 'd',
+            instructions: 'i',
+            assignedAt: new Date().toISOString(),
+            status: 'assigned',
+          }
+      const resource = {
+        resourceType: 'DocumentReference',
+        status: 'current',
+        type: {
+          coding: [
+            {
+              system: 'http://loinc.org',
+              code: isCommunication ? '59284-0' : '77826-2',
+            },
+          ],
+        },
+        category: [{ coding: [{ code: category }] }],
+        subject: { reference: `Patient/${PATIENT}` },
+        date: new Date().toISOString(),
+        author: [{ reference: `Practitioner/${PRACTITIONER}` }],
+        description: isCommunication
+          ? 'Live eval thread'
+          : 'Live eval assignment',
+        content: [
+          {
+            attachment: {
+              contentType: 'application/json',
+              data: Buffer.from(JSON.stringify(payload)).toString('base64'),
+              title: 'Live eval',
+            },
+          },
+        ],
+        context: {
+          related: [{ ref: { reference: `Practitioner/${PRACTITIONER}` } }],
+        },
+      }
+      const inserted = await adminQuery(
+        `INSERT INTO ehr_document_reference
+           (tenant_id, patient_id, status, fhir_resource)
+         VALUES ($1, $2, 'current', $3)
+         RETURNING document_id`,
+        [TENANT, PATIENT, JSON.stringify(resource)],
+      )
+      const id = (inserted.rows[0] as { document_id: string })['document_id']
+      seeded.push(id)
+      // Stamp the DB id into the stored FHIR resource so the services'
+      // mappers echo the row id back, mirroring ClaimRepository.create.
+      await adminQuery(
+        `UPDATE ehr_document_reference
+           SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
+         WHERE document_id = $1`,
+        [id, id],
+      )
+      return id
+    }
+
+    afterAll(async () => {
+      for (const id of seeded) {
+        await adminQuery(
+          `DELETE FROM ehr_document_reference WHERE document_id = $1`,
+          [id],
+        )
+      }
+    })
+
+    it('a homework document is not a messaging thread: read, append and delete all refuse it', async () => {
+      const { PortalMessagingService } =
+        await import('../../services/portal-messaging-service')
+      const homeworkId = await seedDoc('homework')
+      const messaging = new PortalMessagingService({
+        tenantId: TENANT,
+        userId: PATIENT,
+        role: 'therapist',
+        breakGlass: false,
+      })
+
+      expect(await messaging.getThread(homeworkId, PATIENT)).toBeNull()
+
+      const before = await adminQuery(
+        `SELECT fhir_resource FROM ehr_document_reference WHERE document_id = $1`,
+        [homeworkId],
+      )
+      const appended = await messaging.addMessage({
+        threadId: homeworkId,
+        patientId: PATIENT,
+        body: 'cross-category write',
+        senderReference: `Patient/${PATIENT}`,
+        recipientReference: `Practitioner/${PRACTITIONER}`,
+      })
+      expect(appended).toBeNull()
+      const after = await adminQuery(
+        `SELECT fhir_resource FROM ehr_document_reference WHERE document_id = $1`,
+        [homeworkId],
+      )
+      expect(after.rows[0]?.['fhir_resource']).toEqual(
+        before.rows[0]?.['fhir_resource'],
+      )
+
+      expect(await messaging.deleteThread(homeworkId, PATIENT)).toBe(false)
+      expect(
+        await isActive('ehr_document_reference', 'document_id', homeworkId),
+      ).toBe(true)
+    })
+
+    it('a communication document is not a homework assignment: read and delete refuse it', async () => {
+      const { PortalHomeworkService } =
+        await import('../../services/portal-homework-service')
+      const threadId = await seedDoc('communication')
+      const homework = new PortalHomeworkService({
+        tenantId: TENANT,
+        userId: PATIENT,
+        role: 'therapist',
+        breakGlass: false,
+      })
+
+      expect(await homework.getAssignment(threadId, PATIENT)).toBeNull()
+
+      expect(await homework.deleteAssignment(threadId, PATIENT)).toBe(false)
+      expect(
+        await isActive('ehr_document_reference', 'document_id', threadId),
+      ).toBe(true)
+    })
+
+    it('each service still reads its own category', async () => {
+      const { PortalMessagingService } =
+        await import('../../services/portal-messaging-service')
+      const { PortalHomeworkService } =
+        await import('../../services/portal-homework-service')
+      const threadId = await seedDoc('communication')
+      const homeworkId = await seedDoc('homework')
+      const ctx = {
+        tenantId: TENANT,
+        userId: PATIENT,
+        role: 'therapist',
+        breakGlass: false,
+      } as const
+
+      const thread = await new PortalMessagingService(ctx).getThread(
+        threadId,
+        PATIENT,
+      )
+      expect(thread?.id).toBe(threadId)
+
+      const assignment = await new PortalHomeworkService(ctx).getAssignment(
+        homeworkId,
+        PATIENT,
+      )
+      expect(assignment?.id).toBe(homeworkId)
+    })
+  })
+
   describe('RLS isolation (adversarial)', () => {
     it('a physician from a different tenant cannot read or deactivate the row', async () => {
       const { EncounterRepository } = await import('../encounter-repository')

@@ -260,15 +260,17 @@ class HomeworkRepository extends BaseRepository<
   }
 
   /**
-   * Resolves an assignment by id and hides soft-deleted ones, so
-   * `getAssignment`, `updateAssignment` and `deleteAssignment` cannot reach an
-   * assignment that was already deleted.
+   * Resolves an assignment by id, hiding soft-deleted rows and rows outside
+   * this repository's `homework` category, so `getAssignment`,
+   * `updateAssignment` and `deleteAssignment` cannot reach a document homework
+   * does not own.
    */
   override async findById(id: string): Promise<DocumentReference | null> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: DocumentReference }>(
         `SELECT fhir_resource FROM ${this.tableName}
-         WHERE ${this.idColumn} = $1 AND active = true`,
+         WHERE ${this.idColumn} = $1 AND active = true
+           AND fhir_resource->'category' @> '[{"coding":[{"code":"homework"}]}]'`,
         [id],
       )
       return res.rows[0]?.fhir_resource ?? null
