@@ -19,9 +19,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  * consent-aware permission check.
  */
 function extractPatientId(claim: unknown): string | null {
-  const reference = (
-    claim as { patient?: { reference?: string } } | null
-  )?.patient?.reference
+  const reference = (claim as { patient?: { reference?: string } } | null)
+    ?.patient?.reference
   if (!reference?.startsWith('Patient/')) return null
   const id = reference.slice('Patient/'.length)
   return id.length > 0 ? id : null

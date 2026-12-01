@@ -26,8 +26,8 @@
  * @vitest-environment node
  */
 
+import type { Pool } from 'pg'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import type pg from 'pg'
 
 const dsn = process.env['TEST_DATABASE_URL'] ?? ''
 const TENANT = 'aaaaaaa1-0000-0000-0000-000000000001'
@@ -66,12 +66,20 @@ const runIfDb = dsn ? describe : describe.skip
 // Translates `SET LOCAL <name> = $1` into `SELECT set_config(<name>, $1, true)`.
 const SET_LOCAL_RE = /^SET LOCAL ([\w.]+) = \$1$/
 
-type PatchedClient = pg.Client & {
-  __ehrOriginalQuery?: pg.Client['query']
+// Minimal local shape of pg.Client's query surface (the 'pg' module's own
+// type entry does not resolve under the oxlint type-checker; same approach
+// as the local QueryResultRow in lib/db).
+type PatchedQuery = (
+  config: unknown,
+  values?: unknown,
+  callback?: unknown,
+) => unknown
+
+type PatchedClient = {
+  query?: PatchedQuery
 }
 
-function patchClientQuery(clientCtor: unknown): void {
-  const proto = clientCtor as { prototype: { query: pg.Client['query'] } }
+function patchClientQuery(proto: { prototype: { query: PatchedQuery } }): void {
   const original = proto.prototype.query
   proto.prototype.query = function patchedQuery(
     this: PatchedClient,
@@ -83,32 +91,26 @@ function patchClientQuery(clientCtor: unknown): void {
       const match = config.match(SET_LOCAL_RE)
       if (match && Array.isArray(values) && values.length === 1) {
         const name = match[1] ?? ''
-        console.log('PATCH HIT for', name)
-        return (original as (...args: unknown[]) => unknown).call(this, {
+        return original.call(this, {
           text: `SELECT set_config('${name}', $1, true)`,
           values: [String(values[0])],
         })
       }
     }
-    return (original as (...args: unknown[]) => unknown).call(
-      this,
-      config,
-      values,
-      callback,
-    )
-  } as pg.Client['query']
+    return original.call(this, config, values, callback)
+  }
 }
 
 runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
   // Bare admin queries (seed cleanup / row-state assertions) run on a
   // dedicated BYPASSRLS connection so they never depend on RLS session vars;
   // every repository call below runs as the RLS-enforced app role.
-  let adminQuery: <T extends { [column: string]: unknown }>(
+  let adminQuery: (
     text: string,
     params?: unknown[],
-  ) => Promise<{ rows: T[] }>
+  ) => Promise<{ rows: Record<string, unknown>[] }>
   beforeAll(async () => {
-    const pgModule = (await import('pg')) as typeof pg
+    const pgModule = (await import('pg')) as typeof import('pg')
     patchClientQuery(pgModule.Client)
 
     const db = await import('@/lib/db')
@@ -116,38 +118,37 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
     db.initializeDatabase({ ...parseDatabaseUrl(dsn), max: 5 })
 
     const adminDsn = process.env['TEST_ADMIN_DATABASE_URL'] ?? ''
-    const adminPool = new pgModule.Pool({
+    const adminPool: Pool = new pgModule.Pool({
       ...parseDatabaseUrl(adminDsn),
       max: 2,
     })
-    adminQuery = (((
-      text: string,
-      params?: unknown[],
-    ) => adminPool.query(text, params)) as unknown) as typeof adminQuery
-    ;(globalThis as Record<string, unknown>).__ehrAdminPool = adminPool
+    adminQuery = ((text: string, params?: unknown[]) =>
+      adminPool.query(text, params)) as unknown as typeof adminQuery
+    ;(globalThis as Record<string, unknown>)['ehrAdminPool'] = adminPool
   })
 
   afterAll(async () => {
     const { closeDatabase } = await import('@/lib/db')
     await closeDatabase()
-    const pool = (globalThis as Record<string, unknown>).__ehrAdminPool as
+    const pool = (globalThis as Record<string, unknown>)['ehrAdminPool'] as
       | { end: () => Promise<unknown> }
       | undefined
     await pool?.end()
   })
 
   async function reactivate(table: string, idColumn: string, id: string) {
-    await adminQuery(`UPDATE ${table} SET active = true WHERE ${idColumn} = $1`, [
-      id,
-    ])
+    await adminQuery(
+      `UPDATE ${table} SET active = true WHERE ${idColumn} = $1`,
+      [id],
+    )
   }
 
   async function isActive(table: string, idColumn: string, id: string) {
-    const res = await adminQuery<{ active: boolean }>(
+    const res = await adminQuery(
       `SELECT active FROM ${table} WHERE ${idColumn} = $1`,
       [id],
     )
-    return res.rows[0]?.active === true
+    return res.rows[0]?.['active'] === true
   }
 
   describe('EncounterRepository', () => {
@@ -203,7 +204,8 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
 
   describe('ObservationRepository', () => {
     it('deactivates one observation; default reads exclude it, findById keeps it', async () => {
-      const { ObservationRepository } = await import('../observation-repository')
+      const { ObservationRepository } =
+        await import('../observation-repository')
       const repo = new ObservationRepository({ ...PHYSICIAN_CTX })
 
       await reactivate('ehr_observation', 'observation_id', OBSERVATION_A)
@@ -224,9 +226,8 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
 
   describe('AppointmentRepository', () => {
     it('deactivates one appointment; default reads exclude it, findById keeps it', async () => {
-      const { AppointmentRepository } = await import(
-        '../appointment-repository'
-      )
+      const { AppointmentRepository } =
+        await import('../appointment-repository')
       const repo = new AppointmentRepository({ ...PHYSICIAN_CTX })
 
       await reactivate('ehr_appointment', 'appointment_id', APPOINTMENT_A)
@@ -294,9 +295,8 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
 
   describe('ServiceRequestRepository / ServiceRequestService', () => {
     it('deactivates one service request; default reads exclude it, findById keeps it', async () => {
-      const { ServiceRequestRepository } = await import(
-        '../service-request-repository'
-      )
+      const { ServiceRequestRepository } =
+        await import('../service-request-repository')
       const repo = new ServiceRequestRepository({ ...PHYSICIAN_CTX })
 
       await reactivate(
@@ -326,9 +326,8 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
     })
 
     it('ServiceRequestService deactivates and resolves the owning patient', async () => {
-      const { ServiceRequestService } = await import(
-        '../../services/service-request-service'
-      )
+      const { ServiceRequestService } =
+        await import('../../services/service-request-service')
       const service = new ServiceRequestService({ ...PHYSICIAN_CTX })
 
       await reactivate(
@@ -337,9 +336,9 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
         SERVICE_REQUEST_A,
       )
 
-      expect(
-        await service.findServiceRequestPatientId(SERVICE_REQUEST_A),
-      ).toBe(PATIENT)
+      expect(await service.findServiceRequestPatientId(SERVICE_REQUEST_A)).toBe(
+        PATIENT,
+      )
 
       const sr = await service.deactivateServiceRequest(SERVICE_REQUEST_A)
       expect(sr?.id).toBe(SERVICE_REQUEST_A)
@@ -367,11 +366,11 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
 
       // The same SQL gate function every RLS policy and the RBAC consent
       // check consult: ehr_patient_has_consent(patient, tenant, 'minimal').
-      const gateBefore = await adminQuery<{ has_consent: boolean }>(
+      const gateBefore = await adminQuery(
         `SELECT ehr_patient_has_consent($1, $2, 'minimal') AS has_consent`,
         [PATIENT, TENANT],
       )
-      expect(gateBefore.rows[0]?.has_consent).toBe(true)
+      expect(gateBefore.rows[0]?.['has_consent']).toBe(true)
 
       // The exact UPDATE the new DELETE /consents/[id] route performs.
       await adminQuery(
@@ -380,17 +379,17 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
          WHERE consent_id = $1 AND tenant_id = $2`,
         [CONSENT_ID, TENANT],
       )
-      const rowAfter = await adminQuery<{ status: string }>(
+      const rowAfter = await adminQuery(
         `SELECT status FROM ehr_consent WHERE consent_id = $1`,
         [CONSENT_ID],
       )
-      expect(rowAfter.rows[0]?.status).toBe('inactive')
+      expect(rowAfter.rows[0]?.['status']).toBe('inactive')
 
-      const gateAfter = await adminQuery<{ has_consent: boolean }>(
+      const gateAfter = await adminQuery(
         `SELECT ehr_patient_has_consent($1, $2, 'minimal') AS has_consent`,
         [PATIENT, TENANT],
       )
-      expect(gateAfter.rows[0]?.has_consent).toBe(false)
+      expect(gateAfter.rows[0]?.['has_consent']).toBe(false)
 
       const listNoConsent = await repo.findByPatient(PATIENT)
       expect(listNoConsent).toHaveLength(0)
@@ -404,9 +403,8 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
 
   describe('Portal homework (DocumentReference soft delete)', () => {
     it('deleteAssignment removes the assignment from lists while the row remains', async () => {
-      const { PortalHomeworkService } = await import(
-        '../../services/portal-homework-service'
-      )
+      const { PortalHomeworkService } =
+        await import('../../services/portal-homework-service')
 
       await adminQuery(`UPDATE ehr_document_reference SET active = true`)
 
@@ -439,14 +437,16 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
           related: [{ ref: { reference: `Practitioner/${PRACTITIONER}` } }],
         },
       }
-      const inserted = await adminQuery<{ document_id: string }>(
+      const inserted = await adminQuery(
         `INSERT INTO ehr_document_reference
            (tenant_id, patient_id, status, fhir_resource)
          VALUES ($1, $2, 'current', $3)
          RETURNING document_id`,
         [TENANT, PATIENT, JSON.stringify(seeded)],
       )
-      const homeworkId = inserted.rows[0]?.document_id
+      const homeworkId = (inserted.rows[0] as { document_id: string })[
+        'document_id'
+      ]
       expect(homeworkId).toBeTruthy()
 
       // Stamp the DB id into the stored FHIR resource, mirroring the
@@ -479,9 +479,10 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
         await isActive('ehr_document_reference', 'document_id', homeworkId),
       ).toBe(false)
 
-      await adminQuery(`DELETE FROM ehr_document_reference WHERE document_id = $1`, [
-        homeworkId,
-      ])
+      await adminQuery(
+        `DELETE FROM ehr_document_reference WHERE document_id = $1`,
+        [homeworkId],
+      )
     })
   })
 

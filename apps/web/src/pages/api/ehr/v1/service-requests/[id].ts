@@ -27,9 +27,8 @@ export const DELETE = withV1Contract(
     const service = new ServiceRequestService(
       createEHRRLSContext(caller.user.id, caller.user.role, tenantId),
     )
-    const patientId = await service.findServiceRequestPatientId(
-      serviceRequestId,
-    )
+    const patientId =
+      await service.findServiceRequestPatientId(serviceRequestId)
     if (!patientId) return ehrNotFound('ServiceRequest', serviceRequestId)
     const perm = await requireEHRPermission(
       caller.user.role,

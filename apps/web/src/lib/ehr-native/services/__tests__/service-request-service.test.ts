@@ -86,9 +86,9 @@ describe('ServiceRequestService', () => {
 
       const result = await service.findServiceRequestPatientId(REQUEST_ID)
 
-      expect(
-        mockServiceRequestRepo.findPatientIdById,
-      ).toHaveBeenCalledWith(REQUEST_ID)
+      expect(mockServiceRequestRepo.findPatientIdById).toHaveBeenCalledWith(
+        REQUEST_ID,
+      )
       expect(result).toBe(PATIENT_ID)
     })
 

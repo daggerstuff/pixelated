@@ -101,7 +101,6 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds appointments by status within the tenant.
-   *
    */
   async findByStatus(
     status: string,
@@ -122,7 +121,6 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds appointments within a date range (by start_time).
-   *
    */
   async findByDateRange(
     start: string,
@@ -144,7 +142,6 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds upcoming appointments for a practitioner.
-   *
    */
   async findUpcomingByPractitioner(
     practitionerId: string,
@@ -165,7 +162,6 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds all appointments for a specific practitioner (no time constraint).
-   *
    */
   async findByPractitioner(
     practitionerId: string,
@@ -186,7 +182,6 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds appointments for a practitioner within a date range.
-   *
    */
   async findByDateRangeAndPractitioner(
     start: string,
@@ -209,7 +204,6 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds appointments for a specific patient.
-   *
    */
   override async findByPatient(
     patientId: string,

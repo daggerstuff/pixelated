@@ -113,7 +113,6 @@ export class EncounterRepository extends BaseRepository<Encounter> {
 
   /**
    * Finds encounters by status within the tenant.
-   *
    */
   async findByStatus(
     status: string,
@@ -134,7 +133,6 @@ export class EncounterRepository extends BaseRepository<Encounter> {
 
   /**
    * Finds encounters within a date range.
-   *
    */
   async findByDateRange(
     start: string,
@@ -156,7 +154,6 @@ export class EncounterRepository extends BaseRepository<Encounter> {
 
   /**
    * Finds encounters by practitioner ID.
-   *
    */
   async findByPractitioner(
     practitionerId: string,
@@ -177,7 +174,6 @@ export class EncounterRepository extends BaseRepository<Encounter> {
 
   /**
    * Finds encounters for a patient, ordered by most recent first.
-   *
    */
   override async findByPatient(
     patientId: string,

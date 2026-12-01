@@ -381,7 +381,7 @@ export class PortalMessagingService {
   }
 
   /**
-   * Delete (soft-delete by setting status to 'superseded') a thread.
+   * Soft-delete a thread by setting `active = false`.
    */
   async deleteThread(threadId: string, patientId: string): Promise<boolean> {
     validateId(threadId, 'threadId')

@@ -78,10 +78,10 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     ) => Promise<Response>
   }
 
-  let adminQuery: <T extends { [column: string]: unknown }>(
+  let adminQuery: (
     text: string,
     params?: unknown[],
-  ) => Promise<{ rows: T[] }>
+  ) => Promise<{ rows: Record<string, unknown>[] }>
 
   const PHYSICIAN = {
     user: {
@@ -123,38 +123,26 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
         const match = config.match(/^SET LOCAL ([\w.]+) = \$1$/)
         if (match && Array.isArray(values) && values.length === 1) {
           const name = match[1] ?? ''
-          return (original as (...a: unknown[]) => unknown).call(this, {
+          return original.call(this, {
             text: `SELECT set_config('${name}', $1, true)`,
             values: [String(values[0])],
           })
         }
       }
-      return (original as (...a: unknown[]) => unknown).call(
-        this,
-        config,
-        values,
-        callback,
-      )
-    } as typeof proto.query
+      return original.call(this, config, values, callback)
+    }
 
     const db = await import('@/lib/db')
     const { parseDatabaseUrl } = await import('@/lib/db/parse-database-url')
     db.initializeDatabase({ ...parseDatabaseUrl(dsn), max: 5 })
-    adminQuery = db.query as typeof adminQuery
+    adminQuery = db.query
 
-    const encounters = await import(
-      '@/pages/api/ehr/v1/encounters/[id].ts'
-    )
-    const observations = await import(
-      '@/pages/api/ehr/v1/observations/[id].ts'
-    )
-    const appointments = await import(
-      '@/pages/api/ehr/v1/appointments/[id].ts'
-    )
+    const encounters = await import('@/pages/api/ehr/v1/encounters/[id].ts')
+    const observations = await import('@/pages/api/ehr/v1/observations/[id].ts')
+    const appointments = await import('@/pages/api/ehr/v1/appointments/[id].ts')
     const claims = await import('@/pages/api/ehr/v1/claims/[id].ts')
-    const serviceRequests = await import(
-      '@/pages/api/ehr/v1/service-requests/[id].ts'
-    )
+    const serviceRequests =
+      await import('@/pages/api/ehr/v1/service-requests/[id].ts')
     const consents = await import('@/pages/api/ehr/v1/consents/[id].ts')
 
     routeDelete = {
@@ -186,22 +174,23 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
   }
 
   async function isActive(table: string, idColumn: string, id: string) {
-    const res = await adminQuery<{ active: boolean }>(
+    const res = await adminQuery(
       `SELECT active FROM ${table} WHERE ${idColumn} = $1`,
       [id],
     )
-    return res.rows[0]?.active === true
+    return res.rows[0]?.['active'] === true
   }
 
   async function reactivate(table: string, idColumn: string, id: string) {
-    await adminQuery(`UPDATE ${table} SET active = true WHERE ${idColumn} = $1`, [
-      id,
-    ])
+    await adminQuery(
+      `UPDATE ${table} SET active = true WHERE ${idColumn} = $1`,
+      [id],
+    )
   }
 
   it('DELETE encounter: physician deactivates through the full consent-aware route', async () => {
     await reactivate('ehr_encounter', 'encounter_id', ENCOUNTER_A)
-    const res = await routeDelete.encounter(ctxFor(ENCOUNTER_A), PHYSICIAN)
+    const res = await routeDelete['encounter'](ctxFor(ENCOUNTER_A), PHYSICIAN)
     expect(res.status).toBe(200)
     const body = (await res.json()) as { data?: { id?: string } }
     expect(body.data?.id).toBe(ENCOUNTER_A)
@@ -212,7 +201,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
 
   it('DELETE observation: physician deactivates through the full route', async () => {
     await reactivate('ehr_observation', 'observation_id', OBSERVATION_A)
-    const res = await routeDelete.observation(
+    const res = await routeDelete['observation'](
       { ...ctxFor(OBSERVATION_A), params: { id: OBSERVATION_A } },
       PHYSICIAN,
     )
@@ -224,7 +213,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
 
   it('DELETE appointment: physician deactivates through the full route', async () => {
     await reactivate('ehr_appointment', 'appointment_id', APPOINTMENT_A)
-    const res = await routeDelete.appointment(
+    const res = await routeDelete['appointment'](
       { ...ctxFor(APPOINTMENT_A), params: { id: APPOINTMENT_A } },
       PHYSICIAN,
     )
@@ -236,7 +225,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
 
   it('DELETE claim: billing specialist deactivates through the full route', async () => {
     await reactivate('ehr_claim', 'claim_id', CLAIM_A)
-    const res = await routeDelete.claim(
+    const res = await routeDelete['claim'](
       { ...ctxFor(CLAIM_A), params: { id: CLAIM_A } },
       BILLING,
     )
@@ -250,13 +239,17 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
       'service_request_id',
       SERVICE_REQUEST_A,
     )
-    const res = await routeDelete.serviceRequest(
+    const res = await routeDelete['serviceRequest'](
       { ...ctxFor(SERVICE_REQUEST_A), params: { id: SERVICE_REQUEST_A } },
       PHYSICIAN,
     )
     expect(res.status).toBe(200)
     expect(
-      await isActive('ehr_service_request', 'service_request_id', SERVICE_REQUEST_A),
+      await isActive(
+        'ehr_service_request',
+        'service_request_id',
+        SERVICE_REQUEST_A,
+      ),
     ).toBe(false)
   })
 
@@ -265,22 +258,22 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
       `UPDATE ehr_consent SET status = 'active' WHERE consent_id = $1`,
       [CONSENT_ID],
     )
-    const res = await routeDelete.consent(
+    const res = await routeDelete['consent'](
       { ...ctxFor(CONSENT_ID), params: { id: CONSENT_ID } },
       PHYSICIAN,
     )
     expect(res.status).toBe(200)
-    const row = await adminQuery<{ status: string }>(
+    const row = await adminQuery(
       `SELECT status FROM ehr_consent WHERE consent_id = $1`,
       [CONSENT_ID],
     )
-    expect(row.rows[0]?.status).toBe('inactive')
+    expect(row.rows[0]?.['status']).toBe('inactive')
 
-    const gate = await adminQuery<{ has_consent: boolean }>(
+    const gate = await adminQuery(
       `SELECT ehr_patient_has_consent($1, $2, 'minimal') AS has_consent`,
       [PATIENT, TENANT],
     )
-    expect(gate.rows[0]?.has_consent).toBe(false)
+    expect(gate.rows[0]?.['has_consent']).toBe(false)
 
     await adminQuery(
       `UPDATE ehr_consent SET status = 'active' WHERE consent_id = $1`,
@@ -293,7 +286,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     const frontDesk = {
       user: { id: 'user-front', role: 'frontDesk', accountId: TENANT },
     }
-    const res = await routeDelete.encounter(ctxFor(ENCOUNTER_A), frontDesk)
+    const res = await routeDelete['encounter'](ctxFor(ENCOUNTER_A), frontDesk)
     expect(res.status).toBe(403)
     expect(await isActive('ehr_encounter', 'encounter_id', ENCOUNTER_A)).toBe(
       true,
@@ -302,7 +295,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
 
   it('DELETE encounter for a missing id answers 404', async () => {
     const missing = '00000000-0000-0000-0000-000000000009'
-    const res = await routeDelete.encounter(ctxFor(missing), PHYSICIAN)
+    const res = await routeDelete['encounter'](ctxFor(missing), PHYSICIAN)
     expect(res.status).toBe(404)
   })
 
@@ -313,7 +306,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
       [CONSENT_ID],
     )
     try {
-      const res = await routeDelete.claim(
+      const res = await routeDelete['claim'](
         { ...ctxFor(CLAIM_A), params: { id: CLAIM_A } },
         BILLING,
       )
@@ -328,9 +321,8 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
   })
 
   it('portal homework DELETE soft-deletes the assignment through the real service', async () => {
-    const homework = await import(
-      '@/pages/api/portal/v1/homework/[assignmentId].ts'
-    )
+    const homework =
+      await import('@/pages/api/portal/v1/homework/[assignmentId].ts')
     const seeded = {
       resourceType: 'DocumentReference',
       status: 'current',
@@ -360,14 +352,16 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
         related: [{ ref: { reference: `Practitioner/${PRACTITIONER}` } }],
       },
     }
-    const inserted = await adminQuery<{ document_id: string }>(
+    const inserted = await adminQuery(
       `INSERT INTO ehr_document_reference
          (tenant_id, patient_id, status, fhir_resource)
        VALUES ($1, $2, 'current', $3)
        RETURNING document_id`,
       [TENANT, PATIENT, JSON.stringify(seeded)],
     )
-    const homeworkId = inserted.rows[0]?.document_id
+    const homeworkId = (inserted.rows[0] as { document_id: string })[
+      'document_id'
+    ]
     expect(homeworkId).toBeTruthy()
     await adminQuery(
       `UPDATE ehr_document_reference
@@ -376,7 +370,9 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
       [homeworkId, homeworkId],
     )
 
-    const patient = { user: { id: PATIENT, role: 'patient', accountId: TENANT } }
+    const patient = {
+      user: { id: PATIENT, role: 'patient', accountId: TENANT },
+    }
     const res = await (
       homework.DELETE as unknown as (
         ctx: { request: Request; params?: Record<string, string | undefined> },

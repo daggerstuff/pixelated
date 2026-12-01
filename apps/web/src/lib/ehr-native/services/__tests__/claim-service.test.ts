@@ -98,7 +98,9 @@ describe('ClaimService', () => {
 
   describe('listClaims', () => {
     it('lists claims for a patient with pagination', async () => {
-      mockClaimRepo.findByPatient.mockResolvedValue([{ ...validClaim, id: CLAIM_ID }])
+      mockClaimRepo.findByPatient.mockResolvedValue([
+        { ...validClaim, id: CLAIM_ID },
+      ])
 
       const result = await service.listClaims({ patientId: PATIENT_ID })
 
@@ -115,11 +117,7 @@ describe('ClaimService', () => {
 
       await service.listClaims({ status: 'active' })
 
-      expect(mockClaimRepo.findByStatus).toHaveBeenCalledWith(
-        'active',
-        50,
-        0,
-      )
+      expect(mockClaimRepo.findByStatus).toHaveBeenCalledWith('active', 50, 0)
     })
 
     it('requires at least one filter', async () => {

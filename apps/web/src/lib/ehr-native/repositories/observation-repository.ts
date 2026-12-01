@@ -95,7 +95,6 @@ export class ObservationRepository extends BaseRepository<Observation> {
 
   /**
    * Finds observations by status within the tenant.
-   *
    */
   async findByStatus(
     status: string,
@@ -116,7 +115,6 @@ export class ObservationRepository extends BaseRepository<Observation> {
 
   /**
    * Finds observations by LOINC code (e.g., "2951-2" for sodium).
-   *
    */
   async findByCode(
     code: string,
@@ -138,7 +136,6 @@ export class ObservationRepository extends BaseRepository<Observation> {
   /**
    * Finds observations for a specific patient filtered by LOINC code.
    * Used for outcome measure queries (e.g., all PHQ-9 observations for a patient).
-   *
    */
   async findByPatientAndCode(
     patientId: string,
@@ -160,7 +157,6 @@ export class ObservationRepository extends BaseRepository<Observation> {
 
   /**
    * Finds observations for a patient within a date range.
-   *
    */
   async findByPatientAndDateRange(
     patientId: string,
@@ -183,7 +179,6 @@ export class ObservationRepository extends BaseRepository<Observation> {
 
   /**
    * Finds observations by encounter ID.
-   *
    */
   async findByEncounter(
     encounterId: string,
@@ -204,7 +199,6 @@ export class ObservationRepository extends BaseRepository<Observation> {
 
   /**
    * Finds observations for a patient, ordered by most recent first.
-   *
    */
   override async findByPatient(
     patientId: string,

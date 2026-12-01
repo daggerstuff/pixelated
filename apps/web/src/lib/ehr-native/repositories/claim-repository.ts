@@ -98,11 +98,7 @@ export class ClaimRepository extends BaseRepository<Claim> {
   /**
    * Finds claims by status within the tenant.
    */
-  async findByStatus(
-    status: string,
-    limit = 50,
-    offset = 0,
-  ): Promise<Claim[]> {
+  async findByStatus(status: string, limit = 50, offset = 0): Promise<Claim[]> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Claim }>(
         `SELECT fhir_resource FROM ehr_claim
