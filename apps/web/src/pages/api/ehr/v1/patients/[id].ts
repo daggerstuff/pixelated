@@ -4,6 +4,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import { PatientService } from '@/lib/ehr-native/services'
 import type { Patient } from '@/lib/ehr-native/types'
@@ -19,7 +20,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('getPatient', async (ctx, caller) => {
   const patientId = ctx.params?.['id']
-  if (!patientId) return ehrValidationError('Patient ID is required.')
+  if (!isFhirUuid(patientId))
+    return ehrValidationError('Patient ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
@@ -47,7 +49,8 @@ export const GET = withV1Contract('getPatient', async (ctx, caller) => {
  */
 export const PATCH = withV1Contract('updatePatient', async (ctx, caller) => {
   const patientId = ctx.params?.['id']
-  if (!patientId) return ehrValidationError('Patient ID is required.')
+  if (!isFhirUuid(patientId))
+    return ehrValidationError('Patient ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
@@ -89,7 +92,8 @@ export const DELETE = withV1Contract(
   'deactivatePatient',
   async (ctx, caller) => {
     const patientId = ctx.params?.['id']
-    if (!patientId) return ehrValidationError('Patient ID is required.')
+    if (!isFhirUuid(patientId))
+      return ehrValidationError('Patient ID must be a UUID.')
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')

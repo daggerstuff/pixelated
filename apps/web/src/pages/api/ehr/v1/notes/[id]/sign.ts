@@ -19,6 +19,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import { noteSigningService } from '@/lib/ehr-native/services'
 import { withV1Contract } from '@/lib/middleware/with-v1-contract'
@@ -49,6 +50,7 @@ export const POST = withV1Contract('signClinicalNote', async (ctx, caller) => {
   let noteId: string
   try {
     noteId = sanitizeFhirId(rawNoteId, 'noteId')
+    if (!isFhirUuid(noteId)) throw new Error('noteId must be a UUID.')
   } catch (err) {
     return ehrValidationError(
       `Invalid note ID: ${err instanceof Error ? err.message : 'validation failed'}`,

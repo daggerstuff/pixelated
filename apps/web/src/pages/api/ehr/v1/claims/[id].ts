@@ -6,6 +6,7 @@ import {
   ehrValidationError,
   ehrNotFound,
   ehrForbidden,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import {
   ClaimService,
@@ -25,7 +26,7 @@ function extractPatientId(claim: unknown): string | null {
     ?.patient?.reference
   if (!reference?.startsWith('Patient/')) return null
   const id = reference.slice('Patient/'.length)
-  return id.length > 0 ? id : null
+  return isFhirUuid(id) ? id : null
 }
 
 /**
@@ -36,7 +37,8 @@ function extractPatientId(claim: unknown): string | null {
  */
 export const GET = withV1Contract('getClaim', async (ctx, caller) => {
   const claimId = ctx.params?.['id']
-  if (!claimId) return ehrValidationError('Claim ID is required.')
+  if (!isFhirUuid(claimId))
+    return ehrValidationError('Claim ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
@@ -96,7 +98,8 @@ export const PATCH = withV1Contract(
   'updateClaimStatus',
   async (ctx, caller) => {
     const claimId = ctx.params?.['id']
-    if (!claimId) return ehrValidationError('Claim ID is required.')
+    if (!isFhirUuid(claimId))
+      return ehrValidationError('Claim ID must be a UUID.')
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')
@@ -152,7 +155,8 @@ export const PATCH = withV1Contract(
  */
 export const DELETE = withV1Contract('deactivateClaim', async (ctx, caller) => {
   const claimId = ctx.params?.['id']
-  if (!claimId) return ehrValidationError('Claim ID is required.')
+  if (!isFhirUuid(claimId))
+    return ehrValidationError('Claim ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')

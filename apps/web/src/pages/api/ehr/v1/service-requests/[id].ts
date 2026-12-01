@@ -6,6 +6,7 @@ import {
   ehrValidationError,
   ehrNotFound,
   ehrForbidden,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import { ServiceRequestService } from '@/lib/ehr-native/services'
 /** EHR Native — Service Request Item API */
@@ -20,8 +21,8 @@ export const DELETE = withV1Contract(
   'deactivateServiceRequest',
   async (ctx, caller) => {
     const serviceRequestId = ctx.params?.['id']
-    if (!serviceRequestId)
-      return ehrValidationError('Service request ID is required.')
+    if (!isFhirUuid(serviceRequestId))
+      return ehrValidationError('Service request ID must be a UUID.')
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')

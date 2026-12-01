@@ -4,6 +4,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import { consentService } from '@/lib/ehr-native/consent'
 /** EHR Native — Consent Item API (F1.6) */
@@ -17,7 +18,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('getConsent', async (ctx, caller) => {
   const patientId = ctx.params?.['id']
-  if (!patientId) return ehrValidationError('Patient ID is required.')
+  if (!isFhirUuid(patientId))
+    return ehrValidationError('Patient ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
@@ -57,7 +59,8 @@ export const GET = withV1Contract('getConsent', async (ctx, caller) => {
  */
 export const DELETE = withV1Contract('revokeConsent', async (ctx, caller) => {
   const consentId = ctx.params?.['id']
-  if (!consentId) return ehrValidationError('Consent ID is required.')
+  if (!isFhirUuid(consentId))
+    return ehrValidationError('Consent ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')

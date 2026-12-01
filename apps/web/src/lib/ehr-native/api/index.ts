@@ -174,6 +174,32 @@ export function sanitizeFhirId(id: string, label = 'ID'): string {
 }
 
 /**
+ * True when `value` has the canonical 36-character UUID shape that
+ * PostgreSQL accepts for a `uuid` column.
+ *
+ * A route handler checks this before handing a path parameter or a
+ * caller-supplied reference to a repository: PostgreSQL rejects any other
+ * value with `22P02`, which the `withV1Contract` crash boundary reports as
+ * a 500 `internal_error` for what is a malformed request.
+ *
+ * Version and variant nibbles are deliberately not inspected. PostgreSQL's
+ * `uuid` input accepts any 36-character hex-form identifier, and ids minted
+ * before `gen_random_uuid()` (or by an external system) do not always carry a v4
+ * marker. Matching the column's own acceptance is what keeps a well-formed
+ * id from being rejected as malformed; a stricter RFC 4122 check would
+ * answer 400 for rows that exist.
+ *
+ * @param value — Candidate identifier, possibly absent.
+ * @returns True when the value is a UUID-shaped identifier.
+ */
+const FHIR_UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function isFhirUuid(value: string | undefined | null): value is string {
+  return typeof value === 'string' && FHIR_UUID_PATTERN.test(value)
+}
+
+/**
  * Sanitize a free-text search parameter by stripping control characters
  * and limiting length. Used for FHIR search query parameters.
  *

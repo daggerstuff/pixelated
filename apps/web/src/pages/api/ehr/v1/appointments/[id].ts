@@ -5,6 +5,7 @@ import {
   ehrValidationError,
   ehrNotFound,
   ehrForbidden,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import {
   SchedulingService,
@@ -20,7 +21,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('getAppointment', async (ctx, caller) => {
   const appointmentId = ctx.params?.['id']
-  if (!appointmentId) return ehrValidationError('Appointment ID is required.')
+  if (!isFhirUuid(appointmentId))
+    return ehrValidationError('Appointment ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
@@ -48,7 +50,8 @@ export const PATCH = withV1Contract(
   'updateAppointment',
   async (ctx, caller) => {
     const appointmentId = ctx.params?.['id']
-    if (!appointmentId) return ehrValidationError('Appointment ID is required.')
+    if (!isFhirUuid(appointmentId))
+      return ehrValidationError('Appointment ID must be a UUID.')
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')
@@ -127,7 +130,8 @@ export const DELETE = withV1Contract(
   'deactivateAppointment',
   async (ctx, caller) => {
     const appointmentId = ctx.params?.['id']
-    if (!appointmentId) return ehrValidationError('Appointment ID is required.')
+    if (!isFhirUuid(appointmentId))
+      return ehrValidationError('Appointment ID must be a UUID.')
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')

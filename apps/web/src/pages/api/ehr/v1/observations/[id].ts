@@ -6,6 +6,7 @@ import {
   ehrValidationError,
   ehrNotFound,
   ehrForbidden,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import { ObservationRepository } from '@/lib/ehr-native/repositories'
 /** EHR Native — Observation Item API (F1.6) */
@@ -18,7 +19,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('getObservation', async (ctx, caller) => {
   const observationId = ctx.params?.['id']
-  if (!observationId) return ehrValidationError('Observation ID is required.')
+  if (!isFhirUuid(observationId))
+    return ehrValidationError('Observation ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
@@ -50,7 +52,8 @@ export const PATCH = withV1Contract(
   'updateObservation',
   async (ctx, caller) => {
     const observationId = ctx.params?.['id']
-    if (!observationId) return ehrValidationError('Observation ID is required.')
+    if (!isFhirUuid(observationId))
+      return ehrValidationError('Observation ID must be a UUID.')
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')
@@ -86,7 +89,8 @@ export const DELETE = withV1Contract(
   'deactivateObservation',
   async (ctx, caller) => {
     const observationId = ctx.params?.['id']
-    if (!observationId) return ehrValidationError('Observation ID is required.')
+    if (!isFhirUuid(observationId))
+      return ehrValidationError('Observation ID must be a UUID.')
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')
