@@ -276,6 +276,38 @@ describe('PatientRepository optimistic concurrency', () => {
     })
   })
 
+  describe('update with a comma-separated If-Match', () => {
+    it('writes when one member of the list matches the stored version', async () => {
+      queueUpdate({
+        existing: { ...validPatient, id: 'p-1' },
+        updated: {
+          fhir_resource: { ...validPatient, id: 'p-1', active: false },
+          version_id: 5,
+        },
+      })
+
+      const result = await repo.update('p-1', { active: false }, 'W/"4", W/"6"')
+
+      expect(result?.versionId).toBe('5')
+      const update = mockQuery.mock.calls.find((call) =>
+        /^\s*UPDATE\s/i.test(String(call[0])),
+      )
+      expect(update?.[1]?.[1]).toEqual([4, 6])
+    })
+
+    it('rejects a list holding an unusable member as 412 without an UPDATE', async () => {
+      queueUpdate({ existing: { ...validPatient, id: 'p-1' } })
+
+      const error = await repo
+        .update('p-1', { active: false }, 'W/"4", nope')
+        .catch((err: unknown) => err)
+
+      expect(error).toBeInstanceOf(PreconditionFailedError)
+      const issued = mockQuery.mock.calls.map((call) => String(call[0]))
+      expect(issued.some((text) => /^\s*UPDATE\s/i.test(text))).toBe(false)
+    })
+  })
+
   describe('update of a missing resource', () => {
     it('returns null so the caller can answer 404', async () => {
       mockQuery
