@@ -21,7 +21,6 @@
 export {
   type RLSContext,
   type VersionedResource,
-  BaseRepository,
   PreconditionFailedError,
   WriteForbiddenError,
 } from './base-repository'
