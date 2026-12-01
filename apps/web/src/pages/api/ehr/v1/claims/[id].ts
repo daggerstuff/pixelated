@@ -5,7 +5,9 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  ehrForbidden,
 } from '@/lib/ehr-native/api'
+import { claimSchema } from '@/lib/ehr-native/types'
 import {
   ClaimService,
   claimsService,
@@ -70,8 +72,11 @@ export const GET = withV1Contract('getClaim', async (ctx, caller) => {
   if (!perm.allowed) return perm.response
 
   try {
+    // Summarise only a claim that satisfies the schema: counts built from an
+    // unvalidated body would report fields the schema rejects.
+    const parsed = claimSchema.safeParse(claim)
     const validation = claimsService.validateClaim(claim)
-    const summary = claimsService.getSummary(claim)
+    const summary = claimsService.getSummary(parsed.success ? [parsed.data] : [])
     return ehrSuccess({ claimId, validation, summary })
   } catch (err) {
     return ehrValidationError(
@@ -118,8 +123,17 @@ export const PATCH = withV1Contract(
     )
     if (!perm.allowed) return perm.response
 
+    const parsed = claimSchema.safeParse(claim)
+    if (!parsed.success) {
+      return ehrValidationError(
+        parsed.error.issues
+          .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+          .join('; '),
+      )
+    }
+
     try {
-      const updated = claimsService.updateStatus(claim as never, newStatus)
+      const updated = claimsService.updateStatus(parsed.data, newStatus)
       return ehrSuccess(updated)
     } catch (err) {
       return ehrValidationError(
@@ -155,6 +169,11 @@ export const DELETE = withV1Contract('deactivateClaim', async (ctx, caller) => {
   if (!perm.allowed) return perm.response
 
   const claim = await service.deactivateClaim(claimId)
-  if (!claim) return ehrNotFound('Claim', claimId)
+  // findClaimPatientId above proved the row is readable, so a null here means
+  // the UPDATE was filtered by RLS, not that the claim is absent.
+  if (!claim)
+    return ehrForbidden(
+      `Claim ${claimId} exists, but your role may not update it.`,
+    )
   return ehrSuccess(claim)
 })

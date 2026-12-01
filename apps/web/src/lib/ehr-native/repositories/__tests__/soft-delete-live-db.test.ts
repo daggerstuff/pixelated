@@ -2,23 +2,20 @@
  * Live-database soft-delete integration test.
  *
  * Runs the REAL repositories/services (no mocks) against a real PostgreSQL
- * (migrations 015 + 018 applied, RLS active, connected as a non-owner role so
+ * (migrations 015 + 019 applied, RLS active, connected as a non-owner role so
  * RLS is enforced), verifying the documented soft-delete contract:
  * deactivate() sets active=false; default reads (findByPatient /
  * countByPatient / status / practitioner / date-range queries) exclude the
  * row; findById still returns it for audit.
  *
- * Oracle: migration 018's `active BOOLEAN NOT NULL DEFAULT true` plus the
+ * Oracle: migration 019's `active BOOLEAN NOT NULL DEFAULT true` plus the
  * documented contract on BaseRepository.deactivate(). Wrong behavior
  * rejected: a deactivated row leaking into any default read, or a deactivate
  * that hard-deletes (findById then null) or no-ops (still active).
  *
- * Harness note: production `setRLSContext` issues `SET LOCAL app.tenant_id =
- * $1`, which Postgres cannot bind (SET takes no parameters — a pre-existing
- * production limitation, identical at the base commit). This harness rewrites
- * only that statement into the semantically identical
- * `SELECT set_config(name, value, true)` so the real production code paths
- * run unmodified against the real RLS-enabled database.
+ * No harness: `setRLSContext` issues `SELECT set_config(name, $1, true)`, which
+ * binds, so the repositories under test run their real production SQL against
+ * the RLS-enabled database instead of a rewritten statement.
  *
  * Requires TEST_DATABASE_URL; skipped when unset so CI without the harness
  * is unaffected.
@@ -63,44 +60,6 @@ const BILLING_CTX = {
 
 const runIfDb = dsn ? describe : describe.skip
 
-// Translates `SET LOCAL <name> = $1` into `SELECT set_config(<name>, $1, true)`.
-const SET_LOCAL_RE = /^SET LOCAL ([\w.]+) = \$1$/
-
-// Minimal local shape of pg.Client's query surface (the 'pg' module's own
-// type entry does not resolve under the oxlint type-checker; same approach
-// as the local QueryResultRow in lib/db).
-type PatchedQuery = (
-  config: unknown,
-  values?: unknown,
-  callback?: unknown,
-) => unknown
-
-type PatchedClient = {
-  query?: PatchedQuery
-}
-
-function patchClientQuery(proto: { prototype: { query: PatchedQuery } }): void {
-  const original = proto.prototype.query
-  proto.prototype.query = function patchedQuery(
-    this: PatchedClient,
-    config: unknown,
-    values?: unknown,
-    callback?: unknown,
-  ) {
-    if (typeof config === 'string') {
-      const match = config.match(SET_LOCAL_RE)
-      if (match && Array.isArray(values) && values.length === 1) {
-        const name = match[1] ?? ''
-        return original.call(this, {
-          text: `SELECT set_config('${name}', $1, true)`,
-          values: [String(values[0])],
-        })
-      }
-    }
-    return original.call(this, config, values, callback)
-  }
-}
-
 runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
   // Bare admin queries (seed cleanup / row-state assertions) run on a
   // dedicated BYPASSRLS connection so they never depend on RLS session vars;
@@ -111,7 +70,6 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
   ) => Promise<{ rows: Record<string, unknown>[] }>
   beforeAll(async () => {
     const pgModule = (await import('pg')) as typeof import('pg')
-    patchClientQuery(pgModule.Client)
 
     const db = await import('@/lib/db')
     const { parseDatabaseUrl } = await import('@/lib/db/parse-database-url')
@@ -162,6 +120,7 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
 
       const deactivated = await repo.deactivate(ENCOUNTER_A)
       expect(deactivated?.id).toBe(ENCOUNTER_A)
+      expect(deactivated?.active).toBe(false)
       expect(await isActive('ehr_encounter', 'encounter_id', ENCOUNTER_A)).toBe(
         false,
       )
@@ -209,7 +168,9 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
       const repo = new ObservationRepository({ ...PHYSICIAN_CTX })
 
       await reactivate('ehr_observation', 'observation_id', OBSERVATION_A)
-      await repo.deactivate(OBSERVATION_A)
+      const deactivated = await repo.deactivate(OBSERVATION_A)
+      expect(deactivated?.id).toBe(OBSERVATION_A)
+      expect(deactivated?.active).toBe(false)
 
       const list = await repo.findByPatient(PATIENT)
       expect(list.map((o) => o.id)).not.toContain(OBSERVATION_A)
@@ -231,7 +192,9 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
       const repo = new AppointmentRepository({ ...PHYSICIAN_CTX })
 
       await reactivate('ehr_appointment', 'appointment_id', APPOINTMENT_A)
-      await repo.deactivate(APPOINTMENT_A)
+      const deactivated = await repo.deactivate(APPOINTMENT_A)
+      expect(deactivated?.id).toBe(APPOINTMENT_A)
+      expect(deactivated?.active).toBe(false)
 
       const list = await repo.findByPatient(PATIENT)
       expect(list.map((a) => a.id)).not.toContain(APPOINTMENT_A)
@@ -258,7 +221,9 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
 
       expect(await repo.findPatientIdById(CLAIM_A)).toBe(PATIENT)
 
-      await repo.deactivate(CLAIM_A)
+      const deactivated = await repo.deactivate(CLAIM_A)
+      expect(deactivated?.id).toBe(CLAIM_A)
+      expect(deactivated?.active).toBe(false)
 
       const list = await repo.findByPatient(PATIENT)
       expect(list.map((c) => c.id)).not.toContain(CLAIM_A)
@@ -285,6 +250,7 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
 
       const claim = await service.deactivateClaim(CLAIM_A)
       expect(claim?.id).toBe(CLAIM_A)
+      expect(claim?.active).toBe(false)
 
       const list = await service.listClaims({ patientId: PATIENT })
       expect(list.map((c) => c.id)).not.toContain(CLAIM_A)
@@ -307,7 +273,9 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
 
       expect(await repo.findPatientIdById(SERVICE_REQUEST_A)).toBe(PATIENT)
 
-      await repo.deactivate(SERVICE_REQUEST_A)
+      const deactivated = await repo.deactivate(SERVICE_REQUEST_A)
+      expect(deactivated?.id).toBe(SERVICE_REQUEST_A)
+      expect(deactivated?.active).toBe(false)
 
       const list = await repo.findByPatient(PATIENT)
       expect(list.map((s) => s.id)).not.toContain(SERVICE_REQUEST_A)
@@ -342,6 +310,7 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
 
       const sr = await service.deactivateServiceRequest(SERVICE_REQUEST_A)
       expect(sr?.id).toBe(SERVICE_REQUEST_A)
+      expect(sr?.active).toBe(false)
 
       await reactivate(
         'ehr_service_request',

@@ -17,8 +17,12 @@
  *
  * Oracle: the FHIR-style API contract (ehrSuccess/ehrNotFound/403 envelopes)
  * plus the soft-delete contract (200 + resource, row active=false afterwards).
- * Wrong behavior rejected: 403 'no patient context' (the pre-fix bug), or a
- * 200 that did not actually deactivate the row.
+ * Wrong behavior rejected: 403 'no patient context' (the pre-fix bug), a 200
+ * that did not actually deactivate the row, or a denied write reported as 404
+ * when the row is readable.
+ *
+ * No query rewriting: `setRLSContext` issues a bindable
+ * `SELECT set_config(name, $1, true)`, so the handlers run their real SQL.
  *
  * Requires TEST_ROUTE_DATABASE_URL; skipped when unset.
  *
@@ -102,36 +106,6 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
   } as const
 
   beforeAll(async () => {
-    const pgModule = (await import('pg')) as typeof import('pg')
-    const proto = (
-      pgModule.Client as unknown as {
-        prototype: { query: (c: unknown, v?: unknown, cb?: unknown) => unknown }
-      }
-    ).prototype
-    const original = proto.query
-    // Production `setRLSContext` issues `SET LOCAL app.tenant_id = $1`, which
-    // Postgres cannot bind (SET takes no parameters — pre-existing limitation,
-    // identical at the base commit). Rewrite only that statement into the
-    // semantically identical `SELECT set_config(name, value, true)`.
-    proto.query = function patchedQuery(
-      this: unknown,
-      config: unknown,
-      values?: unknown,
-      callback?: unknown,
-    ) {
-      if (typeof config === 'string') {
-        const match = config.match(/^SET LOCAL ([\w.]+) = \$1$/)
-        if (match && Array.isArray(values) && values.length === 1) {
-          const name = match[1] ?? ''
-          return original.call(this, {
-            text: `SELECT set_config('${name}', $1, true)`,
-            values: [String(values[0])],
-          })
-        }
-      }
-      return original.call(this, config, values, callback)
-    }
-
     const db = await import('@/lib/db')
     const { parseDatabaseUrl } = await import('@/lib/db/parse-database-url')
     db.initializeDatabase({ ...parseDatabaseUrl(dsn), max: 5 })
@@ -221,6 +195,46 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     expect(
       await isActive('ehr_appointment', 'appointment_id', APPOINTMENT_A),
     ).toBe(false)
+  })
+
+  it('answers 403, not 404, when a visible row cannot be updated', async () => {
+    const { EncounterRepository } =
+      await import('@/lib/ehr-native/repositories/encounter-repository')
+    const ctx = {
+      tenantId: TENANT,
+      userId: 'user-physician',
+      role: 'physician',
+      breakGlass: false,
+    } as const
+    // The pre-read the route performs: this row is readable, so a deactivate
+    // that returns null can only mean the UPDATE was denied.
+    expect(
+      await new EncounterRepository({ ...ctx }).findPatientIdById(ENCOUNTER_A),
+    ).toBe(PATIENT)
+
+    vi.spyOn(EncounterRepository.prototype, 'deactivate').mockResolvedValue(null)
+    try {
+      const res = await routeDelete['encounter'](ctxFor(ENCOUNTER_A), PHYSICIAN)
+      expect(res.status).toBe(403)
+      const body = (await res.json()) as {
+        data?: unknown
+        error?: { code?: string; message?: string }
+      }
+      expect(body.error?.code).toBe('forbidden')
+      expect(body.data).toBeUndefined()
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it('answers 404 for an appointment that does not exist', async () => {
+    const res = await routeDelete['appointment'](
+      ctxFor('99999999-9999-9999-9999-999999999999'),
+      PHYSICIAN,
+    )
+    expect(res.status).toBe(404)
+    const body = (await res.json()) as { error?: { code?: string } }
+    expect(body.error?.code).toBe('not_found')
   })
 
   it('DELETE claim: billing specialist deactivates through the full route', async () => {

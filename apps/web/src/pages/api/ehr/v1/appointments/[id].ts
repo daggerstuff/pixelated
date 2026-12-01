@@ -4,6 +4,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  ehrForbidden,
 } from '@/lib/ehr-native/api'
 import {
   SchedulingService,
@@ -139,8 +140,17 @@ export const DELETE = withV1Contract(
     if (!perm.allowed) return perm.response
     const service = new SchedulingService(perm.rlsContext)
 
+    // Read before writing: RLS decides read and write visibility separately, so
+    // an UPDATE that matches nothing is either an absent appointment or one the
+    // caller's role may see but not update. The pre-read separates the two.
+    const existing = await service.getAppointment(appointmentId)
+    if (!existing) return ehrNotFound('Appointment', appointmentId)
+
     const appointment = await service.deactivateAppointment(appointmentId)
-    if (!appointment) return ehrNotFound('Appointment', appointmentId)
+    if (!appointment)
+      return ehrForbidden(
+        `Appointment ${appointmentId} exists, but your role may not update it.`,
+      )
     return ehrSuccess(appointment)
   },
 )

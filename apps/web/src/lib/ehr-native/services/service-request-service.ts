@@ -54,7 +54,7 @@ export class ServiceRequestService {
    */
   async deactivateServiceRequest(
     serviceRequestId: string,
-  ): Promise<ServiceRequest | null> {
+  ): Promise<(ServiceRequest & { active: boolean }) | null> {
     return this.serviceRequestRepo.deactivate(
       validateServiceRequestId(serviceRequestId),
     )

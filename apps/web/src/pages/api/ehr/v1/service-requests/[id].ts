@@ -5,6 +5,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  ehrForbidden,
 } from '@/lib/ehr-native/api'
 import { ServiceRequestService } from '@/lib/ehr-native/services'
 /** EHR Native — Service Request Item API */
@@ -41,7 +42,10 @@ export const DELETE = withV1Contract(
 
     const serviceRequest =
       await service.deactivateServiceRequest(serviceRequestId)
-    if (!serviceRequest) return ehrNotFound('ServiceRequest', serviceRequestId)
+    if (!serviceRequest)
+      return ehrForbidden(
+        `ServiceRequest ${serviceRequestId} exists, but your role may not update it.`,
+      )
     return ehrSuccess(serviceRequest)
   },
 )

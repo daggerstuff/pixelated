@@ -420,7 +420,7 @@ export type FHIRBackboneElement = z.infer<typeof fhirBackboneElementSchema>
 // FHIRDomainResource — base for all FHIR domain resources
 // ---------------------------------------------------------------------------
 
-export const fhirDomainResourceSchema = z.object({
+export const fhirDomainResourceSchema = fhirBaseSchema.extend({
   text: z
     .object({
       status: fhirNarrativeStatusSchema,

@@ -1,3 +1,8 @@
+-- ============================================================================
+-- Rollback for Migration 019: EHR Soft-Delete for Remaining Resources
+-- Drops the index before its column on each of the six tables, newest last.
+-- ============================================================================
+
 DROP INDEX IF EXISTS idx_ehr_service_request_active;
 ALTER TABLE ehr_service_request DROP COLUMN IF EXISTS active;
 

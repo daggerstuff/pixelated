@@ -84,15 +84,8 @@ export async function requireEHRPermission(
   if (!result.granted) {
     return {
       allowed: false,
-      response: new Response(
-        JSON.stringify({
-          error: {
-            code: 'forbidden',
-            message:
-              result.reason ?? 'Insufficient permissions for this operation.',
-          },
-        }),
-        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      response: ehrForbidden(
+        result.reason ?? 'Insufficient permissions for this operation.',
       ),
     }
   }
@@ -140,15 +133,8 @@ export async function requireEHRPermissionWithBreakGlass(
   if (!result.granted) {
     return {
       allowed: false,
-      response: new Response(
-        JSON.stringify({
-          error: {
-            code: 'forbidden',
-            message:
-              result.reason ?? 'Insufficient permissions for this operation.',
-          },
-        }),
-        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      response: ehrForbidden(
+        result.reason ?? 'Insufficient permissions for this operation.',
       ),
     }
   }
@@ -294,6 +280,24 @@ export function ehrNotFound(resource: string, id: string): Response {
       error: { code: 'not_found', message: `${resource} ${id} not found.` },
     }),
     { status: 404, headers: { 'Content-Type': 'application/json' } },
+  )
+}
+
+/**
+ * Build a 403 forbidden response for a row the caller may read but not mutate.
+ *
+ * RLS filters writes independently of reads, so an UPDATE that matches nothing
+ * is either an absent row or one the role may not write. Endpoints that read
+ * the row first use this helper for the second case instead of reporting a
+ * denied write as a missing record.
+ *
+ * @param message - Why the caller may not perform the operation.
+ * @returns 403 Response with error envelope.
+ */
+export function ehrForbidden(message: string): Response {
+  return new Response(
+    JSON.stringify({ error: { code: 'forbidden', message } }),
+    { status: 403, headers: { 'Content-Type': 'application/json' } },
   )
 }
 

@@ -119,7 +119,9 @@ export class ClaimService {
    * Soft-deletes a claim by setting active = false.
    * The record remains for audit purposes.
    */
-  async deactivateClaim(claimId: string): Promise<Claim | null> {
+  async deactivateClaim(
+    claimId: string,
+  ): Promise<(Claim & { active: boolean }) | null> {
     return this.claimRepo.deactivate(validateClaimId(claimId))
   }
 }

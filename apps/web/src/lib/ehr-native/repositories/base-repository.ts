@@ -42,10 +42,13 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
       role: this.rlsContext.role,
       break_glass: this.rlsContext.breakGlass ?? false,
     })
-    await client.query(`SET LOCAL app.tenant_id = $1`, [
-      this.rlsContext.tenantId,
+    await client.query(
+      `SELECT set_config('app.tenant_id', $1, true)`,
+      [this.rlsContext.tenantId],
+    )
+    await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+      claims,
     ])
-    await client.query(`SET LOCAL request.jwt.claims = $1`, [claims])
   }
 
   /**
@@ -123,18 +126,31 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
    * The record is retained for audit purposes and remains reachable by
    * `findById`; default list queries filter on `active = true`.
    *
-   * @returns The stored FHIR resource, or null when not found or RLS denies access.
+   * The UPDATE is filtered by the table's RLS UPDATE policy, so a caller whose
+   * role may read the row but not write it also gets null back: at this layer
+   * an unchanged row is indistinguishable from a missing one. Callers that can
+   * read the row first (route handlers) use that split to answer 404 for an
+   * absent record and 403 for a present record the role may not write.
+   *
+   * @returns The stored resource with its persisted `active` flag (false), or
+   * null when not found or RLS denies access.
    */
-  async deactivate(id: string): Promise<TResource | null> {
+  async deactivate(
+    id: string,
+  ): Promise<(TResource & { active: boolean }) | null> {
     return this.withRLS(async (client) => {
-      const res = await client.query<{ fhir_resource: TResource }>(
+      const res = await client.query<{
+        fhir_resource: TResource
+        active: boolean
+      }>(
         `UPDATE ${this.tableName}
          SET active = false, updated_at = NOW()
          WHERE ${this.idColumn} = $1
-         RETURNING fhir_resource`,
+         RETURNING fhir_resource, active`,
         [id],
       )
-      return res.rows[0]?.fhir_resource ?? null
+      const row = res.rows[0]
+      return row ? { ...row.fhir_resource, active: row.active } : null
     })
   }
 

@@ -334,8 +334,12 @@ async function setRLSContext(
     role: rlsContext.role,
     break_glass: rlsContext.breakGlass ?? false,
   })
-  await client.query(`SET LOCAL app.tenant_id = $1`, [rlsContext.tenantId])
-  await client.query(`SET LOCAL request.jwt.claims = $1`, [claims])
+  await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [
+    rlsContext.tenantId,
+  ])
+  await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+    claims,
+  ])
 }
 
 // ─── Seed Function ─────────────────────────────────────

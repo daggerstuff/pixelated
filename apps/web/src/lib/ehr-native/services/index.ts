@@ -30,9 +30,16 @@ export {
   noteTemplateService,
 } from './note-template-service'
 
-export { SchedulingService } from './scheduling-service'
+export {
+  SchedulingService,
+  type UpdateAppointmentInput,
+} from './scheduling-service'
 
-export { ClaimsService, claimsService } from './claims-service'
+export {
+  ClaimsService,
+  claimsService,
+  type ClaimStatus,
+} from './claims-service'
 
 export { ClaimService, type ClaimSearchParams } from './claim-service'
 

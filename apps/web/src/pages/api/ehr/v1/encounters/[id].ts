@@ -5,6 +5,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  ehrForbidden,
 } from '@/lib/ehr-native/api'
 import { EncounterRepository } from '@/lib/ehr-native/repositories'
 /** EHR Native — Encounter Item API (F1.6) */
@@ -100,7 +101,10 @@ export const DELETE = withV1Contract(
     if (!perm.allowed) return perm.response
 
     const encounter = await repo.deactivate(encounterId)
-    if (!encounter) return ehrNotFound('Encounter', encounterId)
+    if (!encounter)
+      return ehrForbidden(
+        `Encounter ${encounterId} exists, but your role may not update it.`,
+      )
     return ehrSuccess(encounter)
   },
 )

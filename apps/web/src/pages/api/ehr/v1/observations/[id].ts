@@ -5,6 +5,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  ehrForbidden,
 } from '@/lib/ehr-native/api'
 import { ObservationRepository } from '@/lib/ehr-native/repositories'
 /** EHR Native — Observation Item API (F1.6) */
@@ -104,7 +105,10 @@ export const DELETE = withV1Contract(
     if (!perm.allowed) return perm.response
 
     const observation = await repo.deactivate(observationId)
-    if (!observation) return ehrNotFound('Observation', observationId)
+    if (!observation)
+      return ehrForbidden(
+        `Observation ${observationId} exists, but your role may not update it.`,
+      )
     return ehrSuccess(observation)
   },
 )

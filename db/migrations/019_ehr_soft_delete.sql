@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 018: EHR Soft-Delete for Remaining Resources
+-- Migration 019: EHR Soft-Delete for Remaining Resources
 -- Description: Adds the `active` soft-delete column to the six EHR tables that
 --              lacked it, following the ehr_practitioner / ehr_patient
 --              precedent in 015 (BOOLEAN NOT NULL DEFAULT true, indexed on
