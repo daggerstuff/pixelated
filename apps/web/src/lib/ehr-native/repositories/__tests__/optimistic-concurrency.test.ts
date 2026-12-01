@@ -1,0 +1,212 @@
+import type { PoolClient } from 'pg'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/db', () => ({
+  query: vi.fn(),
+  transaction: vi.fn(),
+}))
+
+const mockQuery = vi.fn()
+const mockClient = {
+  query: mockQuery,
+} as unknown as PoolClient
+
+const { transaction } = await import('@/lib/db')
+const mockedTransaction = vi.mocked(transaction)
+
+import type { RLSContext } from '../base-repository'
+const { PreconditionFailedError } = await import('../base-repository')
+const { PatientRepository } = await import('../patient-repository')
+
+const rlsContext: RLSContext = {
+  tenantId: 'tenant-123',
+  userId: 'user-456',
+  role: 'physician',
+  breakGlass: false,
+}
+
+const validPatient = {
+  resourceType: 'Patient' as const,
+  identifier: [{ system: 'http://hospital.example.org/mrn', value: 'MRN-001' }],
+  active: true,
+  name: [{ family: 'Doe', given: ['John'] }],
+  gender: 'male',
+  birthDate: '1990-01-15',
+}
+
+/**
+ * Queues the statements one `update()` call issues inside its transaction:
+ * two RLS SET LOCALs, the read of the existing row, then the guarded UPDATE.
+ */
+function queueUpdate(opts: {
+  existing: object | null
+  updated?: { fhir_resource: object; version_id: number } | null
+  storedVersion?: number
+}) {
+  mockQuery.mockResolvedValueOnce({ rows: [] }) // SET LOCAL app.tenant_id
+  mockQuery.mockResolvedValueOnce({ rows: [] }) // SET LOCAL request.jwt.claims
+  mockQuery.mockResolvedValueOnce({
+    rows: opts.existing ? [{ fhir_resource: opts.existing }] : [],
+    rowCount: opts.existing ? 1 : 0,
+  })
+  if (!opts.existing) return
+
+  mockQuery.mockResolvedValueOnce({ rows: [] }) // SET LOCAL (second transaction)
+  mockQuery.mockResolvedValueOnce({ rows: [] }) // SET LOCAL
+  mockQuery.mockResolvedValueOnce({
+    rows: opts.updated ? [opts.updated] : [],
+    rowCount: opts.updated ? 1 : 0,
+  })
+  if (opts.updated) return
+
+  // A guarded UPDATE that matched nothing re-reads the row to decide 404 vs 412.
+  mockQuery.mockResolvedValueOnce({
+    rows:
+      opts.storedVersion === undefined
+        ? []
+        : [{ version_id: opts.storedVersion }],
+    rowCount: opts.storedVersion === undefined ? 0 : 1,
+  })
+}
+
+describe('PatientRepository optimistic concurrency', () => {
+  let repo: InstanceType<typeof PatientRepository>
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedTransaction.mockImplementation(async (cb) => cb(mockClient))
+    mockQuery.mockReset()
+    repo = new PatientRepository(rlsContext)
+  })
+
+  describe('findByIdVersioned', () => {
+    it('returns the resource with its version and weak ETag', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              fhir_resource: { ...validPatient, id: 'p-1' },
+              version_id: 4,
+            },
+          ],
+          rowCount: 1,
+        })
+
+      const result = await repo.findByIdVersioned('p-1')
+
+      expect(result).not.toBeNull()
+      expect(result?.versionId).toBe('4')
+      expect(result?.etag).toBe('W/"4"')
+      expect(result?.resource.meta?.versionId).toBe('4')
+      const selectCall = mockQuery.mock.calls[2]
+      expect(selectCall[0]).toContain('version_id')
+      expect(selectCall[0]).toContain('FROM ehr_patient')
+    })
+
+    it('returns null when the resource does not exist', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+
+      expect(await repo.findByIdVersioned('missing')).toBeNull()
+    })
+  })
+
+  describe('update with a matching If-Match', () => {
+    it('writes and returns the incremented version', async () => {
+      queueUpdate({
+        existing: { ...validPatient, id: 'p-1' },
+        updated: {
+          fhir_resource: {
+            ...validPatient,
+            id: 'p-1',
+            name: [{ family: 'Smith', given: ['John'] }],
+          },
+          version_id: 5,
+        },
+      })
+
+      const result = await repo.update(
+        'p-1',
+        { name: [{ family: 'Smith' }] },
+        'W/"4"',
+      )
+
+      expect(result).not.toBeNull()
+      expect(result?.name?.[0]?.family).toBe('Smith')
+      const updateCall = mockQuery.mock.calls[5]
+      expect(updateCall[0]).toContain('UPDATE ehr_patient')
+      expect(updateCall[0]).toContain('version_id = version_id + 1')
+      expect(updateCall[0]).toContain('version_id = ANY($2::integer[])')
+      expect(updateCall[1][1]).toEqual([4])
+    })
+  })
+
+  describe('update with a stale If-Match', () => {
+    it('throws PreconditionFailedError and leaves the row untouched', async () => {
+      queueUpdate({
+        existing: { ...validPatient, id: 'p-1' },
+        updated: null,
+        storedVersion: 5,
+      })
+
+      await expect(
+        repo.update('p-1', { name: [{ family: 'Smith' }] }, 'W/"4"'),
+      ).rejects.toBeInstanceOf(PreconditionFailedError)
+
+      const updateCall = mockQuery.mock.calls[5]
+      expect(updateCall[0]).toContain('UPDATE ehr_patient')
+      // The version guard is in the same statement as the write.
+      expect(updateCall[1][1]).toEqual([4])
+    })
+
+    it('reports the version that actually won', async () => {
+      queueUpdate({
+        existing: { ...validPatient, id: 'p-1' },
+        updated: null,
+        storedVersion: 9,
+      })
+
+      const error = await repo
+        .update('p-1', { active: false }, 'W/"4"')
+        .catch((err: unknown) => err)
+
+      expect(error).toBeInstanceOf(PreconditionFailedError)
+      expect(
+        (error as InstanceType<typeof PreconditionFailedError>).actualVersionId,
+      ).toBe('9')
+    })
+  })
+
+  describe('update without If-Match', () => {
+    it('writes unconditionally but still advances the version', async () => {
+      queueUpdate({
+        existing: { ...validPatient, id: 'p-1' },
+        updated: {
+          fhir_resource: { ...validPatient, id: 'p-1', active: false },
+          version_id: 6,
+        },
+      })
+
+      const result = await repo.update('p-1', { active: false })
+
+      expect(result?.active).toBe(false)
+      const updateCall = mockQuery.mock.calls[5]
+      expect(updateCall[1][1]).toBeNull()
+    })
+  })
+
+  describe('update of a missing resource', () => {
+    it('returns null so the caller can answer 404', async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+
+      expect(await repo.update('missing', { active: false })).toBeNull()
+    })
+  })
+})

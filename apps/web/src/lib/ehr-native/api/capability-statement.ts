@@ -26,8 +26,10 @@ type FhirResourceType = (typeof IMPLEMENTED_FHIR_RESOURCES)[number]
 
 /**
  * The interactions supported per resource type.
- * Most resources support: read, search-type, create, patch.
- * Notes (DocumentReference) also support a custom "sign" operation.
+ * Most resources support: read, search-type, create, update, patch.
+ * Patient, Encounter, Observation, and Appointment support versioned updates
+ * guarded by `If-Match`. Notes (DocumentReference) also support a custom
+ * "sign" operation.
  */
 const RESOURCE_INTERACTIONS: Record<
   FhirResourceType,
@@ -44,7 +46,7 @@ const RESOURCE_INTERACTIONS: Record<
     read: true,
     search: true,
     create: true,
-    update: false,
+    update: true,
     patch: true,
     delete: true,
   },
@@ -52,7 +54,7 @@ const RESOURCE_INTERACTIONS: Record<
     read: true,
     search: true,
     create: true,
-    update: false,
+    update: true,
     patch: true,
     delete: false,
   },
@@ -60,7 +62,7 @@ const RESOURCE_INTERACTIONS: Record<
     read: true,
     search: true,
     create: true,
-    update: false,
+    update: true,
     patch: true,
     delete: false,
   },
@@ -68,7 +70,7 @@ const RESOURCE_INTERACTIONS: Record<
     read: true,
     search: true,
     create: true,
-    update: false,
+    update: true,
     patch: true,
     delete: false,
   },
@@ -207,6 +209,9 @@ export function generateCapabilityStatement(): Record<string, unknown> {
     fhirVersion: '4.0.1',
     format: ['json'],
     patchFormat: 'application/fhir+json',
+    // Resource versioning is advertised for the resources that carry a row
+    // version and support conditional updates via If-Match.
+    versioning: 'versioned-update',
     implementation: {
       description: 'Pixelated Empathy EHR Module',
       url: 'https://api.pixelatedempathy.com',
@@ -215,9 +220,11 @@ export function generateCapabilityStatement(): Record<string, unknown> {
       {
         mode: 'server',
         documentation:
-          'Pixelated Empathy EHR FHIR R4 API. Supports read, search, create, and patch ' +
+          'Pixelated Empathy EHR FHIR R4 API. Supports read, search, create, update, and patch ' +
           'operations for clinical resources with multi-tenant isolation (RLS), ' +
-          'audit hash chaining, and consent-gated access.',
+          'audit hash chaining, and consent-gated access. Updates to Patient, Encounter, ' +
+          'Observation, and Appointment support optimistic concurrency: reads return a weak ' +
+          'ETag, and a conditional update whose If-Match no longer matches returns 412.',
         security: {
           cors: true,
           service: [

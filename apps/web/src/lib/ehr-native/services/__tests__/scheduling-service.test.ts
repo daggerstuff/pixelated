@@ -190,6 +190,7 @@ describe('SchedulingService', () => {
       expect(mockAppointmentRepo.update).toHaveBeenCalledWith(
         validAppointmentId,
         { status: 'checked-in' },
+        null,
       )
     })
   })
@@ -203,6 +204,7 @@ describe('SchedulingService', () => {
       expect(mockAppointmentRepo.update).toHaveBeenCalledWith(
         validAppointmentId,
         { status: 'fulfilled' },
+        null,
       )
     })
   })
@@ -217,6 +219,7 @@ describe('SchedulingService', () => {
       expect(mockAppointmentRepo.update).toHaveBeenCalledWith(
         validAppointmentId,
         { status: 'no-show' },
+        null,
       )
     })
   })

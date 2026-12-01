@@ -69,6 +69,8 @@ export interface CreateAppointmentInput {
 export interface UpdateAppointmentInput {
   /** Partial FHIR Appointment fields to merge with the existing record. */
   readonly fhirResource: Partial<Appointment>
+  /** Raw `If-Match` precondition; the write fails with 412 when it is stale. */
+  readonly ifMatch?: string | null
 }
 
 export interface ScheduleSearchParams {
@@ -144,6 +146,18 @@ export class SchedulingService {
   }
 
   /**
+   * Retrieves an appointment together with the row version that guards it.
+   *
+   * @param appointmentId - UUID of the appointment
+   * @returns The Appointment resource with its ETag, or null if not found
+   */
+  async getAppointmentVersioned(appointmentId: string) {
+    return this.appointmentRepo.findByIdVersioned(
+      validateId(appointmentId, 'appointment ID'),
+    )
+  }
+
+  /**
    * Updates an existing appointment's FHIR resource.
    *
    * @param appointmentId - UUID of the appointment to update
@@ -157,6 +171,7 @@ export class SchedulingService {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       input.fhirResource,
+      input.ifMatch ?? null,
     )
   }
 
@@ -170,6 +185,7 @@ export class SchedulingService {
   async cancelAppointment(
     appointmentId: string,
     cancelationReason?: unknown,
+    ifMatch: string | null = null,
   ): Promise<Appointment | null> {
     const update: Partial<Appointment> = { status: 'cancelled' }
     if (cancelationReason) {
@@ -179,6 +195,7 @@ export class SchedulingService {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       update,
+      ifMatch,
     )
   }
 
@@ -194,6 +211,7 @@ export class SchedulingService {
     appointmentId: string,
     newStart: string,
     newEnd: string,
+    ifMatch: string | null = null,
   ): Promise<Appointment | null> {
     const start = validateIsoTimestamp(newStart, 'new start time')
     const end = validateIsoTimestamp(newEnd, 'new end time')
@@ -203,6 +221,7 @@ export class SchedulingService {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { start, end },
+      ifMatch,
     )
   }
 
@@ -212,10 +231,14 @@ export class SchedulingService {
    * @param appointmentId - UUID of the appointment
    * @returns The updated (checked-in) Appointment resource, or null if not found
    */
-  async checkInAppointment(appointmentId: string): Promise<Appointment | null> {
+  async checkInAppointment(
+    appointmentId: string,
+    ifMatch: string | null = null,
+  ): Promise<Appointment | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { status: 'checked-in' },
+      ifMatch,
     )
   }
 
@@ -227,10 +250,12 @@ export class SchedulingService {
    */
   async completeAppointment(
     appointmentId: string,
+    ifMatch: string | null = null,
   ): Promise<Appointment | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { status: 'fulfilled' },
+      ifMatch,
     )
   }
 
@@ -240,10 +265,14 @@ export class SchedulingService {
    * @param appointmentId - UUID of the appointment
    * @returns The updated (no-show) Appointment resource, or null if not found
    */
-  async markNoShow(appointmentId: string): Promise<Appointment | null> {
+  async markNoShow(
+    appointmentId: string,
+    ifMatch: string | null = null,
+  ): Promise<Appointment | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { status: 'no-show' },
+      ifMatch,
     )
   }
 

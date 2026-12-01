@@ -421,6 +421,10 @@ export type FHIRBackboneElement = z.infer<typeof fhirBackboneElementSchema>
 // ---------------------------------------------------------------------------
 
 export const fhirDomainResourceSchema = z.object({
+  id: fhirIdSchema.optional(),
+  meta: fhirMetaSchema.optional(),
+  implicitRules: fhirUriSchema.optional(),
+  language: fhirCodeSchema.optional(),
   text: z
     .object({
       status: fhirNarrativeStatusSchema,

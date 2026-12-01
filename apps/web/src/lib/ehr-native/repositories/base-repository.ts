@@ -1,6 +1,7 @@
 import type { PoolClient } from 'pg'
 
 import { transaction, type DbQueryResult, type QueryResultRow } from '../../db'
+import { generateETag, parseETag } from '../fhir/etag'
 
 /**
  * Context for Row-Level Security (RLS) policies.
@@ -15,6 +16,36 @@ export interface RLSContext {
   role: string
   /** Whether break-glass access is active */
   breakGlass?: boolean
+}
+
+/**
+ * A stored FHIR resource together with the row version that guards it.
+ */
+export interface VersionedResource<TResource> {
+  /** The stored FHIR resource, carrying `meta.versionId`. */
+  readonly resource: TResource
+  /** The row's current version id. */
+  readonly versionId: string
+  /** The weak ETag a client echoes back in `If-Match`. */
+  readonly etag: string
+}
+
+/**
+ * Raised when an update's `If-Match` precondition does not match the stored
+ * version. Callers map this to 412 Precondition Failed.
+ */
+export class PreconditionFailedError extends Error {
+  constructor(
+    readonly ifMatch: string,
+    readonly actualVersionId: string | null,
+  ) {
+    super(
+      actualVersionId === null
+        ? `If-Match precondition "${ifMatch}" names no usable resource version.`
+        : `If-Match precondition "${ifMatch}" does not match the current resource version ${actualVersionId}.`,
+    )
+    this.name = 'PreconditionFailedError'
+  }
 }
 
 /**
@@ -76,6 +107,29 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
   }
 
   /**
+   * Finds a single resource together with the row version that guards it.
+   *
+   * The returned resource carries its version in `meta.versionId`, and the
+   * ETag is the validator a client sends back in `If-Match` to update.
+   * Returns null when not found or when RLS denies access.
+   */
+  async findByIdVersioned(
+    id: string,
+  ): Promise<VersionedResource<TResource> | null> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{
+        fhir_resource: TResource
+        version_id: number
+      }>(
+        `SELECT fhir_resource, version_id FROM ${this.tableName} WHERE ${this.idColumn} = $1`,
+        [id],
+      )
+      const row = res.rows[0]
+      return row ? toVersionedResult(row) : null
+    })
+  }
+
+  /**
    * Retrieves all resources for a given patient, ordered by most recent first.
    */
   async findByPatient(
@@ -122,6 +176,69 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
   }
 
   /**
+   * Writes a merged resource, guarded by an `If-Match` precondition.
+   *
+   * The version check and the write are one conditional UPDATE: the row is
+   * locked, `version_id` is compared in the same statement that increments
+   * it, so two concurrent writers cannot both pass. When the precondition
+   * is omitted the write is unconditional but still advances the version.
+   *
+   * @param id - The resource's UUID.
+   * @param ifMatch - Raw `If-Match` value, or null for an unconditional write.
+   * @param columns - Denormalized column assignments to write with the JSONB.
+   * @param merged - The complete validated resource to store.
+   * @returns The updated resource with its new version, or null when the
+   *   resource does not exist (the caller maps that to 404).
+   * @throws PreconditionFailedError when a precondition was supplied and the
+   *   stored version no longer satisfies it.
+   */
+  protected async updateVersioned(
+    id: string,
+    ifMatch: string | null,
+    columns: ReadonlyArray<{ column: string; value: unknown }>,
+    merged: TResource,
+  ): Promise<VersionedResource<TResource> | null> {
+    const expected = ifMatch === null ? null : expectedVersions(ifMatch)
+
+    return this.withRLS(async (client) => {
+      const params: unknown[] = [
+        id,
+        expected,
+        ...columns.map((entry) => entry.value),
+        JSON.stringify(merged),
+      ]
+      const assignments = columns
+        .map((entry, index) => `${entry.column} = $${index + 3}`)
+        .join(', ')
+      const res = await client.query<{
+        fhir_resource: TResource
+        version_id: number
+      }>(
+        `UPDATE ${this.tableName}
+         SET ${assignments}, fhir_resource = $${params.length},
+             version_id = version_id + 1, updated_at = NOW()
+         WHERE ${this.idColumn} = $1
+           AND ($2::integer[] IS NULL OR version_id = ANY($2::integer[]))
+         RETURNING fhir_resource, version_id`,
+        params,
+      )
+
+      const row = res.rows[0]
+      if (row) return toVersionedResult(row)
+
+      if (expected === null) return null
+
+      const current = await client.query<{ version_id: number }>(
+        `SELECT version_id FROM ${this.tableName} WHERE ${this.idColumn} = $1`,
+        [id],
+      )
+      const stored = current.rows[0]
+      if (!stored) return null
+      throw new PreconditionFailedError(ifMatch, String(stored.version_id))
+    })
+  }
+
+  /**
    * Helper to execute a raw query within RLS context and return rows.
    */
   protected async queryWithRLS<TResult extends QueryResultRow>(
@@ -134,5 +251,46 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
         params,
       ) as unknown as DbQueryResult<TResult>
     })
+  }
+}
+
+/**
+ * Resolves an `If-Match` value to the set of acceptable version numbers.
+ *
+ * Returns null for the wildcard precondition, which asserts only that the
+ * resource exists. Throws when the value names no usable version.
+ */
+function expectedVersions(ifMatch: string): number[] | null {
+  const trimmed = ifMatch.trim()
+  if (trimmed === '*') return null
+
+  const versions: number[] = []
+  for (const part of trimmed.split(',')) {
+    const version = parseETag(part)
+    if (version === null || !/^\d+$/.test(version)) {
+      throw new PreconditionFailedError(ifMatch, null)
+    }
+    versions.push(Number(version))
+  }
+  if (versions.length === 0) {
+    throw new PreconditionFailedError(ifMatch, null)
+  }
+  return versions
+}
+
+function toVersionedResult<
+  TResource extends { meta?: { versionId?: string } },
+>(row: {
+  fhir_resource: TResource
+  version_id: number
+}): VersionedResource<TResource> {
+  const versionId = String(row.version_id)
+  return {
+    resource: {
+      ...row.fhir_resource,
+      meta: { ...row.fhir_resource.meta, versionId },
+    },
+    versionId,
+    etag: generateETag(versionId),
   }
 }

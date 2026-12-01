@@ -57,10 +57,14 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Updates an existing appointment's FHIR resource and denormalized columns.
+   *
+   * The write is guarded by the caller's `If-Match` precondition so a stale
+   * client cannot overwrite a concurrent change.
    */
   async update(
     id: string,
     appointment: Partial<Appointment>,
+    ifMatch: string | null = null,
   ): Promise<Appointment | null> {
     const existing = await this.findById(id)
     if (!existing) return null
@@ -78,25 +82,19 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     const startTime = merged.start ?? null
     const endTime = merged.end ?? null
 
-    return this.withRLS(async (client) => {
-      const res = await client.query<{ fhir_resource: Appointment }>(
-        `UPDATE ehr_appointment
-         SET patient_id = $2, practitioner_id = $3, status = $4, start_time = $5, end_time = $6,
-             fhir_resource = $7, updated_at = NOW()
-         WHERE appointment_id = $1
-         RETURNING fhir_resource`,
-        [
-          id,
-          patientId,
-          practitionerId,
-          merged.status ?? 'proposed',
-          startTime,
-          endTime,
-          JSON.stringify(merged),
-        ],
-      )
-      return res.rows[0]?.fhir_resource ?? null
-    })
+    const result = await this.updateVersioned(
+      id,
+      ifMatch,
+      [
+        { column: 'patient_id', value: patientId },
+        { column: 'practitioner_id', value: practitionerId },
+        { column: 'status', value: merged.status ?? 'proposed' },
+        { column: 'start_time', value: startTime },
+        { column: 'end_time', value: endTime },
+      ],
+      merged,
+    )
+    return result?.resource ?? null
   }
 
   /**

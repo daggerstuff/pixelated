@@ -112,6 +112,8 @@ export interface CreatePatientInput {
 export interface UpdatePatientInput {
   /** Partial FHIR Patient fields to merge with the existing record. */
   readonly fhirResource: Partial<Patient>
+  /** Raw `If-Match` precondition; the write fails with 412 when it is stale. */
+  readonly ifMatch?: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -155,6 +157,16 @@ export class PatientService {
   }
 
   /**
+   * Retrieves a patient together with the row version that guards it.
+   *
+   * @param patientId - UUID of the patient
+   * @returns The Patient resource with its ETag, or null if not found
+   */
+  async getPatientVersioned(patientId: string) {
+    return this.patientRepo.findByIdVersioned(validatePatientId(patientId))
+  }
+
+  /**
    * Retrieves a patient by their Medical Record Number (MRN).
    *
    * @param mrn - Medical Record Number to search for
@@ -182,6 +194,7 @@ export class PatientService {
     return this.patientRepo.update(
       validatePatientId(patientId),
       input.fhirResource,
+      input.ifMatch ?? null,
     )
   }
 

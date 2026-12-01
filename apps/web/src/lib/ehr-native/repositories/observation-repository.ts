@@ -54,10 +54,14 @@ export class ObservationRepository extends BaseRepository<Observation> {
 
   /**
    * Updates an existing observation's FHIR resource and denormalized columns.
+   *
+   * The write is guarded by the caller's `If-Match` precondition so a stale
+   * client cannot overwrite a concurrent change.
    */
   async update(
     id: string,
     observation: Partial<Observation>,
+    ifMatch: string | null = null,
   ): Promise<Observation | null> {
     const existing = await this.findById(id)
     if (!existing) return null
@@ -72,25 +76,19 @@ export class ObservationRepository extends BaseRepository<Observation> {
     const code = merged.code?.coding?.[0]?.code ?? merged.code?.text ?? null
     const effectiveDate = merged.effectiveDateTime ?? null
 
-    return this.withRLS(async (client) => {
-      const res = await client.query<{ fhir_resource: Observation }>(
-        `UPDATE ehr_observation
-         SET patient_id = $2, encounter_id = $3, status = $4, code = $5, effective_date = $6,
-             fhir_resource = $7, updated_at = NOW()
-         WHERE observation_id = $1
-         RETURNING fhir_resource`,
-        [
-          id,
-          patientId,
-          encounterId,
-          merged.status ?? 'final',
-          code,
-          effectiveDate,
-          JSON.stringify(merged),
-        ],
-      )
-      return res.rows[0]?.fhir_resource ?? null
-    })
+    const result = await this.updateVersioned(
+      id,
+      ifMatch,
+      [
+        { column: 'patient_id', value: patientId },
+        { column: 'encounter_id', value: encounterId },
+        { column: 'status', value: merged.status ?? 'final' },
+        { column: 'code', value: code },
+        { column: 'effective_date', value: effectiveDate },
+      ],
+      merged,
+    )
+    return result?.resource ?? null
   }
 
   /**

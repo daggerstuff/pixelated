@@ -47,8 +47,15 @@ export class PatientRepository extends BaseRepository<Patient> {
 
   /**
    * Updates an existing patient's FHIR resource and denormalized columns.
+   *
+   * The write is guarded by the caller's `If-Match` precondition so a stale
+   * client cannot overwrite a concurrent change.
    */
-  async update(id: string, patient: Partial<Patient>): Promise<Patient | null> {
+  async update(
+    id: string,
+    patient: Partial<Patient>,
+    ifMatch: string | null = null,
+  ): Promise<Patient | null> {
     const existing = await this.findById(id)
     if (!existing) return null
     const merged = patientSchema.parse({
@@ -56,26 +63,23 @@ export class PatientRepository extends BaseRepository<Patient> {
       ...patient,
       resourceType: 'Patient',
     })
-    return this.withRLS(async (client) => {
-      const res = await client.query<{ fhir_resource: Patient }>(
-        `UPDATE ehr_patient
-         SET mrn = $2, active = $3, family_name = $4, given_name = $5, birth_date = $6, gender = $7,
-             fhir_resource = $8, updated_at = NOW()
-         WHERE patient_id = $1
-         RETURNING fhir_resource`,
-        [
-          id,
-          merged.identifier?.[0]?.value ?? null,
-          merged.active ?? true,
-          merged.name?.[0]?.family ?? null,
-          merged.name?.[0]?.given?.[0] ?? null,
-          merged.birthDate ?? null,
-          merged.gender ?? null,
-          JSON.stringify(merged),
-        ],
-      )
-      return res.rows[0]?.fhir_resource ?? null
-    })
+    const result = await this.updateVersioned(
+      id,
+      ifMatch,
+      [
+        {
+          column: 'mrn',
+          value: merged.identifier?.[0]?.value ?? null,
+        },
+        { column: 'active', value: merged.active ?? true },
+        { column: 'family_name', value: merged.name?.[0]?.family ?? null },
+        { column: 'given_name', value: merged.name?.[0]?.given?.[0] ?? null },
+        { column: 'birth_date', value: merged.birthDate ?? null },
+        { column: 'gender', value: merged.gender ?? null },
+      ],
+      merged,
+    )
+    return result?.resource ?? null
   }
 
   /**
