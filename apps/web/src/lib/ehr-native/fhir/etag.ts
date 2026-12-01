@@ -27,9 +27,13 @@ export function generateETag(versionId: string): string {
 /**
  * Parses the version id out of an ETag value.
  *
- * Accepts both the weak form FHIR mandates (`W/"3"`) and a bare strong form
- * (`"3"`), since some clients strip the weakness marker. A wildcard
- * (`*`) is not a version and yields null.
+ * FHIR R4 mandates the weak form (`W/"3"`) for validators in both directions.
+ * This parser deliberately also accepts the strong form (`"3"`) as an
+ * accepted deviation from literal FHIR conformance: some clients and proxies
+ * strip the `W/` weakness marker in transit, and rejecting the bare form would
+ * leave those clients unable to update at all. A version mismatch still fails
+ * closed with 412 either way. A wildcard (`*`) is not a version and yields
+ * null.
  *
  * @param etag - The raw `If-Match` value.
  * @returns The version id, or null when the value carries none.
