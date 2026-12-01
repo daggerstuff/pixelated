@@ -12,11 +12,11 @@ import {
   PreconditionFailedError,
   type VersionedResource,
 } from '@/lib/ehr-native/repositories'
-import type { Appointment } from '@/lib/ehr-native/types'
 import {
   SchedulingService,
   type UpdateAppointmentInput,
 } from '@/lib/ehr-native/services'
+import type { Appointment } from '@/lib/ehr-native/types'
 /** EHR Native — Appointment Item API (F1.6) */
 import { withV1Contract } from '@/lib/middleware/with-v1-contract'
 
@@ -106,10 +106,7 @@ export const PATCH = withV1Contract(
           updated = await service.checkInAppointment(appointmentId, ifMatch)
           break
         case 'complete':
-          updated = await service.completeAppointment(
-            appointmentId,
-            ifMatch,
-          )
+          updated = await service.completeAppointment(appointmentId, ifMatch)
           break
         case 'no-show':
           updated = await service.markNoShow(appointmentId, ifMatch)

@@ -122,7 +122,9 @@ describe('PatientRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
-          rows: [{ fhir_resource: { ...existing, active: false }, version_id: 2 }],
+          rows: [
+            { fhir_resource: { ...existing, active: false }, version_id: 2 },
+          ],
           rowCount: 1,
         })
 
@@ -245,9 +247,7 @@ describe('PatientRepository', () => {
       const tenantCall = mockQuery.mock.calls[0]
       const claimsCall = mockQuery.mock.calls[1]
 
-      expect(tenantCall[0]).toContain(
-        "set_config('app.tenant_id', $1, true)",
-      )
+      expect(tenantCall[0]).toContain("set_config('app.tenant_id', $1, true)")
       expect(tenantCall[1]).toEqual(['tenant-123'])
 
       expect(claimsCall[0]).toContain(

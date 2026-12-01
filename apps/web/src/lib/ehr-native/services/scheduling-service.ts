@@ -163,7 +163,7 @@ export class SchedulingService {
    *
    * @param appointmentId - UUID of the appointment to update
    * @param input - Partial FHIR Appointment fields to merge
-   * @returns The updated Appointment resource, or null if not found
+   * @returns The updated Appointment with its version and ETag, or null if not found
    */
   async updateAppointment(
     appointmentId: string,
@@ -181,7 +181,7 @@ export class SchedulingService {
    *
    * @param appointmentId - UUID of the appointment to cancel
    * @param cancelationReason - Optional FHIR CodeableConcept for the cancellation reason
-   * @returns The updated (cancelled) Appointment resource, or null if not found
+   * @returns The updated (cancelled) Appointment with its version and ETag, or null if not found
    */
   async cancelAppointment(
     appointmentId: string,
@@ -206,7 +206,7 @@ export class SchedulingService {
    * @param appointmentId - UUID of the appointment to reschedule
    * @param newStart - New start time (ISO 8601)
    * @param newEnd - New end time (ISO 8601)
-   * @returns The updated Appointment resource, or null if not found
+   * @returns The updated Appointment with its version and ETag, or null if not found
    */
   async rescheduleAppointment(
     appointmentId: string,
@@ -230,7 +230,7 @@ export class SchedulingService {
    * Checks in a patient for an appointment by setting status to 'checked-in'.
    *
    * @param appointmentId - UUID of the appointment
-   * @returns The updated (checked-in) Appointment resource, or null if not found
+   * @returns The updated (checked-in) Appointment with its version and ETag, or null if not found
    */
   async checkInAppointment(
     appointmentId: string,
@@ -247,7 +247,7 @@ export class SchedulingService {
    * Marks an appointment as fulfilled (completed).
    *
    * @param appointmentId - UUID of the appointment
-   * @returns The updated (fulfilled) Appointment resource, or null if not found
+   * @returns The updated (fulfilled) Appointment with its version and ETag, or null if not found
    */
   async completeAppointment(
     appointmentId: string,
@@ -264,7 +264,7 @@ export class SchedulingService {
    * Marks an appointment as a no-show.
    *
    * @param appointmentId - UUID of the appointment
-   * @returns The updated (no-show) Appointment resource, or null if not found
+   * @returns The updated (no-show) Appointment with its version and ETag, or null if not found
    */
   async markNoShow(
     appointmentId: string,

@@ -67,11 +67,7 @@ export const PATCH = withV1Contract('updateEncounter', async (ctx, caller) => {
   if (!raw) return ehrValidationError('Request body must be valid JSON.')
 
   try {
-    const updated = await repo.update(
-      encounterId,
-      raw,
-      getIfMatch(ctx.request),
-    )
+    const updated = await repo.update(encounterId, raw, getIfMatch(ctx.request))
     if (!updated) return ehrNotFound('Encounter', encounterId)
     return withETag(ehrSuccess(updated.resource), updated.etag)
   } catch (err) {

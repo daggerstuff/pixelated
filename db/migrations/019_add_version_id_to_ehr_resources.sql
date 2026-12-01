@@ -23,4 +23,4 @@ ALTER TABLE ehr_appointment
     ADD COLUMN IF NOT EXISTS version_id INTEGER NOT NULL DEFAULT 1;
 
 -- Existing rows keep the version they were last written at; the column starts
--- every row at 1 and increments on each successful conditional update.
+-- every row at 1 and increments on each successful update, conditional or not.

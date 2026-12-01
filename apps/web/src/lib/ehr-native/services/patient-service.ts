@@ -186,7 +186,7 @@ export class PatientService {
    *
    * @param patientId - UUID of the patient to update
    * @param input - Partial FHIR Patient fields to merge
-   * @returns The updated Patient resource, or null if not found
+   * @returns The updated Patient with its version and ETag, or null if not found
    */
   async updatePatient(
     patientId: string,
@@ -245,7 +245,7 @@ export class PatientService {
    * This is a soft delete — the record remains for audit purposes.
    *
    * @param patientId - UUID of the patient to deactivate
-   * @returns The updated (inactive) Patient resource, or null if not found
+   * @returns The updated (inactive) Patient with its version and ETag, or null if not found
    */
   async deactivatePatient(
     patientId: string,
