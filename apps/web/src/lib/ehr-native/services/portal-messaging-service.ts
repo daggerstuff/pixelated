@@ -95,7 +95,7 @@ class CommunicationRepository extends BaseRepository<
   DocumentReference & { id?: string }
 > {
   protected readonly tableName = 'ehr_document_reference'
-  protected readonly idColumn = 'document_reference_id'
+  protected readonly idColumn = 'document_id'
   protected readonly resourceType = 'DocumentReference'
 
   async createThread(

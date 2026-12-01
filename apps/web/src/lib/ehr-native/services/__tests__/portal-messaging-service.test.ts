@@ -23,7 +23,7 @@ vi.mock('@/lib/ehr-native/repositories/base-repository', () => ({
   BaseRepository: class MockBaseRepository {
     protected rlsContext: RLSContext
     protected readonly tableName = 'ehr_document_reference'
-    protected readonly idColumn = 'document_reference_id'
+    protected readonly idColumn = 'document_id'
     protected readonly resourceType = 'DocumentReference'
     constructor(rlsContext: RLSContext) {
       this.rlsContext = rlsContext

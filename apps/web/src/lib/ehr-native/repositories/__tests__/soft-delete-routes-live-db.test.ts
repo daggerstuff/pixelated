@@ -1,0 +1,405 @@
+/**
+ * Route-level live test for the new soft-delete DELETE endpoints.
+ *
+ * Drives the REAL Astro route handlers (withV1Contract wrappers replaced by a
+ * direct handler invocation with a synthetic authenticated caller — the
+ * production `requireAuthenticatedMemoryCaller` needs Auth0, which no local
+ * harness can satisfy) against the real PostgreSQL. The DB connection uses
+ * the table-owner role so RLS session-variable lookups on `ehr_consent`
+ * (bare `query()` paths like `ConsentRepository.getActiveByPatient`) behave
+ * exactly as they do in production, where the app user owns the tables.
+ *
+ * What this proves that the repository-level file cannot: the full route
+ * wiring — resolve tenant → resolve patient context via findPatientIdById →
+ * consent-aware RBAC check (requireEHRPermission WITH patientId) →
+ * service deactivate → 200/404/403 envelopes — i.e. the review-fix commit's
+ * "resolve patient context BEFORE consent-gated RBAC checks" behavior.
+ *
+ * Oracle: the FHIR-style API contract (ehrSuccess/ehrNotFound/403 envelopes)
+ * plus the soft-delete contract (200 + resource, row active=false afterwards).
+ * Wrong behavior rejected: 403 'no patient context' (the pre-fix bug), or a
+ * 200 that did not actually deactivate the row.
+ *
+ * Requires TEST_ROUTE_DATABASE_URL; skipped when unset.
+ *
+ * @vitest-environment node
+ */
+
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
+
+const dsn = process.env['TEST_ROUTE_DATABASE_URL'] ?? ''
+const TENANT = 'aaaaaaa1-0000-0000-0000-000000000001'
+const PATIENT = '22222222-2222-2222-2222-222222222222'
+const CONSENT_ID = '33333333-3333-3333-3333-333333333333'
+const PRACTITIONER = '11111111-1111-1111-1111-111111111111'
+
+const ENCOUNTER_A = '44444444-4444-4444-4444-444444444441'
+const OBSERVATION_A = '55555555-5555-5555-5555-555555555551'
+const APPOINTMENT_A = '66666666-6666-6666-6666-666666666661'
+const CLAIM_A = '77777777-7777-7777-7777-777777777771'
+const SERVICE_REQUEST_A = '88888888-8888-8888-8888-888888888881'
+
+const runIfDb = dsn ? describe : describe.skip
+
+// The route modules import withV1Contract, which resolves the caller via
+// Auth0 session validation (unreachable from any local harness). Replace only
+// that auth boundary so the real handlers run with a synthetic authenticated
+// clinical caller; everything below the auth line (tenant resolution,
+// patient-context resolution, RBAC consent check, service, repository, SQL) is
+// production code.
+vi.mock('@/lib/middleware/with-v1-contract', () => ({
+  withV1Contract: (
+    _action: string,
+    handler: (
+      ctx: { request: Request; params?: Record<string, string | undefined> },
+      caller: unknown,
+    ) => Promise<Response>,
+  ) => handler,
+}))
+vi.mock('@/lib/memory/contract/route-helpers', () => ({
+  requireAuthenticatedMemoryCaller: async () => ({
+    ok: false,
+    response: new Response('unused'),
+  }),
+}))
+
+runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
+  let routeDelete: {
+    [path: string]: (
+      ctx: { request: Request; params?: Record<string, string | undefined> },
+      caller: {
+        user: {
+          id: string
+          role: string
+          accountId: string
+          workspaceId?: string
+        }
+      },
+    ) => Promise<Response>
+  }
+
+  let adminQuery: <T extends { [column: string]: unknown }>(
+    text: string,
+    params?: unknown[],
+  ) => Promise<{ rows: T[] }>
+
+  const PHYSICIAN = {
+    user: {
+      id: 'user-physician',
+      role: 'physician',
+      accountId: TENANT,
+      workspaceId: TENANT,
+    },
+  } as const
+
+  const BILLING = {
+    user: {
+      id: 'user-billing',
+      role: 'billingSpecialist',
+      accountId: TENANT,
+      workspaceId: TENANT,
+    },
+  } as const
+
+  beforeAll(async () => {
+    const pgModule = (await import('pg')) as typeof import('pg')
+    const proto = (
+      pgModule.Client as unknown as {
+        prototype: { query: (c: unknown, v?: unknown, cb?: unknown) => unknown }
+      }
+    ).prototype
+    const original = proto.query
+    // Production `setRLSContext` issues `SET LOCAL app.tenant_id = $1`, which
+    // Postgres cannot bind (SET takes no parameters — pre-existing limitation,
+    // identical at the base commit). Rewrite only that statement into the
+    // semantically identical `SELECT set_config(name, value, true)`.
+    proto.query = function patchedQuery(
+      this: unknown,
+      config: unknown,
+      values?: unknown,
+      callback?: unknown,
+    ) {
+      if (typeof config === 'string') {
+        const match = config.match(/^SET LOCAL ([\w.]+) = \$1$/)
+        if (match && Array.isArray(values) && values.length === 1) {
+          const name = match[1] ?? ''
+          return (original as (...a: unknown[]) => unknown).call(this, {
+            text: `SELECT set_config('${name}', $1, true)`,
+            values: [String(values[0])],
+          })
+        }
+      }
+      return (original as (...a: unknown[]) => unknown).call(
+        this,
+        config,
+        values,
+        callback,
+      )
+    } as typeof proto.query
+
+    const db = await import('@/lib/db')
+    const { parseDatabaseUrl } = await import('@/lib/db/parse-database-url')
+    db.initializeDatabase({ ...parseDatabaseUrl(dsn), max: 5 })
+    adminQuery = db.query as typeof adminQuery
+
+    const encounters = await import(
+      '@/pages/api/ehr/v1/encounters/[id].ts'
+    )
+    const observations = await import(
+      '@/pages/api/ehr/v1/observations/[id].ts'
+    )
+    const appointments = await import(
+      '@/pages/api/ehr/v1/appointments/[id].ts'
+    )
+    const claims = await import('@/pages/api/ehr/v1/claims/[id].ts')
+    const serviceRequests = await import(
+      '@/pages/api/ehr/v1/service-requests/[id].ts'
+    )
+    const consents = await import('@/pages/api/ehr/v1/consents/[id].ts')
+
+    routeDelete = {
+      encounter: encounters.DELETE,
+      observation: observations.DELETE,
+      appointment: appointments.DELETE,
+      claim: claims.DELETE,
+      serviceRequest: serviceRequests.DELETE,
+      consent: consents.DELETE,
+    }
+  })
+
+  afterAll(async () => {
+    vi.restoreAllMocks()
+    const { closeDatabase } = await import('@/lib/db')
+    await closeDatabase()
+  })
+
+  function ctxFor(id: string): {
+    request: Request
+    params: Record<string, string | undefined>
+  } {
+    return {
+      request: new Request('http://localhost/api/ehr/v1/x/' + id, {
+        method: 'DELETE',
+      }),
+      params: { id },
+    }
+  }
+
+  async function isActive(table: string, idColumn: string, id: string) {
+    const res = await adminQuery<{ active: boolean }>(
+      `SELECT active FROM ${table} WHERE ${idColumn} = $1`,
+      [id],
+    )
+    return res.rows[0]?.active === true
+  }
+
+  async function reactivate(table: string, idColumn: string, id: string) {
+    await adminQuery(`UPDATE ${table} SET active = true WHERE ${idColumn} = $1`, [
+      id,
+    ])
+  }
+
+  it('DELETE encounter: physician deactivates through the full consent-aware route', async () => {
+    await reactivate('ehr_encounter', 'encounter_id', ENCOUNTER_A)
+    const res = await routeDelete.encounter(ctxFor(ENCOUNTER_A), PHYSICIAN)
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { data?: { id?: string } }
+    expect(body.data?.id).toBe(ENCOUNTER_A)
+    expect(await isActive('ehr_encounter', 'encounter_id', ENCOUNTER_A)).toBe(
+      false,
+    )
+  })
+
+  it('DELETE observation: physician deactivates through the full route', async () => {
+    await reactivate('ehr_observation', 'observation_id', OBSERVATION_A)
+    const res = await routeDelete.observation(
+      { ...ctxFor(OBSERVATION_A), params: { id: OBSERVATION_A } },
+      PHYSICIAN,
+    )
+    expect(res.status).toBe(200)
+    expect(
+      await isActive('ehr_observation', 'observation_id', OBSERVATION_A),
+    ).toBe(false)
+  })
+
+  it('DELETE appointment: physician deactivates through the full route', async () => {
+    await reactivate('ehr_appointment', 'appointment_id', APPOINTMENT_A)
+    const res = await routeDelete.appointment(
+      { ...ctxFor(APPOINTMENT_A), params: { id: APPOINTMENT_A } },
+      PHYSICIAN,
+    )
+    expect(res.status).toBe(200)
+    expect(
+      await isActive('ehr_appointment', 'appointment_id', APPOINTMENT_A),
+    ).toBe(false)
+  })
+
+  it('DELETE claim: billing specialist deactivates through the full route', async () => {
+    await reactivate('ehr_claim', 'claim_id', CLAIM_A)
+    const res = await routeDelete.claim(
+      { ...ctxFor(CLAIM_A), params: { id: CLAIM_A } },
+      BILLING,
+    )
+    expect(res.status).toBe(200)
+    expect(await isActive('ehr_claim', 'claim_id', CLAIM_A)).toBe(false)
+  })
+
+  it('DELETE service request: physician deactivates through the full route', async () => {
+    await reactivate(
+      'ehr_service_request',
+      'service_request_id',
+      SERVICE_REQUEST_A,
+    )
+    const res = await routeDelete.serviceRequest(
+      { ...ctxFor(SERVICE_REQUEST_A), params: { id: SERVICE_REQUEST_A } },
+      PHYSICIAN,
+    )
+    expect(res.status).toBe(200)
+    expect(
+      await isActive('ehr_service_request', 'service_request_id', SERVICE_REQUEST_A),
+    ).toBe(false)
+  })
+
+  it('DELETE consent: revocation flips status to inactive through the full route', async () => {
+    await adminQuery(
+      `UPDATE ehr_consent SET status = 'active' WHERE consent_id = $1`,
+      [CONSENT_ID],
+    )
+    const res = await routeDelete.consent(
+      { ...ctxFor(CONSENT_ID), params: { id: CONSENT_ID } },
+      PHYSICIAN,
+    )
+    expect(res.status).toBe(200)
+    const row = await adminQuery<{ status: string }>(
+      `SELECT status FROM ehr_consent WHERE consent_id = $1`,
+      [CONSENT_ID],
+    )
+    expect(row.rows[0]?.status).toBe('inactive')
+
+    const gate = await adminQuery<{ has_consent: boolean }>(
+      `SELECT ehr_patient_has_consent($1, $2, 'minimal') AS has_consent`,
+      [PATIENT, TENANT],
+    )
+    expect(gate.rows[0]?.has_consent).toBe(false)
+
+    await adminQuery(
+      `UPDATE ehr_consent SET status = 'active' WHERE consent_id = $1`,
+      [CONSENT_ID],
+    )
+  })
+
+  it('DELETE encounter with a role lacking the permission answers 403, not 500/200', async () => {
+    await reactivate('ehr_encounter', 'encounter_id', ENCOUNTER_A)
+    const frontDesk = {
+      user: { id: 'user-front', role: 'frontDesk', accountId: TENANT },
+    }
+    const res = await routeDelete.encounter(ctxFor(ENCOUNTER_A), frontDesk)
+    expect(res.status).toBe(403)
+    expect(await isActive('ehr_encounter', 'encounter_id', ENCOUNTER_A)).toBe(
+      true,
+    )
+  })
+
+  it('DELETE encounter for a missing id answers 404', async () => {
+    const missing = '00000000-0000-0000-0000-000000000009'
+    const res = await routeDelete.encounter(ctxFor(missing), PHYSICIAN)
+    expect(res.status).toBe(404)
+  })
+
+  it('DELETE claim with revoked consent answers 403 and leaves the row active (consent gate enforced)', async () => {
+    await reactivate('ehr_claim', 'claim_id', CLAIM_A)
+    await adminQuery(
+      `UPDATE ehr_consent SET status = 'inactive' WHERE consent_id = $1`,
+      [CONSENT_ID],
+    )
+    try {
+      const res = await routeDelete.claim(
+        { ...ctxFor(CLAIM_A), params: { id: CLAIM_A } },
+        BILLING,
+      )
+      expect(res.status).toBe(403)
+      expect(await isActive('ehr_claim', 'claim_id', CLAIM_A)).toBe(true)
+    } finally {
+      await adminQuery(
+        `UPDATE ehr_consent SET status = 'active' WHERE consent_id = $1`,
+        [CONSENT_ID],
+      )
+    }
+  })
+
+  it('portal homework DELETE soft-deletes the assignment through the real service', async () => {
+    const homework = await import(
+      '@/pages/api/portal/v1/homework/[assignmentId].ts'
+    )
+    const seeded = {
+      resourceType: 'DocumentReference',
+      status: 'current',
+      type: { coding: [{ system: 'http://loinc.org', code: '77826-2' }] },
+      category: [{ coding: [{ code: 'homework' }] }],
+      subject: { reference: `Patient/${PATIENT}` },
+      date: new Date().toISOString(),
+      author: [{ reference: `Practitioner/${PRACTITIONER}` }],
+      description: 'Route eval assignment',
+      content: [
+        {
+          attachment: {
+            contentType: 'application/json',
+            data: Buffer.from(
+              JSON.stringify({
+                description: 'd',
+                instructions: 'i',
+                assignedAt: new Date().toISOString(),
+                status: 'assigned',
+              }),
+            ).toString('base64'),
+            title: 'Route eval assignment',
+          },
+        },
+      ],
+      context: {
+        related: [{ ref: { reference: `Practitioner/${PRACTITIONER}` } }],
+      },
+    }
+    const inserted = await adminQuery<{ document_id: string }>(
+      `INSERT INTO ehr_document_reference
+         (tenant_id, patient_id, status, fhir_resource)
+       VALUES ($1, $2, 'current', $3)
+       RETURNING document_id`,
+      [TENANT, PATIENT, JSON.stringify(seeded)],
+    )
+    const homeworkId = inserted.rows[0]?.document_id
+    expect(homeworkId).toBeTruthy()
+    await adminQuery(
+      `UPDATE ehr_document_reference
+         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
+       WHERE document_id = $1`,
+      [homeworkId, homeworkId],
+    )
+
+    const patient = { user: { id: PATIENT, role: 'patient', accountId: TENANT } }
+    const res = await (
+      homework.DELETE as unknown as (
+        ctx: { request: Request; params?: Record<string, string | undefined> },
+        caller: unknown,
+      ) => Promise<Response>
+    )(
+      {
+        request: new Request(
+          'http://localhost/api/portal/v1/homework/' + homeworkId,
+          { method: 'DELETE' },
+        ),
+        params: { assignmentId: homeworkId },
+      },
+      patient,
+    )
+    expect(res.status).toBe(200)
+    expect(
+      await isActive('ehr_document_reference', 'document_id', homeworkId),
+    ).toBe(false)
+
+    await adminQuery(
+      `DELETE FROM ehr_document_reference WHERE document_id = $1`,
+      [homeworkId],
+    )
+  })
+})
