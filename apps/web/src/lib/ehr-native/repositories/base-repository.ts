@@ -222,25 +222,57 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
    * read the row first (route handlers) use that split to answer 404 for an
    * absent record and 403 for a present record the role may not write.
    *
-   * @returns The stored resource with its persisted `active` flag (false), or
-   * null when not found or RLS denies access.
+   * The deactivation advances `version_id` and rewrites `meta.versionId` in
+   * the same statement, so an ETag a client held before the delete no longer
+   * satisfies an `If-Match` against the soft-deleted row: the next
+   * conditional write answers 412 instead of silently reviving it. Callers
+   * that must return the fresh ETag use `deactivateVersioned`.
+   *
+   * @returns The deactivated resource with its persisted `active` flag
+   * (false), or null when not found or RLS denies access.
    */
   async deactivate(
     id: string,
   ): Promise<(TResource & { active: boolean }) | null> {
+    const versioned = await this.deactivateVersioned(id)
+    return versioned
+      ? { ...versioned.resource, active: versioned.active }
+      : null
+  }
+
+  /**
+   * Soft-deletes a resource and returns its advanced version and fresh ETag.
+   *
+   * The deactivation advances `version_id` and rewrites `meta.versionId` in
+   * the same statement, so an ETag a client held before the delete no longer
+   * satisfies an `If-Match` against the soft-deleted row: the next conditional
+   * write answers 412 instead of silently reviving it.
+   *
+   * @returns The deactivated resource with its advanced version, or null when
+   * not found or RLS denies access.
+   */
+  async deactivateVersioned(
+    id: string,
+  ): Promise<(VersionedResource<TResource> & { active: boolean }) | null> {
     return this.withRLS(async (client) => {
       const res = await client.query<{
         fhir_resource: TResource
+        version_id: number
         active: boolean
       }>(
         `UPDATE ${this.tableName}
-         SET active = false, updated_at = NOW()
+         SET active = false,
+             fhir_resource = fhir_resource || jsonb_build_object(
+               'meta', COALESCE(fhir_resource->'meta', '{}'::jsonb) || jsonb_build_object(
+                 'versionId', (version_id + 1)::text,
+                 'lastUpdated', to_jsonb(NOW()))),
+             version_id = version_id + 1, updated_at = NOW()
          WHERE ${this.idColumn} = $1
-         RETURNING fhir_resource, active`,
+         RETURNING fhir_resource, version_id, active`,
         [id],
       )
       const row = res.rows[0]
-      return row ? { ...row.fhir_resource, active: row.active } : null
+      return row ? { ...toVersionedResult(row), active: row.active } : null
     })
   }
 

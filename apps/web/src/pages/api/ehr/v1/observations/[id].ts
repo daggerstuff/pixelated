@@ -134,11 +134,14 @@ export const DELETE = withV1Contract(
     )
     if (!perm.allowed) return perm.response
 
-    const observation = await repo.deactivate(observationId)
-    if (!observation)
+    const deactivated = await repo.deactivateVersioned(observationId)
+    if (!deactivated)
       return ehrForbidden(
         `Observation ${observationId} exists, but your role may not update it.`,
       )
-    return ehrSuccess(observation)
+    return withETag(
+      ehrSuccess({ ...deactivated.resource, active: deactivated.active }),
+      deactivated.etag,
+    )
   },
 )
