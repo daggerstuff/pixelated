@@ -343,7 +343,14 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
       )
       const stored = current.rows[0]
       if (!stored) return null
-      if (expected === null || expected.includes(stored.version_id)) {
+      // A readable row that the guarded UPDATE could not touch is a denial:
+      // either the caller sent no precondition, or the stored version is one
+      // they did name. Only a version they did not name is a 412.
+      if (
+        ifMatch === null ||
+        expected === null ||
+        expected.includes(stored.version_id)
+      ) {
         throw new WriteForbiddenError(this.tableName, id)
       }
       throw new PreconditionFailedError(ifMatch, String(stored.version_id))
@@ -399,17 +406,18 @@ function expectedVersions(ifMatch: string): number[] | null {
   return versions
 }
 
-function toVersionedResult<
-  TResource extends { meta?: { versionId?: string } },
->(row: {
+function toVersionedResult<TResource extends object>(row: {
   fhir_resource: TResource
   version_id: number
 }): VersionedResource<TResource> {
   const versionId = String(row.version_id)
+  const resource = row.fhir_resource as TResource & {
+    meta?: { versionId?: string }
+  }
   return {
     resource: {
-      ...row.fhir_resource,
-      meta: { ...row.fhir_resource.meta, versionId },
+      ...resource,
+      meta: { ...resource.meta, versionId },
     },
     versionId,
     etag: generateETag(versionId),
