@@ -7,12 +7,12 @@ import {
   ehrNotFound,
   ehrForbidden,
 } from '@/lib/ehr-native/api'
-import { claimSchema } from '@/lib/ehr-native/types'
 import {
   ClaimService,
   claimsService,
   type ClaimStatus,
 } from '@/lib/ehr-native/services'
+import { claimSchema } from '@/lib/ehr-native/types'
 /** EHR Native — Claim Item API (F1.6) */
 import { withV1Contract } from '@/lib/middleware/with-v1-contract'
 
@@ -76,7 +76,9 @@ export const GET = withV1Contract('getClaim', async (ctx, caller) => {
     // unvalidated body would report fields the schema rejects.
     const parsed = claimSchema.safeParse(claim)
     const validation = claimsService.validateClaim(claim)
-    const summary = claimsService.getSummary(parsed.success ? [parsed.data] : [])
+    const summary = claimsService.getSummary(
+      parsed.success ? [parsed.data] : [],
+    )
     return ehrSuccess({ claimId, validation, summary })
   } catch (err) {
     return ehrValidationError(

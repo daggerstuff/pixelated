@@ -212,7 +212,9 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
       await new EncounterRepository({ ...ctx }).findPatientIdById(ENCOUNTER_A),
     ).toBe(PATIENT)
 
-    vi.spyOn(EncounterRepository.prototype, 'deactivate').mockResolvedValue(null)
+    vi.spyOn(EncounterRepository.prototype, 'deactivate').mockResolvedValue(
+      null,
+    )
     try {
       const res = await routeDelete['encounter'](ctxFor(ENCOUNTER_A), PHYSICIAN)
       expect(res.status).toBe(403)

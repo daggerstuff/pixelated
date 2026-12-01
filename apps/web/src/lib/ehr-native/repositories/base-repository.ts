@@ -42,10 +42,9 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
       role: this.rlsContext.role,
       break_glass: this.rlsContext.breakGlass ?? false,
     })
-    await client.query(
-      `SELECT set_config('app.tenant_id', $1, true)`,
-      [this.rlsContext.tenantId],
-    )
+    await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [
+      this.rlsContext.tenantId,
+    ])
     await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
       claims,
     ])
