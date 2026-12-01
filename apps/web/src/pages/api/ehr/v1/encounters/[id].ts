@@ -5,17 +5,24 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  ehrPreconditionFailed,
+  withETag,
   ehrForbidden,
   isFhirUuid,
 } from '@/lib/ehr-native/api'
-import { EncounterRepository } from '@/lib/ehr-native/repositories'
+import { generateETag, getIfMatch } from '@/lib/ehr-native/fhir/etag'
+import {
+  EncounterRepository,
+  PreconditionFailedError,
+  WriteForbiddenError,
+} from '@/lib/ehr-native/repositories'
 /** EHR Native — Encounter Item API (F1.6) */
 import { withV1Contract } from '@/lib/middleware/with-v1-contract'
 
 /**
  * GET /api/ehr/v1/encounters/[id]
- * Get an encounter by ID.
- * @returns 200 with encounter, or 403/404
+ * Get an encounter by ID. The response carries the resource's weak ETag.
+ * @returns 200 with encounter + ETag, or 403/404
  */
 export const GET = withV1Contract('getEncounter', async (ctx, caller) => {
   const encounterId = ctx.params?.['id']
@@ -37,15 +44,19 @@ export const GET = withV1Contract('getEncounter', async (ctx, caller) => {
     patientId,
   )
   if (!perm.allowed) return perm.response
-  const encounter = await repo.findById(encounterId)
-  if (!encounter) return ehrNotFound('Encounter', encounterId)
-  return ehrSuccess(encounter)
+
+  const versioned = await repo.findByIdVersioned(encounterId)
+  if (!versioned) return ehrNotFound('Encounter', encounterId)
+  return withETag(ehrSuccess(versioned.resource), versioned.etag)
 })
 
 /**
  * PATCH /api/ehr/v1/encounters/[id]
  * Update an encounter with partial FHIR Encounter fields.
- * @returns 200 with updated encounter, or 403/404
+ *
+ * When the request carries `If-Match`, the write is conditional: a stale
+ * validator returns 412 and the resource is left untouched.
+ * @returns 200 with updated encounter + ETag, or 400/403/404/412
  */
 export const PATCH = withV1Contract('updateEncounter', async (ctx, caller) => {
   const encounterId = ctx.params?.['id']
@@ -71,9 +82,21 @@ export const PATCH = withV1Contract('updateEncounter', async (ctx, caller) => {
   const raw = await ctx.request.json().catch(() => null)
   if (!raw) return ehrValidationError('Request body must be valid JSON.')
 
-  const encounter = await repo.update(encounterId, raw)
-  if (!encounter) return ehrNotFound('Encounter', encounterId)
-  return ehrSuccess(encounter)
+  try {
+    const updated = await repo.update(encounterId, raw, getIfMatch(ctx.request))
+    if (!updated) return ehrNotFound('Encounter', encounterId)
+    return withETag(ehrSuccess(updated.resource), updated.etag)
+  } catch (err) {
+    if (err instanceof PreconditionFailedError) {
+      return ehrPreconditionFailed(
+        err.actualVersionId === null
+          ? undefined
+          : generateETag(err.actualVersionId),
+      )
+    }
+    if (err instanceof WriteForbiddenError) return ehrForbidden(err.message)
+    throw err
+  }
 })
 
 /**
@@ -104,11 +127,14 @@ export const DELETE = withV1Contract(
     )
     if (!perm.allowed) return perm.response
 
-    const encounter = await repo.deactivate(encounterId)
-    if (!encounter)
+    const deactivated = await repo.deactivateVersioned(encounterId)
+    if (!deactivated)
       return ehrForbidden(
         `Encounter ${encounterId} exists, but your role may not update it.`,
       )
-    return ehrSuccess(encounter)
+    return withETag(
+      ehrSuccess({ ...deactivated.resource, active: deactivated.active }),
+      deactivated.etag,
+    )
   },
 )

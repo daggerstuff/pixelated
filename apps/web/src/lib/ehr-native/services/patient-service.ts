@@ -15,6 +15,7 @@
 
 import {
   type RLSContext,
+  type VersionedResource,
   PatientRepository,
   EncounterRepository,
   AppointmentRepository,
@@ -112,6 +113,8 @@ export interface CreatePatientInput {
 export interface UpdatePatientInput {
   /** Partial FHIR Patient fields to merge with the existing record. */
   readonly fhirResource: Partial<Patient>
+  /** Raw `If-Match` precondition; the write fails with 412 when it is stale. */
+  readonly ifMatch?: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -155,6 +158,16 @@ export class PatientService {
   }
 
   /**
+   * Retrieves a patient together with the row version that guards it.
+   *
+   * @param patientId - UUID of the patient
+   * @returns The Patient resource with its ETag, or null if not found
+   */
+  async getPatientVersioned(patientId: string) {
+    return this.patientRepo.findByIdVersioned(validatePatientId(patientId))
+  }
+
+  /**
    * Retrieves a patient by their Medical Record Number (MRN).
    *
    * @param mrn - Medical Record Number to search for
@@ -173,15 +186,16 @@ export class PatientService {
    *
    * @param patientId - UUID of the patient to update
    * @param input - Partial FHIR Patient fields to merge
-   * @returns The updated Patient resource, or null if not found
+   * @returns The updated Patient with its version and ETag, or null if not found
    */
   async updatePatient(
     patientId: string,
     input: UpdatePatientInput,
-  ): Promise<Patient | null> {
+  ): Promise<VersionedResource<Patient> | null> {
     return this.patientRepo.update(
       validatePatientId(patientId),
       input.fhirResource,
+      input.ifMatch ?? null,
     )
   }
 
@@ -231,9 +245,11 @@ export class PatientService {
    * This is a soft delete — the record remains for audit purposes.
    *
    * @param patientId - UUID of the patient to deactivate
-   * @returns The updated (inactive) Patient resource, or null if not found
+   * @returns The updated (inactive) Patient with its version and ETag, or null if not found
    */
-  async deactivatePatient(patientId: string): Promise<Patient | null> {
+  async deactivatePatient(
+    patientId: string,
+  ): Promise<VersionedResource<Patient> | null> {
     return this.patientRepo.update(validatePatientId(patientId), {
       active: false,
     })

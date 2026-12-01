@@ -53,25 +53,31 @@ describe('ObservationRepository', () => {
   })
 
   describe('create', () => {
-    it('inserts a valid observation and extracts denormalized fields', async () => {
+    it('inserts a stamped observation in a single INSERT', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({
-          rows: [{ fhir_resource: { ...validObservation, id: 'o-1' } }],
-          rowCount: 1,
+        .mockImplementationOnce(async (_text: unknown, params: unknown[]) => {
+          const stored = JSON.parse(String(params[7]))
+          return { rows: [{ fhir_resource: stored }], rowCount: 1 }
         })
 
       const result = await repo.create(validObservation)
 
-      expect(result.id).toBe('o-1')
+      expect(mockQuery).toHaveBeenCalledTimes(3)
       const insertCall = mockQuery.mock.calls[2]
       expect(insertCall[0]).toContain('INSERT INTO ehr_observation')
+      const rowId = insertCall[1][0] as string
+      const stored = JSON.parse(insertCall[1][7] as string)
+      expect(stored.id).toBe(rowId)
+      expect(stored.meta.versionId).toBe('1')
       expect(insertCall[1]).toContain('p-1')
       expect(insertCall[1]).toContain('e-1')
       expect(insertCall[1]).toContain('final')
       expect(insertCall[1]).toContain('2951-2')
       expect(insertCall[1]).toContain('2025-01-15T10:30:00Z')
+      expect(result.id).toBe(rowId)
+      expect(result.meta?.versionId).toBe('1')
     })
 
     it('rejects invalid observation schema', async () => {
@@ -88,9 +94,9 @@ describe('ObservationRepository', () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({
-          rows: [{ fhir_resource: { ...obs, id: 'o-2' } }],
-          rowCount: 1,
+        .mockImplementationOnce(async (_text: unknown, params: unknown[]) => {
+          const stored = JSON.parse(String(params[7]))
+          return { rows: [{ fhir_resource: stored }], rowCount: 1 }
         })
 
       await repo.create(obs)
@@ -142,7 +148,10 @@ describe('ObservationRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [
-            { fhir_resource: { ...existing, status: 'amended' as const } },
+            {
+              fhir_resource: { ...existing, status: 'amended' as const },
+              version_id: 3,
+            },
           ],
           rowCount: 1,
         })
@@ -150,9 +159,9 @@ describe('ObservationRepository', () => {
       const result = await repo.update('o-1', { status: 'amended' })
 
       expect(result).not.toBeNull()
-      expect(result?.status).toBe('amended')
-      const updateCall = mockQuery.mock.calls[5]
-      expect(updateCall[0]).toContain('UPDATE ehr_observation')
+      expect(result?.resource.status).toBe('amended')
+      expect(result?.versionId).toBe('3')
+      expect(result?.etag).toBe('W/"3"')
     })
 
     it('returns null when observation does not exist', async () => {

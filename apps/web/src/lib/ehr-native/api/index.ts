@@ -341,6 +341,47 @@ export function ehrSuccess<T>(data: T): Response {
 }
 
 /**
+ * Build a 412 Precondition Failed response for a failed `If-Match` update.
+ *
+ * The current validator is returned in `ETag` so the client can re-read and
+ * retry against the version that actually won.
+ *
+ * @param etag - The resource's current weak ETag, when known.
+ * @returns 412 Response with the error envelope and current ETag.
+ */
+export function ehrPreconditionFailed(etag?: string): Response {
+  return new Response(
+    JSON.stringify({
+      error: {
+        code: 'precondition_failed',
+        message:
+          'The resource has changed since it was read. Re-read it and retry the update with the current ETag.',
+      },
+    }),
+    {
+      status: 412,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(etag ? { ETag: etag } : {}),
+      },
+    },
+  )
+}
+
+/**
+ * Attach a resource's weak ETag to a successful response.
+ *
+ * @param response - The response to annotate.
+ * @param etag - The resource's current weak ETag.
+ * @returns A new response with the same body, status, and `ETag` header.
+ */
+export function withETag(response: Response, etag: string): Response {
+  const annotated = new Response(response.body, response)
+  annotated.headers.set('ETag', etag)
+  return annotated
+}
+
+/**
  * Build a 201 created response with data.
  *
  * @param data - The created resource.

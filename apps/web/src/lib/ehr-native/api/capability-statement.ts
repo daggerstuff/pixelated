@@ -27,7 +27,9 @@ type FhirResourceType = (typeof IMPLEMENTED_FHIR_RESOURCES)[number]
 /**
  * The interactions supported per resource type.
  * Most resources support: read, search-type, create, patch.
- * Notes (DocumentReference) also support a custom "sign" operation.
+ * Patient, Encounter, Observation, and Appointment support version-aware
+ * patch guarded by `If-Match`. Notes (DocumentReference) also support a custom
+ * "sign" operation.
  */
 const RESOURCE_INTERACTIONS: Record<
   FhirResourceType,
@@ -145,6 +147,16 @@ function fhirProfile(type: FhirResourceType): string {
 }
 
 /**
+ * The resources whose updates are guarded by a row version and `If-Match`.
+ */
+const VERSIONED_RESOURCE_TYPES: ReadonlySet<FhirResourceType> = new Set([
+  'Patient',
+  'Encounter',
+  'Observation',
+  'Appointment',
+])
+
+/**
  * Builds a single resource entry for the CapabilityStatement rest.resources array.
  */
 function buildResourceEntry(type: FhirResourceType) {
@@ -162,6 +174,10 @@ function buildResourceEntry(type: FhirResourceType) {
     type,
     profile: fhirProfile(type),
     interaction: interactions,
+  }
+
+  if (VERSIONED_RESOURCE_TYPES.has(type)) {
+    entry['versioning'] = 'versioned'
   }
 
   const searchParams = SEARCH_PARAMS[type]
@@ -217,7 +233,9 @@ export function generateCapabilityStatement(): Record<string, unknown> {
         documentation:
           'Pixelated Empathy EHR FHIR R4 API. Supports read, search, create, and patch ' +
           'operations for clinical resources with multi-tenant isolation (RLS), ' +
-          'audit hash chaining, and consent-gated access.',
+          'audit hash chaining, and consent-gated access. Patches to Patient, Encounter, ' +
+          'Observation, and Appointment support optimistic concurrency: reads return a weak ' +
+          'ETag, and a conditional patch whose If-Match no longer matches returns 412.',
         security: {
           cors: true,
           service: [

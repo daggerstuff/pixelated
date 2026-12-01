@@ -32,6 +32,14 @@ info:
     - `offset`: Number of results to skip (default: 0)
     - Response includes `pagination` object with `limit`, `offset`, and `total`
 
+    ## Optimistic Concurrency
+
+    Patient, Encounter, Observation, and Appointment reads return a weak
+    `ETag` header (`W/"<versionId>"`). Send it back as `If-Match` on PATCH to
+    make the update conditional: if another writer changed the resource first,
+    the server responds `412` with the current `ETag` and does not write.
+    PATCH without `If-Match` is an unconditional last-write-wins update.
+
     ## Errors
 
     All errors use the standard envelope: `{ "error": { "code": string, "message": string } }`
@@ -195,12 +203,18 @@ paths:
       tags: [Patients]
       summary: Get a patient by ID
       description: Retrieve a single patient resource by its unique identifier.
+        The response carries the resource's weak `ETag` for use in `If-Match`.
       operationId: getPatient
       parameters:
         - $ref: '#/components/parameters/ResourceId'
       responses:
         '200':
           description: Patient resource
+          headers:
+            ETag:
+              description: The resource's current weak ETag, e.g. `W/"3"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -216,10 +230,12 @@ paths:
       summary: Update a patient
       description:
         Update an existing patient resource by ID. Supports partial updates via
-        PATCH.
+        PATCH. Send `If-Match` to make the update conditional; a stale
+        validator returns `412` and the resource is left untouched.
       operationId: updatePatient
       parameters:
         - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -229,6 +245,11 @@ paths:
       responses:
         '200':
           description: Patient updated
+          headers:
+            ETag:
+              description: The resource's new weak ETag, e.g. `W/"4"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -237,6 +258,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -368,13 +391,20 @@ paths:
     get:
       tags: [Encounters]
       summary: Get an encounter by ID
-      description: Retrieve a single encounter resource by its unique identifier.
+      description:
+        Retrieve a single encounter resource by its unique identifier.
+        The response carries the resource's weak `ETag` for use in `If-Match`.
       operationId: getEncounter
       parameters:
         - $ref: '#/components/parameters/ResourceId'
       responses:
         '200':
           description: Encounter resource
+          headers:
+            ETag:
+              description: The resource's current weak ETag, e.g. `W/"3"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -386,10 +416,12 @@ paths:
       summary: Update an encounter
       description:
         Update an existing encounter resource by ID. Supports partial updates
-        via PATCH.
+        via PATCH. Send `If-Match` to make the update conditional; a stale
+        validator returns `412` and the resource is left untouched.
       operationId: updateEncounter
       parameters:
         - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -399,6 +431,11 @@ paths:
       responses:
         '200':
           description: Encounter updated
+          headers:
+            ETag:
+              description: The resource's new weak ETag, e.g. `W/"4"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -407,6 +444,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
     delete:
       tags: [Encounters]
       summary: Deactivate an encounter
@@ -565,13 +604,20 @@ paths:
     get:
       tags: [Observations]
       summary: Get an observation by ID
-      description: Retrieve a single observation resource by its unique identifier.
+      description:
+        Retrieve a single observation resource by its unique identifier.
+        The response carries the resource's weak `ETag` for use in `If-Match`.
       operationId: getObservation
       parameters:
         - $ref: '#/components/parameters/ResourceId'
       responses:
         '200':
           description: Observation resource
+          headers:
+            ETag:
+              description: The resource's current weak ETag, e.g. `W/"3"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -583,10 +629,12 @@ paths:
       summary: Update an observation
       description:
         Update an existing observation resource by ID. Supports partial updates
-        via PATCH.
+        via PATCH. Send `If-Match` to make the update conditional; a stale
+        validator returns `412` and the resource is left untouched.
       operationId: updateObservation
       parameters:
         - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -596,6 +644,11 @@ paths:
       responses:
         '200':
           description: Observation updated
+          headers:
+            ETag:
+              description: The resource's new weak ETag, e.g. `W/"4"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -604,6 +657,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
     delete:
       tags: [Observations]
       summary: Deactivate an observation
@@ -1191,13 +1246,20 @@ paths:
     get:
       tags: [Appointments]
       summary: Get an appointment by ID
-      description: Retrieve a single appointment resource by its unique identifier.
+      description:
+        Retrieve a single appointment resource by its unique identifier.
+        The response carries the resource's weak `ETag` for use in `If-Match`.
       operationId: getAppointment
       parameters:
         - $ref: '#/components/parameters/ResourceId'
       responses:
         '200':
           description: Appointment resource
+          headers:
+            ETag:
+              description: The resource's current weak ETag, e.g. `W/"3"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -1209,10 +1271,12 @@ paths:
       summary: Update an appointment
       description:
         Update an existing appointment resource by ID. Supports partial updates
-        via PATCH.
+        via PATCH. Send `If-Match` to make the update conditional; a stale
+        validator returns `412` and the resource is left untouched.
       operationId: updateAppointment
       parameters:
         - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -1222,6 +1286,11 @@ paths:
       responses:
         '200':
           description: Appointment updated
+          headers:
+            ETag:
+              description: The resource's new weak ETag, e.g. `W/"4"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -1230,6 +1299,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
     delete:
       tags: [Appointments]
       summary: Deactivate an appointment
@@ -1578,6 +1649,18 @@ components:
         type: string
         pattern: '^[A-Za-z0-9\-\.]{1,64}$'
       example: 'patient-001'
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: |
+        Weak ETag previously returned by a read of this resource
+        (`W/"<versionId>"`). When present, the update is conditional: it fails
+        with `412` if the stored version has moved on. The wildcard `*` and an
+        omitted header both mean an unconditional last-write-wins update.
+      schema:
+        type: string
+      example: 'W/"3"'
 
   responses:
     ValidationError:
@@ -1620,6 +1703,26 @@ components:
             error:
               code: not_found
               message: 'Patient not found'
+    PreconditionFailed:
+      description: |
+        The `If-Match` precondition did not match the resource's current
+        version; the resource was not modified. When the stored version is
+        known, the response carries the resource's current weak `ETag` so the
+        client can re-read and retry.
+      headers:
+        ETag:
+          description: The resource's current weak ETag, when known, e.g.
+            `W/"4"`.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: precondition_failed
+              message: The resource has changed since it was read. Re-read it and retry the update with the current ETag.
 
   schemas:
     # ─── Common ──────────────────────────────────────────
@@ -1639,6 +1742,7 @@ components:
                   unauthorized,
                   forbidden,
                   not_found,
+                  precondition_failed,
                   rate_limited,
                   internal_error,
                 ]

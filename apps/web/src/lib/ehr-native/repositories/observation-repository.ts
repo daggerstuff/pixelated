@@ -1,5 +1,12 @@
+import { randomUUID } from 'node:crypto'
+
 import { observationSchema, type Observation } from '../types'
-import { BaseRepository, type RLSContext } from './base-repository'
+import {
+  BaseRepository,
+  type RLSContext,
+  type VersionedResource,
+  stampCreatedResource,
+} from './base-repository'
 
 /**
  * Repository for EHR Observation resources backed by the `ehr_observation` table.
@@ -14,7 +21,6 @@ import { BaseRepository, type RLSContext } from './base-repository'
 export class ObservationRepository extends BaseRepository<Observation> {
   protected readonly tableName = 'ehr_observation'
   protected readonly idColumn = 'observation_id'
-  protected readonly resourceType = 'Observation'
 
   constructor(rlsContext: RLSContext) {
     super(rlsContext)
@@ -25,6 +31,8 @@ export class ObservationRepository extends BaseRepository<Observation> {
    */
   async create(observation: unknown): Promise<Observation> {
     const validated = observationSchema.parse(observation)
+    const id = randomUUID()
+    const stamped = stampCreatedResource(validated, id)
     const patientId =
       validated.subject?.reference?.replace('Patient/', '') ?? null
     const encounterId =
@@ -35,17 +43,18 @@ export class ObservationRepository extends BaseRepository<Observation> {
 
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
-        `INSERT INTO ehr_observation (tenant_id, patient_id, encounter_id, status, code, effective_date, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO ehr_observation (observation_id, tenant_id, patient_id, encounter_id, status, code, effective_date, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING fhir_resource`,
         [
+          id,
           this.rlsContext.tenantId,
           patientId,
           encounterId,
           validated.status ?? 'final',
           code,
           effectiveDate,
-          JSON.stringify(validated),
+          JSON.stringify(stamped),
         ],
       )
       return res.rows[0].fhir_resource
@@ -54,11 +63,15 @@ export class ObservationRepository extends BaseRepository<Observation> {
 
   /**
    * Updates an existing observation's FHIR resource and denormalized columns.
+   *
+   * The write is guarded by the caller's `If-Match` precondition so a stale
+   * client cannot overwrite a concurrent change.
    */
   async update(
     id: string,
     observation: Partial<Observation>,
-  ): Promise<Observation | null> {
+    ifMatch: string | null = null,
+  ): Promise<VersionedResource<Observation> | null> {
     const existing = await this.findById(id)
     if (!existing) return null
     const merged = observationSchema.parse({
@@ -72,25 +85,18 @@ export class ObservationRepository extends BaseRepository<Observation> {
     const code = merged.code?.coding?.[0]?.code ?? merged.code?.text ?? null
     const effectiveDate = merged.effectiveDateTime ?? null
 
-    return this.withRLS(async (client) => {
-      const res = await client.query<{ fhir_resource: Observation }>(
-        `UPDATE ehr_observation
-         SET patient_id = $2, encounter_id = $3, status = $4, code = $5, effective_date = $6,
-             fhir_resource = $7, updated_at = NOW()
-         WHERE observation_id = $1
-         RETURNING fhir_resource`,
-        [
-          id,
-          patientId,
-          encounterId,
-          merged.status ?? 'final',
-          code,
-          effectiveDate,
-          JSON.stringify(merged),
-        ],
-      )
-      return res.rows[0]?.fhir_resource ?? null
-    })
+    return this.updateVersioned(
+      id,
+      ifMatch,
+      [
+        { column: 'patient_id', value: patientId },
+        { column: 'encounter_id', value: encounterId },
+        { column: 'status', value: merged.status ?? 'final' },
+        { column: 'code', value: code },
+        { column: 'effective_date', value: effectiveDate },
+      ],
+      merged,
+    )
   }
 
   /**

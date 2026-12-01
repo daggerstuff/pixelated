@@ -110,6 +110,16 @@ const validAppointment = {
 // Tests
 // ---------------------------------------------------------------------------
 
+type Versioned<T> = {
+  readonly resource: T
+  readonly versionId: string
+  readonly etag: string
+}
+
+function versioned<T>(resource: T): Versioned<T> {
+  return { resource, versionId: '2', etag: 'W/"2"' }
+}
+
 describe('SchedulingService', () => {
   let service: InstanceType<typeof SchedulingService>
 
@@ -185,12 +195,12 @@ describe('SchedulingService', () => {
         cancelationReason: 'Patient request',
       }
       mockAppointmentRepo.findById.mockResolvedValue(validAppointment)
-      mockAppointmentRepo.update.mockResolvedValue(cancelled)
+      mockAppointmentRepo.update.mockResolvedValue(versioned(cancelled))
       const result = await service.cancelAppointment(
         validAppointmentId,
         'Patient request',
       )
-      expect(result?.status).toBe('cancelled')
+      expect(result?.resource.status).toBe('cancelled')
     })
   })
 
@@ -202,13 +212,13 @@ describe('SchedulingService', () => {
         end: '2026-01-20T15:00:00Z',
       }
       mockAppointmentRepo.findById.mockResolvedValue(validAppointment)
-      mockAppointmentRepo.update.mockResolvedValue(rescheduled)
+      mockAppointmentRepo.update.mockResolvedValue(versioned(rescheduled))
       const result = await service.rescheduleAppointment(
         validAppointmentId,
         '2026-01-20T14:00:00Z',
         '2026-01-20T15:00:00Z',
       )
-      expect(result?.start).toBe('2026-01-20T14:00:00Z')
+      expect(result?.resource.start).toBe('2026-01-20T14:00:00Z')
     })
   })
 
@@ -216,12 +226,13 @@ describe('SchedulingService', () => {
     it('checks in a booked appointment', async () => {
       const checkedIn = { ...validAppointment, status: 'checked-in' as const }
       mockAppointmentRepo.findById.mockResolvedValue(validAppointment)
-      mockAppointmentRepo.update.mockResolvedValue(checkedIn)
+      mockAppointmentRepo.update.mockResolvedValue(versioned(checkedIn))
       const result = await service.checkInAppointment(validAppointmentId)
-      expect(result?.status).toBe('checked-in')
+      expect(result?.resource.status).toBe('checked-in')
       expect(mockAppointmentRepo.update).toHaveBeenCalledWith(
         validAppointmentId,
         { status: 'checked-in' },
+        null,
       )
     })
   })
@@ -229,12 +240,13 @@ describe('SchedulingService', () => {
   describe('completeAppointment', () => {
     it('completes a checked-in appointment', async () => {
       const completed = { ...validAppointment, status: 'fulfilled' as const }
-      mockAppointmentRepo.update.mockResolvedValue(completed)
+      mockAppointmentRepo.update.mockResolvedValue(versioned(completed))
       const result = await service.completeAppointment(validAppointmentId)
-      expect(result?.status).toBe('fulfilled')
+      expect(result?.resource.status).toBe('fulfilled')
       expect(mockAppointmentRepo.update).toHaveBeenCalledWith(
         validAppointmentId,
         { status: 'fulfilled' },
+        null,
       )
     })
   })
@@ -243,12 +255,13 @@ describe('SchedulingService', () => {
     it('marks a booked appointment as no-show', async () => {
       const noShow = { ...validAppointment, status: 'no-show' as const }
       mockAppointmentRepo.findById.mockResolvedValue(validAppointment)
-      mockAppointmentRepo.update.mockResolvedValue(noShow)
+      mockAppointmentRepo.update.mockResolvedValue(versioned(noShow))
       const result = await service.markNoShow(validAppointmentId)
-      expect(result?.status).toBe('no-show')
+      expect(result?.resource.status).toBe('no-show')
       expect(mockAppointmentRepo.update).toHaveBeenCalledWith(
         validAppointmentId,
         { status: 'no-show' },
+        null,
       )
     })
   })
