@@ -222,11 +222,11 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
    * read the row first (route handlers) use that split to answer 404 for an
    * absent record and 403 for a present record the role may not write.
    *
-   * The deactivation advances `version_id` and rewrites `meta.versionId` in
-   * the same statement, so an ETag a client held before the delete no longer
-   * satisfies an `If-Match` against the soft-deleted row: the next
-   * conditional write answers 412 instead of silently reviving it. Callers
-   * that must return the fresh ETag use `deactivateVersioned`.
+   * The statement touches only columns that every soft-deletable table
+   * carries, so it also serves tables without a `version_id` column
+   * (`ehr_claim`, `ehr_service_request`, messaging threads, homework).
+   * Callers on a versioned table that must also advance the row version and
+   * answer with a fresh ETag use `deactivateVersioned` instead.
    *
    * @returns The deactivated resource with its persisted `active` flag
    * (false), or null when not found or RLS denies access.
@@ -234,10 +234,20 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
   async deactivate(
     id: string,
   ): Promise<(TResource & { active: boolean }) | null> {
-    const versioned = await this.deactivateVersioned(id)
-    return versioned
-      ? { ...versioned.resource, active: versioned.active }
-      : null
+    return this.withRLS(async (client) => {
+      const res = await client.query<{
+        fhir_resource: TResource
+        active: boolean
+      }>(
+        `UPDATE ${this.tableName}
+         SET active = false, updated_at = NOW()
+         WHERE ${this.idColumn} = $1
+         RETURNING fhir_resource, active`,
+        [id],
+      )
+      const row = res.rows[0]
+      return row ? { ...row.fhir_resource, active: row.active } : null
+    })
   }
 
   /**

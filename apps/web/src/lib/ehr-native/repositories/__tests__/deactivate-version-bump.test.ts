@@ -85,4 +85,32 @@ describe('BaseRepository soft delete version handling', () => {
     expect(result).not.toHaveProperty('etag')
     expect(result).not.toHaveProperty('versionId')
   })
+
+  it('keeps deactivate free of version_id on a table without the column', async () => {
+    mockQuery.mockImplementation(async (statement: unknown) =>
+      String(statement).includes('UPDATE ehr_claim')
+        ? {
+            rows: [
+              {
+                fhir_resource: { resourceType: 'Claim', id: 'c1', meta: {} },
+                active: false,
+              },
+            ],
+          }
+        : { rows: [] },
+    )
+
+    const { ClaimRepository } = await import('../claim-repository')
+    const claimRepo = new ClaimRepository(rlsContext)
+    const result = await claimRepo.deactivate('c1')
+
+    const sql = mockQuery.mock.calls
+      .map((call) => String(call[0]))
+      .find((statement) => statement.includes('UPDATE ehr_claim'))
+
+    expect(sql).toBeTruthy()
+    expect(sql).not.toMatch(/version_id/)
+    expect(result?.id).toBe('c1')
+    expect(result?.active).toBe(false)
+  })
 })
