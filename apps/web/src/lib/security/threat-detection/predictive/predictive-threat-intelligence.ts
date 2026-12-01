@@ -209,7 +209,7 @@ export class AdvancedPredictiveThreatIntelligence
     )
     this.seasonalAnalyzer = new StatisticalSeasonalAnalyzer()
     this._riskAssessor = new ProbabilisticRiskAssessor()
-    this._modelRegistry = new ThreatModelRegistry(this.mongoClient)
+    this._modelRegistry = new ThreatModelRegistry()
 
     await this.mongoClient.connect()
     this.emit('services_initialized')
