@@ -70,6 +70,23 @@ export class PreconditionFailedError extends Error {
 }
 
 /**
+ * Thrown when a guarded `UPDATE` matched no row although the row is readable
+ * under the caller's RLS context: the read policy exposes it, the write policy
+ * refused the change. The routes answer 403, never a denial dressed as absence.
+ */
+export class WriteForbiddenError extends Error {
+  constructor(
+    readonly table: string,
+    readonly resourceId: string,
+  ) {
+    super(
+      `The ${table} resource ${resourceId} exists, but your role may not update it.`,
+    )
+    this.name = 'WriteForbiddenError'
+  }
+}
+
+/**
  * Base repository providing RLS context management and common CRUD operations
  * for EHR-native FHIR resources stored as JSONB in PostgreSQL.
  *
@@ -272,6 +289,8 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
    *   resource does not exist (the caller maps that to 404).
    * @throws PreconditionFailedError when a precondition was supplied and the
    *   stored version no longer satisfies it.
+   * @throws WriteForbiddenError when the row is readable but the write policy
+   *   matched no row (the caller maps that to 403).
    */
   protected async updateVersioned(
     id: string,
@@ -312,15 +331,21 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
       const row = res.rows[0]
       if (row) return toVersionedResult(row)
 
-      if (expected === null) return null
-
+      // The guarded UPDATE matched nothing. Re-read inside the same RLS
+      // context to tell three cases apart: the row is invisible to this
+      // caller (404), it is visible but the write policy refused the change
+      // (403), or it is visible with a version the precondition does not name
+      // (412). The read policy and the write policy are evaluated separately,
+      // so a readable row with no updated row can only be a denial.
       const current = await client.query<{ version_id: number }>(
         `SELECT version_id FROM ${this.tableName} WHERE ${this.idColumn} = $1::uuid`,
         [id],
       )
       const stored = current.rows[0]
       if (!stored) return null
-      if (expected.includes(stored.version_id)) return null
+      if (expected === null || expected.includes(stored.version_id)) {
+        throw new WriteForbiddenError(this.tableName, id)
+      }
       throw new PreconditionFailedError(ifMatch, String(stored.version_id))
     })
   }

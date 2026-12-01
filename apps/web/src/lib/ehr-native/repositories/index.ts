@@ -23,6 +23,7 @@ export {
   type VersionedResource,
   BaseRepository,
   PreconditionFailedError,
+  WriteForbiddenError,
 } from './base-repository'
 export { PatientRepository } from './patient-repository'
 export { EncounterRepository } from './encounter-repository'

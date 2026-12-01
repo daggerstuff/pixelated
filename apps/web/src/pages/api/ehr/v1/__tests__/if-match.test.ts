@@ -83,7 +83,10 @@ vi.mock('@/lib/ehr-native/services', async (importOriginal) => {
   return { ...actual, PatientService: FakePatientService }
 })
 
-import { PreconditionFailedError } from '@/lib/ehr-native/repositories'
+import {
+  PreconditionFailedError,
+  WriteForbiddenError,
+} from '@/lib/ehr-native/repositories'
 import {
   GET as getEncounter,
   PATCH as patchEncounter,
@@ -327,6 +330,65 @@ describe('PATCH with a stale If-Match', () => {
 
     expect(res.status).toBe(412)
     expect(res.headers.get('ETag')).toBe('W/"7"')
+  })
+})
+
+describe('PATCH where the write policy denies a readable row', () => {
+  it('answers 403 for a patient', async () => {
+    mockUpdatePatient.mockRejectedValue(
+      new WriteForbiddenError('ehr_patient', resourceId),
+    )
+
+    const res = await invoke(
+      patchPatient,
+      makeRequest({
+        method: 'PATCH',
+        body: { active: false },
+        ifMatch: 'W/"4"',
+      }),
+    )
+
+    expect(res.status).toBe(403)
+    const body = (await res.json()) as { error: { code: string } }
+    expect(body.error.code).toBe('forbidden')
+  })
+
+  it('answers 403 for an encounter', async () => {
+    mockUpdate.mockRejectedValue(
+      new WriteForbiddenError('ehr_encounter', resourceId),
+    )
+
+    const res = await invoke(
+      patchEncounter,
+      makeRequest({
+        method: 'PATCH',
+        body: { status: 'finished' },
+        ifMatch: 'W/"2"',
+      }),
+    )
+
+    expect(res.status).toBe(403)
+    const body = (await res.json()) as { error: { code: string } }
+    expect(body.error.code).toBe('forbidden')
+  })
+
+  it('answers 403 for an observation', async () => {
+    mockUpdate.mockRejectedValue(
+      new WriteForbiddenError('ehr_observation', resourceId),
+    )
+
+    const res = await invoke(
+      patchObservation,
+      makeRequest({
+        method: 'PATCH',
+        body: { status: 'amended' },
+        ifMatch: 'W/"7"',
+      }),
+    )
+
+    expect(res.status).toBe(403)
+    const body = (await res.json()) as { error: { code: string } }
+    expect(body.error.code).toBe('forbidden')
   })
 })
 

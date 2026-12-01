@@ -15,7 +15,9 @@ const { transaction } = await import('@/lib/db')
 const mockedTransaction = vi.mocked(transaction)
 
 import type { RLSContext } from '../base-repository'
-const { PreconditionFailedError } = await import('../base-repository')
+const { PreconditionFailedError, WriteForbiddenError } = await import(
+  '../base-repository'
+)
 const { PatientRepository } = await import('../patient-repository')
 
 const rlsContext: RLSContext = {
@@ -59,7 +61,8 @@ function queueUpdate(opts: {
   })
   if (opts.updated) return
 
-  // A guarded UPDATE that matched nothing re-reads the row to decide 404 vs 412.
+  // A guarded UPDATE that matched nothing re-reads the row to decide
+  // 404 (invisible), 403 (visible, write refused) or 412 (stale precondition).
   mockQuery.mockResolvedValueOnce({
     rows:
       opts.storedVersion === undefined
@@ -196,20 +199,21 @@ describe('PatientRepository optimistic concurrency', () => {
       expect(mockQuery).toHaveBeenCalledTimes(3)
     })
 
-    it('returns null, not 412, when the matched write was policy-denied', async () => {
+    it('reports a policy-denied write as forbidden, not as absence', async () => {
       queueUpdate({
         existing: { ...validPatient, id: 'p-1' },
         updated: null,
         storedVersion: 4,
       })
 
-      const result = await repo.update(
-        'p-1',
-        { name: [{ family: 'Smith' }] },
-        'W/"4"',
-      )
+      const error = await repo
+        .update('p-1', { name: [{ family: 'Smith' }] }, 'W/"4"')
+        .catch((err: unknown) => err)
 
-      expect(result).toBeNull()
+      expect(error).toBeInstanceOf(WriteForbiddenError)
+      expect((error as InstanceType<typeof WriteForbiddenError>).resourceId).toBe(
+        'p-1',
+      )
     })
   })
 
@@ -228,6 +232,22 @@ describe('PatientRepository optimistic concurrency', () => {
       expect(result?.resource.active).toBe(false)
       expect(result?.versionId).toBe('6')
       expect(result?.etag).toBe('W/"6"')
+    })
+  })
+
+  describe('update without If-Match where the write is policy-denied', () => {
+    it('throws WriteForbiddenError for a readable row that did not update', async () => {
+      queueUpdate({
+        existing: { ...validPatient, id: 'p-1' },
+        updated: null,
+        storedVersion: 4,
+      })
+
+      const error = await repo
+        .update('p-1', { active: false })
+        .catch((err: unknown) => err)
+
+      expect(error).toBeInstanceOf(WriteForbiddenError)
     })
   })
 

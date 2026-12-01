@@ -14,6 +14,7 @@ import { generateETag, getIfMatch } from '@/lib/ehr-native/fhir/etag'
 import {
   ObservationRepository,
   PreconditionFailedError,
+  WriteForbiddenError,
 } from '@/lib/ehr-native/repositories'
 /** EHR Native — Observation Item API (F1.6) */
 import { withV1Contract } from '@/lib/middleware/with-v1-contract'
@@ -99,6 +100,7 @@ export const PATCH = withV1Contract(
             : generateETag(err.actualVersionId),
         )
       }
+      if (err instanceof WriteForbiddenError) return ehrForbidden(err.message)
       throw err
     }
   },

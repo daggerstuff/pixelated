@@ -5,12 +5,17 @@ import {
   ehrValidationError,
   ehrNotFound,
   ehrPreconditionFailed,
+  ehrForbidden,
   withETag,
   isFhirUuid,
 } from '@/lib/ehr-native/api'
 /** EHR Native — Patient Item API (F1.6) */
 import { generateETag, getIfMatch } from '@/lib/ehr-native/fhir/etag'
-import { PreconditionFailedError } from '@/lib/ehr-native/repositories'
+import {
+  PreconditionFailedError,
+  WriteForbiddenError,
+  type VersionedResource,
+} from '@/lib/ehr-native/repositories'
 import { PatientService } from '@/lib/ehr-native/services'
 import type { Patient } from '@/lib/ehr-native/types'
 import { withV1Contract } from '@/lib/middleware/with-v1-contract'
@@ -91,6 +96,7 @@ export const PATCH = withV1Contract('updatePatient', async (ctx, caller) => {
           : generateETag(err.actualVersionId),
       )
     }
+    if (err instanceof WriteForbiddenError) return ehrForbidden(err.message)
     return ehrValidationError(
       err instanceof Error ? err.message : 'Invalid patient update data.',
     )
@@ -123,7 +129,13 @@ export const DELETE = withV1Contract(
     if (!perm.allowed) return perm.response
     const service = new PatientService(perm.rlsContext)
 
-    const deactivated = await service.deactivatePatient(patientId)
+    let deactivated: VersionedResource<Patient> | null
+    try {
+      deactivated = await service.deactivatePatient(patientId)
+    } catch (err) {
+      if (err instanceof WriteForbiddenError) return ehrForbidden(err.message)
+      throw err
+    }
     if (!deactivated) return ehrNotFound('Patient', patientId)
     return ehrSuccess(deactivated.resource)
   },

@@ -12,6 +12,7 @@ import {
 import { generateETag, getIfMatch } from '@/lib/ehr-native/fhir/etag'
 import {
   PreconditionFailedError,
+  WriteForbiddenError,
   type VersionedResource,
 } from '@/lib/ehr-native/repositories'
 import {
@@ -132,6 +133,7 @@ export const PATCH = withV1Contract(
             : generateETag(err.actualVersionId),
         )
       }
+      if (err instanceof WriteForbiddenError) return ehrForbidden(err.message)
       return ehrValidationError(
         err instanceof Error ? err.message : 'Appointment update failed.',
       )
