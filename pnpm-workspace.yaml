@@ -246,11 +246,21 @@ overrides:
   # Pin one provider version so the types unify.
   '@ai-sdk/provider': 4.0.37
   # Drift consolidation (#6050): pin newest to collapse duplicate resolutions.
-  '@opentelemetry/instrumentation-mongodb': 0.72.0
-  '@oxc-project/types': 0.159.0
+  # auto-instrumentations-node 0.81.2 wants 0.76.0; @sentry/node 8.55.2 still
+  # asks 0.51.0 for its bundled spotlights chain, so pin the newest single copy.
+  '@opentelemetry/instrumentation-mongodb': 0.76.0
+  # Drift consolidation: typescript-operations 7.0.3 moved to
+  # visitor-plugin-common ^8.0.3 while typescript (^8.0.1) and
+  # typed-document-node (^8.0.0) stayed below it, so codegen resolved three
+  # copies. Pin the newest; every range above accepts it.
+  '@graphql-codegen/visitor-plugin-common': 8.0.3
+  '@oxc-project/types': 0.160.0
   aria-query: 5.3.2
   cluster-key-slot: 1.1.2
   cookie-signature: 1.2.2
+  # CVE-2026-137199 (CRITICAL): cross-spawn 7.0.6 was the only resolved copy and
+  # every dependent range accepts 7.1.0, which carries the fix.
+  cross-spawn: 7.1.0
   csp_evaluator: 1.1.8
   devtools-protocol: 0.0.1687809
   dom-accessibility-api: 0.6.3
@@ -260,7 +270,7 @@ overrides:
   lighthouse-stack-packs: 1.12.3
   mime-db: 1.54.0
   mongodb: 7.9.1
-  oxc-parser: 0.159.0
+  oxc-parser: 0.160.0
   webdriver-bidi-protocol: 0.4.3
   '@cloudflare/workers-types': 4.20260611.1
   'eslint-plugin-jsx-a11y>minimatch': 3.1.5
@@ -291,7 +301,6 @@ overrides:
   '@opentelemetry/otlp-proto-exporter-base': ^0.51.1
   '@opentelemetry/propagator-jaeger': ^2.10.0
   '@opentelemetry/otlp-transformer>protobufjs': 8.0.2
-  '@opentelemetry/otlp-transformer@0.217.0>protobufjs': 8.0.2
   '@tootallnate/once': ^3.0.1
   '@typescript-eslint/typescript-estree>minimatch': ^9.0.9
   '@unocss/astro': ^66.7.0
@@ -325,7 +334,7 @@ overrides:
   micromark-extension-gfm-table: 2.1.2
   '@colors/colors': 1.6.1
   diff: ^5.2.2
-  dompurify: ^3.4.3
+  dompurify: ^3.5.0
   drizzle-orm: ^0.45.2
   effect: '>=3.20.0'
   esbuild: ^0.28.1
@@ -334,7 +343,7 @@ overrides:
   eslint>minimatch: ^3.1.4
   express: '>=4.20.0'
   fast-xml-parser: 5.7.0
-  follow-redirects: '>=1.16.2'
+  follow-redirects: '>=1.16.3'
   glob: ^14.0.2
   h3: '>=1.15.9'
   # Exact pin, not a caret range: prerelease ranges (^x-rc.N) re-resolve to
@@ -351,7 +360,7 @@ overrides:
   # CVE-2026-84375 (HIGH, fixed in 4.3.2).
   js-yaml: 4.3.2
   markdown-it: 14.2.0
-  '@opentelemetry/core': 2.8.0
+  '@opentelemetry/core': 2.12.1
   joi: 17.13.9
   # Version-drift ratchet: consolidate duplicate resolutions introduced by
   # the Dependabot major-updates merge (#6053) — single-version pins, all
@@ -363,7 +372,7 @@ overrides:
   jws: '>=4.0.1'
   kerberos: ^7.0.0
   kysely: '>=0.28.14'
-  langsmith: 0.13.1
+  langsmith: 0.14.0
   lodash: ^4.18.0
   multer: ^2.1.1
   basic-ftp: '>=5.2.0'

@@ -126,21 +126,18 @@ describe('carePlanSchema', () => {
 
   it('rejects missing required status', () => {
     const { status: _status, ...rest } = validCarePlan
-    void _status
     const result = carePlanSchema.safeParse(rest)
     expect(result.success).toBe(false)
   })
 
   it('rejects missing required intent', () => {
     const { intent: _intent, ...rest } = validCarePlan
-    void _intent
     const result = carePlanSchema.safeParse(rest)
     expect(result.success).toBe(false)
   })
 
   it('rejects missing required subject', () => {
     const { subject: _subject, ...rest } = validCarePlan
-    void _subject
     const result = carePlanSchema.safeParse(rest)
     expect(result.success).toBe(false)
   })
@@ -272,6 +269,9 @@ describe('carePlanSchema in ehrResourceSchema discriminated union', () => {
     // accidentally a different schema that happens to accept the shape.
     const parsed = validateEHRResource(fullCarePlan)
     expect(parsed.resourceType).toBe('CarePlan')
+    if (parsed.resourceType !== 'CarePlan') {
+      throw new Error('validateEHRResource did not return a CarePlan')
+    }
     expect(parsed.title).toBe('CBT Treatment Plan')
     expect(parsed.activity?.[0]?.detail?.kind).toBe('ServiceRequest')
   })

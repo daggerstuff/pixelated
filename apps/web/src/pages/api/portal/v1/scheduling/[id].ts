@@ -11,6 +11,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import { requirePortalClient } from '@/lib/ehr-native/auth/portal-guard'
 import { SchedulingService } from '@/lib/ehr-native/services'
@@ -25,7 +26,8 @@ export const GET = withV1Contract(
   'portalGetAppointment',
   async (ctx, caller) => {
     const appointmentId = ctx.params?.['id']
-    if (!appointmentId) return ehrValidationError('Appointment ID is required.')
+    if (!isFhirUuid(appointmentId))
+      return ehrValidationError('Appointment ID must be a UUID.')
 
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
@@ -57,7 +59,8 @@ export const POST = withV1Contract(
   'portalUpdateAppointment',
   async (ctx, caller) => {
     const appointmentId = ctx.params?.['id']
-    if (!appointmentId) return ehrValidationError('Appointment ID is required.')
+    if (!isFhirUuid(appointmentId))
+      return ehrValidationError('Appointment ID must be a UUID.')
 
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
@@ -82,10 +85,10 @@ export const POST = withV1Contract(
     const service = new SchedulingService(guard.rlsContext)
 
     try {
-      let appointment
+      let updated
       switch (action ?? '') {
         case 'cancel':
-          appointment = await service.cancelAppointment(
+          updated = await service.cancelAppointment(
             appointmentId,
             body['reason'] as string | undefined,
           )
@@ -95,7 +98,7 @@ export const POST = withV1Contract(
           const end = body['end'] as string | undefined
           if (!start || !end)
             return ehrValidationError('Reschedule requires start and end.')
-          appointment = await service.rescheduleAppointment(
+          updated = await service.rescheduleAppointment(
             appointmentId,
             start,
             end,
@@ -107,8 +110,8 @@ export const POST = withV1Contract(
             'Unsupported action. Use cancel or reschedule.',
           )
       }
-      if (!appointment) return ehrNotFound('Appointment', appointmentId)
-      return ehrSuccess(appointment)
+      if (!updated) return ehrNotFound('Appointment', appointmentId)
+      return ehrSuccess(updated.resource)
     } catch (err) {
       return ehrValidationError(
         err instanceof Error ? err.message : 'Appointment update failed.',

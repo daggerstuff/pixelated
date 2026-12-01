@@ -66,7 +66,6 @@ export type ProvenanceSignature = z.infer<typeof provenanceSignatureSchema>
  */
 export const provenanceSchema = fhirDomainResourceSchema.extend({
   resourceType: z.literal('Provenance'),
-  id: z.string().optional(),
   identifier: z.array(fhirIdentifierSchema).optional(),
   target: z.array(fhirReferenceSchema).min(1),
   occurredPeriod: fhirPeriodSchema.optional(),

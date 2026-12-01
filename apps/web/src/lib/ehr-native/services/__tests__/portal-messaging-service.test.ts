@@ -9,7 +9,10 @@ const mockClient = { query: mockClientQuery }
 
 // findById is delegated to super.findById() which we mock here
 // It must return a DocumentReference (the fhir_resource), NOT a DB row
+// It models the unfiltered base read: it answers with the row even when it is
+// soft-deleted, which is what the repository override has to prevent.
 const mockFindById = vi.fn()
+const mockDeactivate = vi.fn()
 
 vi.mock('@/lib/db', () => ({
   query: vi.fn(),
@@ -22,7 +25,7 @@ vi.mock('@/lib/ehr-native/repositories/base-repository', () => ({
   BaseRepository: class MockBaseRepository {
     protected rlsContext: RLSContext
     protected readonly tableName = 'ehr_document_reference'
-    protected readonly idColumn = 'document_reference_id'
+    protected readonly idColumn = 'document_id'
     protected readonly resourceType = 'DocumentReference'
     constructor(rlsContext: RLSContext) {
       this.rlsContext = rlsContext
@@ -30,7 +33,12 @@ vi.mock('@/lib/ehr-native/repositories/base-repository', () => ({
     withRLS = vi.fn(async (cb: (client: unknown) => Promise<unknown>) =>
       cb(mockClient),
     )
-    findById = mockFindById
+    // A prototype method, not an own field: an own field would shadow the
+    // subclass override and hide the repository's own read path.
+    findById(id: string): Promise<unknown> {
+      return mockFindById(id)
+    }
+    deactivate = mockDeactivate
   },
 }))
 
@@ -72,6 +80,13 @@ function makeMockDocRef(
     context: { related: [{ ref: { reference: 'Practitioner/doc-1' } }] },
     ...overrides,
   }
+}
+
+// Statements that write, as opposed to the filtered reads the guards use.
+function writesIn(mock: { mock: { calls: unknown[][] } }): unknown[][] {
+  return mock.mock.calls.filter((call) =>
+    /^\s*(UPDATE|INSERT)/i.test(String(call[0])),
+  )
 }
 
 describe('PortalMessagingService', () => {
@@ -140,8 +155,10 @@ describe('PortalMessagingService', () => {
   describe('getThread', () => {
     it('returns thread when found', async () => {
       const mockDocRef = makeMockDocRef()
-      // findById override calls super.findById → mockFindById
-      mockFindById.mockResolvedValue(mockDocRef)
+      mockClientQuery.mockResolvedValueOnce({
+        rows: [{ fhir_resource: mockDocRef }],
+        rowCount: 1,
+      })
 
       const result = await service.getThread(VALID_THREAD_ID, VALID_PATIENT_ID)
       expect(result).not.toBeNull()
@@ -149,33 +166,143 @@ describe('PortalMessagingService', () => {
     })
 
     it('returns null when thread not found', async () => {
-      mockFindById.mockResolvedValue(null)
+      mockClientQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
       const result = await service.getThread(VALID_THREAD_ID, VALID_PATIENT_ID)
       expect(result).toBeNull()
+    })
+
+    it('returns null for a thread owned by another patient', async () => {
+      const otherPatient = 'aaaaaaaa-1111-2222-3333-444444444444'
+      // The thread is active, and it belongs to VALID_PATIENT_ID.
+      mockClientQuery.mockResolvedValueOnce({
+        rows: [{ fhir_resource: makeMockDocRef() }],
+        rowCount: 1,
+      })
+
+      const result = await service.getThread(VALID_THREAD_ID, otherPatient)
+      expect(result).toBeNull()
+    })
+
+    it('filters on active and hides a soft-deleted thread', async () => {
+      // The row exists, but only the unfiltered base read can see it.
+      mockFindById.mockResolvedValue(makeMockDocRef())
+      mockClientQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
+
+      const result = await service.getThread(VALID_THREAD_ID, VALID_PATIENT_ID)
+      expect(result).toBeNull()
+      expect(mockClientQuery.mock.calls[0]?.[0]).toContain('active = true')
+    })
+
+    it('refuses to append a message to a soft-deleted thread', async () => {
+      mockFindById.mockResolvedValue(makeMockDocRef())
+      mockClientQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
+      // Answer any UPDATE that slips through, so a failure reads as "the guard
+      // let the write happen" rather than as an unmocked query.
+      mockClientQuery.mockResolvedValue({
+        rows: [{ fhir_resource: makeMockDocRef() }],
+        rowCount: 1,
+      })
+
+      const result = await service.addMessage({
+        threadId: VALID_THREAD_ID,
+        patientId: VALID_PATIENT_ID,
+        senderReference: `Patient/${VALID_PATIENT_ID}`,
+        recipientReference: 'Practitioner/doc-1',
+        body: 'Hello again',
+      })
+
+      expect(result).toBeNull()
+      expect(writesIn(mockClientQuery)).toHaveLength(0)
+
+      mockClientQuery.mockReset()
+    })
+
+    it('refuses to append a message to another patient thread', async () => {
+      const otherPatient = 'aaaaaaaa-1111-2222-3333-444444444444'
+      mockClientQuery.mockResolvedValue({
+        rows: [{ fhir_resource: makeMockDocRef() }],
+        rowCount: 1,
+      })
+
+      const result = await service.addMessage({
+        threadId: VALID_THREAD_ID,
+        patientId: otherPatient,
+        senderReference: `Patient/${otherPatient}`,
+        recipientReference: 'Practitioner/doc-1',
+        body: 'Hello again',
+      })
+
+      expect(result).toBeNull()
+      expect(writesIn(mockClientQuery)).toHaveLength(0)
+
+      mockClientQuery.mockReset()
+    })
+
+    it('appends a message to the thread the patient owns', async () => {
+      // First read is the ownership check; the append re-reads and updates.
+      const appended = makeMockDocRef()
+      mockClientQuery
+        .mockResolvedValueOnce({
+          rows: [{ fhir_resource: makeMockDocRef() }],
+          rowCount: 1,
+        })
+        .mockResolvedValue({
+          rows: [{ fhir_resource: appended }],
+          rowCount: 1,
+        })
+
+      const result = await service.addMessage({
+        threadId: VALID_THREAD_ID,
+        patientId: VALID_PATIENT_ID,
+        senderReference: `Patient/${VALID_PATIENT_ID}`,
+        recipientReference: 'Practitioner/doc-1',
+        body: '  Hello again  ',
+      })
+
+      expect(result).not.toBeNull()
+      expect(writesIn(mockClientQuery)).toHaveLength(1)
+
+      mockClientQuery.mockReset()
     })
   })
 
   describe('deleteThread', () => {
-    it('returns true when deletion succeeds', async () => {
+    it('soft-deletes the thread via the repository deactivate path', async () => {
       const mockDocRef = makeMockDocRef()
-      mockFindById.mockResolvedValue(mockDocRef)
-      // delete override calls withRLS → client.query(DELETE...)
-      mockClientQuery.mockResolvedValueOnce({ rowCount: 1 })
+      mockClientQuery.mockResolvedValueOnce({
+        rows: [{ fhir_resource: mockDocRef }],
+        rowCount: 1,
+      })
+      mockDeactivate.mockResolvedValueOnce(mockDocRef)
 
       const result = await service.deleteThread(
         VALID_THREAD_ID,
         VALID_PATIENT_ID,
       )
       expect(result).toBe(true)
+      expect(mockDeactivate).toHaveBeenCalledWith(VALID_THREAD_ID)
     })
 
     it('returns false when thread not found', async () => {
-      mockFindById.mockResolvedValue(null)
+      mockClientQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
       const result = await service.deleteThread(
         VALID_THREAD_ID,
         VALID_PATIENT_ID,
       )
       expect(result).toBe(false)
+    })
+
+    it('does not deactivate a soft-deleted thread', async () => {
+      // The row survives for the unfiltered base read; the override hides it.
+      mockFindById.mockResolvedValue(makeMockDocRef())
+      mockClientQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
+
+      const result = await service.deleteThread(
+        VALID_THREAD_ID,
+        VALID_PATIENT_ID,
+      )
+      expect(result).toBe(false)
+      expect(mockDeactivate).not.toHaveBeenCalled()
     })
   })
 })

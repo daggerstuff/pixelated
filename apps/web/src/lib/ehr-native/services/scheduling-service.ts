@@ -15,6 +15,7 @@
 
 import {
   type RLSContext,
+  type VersionedResource,
   AppointmentRepository,
   PatientRepository,
   EncounterRepository,
@@ -69,6 +70,8 @@ export interface CreateAppointmentInput {
 export interface UpdateAppointmentInput {
   /** Partial FHIR Appointment fields to merge with the existing record. */
   readonly fhirResource: Partial<Appointment>
+  /** Raw `If-Match` precondition; the write fails with 412 when it is stale. */
+  readonly ifMatch?: string | null
 }
 
 export interface ScheduleSearchParams {
@@ -144,19 +147,50 @@ export class SchedulingService {
   }
 
   /**
+   * Retrieves an appointment together with the row version that guards it.
+   *
+   * @param appointmentId - UUID of the appointment
+   * @returns The Appointment resource with its ETag, or null if not found
+   */
+  async getAppointmentVersioned(appointmentId: string) {
+    return this.appointmentRepo.findByIdVersioned(
+      validateId(appointmentId, 'appointment ID'),
+    )
+  }
+
+  /**
    * Updates an existing appointment's FHIR resource.
    *
    * @param appointmentId - UUID of the appointment to update
    * @param input - Partial FHIR Appointment fields to merge
-   * @returns The updated Appointment resource, or null if not found
+   * @returns The updated Appointment with its version and ETag, or null if not found
    */
   async updateAppointment(
     appointmentId: string,
     input: UpdateAppointmentInput,
-  ): Promise<Appointment | null> {
+  ): Promise<VersionedResource<Appointment> | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       input.fhirResource,
+      input.ifMatch ?? null,
+    )
+  }
+
+  /**
+   * Soft-deletes an appointment by setting active = false.
+   *
+   * Distinct from `cancelAppointment`, which records a business-state change
+   * via FHIR `status = 'cancelled'`. Deactivation retracts the record from
+   * default reads while retaining it for audit.
+   *
+   * @param appointmentId - UUID of the appointment to deactivate
+   * @returns The updated (inactive) Appointment resource, or null if not found
+   */
+  async deactivateAppointment(
+    appointmentId: string,
+  ): Promise<(VersionedResource<Appointment> & { active: boolean }) | null> {
+    return this.appointmentRepo.deactivateVersioned(
+      validateId(appointmentId, 'appointment ID'),
     )
   }
 
@@ -165,12 +199,13 @@ export class SchedulingService {
    *
    * @param appointmentId - UUID of the appointment to cancel
    * @param cancelationReason - Optional FHIR CodeableConcept for the cancellation reason
-   * @returns The updated (cancelled) Appointment resource, or null if not found
+   * @returns The updated (cancelled) Appointment with its version and ETag, or null if not found
    */
   async cancelAppointment(
     appointmentId: string,
     cancelationReason?: unknown,
-  ): Promise<Appointment | null> {
+    ifMatch: string | null = null,
+  ): Promise<VersionedResource<Appointment> | null> {
     const update: Partial<Appointment> = { status: 'cancelled' }
     if (cancelationReason) {
       update.cancelationReason =
@@ -179,6 +214,7 @@ export class SchedulingService {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       update,
+      ifMatch,
     )
   }
 
@@ -188,13 +224,14 @@ export class SchedulingService {
    * @param appointmentId - UUID of the appointment to reschedule
    * @param newStart - New start time (ISO 8601)
    * @param newEnd - New end time (ISO 8601)
-   * @returns The updated Appointment resource, or null if not found
+   * @returns The updated Appointment with its version and ETag, or null if not found
    */
   async rescheduleAppointment(
     appointmentId: string,
     newStart: string,
     newEnd: string,
-  ): Promise<Appointment | null> {
+    ifMatch: string | null = null,
+  ): Promise<VersionedResource<Appointment> | null> {
     const start = validateIsoTimestamp(newStart, 'new start time')
     const end = validateIsoTimestamp(newEnd, 'new end time')
     if (Date.parse(end) <= Date.parse(start)) {
@@ -203,6 +240,7 @@ export class SchedulingService {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { start, end },
+      ifMatch,
     )
   }
 
@@ -210,12 +248,16 @@ export class SchedulingService {
    * Checks in a patient for an appointment by setting status to 'checked-in'.
    *
    * @param appointmentId - UUID of the appointment
-   * @returns The updated (checked-in) Appointment resource, or null if not found
+   * @returns The updated (checked-in) Appointment with its version and ETag, or null if not found
    */
-  async checkInAppointment(appointmentId: string): Promise<Appointment | null> {
+  async checkInAppointment(
+    appointmentId: string,
+    ifMatch: string | null = null,
+  ): Promise<VersionedResource<Appointment> | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { status: 'checked-in' },
+      ifMatch,
     )
   }
 
@@ -223,14 +265,16 @@ export class SchedulingService {
    * Marks an appointment as fulfilled (completed).
    *
    * @param appointmentId - UUID of the appointment
-   * @returns The updated (fulfilled) Appointment resource, or null if not found
+   * @returns The updated (fulfilled) Appointment with its version and ETag, or null if not found
    */
   async completeAppointment(
     appointmentId: string,
-  ): Promise<Appointment | null> {
+    ifMatch: string | null = null,
+  ): Promise<VersionedResource<Appointment> | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { status: 'fulfilled' },
+      ifMatch,
     )
   }
 
@@ -238,12 +282,16 @@ export class SchedulingService {
    * Marks an appointment as a no-show.
    *
    * @param appointmentId - UUID of the appointment
-   * @returns The updated (no-show) Appointment resource, or null if not found
+   * @returns The updated (no-show) Appointment with its version and ETag, or null if not found
    */
-  async markNoShow(appointmentId: string): Promise<Appointment | null> {
+  async markNoShow(
+    appointmentId: string,
+    ifMatch: string | null = null,
+  ): Promise<VersionedResource<Appointment> | null> {
     return this.appointmentRepo.update(
       validateId(appointmentId, 'appointment ID'),
       { status: 'no-show' },
+      ifMatch,
     )
   }
 

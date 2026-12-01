@@ -1,14 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
-import type { AICompletion, AIMessage } from '../models/ai-types'
+import type { AICompletion, AIMessage, AIService } from '../models/ai-types'
 import { ResponseGenerationService } from './response-generation'
 
 describe('ResponseGenerationService', () => {
-  let createChatCompletion: ReturnType<typeof vi.fn>
+  let createChatCompletion: Mock<AIService['createChatCompletion']>
   let service: ResponseGenerationService
 
   beforeEach(() => {
-    createChatCompletion = vi.fn(
+    createChatCompletion = vi.fn<AIService['createChatCompletion']>(
       async (messages: AIMessage[]): Promise<AICompletion> => ({
         id: 'test-completion',
         created: 0,
@@ -86,8 +86,6 @@ describe('ResponseGenerationService', () => {
   })
 
   it('forwards dispose to the AI service', () => {
-    const mockDispose = createChatCompletion.mock.calls as unknown
-    void mockDispose
     const aiService = (
       (service as unknown as { aiService: { dispose: ReturnType<typeof vi.fn> } })
         .aiService

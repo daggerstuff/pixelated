@@ -67,6 +67,8 @@ export interface CreateThreadInput {
 
 export interface CreateMessageInput {
   threadId: string
+  /** Patient whose thread this is; the message is refused for any other. */
+  patientId: string
   senderReference: string
   recipientReference: string
   body: string
@@ -95,7 +97,7 @@ class CommunicationRepository extends BaseRepository<
   DocumentReference & { id?: string }
 > {
   protected readonly tableName = 'ehr_document_reference'
-  protected readonly idColumn = 'document_reference_id'
+  protected readonly idColumn = 'document_id'
   protected readonly resourceType = 'DocumentReference'
 
   async createThread(
@@ -232,7 +234,7 @@ class CommunicationRepository extends BaseRepository<
     return this.withRLS(async (client) => {
       const result = await client.query(
         `SELECT fhir_resource FROM ${this.tableName}
-         WHERE patient_id = $1
+         WHERE patient_id = $1 AND active = true
            AND fhir_resource->'category' @> '[{"coding":[{"code":"communication"}]}]'
          ORDER BY updated_at DESC
          LIMIT $2 OFFSET $3`,
@@ -244,17 +246,20 @@ class CommunicationRepository extends BaseRepository<
     })
   }
 
+  /**
+   * Resolves a thread by id, hiding soft-deleted rows and rows outside this
+   * repository's `communication` category, so `getThread`, `deleteThread` and
+   * `addMessage` cannot reach a document messaging does not own.
+   */
   override async findById(id: string): Promise<DocumentReference | null> {
-    return super.findById(id)
-  }
-
-  override async delete(id: string): Promise<boolean> {
     return this.withRLS(async (client) => {
-      const result = await client.query(
-        `DELETE FROM ${this.tableName} WHERE ${this.idColumn} = $1`,
+      const res = await client.query<{ fhir_resource: DocumentReference }>(
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE ${this.idColumn} = $1 AND active = true
+           AND fhir_resource->'category' @> '[{"coding":[{"code":"communication"}]}]'`,
         [id],
       )
-      return (result.rowCount ?? 0) > 0
+      return res.rows[0]?.fhir_resource ?? null
     })
   }
 
@@ -262,7 +267,7 @@ class CommunicationRepository extends BaseRepository<
     return this.withRLS(async (client) => {
       const result = await client.query(
         `SELECT COUNT(*)::int as count FROM ${this.tableName}
-         WHERE patient_id = $1
+         WHERE patient_id = $1 AND active = true
            AND fhir_resource->'category' @> '[{"coding":[{"code":"communication"}]}]'`,
         [patientId],
       )
@@ -308,16 +313,24 @@ export class PortalMessagingService {
   }
 
   /**
-   * Add a message to an existing thread.
+   * Add a message to an existing thread the patient owns.
+   *
+   * @returns the updated thread, or null when the thread does not exist or
+   *   belongs to another patient.
    */
-  async addMessage(input: CreateMessageInput): Promise<MessageThread> {
+  async addMessage(input: CreateMessageInput): Promise<MessageThread | null> {
     validateId(input.threadId, 'threadId')
+    validateId(input.patientId, 'patientId')
     if (!input.body || input.body.trim().length === 0) {
       throw new Error('Message body is required')
     }
     if (input.body.length > 5000) {
       throw new Error('Message body must be 5000 characters or less')
     }
+
+    // A message may only be appended to the patient's own thread.
+    const thread = await this.getThread(input.threadId, input.patientId)
+    if (!thread) return null
 
     const updated = await this.commRepo.addMessage(
       input.threadId,
@@ -332,6 +345,10 @@ export class PortalMessagingService {
 
   /**
    * Get a single thread by ID.
+   *
+   * @returns the thread, or null when it does not exist or belongs to another
+   *   patient. A foreign thread is reported as absent so the API answers 404
+   *   instead of leaking its existence.
    */
   async getThread(
     threadId: string,
@@ -345,9 +362,7 @@ export class PortalMessagingService {
 
     // Verify ownership — patient can only see their own threads
     const threadPatientId = this.extractPatientId(docRef)
-    if (threadPatientId !== patientId) {
-      throw new Error('Thread does not belong to this patient')
-    }
+    if (threadPatientId !== patientId) return null
 
     return this.toThread(docRef, patientId)
   }
@@ -391,7 +406,7 @@ export class PortalMessagingService {
   }
 
   /**
-   * Delete (soft-delete by setting status to 'superseded') a thread.
+   * Soft-delete a thread by setting `active = false`.
    */
   async deleteThread(threadId: string, patientId: string): Promise<boolean> {
     validateId(threadId, 'threadId')
@@ -400,7 +415,9 @@ export class PortalMessagingService {
     const thread = await this.getThread(threadId, patientId)
     if (!thread) return false
 
-    return this.commRepo.delete(threadId)
+    // Soft-delete: retain the thread for audit, exclude it from default reads.
+    const deactivated = await this.commRepo.deactivate(threadId)
+    return deactivated !== null
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

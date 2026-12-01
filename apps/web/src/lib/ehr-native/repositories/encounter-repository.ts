@@ -1,5 +1,13 @@
+import { randomUUID } from 'node:crypto'
+
 import { encounterSchema, type Encounter } from '../types'
-import { BaseRepository, type RLSContext } from './base-repository'
+import {
+  BaseRepository,
+  type RLSContext,
+  type VersionedResource,
+  stampCreatedResource,
+} from './base-repository'
+import { fhirDateTimeToInstant } from './fhir-time'
 
 /**
  * Repository for EHR Encounter resources backed by the `ehr_encounter` table.
@@ -14,7 +22,6 @@ import { BaseRepository, type RLSContext } from './base-repository'
 export class EncounterRepository extends BaseRepository<Encounter> {
   protected readonly tableName = 'ehr_encounter'
   protected readonly idColumn = 'encounter_id'
-  protected readonly resourceType = 'Encounter'
 
   constructor(rlsContext: RLSContext) {
     super(rlsContext)
@@ -25,23 +32,23 @@ export class EncounterRepository extends BaseRepository<Encounter> {
    */
   async create(encounter: unknown): Promise<Encounter> {
     const validated = encounterSchema.parse(encounter)
+    const id = randomUUID()
+    const stamped = stampCreatedResource(validated, id)
     const patientId =
       validated.subject?.reference?.replace('Patient/', '') ?? null
     const practitionerId =
       validated.participant
         ?.find((p) => p.individual?.reference?.startsWith('Practitioner/'))
         ?.individual?.reference?.replace('Practitioner/', '') ?? null
-    const periodStart = validated.period?.start ?? null
-    const periodEnd = validated.period?.end ?? null
+    const periodStart = fhirDateTimeToInstant(validated.period?.start)
+    const periodEnd = fhirDateTimeToInstant(validated.period?.end)
     return this.withRLS(async (client) => {
-      const res = await client.query<{
-        encounter_id: string
-        fhir_resource: Encounter
-      }>(
-        `INSERT INTO ehr_encounter (tenant_id, patient_id, practitioner_id, status, class, period_start, period_end, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING encounter_id, fhir_resource`,
+      const res = await client.query<{ fhir_resource: Encounter }>(
+        `INSERT INTO ehr_encounter (encounter_id, tenant_id, patient_id, practitioner_id, status, class, period_start, period_end, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING fhir_resource`,
         [
+          id,
           this.rlsContext.tenantId,
           patientId,
           practitionerId,
@@ -49,33 +56,24 @@ export class EncounterRepository extends BaseRepository<Encounter> {
           validated.class?.code ?? null,
           periodStart,
           periodEnd,
-          JSON.stringify(validated),
+          JSON.stringify(stamped),
         ],
       )
-      const row = res.rows[0]
-      if (!row) {
-        throw new Error('Failed to create encounter: no row returned')
-      }
-      // Stamp the DB-generated encounter_id into the stored fhir_resource JSONB
-      // so subsequent reads return a complete FHIR resource with its id.
-      const updateRes = await client.query<{ fhir_resource: Encounter }>(
-        `UPDATE ehr_encounter
-         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2))
-         WHERE encounter_id = $1
-         RETURNING fhir_resource`,
-        [row.encounter_id, row.encounter_id],
-      )
-      return updateRes.rows[0]?.fhir_resource ?? row.fhir_resource
+      return res.rows[0].fhir_resource
     })
   }
 
   /**
    * Updates an existing encounter's FHIR resource and denormalized columns.
+   *
+   * The write is guarded by the caller's `If-Match` precondition so a stale
+   * client cannot overwrite a concurrent change.
    */
   async update(
     id: string,
     encounter: Partial<Encounter>,
-  ): Promise<Encounter | null> {
+    ifMatch: string | null = null,
+  ): Promise<VersionedResource<Encounter> | null> {
     const existing = await this.findById(id)
     if (!existing) return null
     const merged = encounterSchema.parse({
@@ -89,26 +87,25 @@ export class EncounterRepository extends BaseRepository<Encounter> {
         ?.find((p) => p.individual?.reference?.startsWith('Practitioner/'))
         ?.individual?.reference?.replace('Practitioner/', '') ?? null
 
-    return this.withRLS(async (client) => {
-      const res = await client.query<{ fhir_resource: Encounter }>(
-        `UPDATE ehr_encounter
-         SET patient_id = $2, practitioner_id = $3, status = $4, class = $5,
-             period_start = $6, period_end = $7, fhir_resource = $8, updated_at = NOW()
-         WHERE encounter_id = $1
-         RETURNING fhir_resource`,
-        [
-          id,
-          patientId,
-          practitionerId,
-          merged.status ?? 'planned',
-          merged.class?.code ?? null,
-          null,
-          null,
-          JSON.stringify(merged),
-        ],
-      )
-      return res.rows[0]?.fhir_resource ?? null
-    })
+    return this.updateVersioned(
+      id,
+      ifMatch,
+      [
+        { column: 'patient_id', value: patientId },
+        { column: 'practitioner_id', value: practitionerId },
+        { column: 'status', value: merged.status ?? 'planned' },
+        { column: 'class', value: merged.class?.code ?? null },
+        {
+          column: 'period_start',
+          value: fhirDateTimeToInstant(merged.period?.start),
+        },
+        {
+          column: 'period_end',
+          value: fhirDateTimeToInstant(merged.period?.end),
+        },
+      ],
+      merged,
+    )
   }
 
   /**
@@ -122,7 +119,7 @@ export class EncounterRepository extends BaseRepository<Encounter> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Encounter }>(
         `SELECT fhir_resource FROM ehr_encounter
-         WHERE status = $1
+         WHERE status = $1 AND active = true
          ORDER BY period_start DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
@@ -143,7 +140,7 @@ export class EncounterRepository extends BaseRepository<Encounter> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Encounter }>(
         `SELECT fhir_resource FROM ehr_encounter
-         WHERE period_start >= $1 AND (period_end <= $2 OR period_end IS NULL)
+         WHERE period_start >= $1 AND (period_end <= $2 OR period_end IS NULL) AND active = true
          ORDER BY period_start DESC
          LIMIT $3 OFFSET $4`,
         [start, end, limit, offset],
@@ -163,12 +160,46 @@ export class EncounterRepository extends BaseRepository<Encounter> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Encounter }>(
         `SELECT fhir_resource FROM ehr_encounter
-         WHERE practitioner_id = $1
+         WHERE practitioner_id = $1 AND active = true
          ORDER BY period_start DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [practitionerId, limit, offset],
       )
       return res.rows.map((r) => r.fhir_resource)
+    })
+  }
+
+  /**
+   * Finds encounters for a patient, ordered by most recent first.
+   */
+  override async findByPatient(
+    patientId: string,
+    limit = 50,
+    offset = 0,
+  ): Promise<Encounter[]> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ fhir_resource: Encounter }>(
+        `SELECT fhir_resource FROM ehr_encounter
+         WHERE patient_id = $1 AND active = true
+         ORDER BY created_at DESC
+         LIMIT $2 OFFSET $3`,
+        [patientId, limit, offset],
+      )
+      return res.rows.map((r) => r.fhir_resource)
+    })
+  }
+
+  /**
+   * Counts active encounters for a patient.
+   */
+  override async countByPatient(patientId: string): Promise<number> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ count: string }>(
+        `SELECT COUNT(*)::text as count FROM ehr_encounter
+         WHERE patient_id = $1 AND active = true`,
+        [patientId],
+      )
+      return parseInt(res.rows[0]?.count ?? '0', 10)
     })
   }
 }

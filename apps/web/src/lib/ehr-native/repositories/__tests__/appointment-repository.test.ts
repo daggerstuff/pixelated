@@ -52,24 +52,30 @@ describe('AppointmentRepository', () => {
   })
 
   describe('create', () => {
-    it('inserts a valid appointment and extracts denormalized fields', async () => {
+    it('inserts a stamped appointment in a single INSERT', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({
-          rows: [{ fhir_resource: { ...validAppointment, id: 'a-1' } }],
-          rowCount: 1,
+        .mockImplementationOnce(async (_text: unknown, params: unknown[]) => {
+          const stored = JSON.parse(String(params[7]))
+          return { rows: [{ fhir_resource: stored }], rowCount: 1 }
         })
 
       const result = await repo.create(validAppointment)
 
-      expect(result.id).toBe('a-1')
+      expect(mockQuery).toHaveBeenCalledTimes(3)
       const insertCall = mockQuery.mock.calls[2]
       expect(insertCall[0]).toContain('INSERT INTO ehr_appointment')
+      const rowId = insertCall[1][0] as string
+      const stored = JSON.parse(insertCall[1][7] as string)
+      expect(stored.id).toBe(rowId)
+      expect(stored.meta.versionId).toBe('1')
       expect(insertCall[1]).toContain('p-1')
       expect(insertCall[1]).toContain('pr-1')
       expect(insertCall[1]).toContain('booked')
-      expect(insertCall[1]).toContain('2025-01-20T09:00:00Z')
+      expect(insertCall[1]).toContain('2025-01-20T09:00:00.000Z')
+      expect(result.id).toBe(rowId)
+      expect(result.meta?.versionId).toBe('1')
     })
 
     it('rejects invalid appointment schema', async () => {
@@ -121,7 +127,10 @@ describe('AppointmentRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
           rows: [
-            { fhir_resource: { ...existing, status: 'cancelled' as const } },
+            {
+              fhir_resource: { ...existing, status: 'cancelled' as const },
+              version_id: 4,
+            },
           ],
           rowCount: 1,
         })
@@ -129,9 +138,9 @@ describe('AppointmentRepository', () => {
       const result = await repo.update('a-1', { status: 'cancelled' })
 
       expect(result).not.toBeNull()
-      expect(result?.status).toBe('cancelled')
-      const updateCall = mockQuery.mock.calls[5]
-      expect(updateCall[0]).toContain('UPDATE ehr_appointment')
+      expect(result?.resource.status).toBe('cancelled')
+      expect(result?.versionId).toBe('4')
+      expect(result?.etag).toBe('W/"4"')
     })
 
     it('returns null when appointment does not exist', async () => {

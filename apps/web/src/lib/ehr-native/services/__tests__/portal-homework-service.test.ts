@@ -9,6 +9,8 @@ const mockClient = { query: mockClientQuery }
 
 // findById is delegated to super.findById() which we mock here
 // Must return a DocumentReference (the fhir_resource), NOT a DB row
+// It models the unfiltered base read: it answers with the row even when it is
+// soft-deleted, which is what the repository override has to prevent.
 const mockFindById = vi.fn()
 
 vi.mock('@/lib/db', () => ({
@@ -22,7 +24,7 @@ vi.mock('@/lib/ehr-native/repositories/base-repository', () => ({
   BaseRepository: class MockBaseRepository {
     protected rlsContext: RLSContext
     protected readonly tableName = 'ehr_document_reference'
-    protected readonly idColumn = 'document_reference_id'
+    protected readonly idColumn = 'document_id'
     protected readonly resourceType = 'DocumentReference'
     constructor(rlsContext: RLSContext) {
       this.rlsContext = rlsContext
@@ -30,7 +32,11 @@ vi.mock('@/lib/ehr-native/repositories/base-repository', () => ({
     withRLS = vi.fn(async (cb: (client: unknown) => Promise<unknown>) =>
       cb(mockClient),
     )
-    findById = mockFindById
+    // A prototype method, not an own field: an own field would shadow the
+    // subclass override and hide the repository's own read path.
+    findById(id: string): Promise<unknown> {
+      return mockFindById(id)
+    }
   },
 }))
 
@@ -125,8 +131,10 @@ describe('PortalHomeworkService', () => {
   describe('getAssignment', () => {
     it('returns assignment when found', async () => {
       const mockDocRef = makeMockHomeworkDocRef()
-      // findById override calls super.findById → mockFindById
-      mockFindById.mockResolvedValue(mockDocRef)
+      mockClientQuery.mockResolvedValueOnce({
+        rows: [{ fhir_resource: mockDocRef }],
+        rowCount: 1,
+      })
 
       const result = await service.getAssignment(
         VALID_ASSIGNMENT_ID,
@@ -137,10 +145,37 @@ describe('PortalHomeworkService', () => {
     })
 
     it('returns null when assignment not found', async () => {
-      mockFindById.mockResolvedValue(null)
+      mockClientQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
       const result = await service.getAssignment(
         VALID_ASSIGNMENT_ID,
         VALID_PATIENT_ID,
+      )
+      expect(result).toBeNull()
+    })
+
+    it('filters on active and hides a soft-deleted assignment', async () => {
+      // The row exists, but only the unfiltered base read can see it.
+      mockFindById.mockResolvedValue(makeMockHomeworkDocRef())
+      mockClientQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
+
+      const result = await service.getAssignment(
+        VALID_ASSIGNMENT_ID,
+        VALID_PATIENT_ID,
+      )
+      expect(result).toBeNull()
+      expect(mockClientQuery.mock.calls[0]?.[0]).toContain('active = true')
+    })
+
+    it('returns null for an assignment owned by another patient', async () => {
+      const otherPatient = 'aaaaaaaa-9999-2222-3333-444444444444'
+      mockClientQuery.mockResolvedValueOnce({
+        rows: [{ fhir_resource: makeMockHomeworkDocRef() }],
+        rowCount: 1,
+      })
+
+      const result = await service.getAssignment(
+        VALID_ASSIGNMENT_ID,
+        otherPatient,
       )
       expect(result).toBeNull()
     })
@@ -155,19 +190,28 @@ describe('PortalHomeworkService', () => {
         patientNotes: 'Completed',
       })
 
-      // updateAssignment calls findById twice: once in getAssignment, once in homeworkRepo.updateAssignment
-      mockFindById.mockResolvedValue(mockDocRef)
-      // homeworkRepo.updateAssignment calls withRLS → client.query(UPDATE...RETURNING)
-      mockClientQuery.mockResolvedValueOnce({
-        rows: [{ fhir_resource: mockUpdatedDocRef }],
-      })
+      // completeAssignment → service.updateAssignment → getAssignment reads the
+      // row (active-filtered), homeworkRepo.updateAssignment reads it again and
+      // then issues the UPDATE ... RETURNING.
+      mockClientQuery
+        .mockResolvedValueOnce({
+          rows: [{ fhir_resource: mockDocRef }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [{ fhir_resource: mockDocRef }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
+          rows: [{ fhir_resource: mockUpdatedDocRef }],
+        })
 
       const result = await service.completeAssignment(
         VALID_ASSIGNMENT_ID,
         VALID_PATIENT_ID,
         'Completed',
       )
-      expect(mockClientQuery).toHaveBeenCalledOnce()
+      expect(mockClientQuery).toHaveBeenCalledTimes(3)
       expect(result).not.toBeNull()
       expect(result?.status).toBe('completed')
     })

@@ -51,8 +51,9 @@ for duplicate names, and four dangling links (`configure`, `debug`, `research`,
 Removing both farms leaves only the genuine project/user shadowing.
 
 ```bash
-# The correct state: no .commandcode/skills at all
-ls -la .commandcode/skills ~/.commandcode/skills 2>&1 | grep -i 'no such' && echo clean
+# The correct state: neither farm exists, as a directory or a dangling link
+[ ! -e .commandcode/skills ] && [ ! -L .commandcode/skills ] &&
+    [ ! -e ~/.commandcode/skills ] && [ ! -L ~/.commandcode/skills ] && echo clean
 cmd skills list          # no duplicate warnings
 ```
 
@@ -98,6 +99,7 @@ past install, but nothing proves it — confirm with their owner before moving
 them, and prefer parking to deleting:
 
 ```bash
+mkdir -p ~/.agents/skills-disabled
 mv ~/.agents/skills/<name> ~/.agents/skills-disabled/<name>
 ```
 
@@ -144,21 +146,28 @@ The merge is additive and conservative:
   HTTP also `url` and `headers` — so two servers differing only in an env var
   are treated as different, while true aliases are skipped so they do not spawn
   duplicate processes (`skillroute` vs `skill-route`);
-- preserves every other key in the target document, top-level and per-server.
+- preserves every other key in the target document, top-level and per-server;
+- holds an exclusive lock on `<target>.lock` from the read through the replace, so
+  a second `sync` started at the same time waits for the first and then merges
+  onto its result instead of overwriting it. `status` takes no lock.
 
 Exit codes: `0` success or nothing to do, `1` source file missing, `2` bad
 usage or unparseable/invalid JSON in either file.
 
 Note that `npx @sentry/dotagents mcp add` writes to each configured agent's own
 file (`~/.claude.json`, `~/.codex/config.toml`, …), not to
-`~/.agents/mcp.json`. If you declare MCP servers through the CLI rather than
-editing `~/.agents/mcp.json` by hand, point the script at the file dotagents
-actually wrote:
+`~/.agents/mcp.json`. The bridge reads **JSON only**: point it at a JSON file
+dotagents wrote (`~/.claude.json`), not at the Codex TOML config, which it
+cannot parse.
 
 ```bash
 CC_AGENTS_MCP_SOURCE=~/.claude.json make agents-sync
-CC_MCP_TARGET=./.mcp.json make agents-sync     # project scope instead
 ```
+
+Keep the target in user scope. `env` and `headers` values are copied verbatim, so
+a project-scoped `.mcp.json` puts the source's credentials in the working tree.
+This repository ignores `.mcp.json` (`.gitignore:54`), but a checkout that does
+not would commit them.
 
 For one-off servers, use the native command rather than the bridge:
 
@@ -223,13 +232,21 @@ npx @sentry/dotagents list      # dotagents' own view
 
 ## Reproducing on another host
 
-1. `npx @sentry/dotagents install` (global) and
+1. Restore the global manifest first: `~/.agents/agents.toml` and its
+   `agents.lock` (copy them from the old host, or recreate the declarations).
+   `install` only materialises what that file declares, so a host without it
+   installs nothing. Then `npx @sentry/dotagents install` (global) and
    `npx @sentry/dotagents --project install` (repo) to populate `.agents/`.
    Do not use `sync` for this — it also adopts orphans into `agents.toml`.
 2. Do **not** create `.commandcode/skills` or `~/.commandcode/skills` symlinks;
    Command Code reads `.agents/skills/` directly.
 3. Keep each skill declared in exactly one scope, and park orphans in the other
    scope's `skills-disabled/` rather than deleting them.
-4. Run `make agents-sync` to bridge MCP servers into user scope.
+4. `make agents-sync` bridges MCP servers into user scope, and it reads
+   `~/.agents/mcp.json` unless `CC_AGENTS_MCP_SOURCE` names another file; with no such
+   file the bridge script exits 1 (`No dotagents MCP config at … — nothing to bridge.`), so
+   `make` reports 2. Step 1 restores the skill manifests only, so copy `~/.agents/mcp.json`
+   from the old host, or point the bridge at a config that already declares the servers —
+   `CC_AGENTS_MCP_SOURCE=~/.claude.json make agents-sync` — then run it.
 5. Port subagents and hooks by hand if you need them, mapping tool ids and
    matchers as above.

@@ -98,14 +98,15 @@ jobs:
         shell: bash
         run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
 
-      - name: Setup pnpm cache
+      - name: Restore pnpm store
+        id: pnpm-store-cache
         if: matrix.language == 'javascript'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-pnpm-store-v2-${{ hashFiles('**/pnpm-lock.yaml') }}
           restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+            ${{ runner.os }}-pnpm-store-v2-
 
       - name: Clean pnpm workspace artifacts
         if: matrix.language == 'javascript'
@@ -123,6 +124,16 @@ jobs:
         if: matrix.language == 'javascript'
         run: PNPM_CONFIG_TRUST_LOCKFILE=true pnpm install --no-frozen-lockfile
           --ignore-scripts
+
+      # Only staging publishes the store; branches restore the newest match.
+      # Saving after the install keeps the entry complete, and the key the restore
+      # looked up survives an install that rewrites the lockfile.
+      - name: Save pnpm store
+        if: matrix.language == 'javascript' && github.ref == 'refs/heads/staging' && steps.pnpm-store-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ steps.pnpm-store-cache.outputs.cache-primary-key }}
 
       - name: Autobuild JavaScript/TypeScript
         if: matrix.language == 'javascript'
@@ -206,7 +217,7 @@ jobs:
         with:
           name: codeql-sarif-${{ matrix.language }}
           path: ${{ steps.codeql-sarif.outputs.paths }}
-          retention-days: 30
+          retention-days: 7
 
   # -----------------------------------------------------------------------
   # Trivy filesystem scan + Checkov infrastructure/Helm scan
@@ -272,7 +283,7 @@ jobs:
       - name: Run Checkov infrastructure scan
         if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
         id: checkov_infra
-        uses: bridgecrewio/checkov-action@b17b606d6ec72bb8ba5721ad5b7e340b80a9fc39 # v12.3142.0
+        uses: bridgecrewio/checkov-action@b782b35c8411ff565b881fba67ceebdb426d7dc4 # v12.3147.0
         with:
           directory: .
           framework: terraform,terraform_plan,bicep
@@ -286,7 +297,7 @@ jobs:
       - name: Run Checkov Helm scan
         if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
         id: checkov_helm
-        uses: bridgecrewio/checkov-action@b17b606d6ec72bb8ba5721ad5b7e340b80a9fc39 # v12.3142.0
+        uses: bridgecrewio/checkov-action@b782b35c8411ff565b881fba67ceebdb426d7dc4 # v12.3147.0
         with:
           directory: ai/inference/deployment/pixel-voice
           framework: kubernetes,helm
@@ -298,7 +309,7 @@ jobs:
       - name: Run Checkov Helm scan (metoro-exporter)
         if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
         id: checkov_helm_metoro
-        uses: bridgecrewio/checkov-action@b17b606d6ec72bb8ba5721ad5b7e340b80a9fc39 # v12.3142.0
+        uses: bridgecrewio/checkov-action@b782b35c8411ff565b881fba67ceebdb426d7dc4 # v12.3147.0
         with:
           directory: infra/metoro-exporter
           framework: kubernetes,helm
@@ -358,6 +369,7 @@ jobs:
         with:
           name: trivy-sarif
           path: trivy-results.sarif
+          retention-days: 7
 
       - name: Upload Checkov infra SARIF to Security tab
         uses: github/codeql-action/upload-sarif@v4
@@ -391,6 +403,7 @@ jobs:
             checkov-infra-results.sarif
             checkov-helm-results.sarif
             checkov-helm-metoro-results.sarif
+          retention-days: 7
 
       - name: Trivy security gate notice
         if: always() && steps.trivy_sarif.outputs.found == 'true'
@@ -414,7 +427,7 @@ jobs:
         run: bash scripts/devops/init-submodules.sh
 
       - name: Generate SBOM with Syft
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           format: cyclonedx-json
           output-file: sbom.cyclonedx.json
@@ -425,7 +438,7 @@ jobs:
         with:
           name: sbom-cyclonedx
           path: sbom.cyclonedx.json
-          retention-days: 30
+          retention-days: 7
 
       - name: Summarize SBOM
         if: github.event_name == 'pull_request'
@@ -508,6 +521,7 @@ jobs:
         with:
           name: container-scan-${{ matrix.dockerfile }}
           path: trivy-image-${{ matrix.dockerfile }}.json
+          retention-days: 7
         continue-on-error: true
 
   # -----------------------------------------------------------------------
@@ -555,3 +569,4 @@ jobs:
         with:
           name: dockerfile-config-sarif
           path: dockerfile-config-results.sarif
+          retention-days: 7

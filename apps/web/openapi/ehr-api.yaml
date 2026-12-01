@@ -32,6 +32,14 @@ info:
     - `offset`: Number of results to skip (default: 0)
     - Response includes `pagination` object with `limit`, `offset`, and `total`
 
+    ## Optimistic Concurrency
+
+    Patient, Encounter, Observation, and Appointment reads return a weak
+    `ETag` header (`W/"<versionId>"`). Send it back as `If-Match` on PATCH to
+    make the update conditional: if another writer changed the resource first,
+    the server responds `412` with the current `ETag` and does not write.
+    PATCH without `If-Match` is an unconditional last-write-wins update.
+
     ## Errors
 
     All errors use the standard envelope: `{ "error": { "code": string, "message": string } }`
@@ -73,6 +81,8 @@ tags:
     description: Insurance claims management (FHIR Claim)
   - name: Consents
     description: Patient consent management (FHIR Consent)
+  - name: ServiceRequests
+    description: Service request management (FHIR ServiceRequest)
   - name: API Keys
     description: Developer API key management
 
@@ -193,12 +203,18 @@ paths:
       tags: [Patients]
       summary: Get a patient by ID
       description: Retrieve a single patient resource by its unique identifier.
+        The response carries the resource's weak `ETag` for use in `If-Match`.
       operationId: getPatient
       parameters:
         - $ref: '#/components/parameters/ResourceId'
       responses:
         '200':
           description: Patient resource
+          headers:
+            ETag:
+              description: The resource's current weak ETag, e.g. `W/"3"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -214,10 +230,12 @@ paths:
       summary: Update a patient
       description:
         Update an existing patient resource by ID. Supports partial updates via
-        PATCH.
+        PATCH. Send `If-Match` to make the update conditional; a stale
+        validator returns `412` and the resource is left untouched.
       operationId: updatePatient
       parameters:
         - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -227,6 +245,11 @@ paths:
       responses:
         '200':
           description: Patient updated
+          headers:
+            ETag:
+              description: The resource's new weak ETag, e.g. `W/"4"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -235,6 +258,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -366,13 +391,20 @@ paths:
     get:
       tags: [Encounters]
       summary: Get an encounter by ID
-      description: Retrieve a single encounter resource by its unique identifier.
+      description:
+        Retrieve a single encounter resource by its unique identifier.
+        The response carries the resource's weak `ETag` for use in `If-Match`.
       operationId: getEncounter
       parameters:
         - $ref: '#/components/parameters/ResourceId'
       responses:
         '200':
           description: Encounter resource
+          headers:
+            ETag:
+              description: The resource's current weak ETag, e.g. `W/"3"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -384,10 +416,12 @@ paths:
       summary: Update an encounter
       description:
         Update an existing encounter resource by ID. Supports partial updates
-        via PATCH.
+        via PATCH. Send `If-Match` to make the update conditional; a stale
+        validator returns `412` and the resource is left untouched.
       operationId: updateEncounter
       parameters:
         - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -397,6 +431,11 @@ paths:
       responses:
         '200':
           description: Encounter updated
+          headers:
+            ETag:
+              description: The resource's new weak ETag, e.g. `W/"4"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -405,6 +444,32 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+    delete:
+      tags: [Encounters]
+      summary: Deactivate an encounter
+      description: |
+        Soft-delete an encounter by setting `active = false`. The record is
+        retained for audit and remains readable by ID, but is excluded from
+        default list and search results. Requires the `write_encounter`
+        permission with active patient consent.
+      operationId: deactivateEncounter
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Encounter deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EncounterResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ─── Observations ──────────────────────────────────────
   /observations:
@@ -539,13 +604,20 @@ paths:
     get:
       tags: [Observations]
       summary: Get an observation by ID
-      description: Retrieve a single observation resource by its unique identifier.
+      description:
+        Retrieve a single observation resource by its unique identifier.
+        The response carries the resource's weak `ETag` for use in `If-Match`.
       operationId: getObservation
       parameters:
         - $ref: '#/components/parameters/ResourceId'
       responses:
         '200':
           description: Observation resource
+          headers:
+            ETag:
+              description: The resource's current weak ETag, e.g. `W/"3"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -557,10 +629,12 @@ paths:
       summary: Update an observation
       description:
         Update an existing observation resource by ID. Supports partial updates
-        via PATCH.
+        via PATCH. Send `If-Match` to make the update conditional; a stale
+        validator returns `412` and the resource is left untouched.
       operationId: updateObservation
       parameters:
         - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -570,6 +644,11 @@ paths:
       responses:
         '200':
           description: Observation updated
+          headers:
+            ETag:
+              description: The resource's new weak ETag, e.g. `W/"4"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -578,6 +657,32 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+    delete:
+      tags: [Observations]
+      summary: Deactivate an observation
+      description: |
+        Soft-delete an observation by setting `active = false`. The record is
+        retained for audit and remains readable by ID, but is excluded from
+        default list and search results. Requires the `write_observation`
+        permission with active patient consent.
+      operationId: deactivateObservation
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Observation deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ─── Notes ─────────────────────────────────────────────
   /notes:
@@ -1141,13 +1246,20 @@ paths:
     get:
       tags: [Appointments]
       summary: Get an appointment by ID
-      description: Retrieve a single appointment resource by its unique identifier.
+      description:
+        Retrieve a single appointment resource by its unique identifier.
+        The response carries the resource's weak `ETag` for use in `If-Match`.
       operationId: getAppointment
       parameters:
         - $ref: '#/components/parameters/ResourceId'
       responses:
         '200':
           description: Appointment resource
+          headers:
+            ETag:
+              description: The resource's current weak ETag, e.g. `W/"3"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -1159,10 +1271,12 @@ paths:
       summary: Update an appointment
       description:
         Update an existing appointment resource by ID. Supports partial updates
-        via PATCH.
+        via PATCH. Send `If-Match` to make the update conditional; a stale
+        validator returns `412` and the resource is left untouched.
       operationId: updateAppointment
       parameters:
         - $ref: '#/components/parameters/ResourceId'
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -1172,6 +1286,11 @@ paths:
       responses:
         '200':
           description: Appointment updated
+          headers:
+            ETag:
+              description: The resource's new weak ETag, e.g. `W/"4"`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -1180,6 +1299,34 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+    delete:
+      tags: [Appointments]
+      summary: Deactivate an appointment
+      description: |
+        Soft-delete an appointment by setting `active = false`. The record is
+        retained for audit and remains readable by ID, but is excluded from
+        default list and search results. Distinct from PATCH with
+        `{ action: 'cancel' }`, which records a business-state change via
+        FHIR `status = 'cancelled'`. Requires the `manage_schedule`
+        permission.
+      operationId: deactivateAppointment
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Appointment deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ─── Claims ────────────────────────────────────────────
   /claims:
@@ -1284,6 +1431,30 @@ paths:
                 $ref: '#/components/schemas/ClaimResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Claims]
+      summary: Deactivate a claim
+      description: |
+        Soft-delete a persisted claim by setting `active = false`. The record
+        is retained for audit and remains readable by ID, but is excluded
+        from default list results. Requires the `submit_claim` permission
+        with active patient consent.
+      operationId: deactivateClaim
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Claim deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ─── Consents ──────────────────────────────────────────
   /consents:
@@ -1401,6 +1572,59 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [Consents]
+      summary: Revoke a consent record
+      description: |
+        Revoke a consent record by ID. Deactivation is expressed through the
+        record's `status` column (`active` / `inactive`) rather than a parallel
+        boolean: every consent check is gated on `status = 'active'`, so a
+        revoked consent immediately denies consent-gated reads. Requires the
+        `manage_consent` permission.
+      operationId: revokeConsent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Consent ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Consent revoked; the revoked consent record is returned
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ─── Service Requests ──────────────────────────────────
+  /service-requests/{id}:
+    delete:
+      tags: [ServiceRequests]
+      summary: Deactivate a service request
+      description: |
+        Soft-delete a service request by setting `active = false`. The record
+        is retained for audit and remains readable by ID, but is excluded
+        from default list results. Requires the `write_encounter` permission
+        with active patient consent.
+      operationId: deactivateServiceRequest
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Service request deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
 components:
   securitySchemes:
@@ -1425,6 +1649,18 @@ components:
         type: string
         pattern: '^[A-Za-z0-9\-\.]{1,64}$'
       example: 'patient-001'
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: |
+        Weak ETag previously returned by a read of this resource
+        (`W/"<versionId>"`). When present, the update is conditional: it fails
+        with `412` if the stored version has moved on. The wildcard `*` and an
+        omitted header both mean an unconditional last-write-wins update.
+      schema:
+        type: string
+      example: 'W/"3"'
 
   responses:
     ValidationError:
@@ -1467,6 +1703,26 @@ components:
             error:
               code: not_found
               message: 'Patient not found'
+    PreconditionFailed:
+      description: |
+        The `If-Match` precondition did not match the resource's current
+        version; the resource was not modified. When the stored version is
+        known, the response carries the resource's current weak `ETag` so the
+        client can re-read and retry.
+      headers:
+        ETag:
+          description: The resource's current weak ETag, when known, e.g.
+            `W/"4"`.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: precondition_failed
+              message: The resource has changed since it was read. Re-read it and retry the update with the current ETag.
 
   schemas:
     # ─── Common ──────────────────────────────────────────
@@ -1486,6 +1742,7 @@ components:
                   unauthorized,
                   forbidden,
                   not_found,
+                  precondition_failed,
                   rate_limited,
                   internal_error,
                 ]
@@ -2198,3 +2455,59 @@ components:
           description:
             The age at which a patient is considered an adult for consent
             purposes
+
+    # ─── ServiceRequest ────────────────────────────────
+    ServiceRequest:
+      type: object
+      required: [resourceType]
+      properties:
+        resourceType:
+          type: string
+          const: ServiceRequest
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+            [
+              draft,
+              active,
+              'on-hold',
+              revoked,
+              completed,
+              entered-in-error,
+              unknown,
+            ]
+        intent:
+          type: string
+          enum:
+            [
+              proposal,
+              plan,
+              order,
+              original-order,
+              reflex-order,
+              filler-order,
+              instance-order,
+              option,
+            ]
+        category:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeableConcept'
+        code:
+          $ref: '#/components/schemas/CodeableConcept'
+        subject:
+          $ref: '#/components/schemas/Reference'
+        performer:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reference'
+        meta:
+          $ref: '#/components/schemas/Meta'
+
+    ServiceRequestResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ServiceRequest'

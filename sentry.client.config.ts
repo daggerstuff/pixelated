@@ -5,6 +5,7 @@ import {
   resolveSentryDsn,
   resolveSentryRelease,
 } from '@/lib/sentry/config'
+import { addIntegrationsWhenIdle } from '@/lib/sentry/deferred-integrations'
 
 const clientDsn = resolveSentryDsn()
 
@@ -18,16 +19,11 @@ const clientConfig = initSentry({
   dsn: resolveSentryDsn(),
   release: resolveSentryRelease(),
   integrations: [
-    // Browser tracing integration for performance monitoring
+    // Browser tracing integration for performance monitoring. Kept in init so
+    // pageload spans and web vitals are captured from the start.
     Sentry.browserTracingIntegration(),
-    // Session replay for error reproduction
-    Sentry.replayIntegration(),
-    // User feedback widget
-    Sentry.feedbackIntegration({
-      colorScheme: 'system',
-    }),
   ],
-  // Session replay sample rate
+  // Session replay sample rate (read when the deferred Replay integration is added)
   replaysSessionSampleRate: 0.1,
   // Sample replays when an error occurs (always capture)
   replaysOnErrorSampleRate: 1.0,
@@ -43,3 +39,25 @@ try {
     err,
   )
 }
+
+// Session Replay and the Feedback widget are expensive to set up and were
+// blocking the main thread during page load (PIXEL-ASTRO-1A). Add them once
+// the browser is idle, each in its own task.
+addIntegrationsWhenIdle(
+  [
+    // Session replay for error reproduction
+    () => Sentry.replayIntegration(),
+    // User feedback widget
+    () =>
+      Sentry.feedbackIntegration({
+        colorScheme: 'system',
+      }),
+  ],
+  {
+    addIntegration: (integration) => Sentry.addIntegration(integration),
+    hasClient: () => Sentry.getClient() !== undefined,
+    captureException: (error) => {
+      Sentry.captureException(error)
+    },
+  },
+)
