@@ -250,6 +250,32 @@ describe('PatientRepository optimistic concurrency', () => {
     })
   })
 
+  describe('update with an unusable If-Match value', () => {
+    it('rejects an empty If-Match as 412 without issuing the guarded UPDATE', async () => {
+      queueUpdate({ existing: { ...validPatient, id: 'p-1' } })
+
+      const error = await repo
+        .update('p-1', { active: false }, '')
+        .catch((err: unknown) => err)
+
+      expect(error).toBeInstanceOf(PreconditionFailedError)
+      const issued = mockQuery.mock.calls.map((call) => String(call[0]))
+      expect(issued.some((text) => /^\s*UPDATE\s/i.test(text))).toBe(false)
+    })
+
+    it('rejects a whitespace-only If-Match as 412 without issuing the guarded UPDATE', async () => {
+      queueUpdate({ existing: { ...validPatient, id: 'p-1' } })
+
+      const error = await repo
+        .update('p-1', { active: false }, '   ')
+        .catch((err: unknown) => err)
+
+      expect(error).toBeInstanceOf(PreconditionFailedError)
+      const issued = mockQuery.mock.calls.map((call) => String(call[0]))
+      expect(issued.some((text) => /^\s*UPDATE\s/i.test(text))).toBe(false)
+    })
+  })
+
   describe('update of a missing resource', () => {
     it('returns null so the caller can answer 404', async () => {
       mockQuery
