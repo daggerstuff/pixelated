@@ -60,7 +60,7 @@ export class EncounterRepository extends BaseRepository<Encounter> {
       // so subsequent reads return a complete FHIR resource with its id.
       const updateRes = await client.query<{ fhir_resource: Encounter }>(
         `UPDATE ehr_encounter
-         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2))
+         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
          WHERE encounter_id = $1
          RETURNING fhir_resource`,
         [row.encounter_id, row.encounter_id],

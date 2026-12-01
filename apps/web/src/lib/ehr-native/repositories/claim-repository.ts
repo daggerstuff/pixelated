@@ -54,7 +54,7 @@ export class ClaimRepository extends BaseRepository<Claim> {
       // so subsequent reads return a complete FHIR resource with its id.
       const updateRes = await client.query<{ fhir_resource: Claim }>(
         `UPDATE ehr_claim
-         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2))
+         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
          WHERE claim_id = $1
          RETURNING fhir_resource`,
         [row.claim_id, row.claim_id],

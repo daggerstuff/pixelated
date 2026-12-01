@@ -22,9 +22,10 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  * consent-aware permission check.
  */
 function extractPatientId(claim: unknown): string | null {
-  const reference = (claim as { patient?: { reference?: string } } | null)
+  const reference = (claim as { patient?: { reference?: unknown } } | null)
     ?.patient?.reference
-  if (!reference?.startsWith('Patient/')) return null
+  if (typeof reference !== 'string' || !reference.startsWith('Patient/'))
+    return null
   const id = reference.slice('Patient/'.length)
   return isFhirUuid(id) ? id : null
 }
