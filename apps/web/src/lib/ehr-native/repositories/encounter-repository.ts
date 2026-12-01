@@ -113,16 +113,20 @@ export class EncounterRepository extends BaseRepository<Encounter> {
 
   /**
    * Finds encounters by status within the tenant.
+   *
+   * @param activeOnly - When true (default), excludes soft-deleted encounters.
    */
   async findByStatus(
     status: string,
     limit = 50,
     offset = 0,
+    activeOnly = true,
   ): Promise<Encounter[]> {
+    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Encounter }>(
         `SELECT fhir_resource FROM ehr_encounter
-         WHERE status = $1
+         WHERE status = $1${activeFilter}
          ORDER BY period_start DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
@@ -133,17 +137,21 @@ export class EncounterRepository extends BaseRepository<Encounter> {
 
   /**
    * Finds encounters within a date range.
+   *
+   * @param activeOnly - When true (default), excludes soft-deleted encounters.
    */
   async findByDateRange(
     start: string,
     end: string,
     limit = 50,
     offset = 0,
+    activeOnly = true,
   ): Promise<Encounter[]> {
+    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Encounter }>(
         `SELECT fhir_resource FROM ehr_encounter
-         WHERE period_start >= $1 AND (period_end <= $2 OR period_end IS NULL)
+         WHERE period_start >= $1 AND (period_end <= $2 OR period_end IS NULL)${activeFilter}
          ORDER BY period_start DESC
          LIMIT $3 OFFSET $4`,
         [start, end, limit, offset],
@@ -154,21 +162,63 @@ export class EncounterRepository extends BaseRepository<Encounter> {
 
   /**
    * Finds encounters by practitioner ID.
+   *
+   * @param activeOnly - When true (default), excludes soft-deleted encounters.
    */
   async findByPractitioner(
     practitionerId: string,
     limit = 50,
     offset = 0,
+    activeOnly = true,
   ): Promise<Encounter[]> {
+    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Encounter }>(
         `SELECT fhir_resource FROM ehr_encounter
-         WHERE practitioner_id = $1
+         WHERE practitioner_id = $1${activeFilter}
          ORDER BY period_start DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [practitionerId, limit, offset],
       )
       return res.rows.map((r) => r.fhir_resource)
+    })
+  }
+
+  /**
+   * Finds encounters for a patient, ordered by most recent first.
+   *
+   * @param activeOnly - When true (default), excludes soft-deleted encounters.
+   */
+  override async findByPatient(
+    patientId: string,
+    limit = 50,
+    offset = 0,
+    activeOnly = true,
+  ): Promise<Encounter[]> {
+    const activeFilter = activeOnly ? ' AND active = true' : ''
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ fhir_resource: Encounter }>(
+        `SELECT fhir_resource FROM ehr_encounter
+         WHERE patient_id = $1${activeFilter}
+         ORDER BY created_at DESC
+         LIMIT $2 OFFSET $3`,
+        [patientId, limit, offset],
+      )
+      return res.rows.map((r) => r.fhir_resource)
+    })
+  }
+
+  /**
+   * Counts active encounters for a patient.
+   */
+  override async countByPatient(patientId: string): Promise<number> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ count: string }>(
+        `SELECT COUNT(*)::text as count FROM ehr_encounter
+         WHERE patient_id = $1 AND active = true`,
+        [patientId],
+      )
+      return parseInt(res.rows[0]?.count ?? '0', 10)
     })
   }
 }

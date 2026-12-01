@@ -64,3 +64,31 @@ export const PATCH = withV1Contract(
     return ehrSuccess(observation)
   },
 )
+
+/**
+ * DELETE /api/ehr/v1/observations/[id]
+ * Deactivate an observation (soft delete). Requires `write_observation` permission.
+ * @returns 200 with deactivated observation, or 403/404
+ */
+export const DELETE = withV1Contract(
+  'deactivateObservation',
+  async (ctx, caller) => {
+    const observationId = ctx.params?.['id']
+    if (!observationId) return ehrValidationError('Observation ID is required.')
+    const tenantId = resolveTenantId(caller.user.accountId)
+    if (!tenantId)
+      return ehrValidationError('Tenant association required for EHR access.')
+    const perm = await requireEHRPermission(
+      caller.user.role,
+      'write_observation',
+      caller.user.id,
+      tenantId,
+    )
+    if (!perm.allowed) return perm.response
+    const repo = new ObservationRepository(perm.rlsContext)
+
+    const observation = await repo.deactivate(observationId)
+    if (!observation) return ehrNotFound('Observation', observationId)
+    return ehrSuccess(observation)
+  },
+)

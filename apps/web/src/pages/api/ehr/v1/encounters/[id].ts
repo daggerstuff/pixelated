@@ -61,3 +61,31 @@ export const PATCH = withV1Contract('updateEncounter', async (ctx, caller) => {
   if (!encounter) return ehrNotFound('Encounter', encounterId)
   return ehrSuccess(encounter)
 })
+
+/**
+ * DELETE /api/ehr/v1/encounters/[id]
+ * Deactivate an encounter (soft delete). Requires `write_encounter` permission.
+ * @returns 200 with deactivated encounter, or 403/404
+ */
+export const DELETE = withV1Contract(
+  'deactivateEncounter',
+  async (ctx, caller) => {
+    const encounterId = ctx.params?.['id']
+    if (!encounterId) return ehrValidationError('Encounter ID is required.')
+    const tenantId = resolveTenantId(caller.user.accountId)
+    if (!tenantId)
+      return ehrValidationError('Tenant association required for EHR access.')
+    const perm = await requireEHRPermission(
+      caller.user.role,
+      'write_encounter',
+      caller.user.id,
+      tenantId,
+    )
+    if (!perm.allowed) return perm.response
+    const repo = new EncounterRepository(perm.rlsContext)
+
+    const encounter = await repo.deactivate(encounterId)
+    if (!encounter) return ehrNotFound('Encounter', encounterId)
+    return ehrSuccess(encounter)
+  },
+)

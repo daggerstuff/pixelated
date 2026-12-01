@@ -3,8 +3,13 @@ import {
   requireEHRPermission,
   ehrSuccess,
   ehrValidationError,
+  ehrNotFound,
 } from '@/lib/ehr-native/api'
-import { claimsService, type ClaimStatus } from '@/lib/ehr-native/services'
+import {
+  ClaimService,
+  claimsService,
+  type ClaimStatus,
+} from '@/lib/ehr-native/services'
 /** EHR Native — Claim Item API (F1.6) */
 import { withV1Contract } from '@/lib/middleware/with-v1-contract'
 
@@ -89,3 +94,28 @@ export const PATCH = withV1Contract(
     }
   },
 )
+
+/**
+ * DELETE /api/ehr/v1/claims/[id]
+ * Deactivate a persisted claim (soft delete). Requires `submit_claim` permission.
+ * @returns 200 with deactivated claim, or 403/404
+ */
+export const DELETE = withV1Contract('deactivateClaim', async (ctx, caller) => {
+  const claimId = ctx.params?.['id']
+  if (!claimId) return ehrValidationError('Claim ID is required.')
+  const tenantId = resolveTenantId(caller.user.accountId)
+  if (!tenantId)
+    return ehrValidationError('Tenant association required for EHR access.')
+  const perm = await requireEHRPermission(
+    caller.user.role,
+    'submit_claim',
+    caller.user.id,
+    tenantId,
+  )
+  if (!perm.allowed) return perm.response
+  const service = new ClaimService(perm.rlsContext)
+
+  const claim = await service.deactivateClaim(claimId)
+  if (!claim) return ehrNotFound('Claim', claimId)
+  return ehrSuccess(claim)
+})

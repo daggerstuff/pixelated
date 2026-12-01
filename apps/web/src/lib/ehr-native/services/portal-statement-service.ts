@@ -100,7 +100,7 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
   ): Promise<Claim[]> {
     return this.withRLS(async (client) => {
       let query = `SELECT fhir_resource FROM ${this.tableName}
-        WHERE patient_id = $1`
+        WHERE patient_id = $1 AND active = true`
       const params: unknown[] = [patientId]
 
       if (statusFilter) {
@@ -123,7 +123,7 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
     statusFilter?: string,
   ): Promise<number> {
     return this.withRLS(async (client) => {
-      let query = `SELECT COUNT(*)::int as count FROM ${this.tableName} WHERE patient_id = $1`
+      let query = `SELECT COUNT(*)::int as count FROM ${this.tableName} WHERE patient_id = $1 AND active = true`
       const params: unknown[] = [patientId]
 
       if (statusFilter) {

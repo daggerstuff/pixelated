@@ -113,3 +113,34 @@ export const PATCH = withV1Contract(
     }
   },
 )
+
+/**
+ * DELETE /api/ehr/v1/appointments/[id]
+ * Deactivate an appointment (soft delete). Requires `manage_schedule` permission.
+ *
+ * Distinct from PATCH `{ action: 'cancel' }`, which records a business-state
+ * change; this retracts the record from default reads while retaining it.
+ * @returns 200 with deactivated appointment, or 403/404
+ */
+export const DELETE = withV1Contract(
+  'deactivateAppointment',
+  async (ctx, caller) => {
+    const appointmentId = ctx.params?.['id']
+    if (!appointmentId) return ehrValidationError('Appointment ID is required.')
+    const tenantId = resolveTenantId(caller.user.accountId)
+    if (!tenantId)
+      return ehrValidationError('Tenant association required for EHR access.')
+    const perm = await requireEHRPermission(
+      caller.user.role,
+      'manage_schedule',
+      caller.user.id,
+      tenantId,
+    )
+    if (!perm.allowed) return perm.response
+    const service = new SchedulingService(perm.rlsContext)
+
+    const appointment = await service.deactivateAppointment(appointmentId)
+    if (!appointment) return ehrNotFound('Appointment', appointmentId)
+    return ehrSuccess(appointment)
+  },
+)

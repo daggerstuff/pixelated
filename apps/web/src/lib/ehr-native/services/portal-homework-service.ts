@@ -221,7 +221,7 @@ class HomeworkRepository extends BaseRepository<
   ): Promise<DocumentReference[]> {
     return this.withRLS(async (client) => {
       let query = `SELECT fhir_resource FROM ${this.tableName}
-        WHERE patient_id = $1
+        WHERE patient_id = $1 AND active = true
           AND fhir_resource->'category' @> '[{"coding":[{"code":"homework"}]}]'`
       const params: unknown[] = [patientId]
       let paramIdx = 2
@@ -247,7 +247,7 @@ class HomeworkRepository extends BaseRepository<
   ): Promise<number> {
     return this.withRLS(async (client) => {
       let query = `SELECT COUNT(*)::int as count FROM ${this.tableName}
-         WHERE patient_id = $1
+         WHERE patient_id = $1 AND active = true
            AND fhir_resource->'category' @> '[{"coding":[{"code":"homework"}]}]'`
       const params: unknown[] = [patientId]
       if (statusFilter) {
@@ -349,6 +349,24 @@ export class PortalHomeworkService {
     if (!updated) return null
 
     return this.toAssignment(updated)
+  }
+
+  /**
+   * Soft-deletes a homework assignment by setting active = false.
+   * The record remains for audit purposes and is excluded from default reads.
+   */
+  async deleteAssignment(
+    assignmentId: string,
+    patientId: string,
+  ): Promise<boolean> {
+    validateId(assignmentId, 'assignmentId')
+    validateId(patientId, 'patientId')
+
+    const existing = await this.getAssignment(assignmentId, patientId)
+    if (!existing) return false
+
+    const deactivated = await this.homeworkRepo.deactivate(assignmentId)
+    return deactivated !== null
   }
 
   /**

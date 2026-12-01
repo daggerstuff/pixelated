@@ -1,9 +1,10 @@
 /**
  * Portal — Homework Assignment Item API (F1.11)
  *
- * GET   /api/portal/v1/homework/[assignmentId]  — get assignment detail
- * PATCH /api/portal/v1/homework/[assignmentId]  — update assignment (add notes, change status)
- * POST  /api/portal/v1/homework/[assignmentId]  — mark assignment complete
+ * GET    /api/portal/v1/homework/[assignmentId]  — get assignment detail
+ * PATCH  /api/portal/v1/homework/[assignmentId]  — update assignment (add notes, change status)
+ * POST   /api/portal/v1/homework/[assignmentId]  — mark assignment complete
+ * DELETE /api/portal/v1/homework/[assignmentId]  — delete assignment (soft delete)
  */
 
 import type { UserRole } from '@/lib/auth/roles'
@@ -155,5 +156,39 @@ export const POST = withV1Contract(
         err instanceof Error ? err.message : 'Failed to complete homework.',
       )
     }
+  },
+)
+
+/**
+ * DELETE /api/portal/v1/homework/[assignmentId]
+ * Delete a homework assignment (soft delete).
+ * @returns 200 with confirmation, or 403/404
+ */
+export const DELETE = withV1Contract(
+  'portalDeleteHomework',
+  async (ctx, caller) => {
+    const assignmentId = ctx.params?.['assignmentId']
+    if (!assignmentId) return ehrValidationError('Assignment ID is required.')
+
+    const tenantId = resolveTenantId(caller.user.accountId)
+    if (!tenantId)
+      return ehrValidationError(
+        'Tenant association required for portal access.',
+      )
+
+    const guard = requirePortalClient(
+      caller.user.role as UserRole,
+      caller.user.id,
+      tenantId,
+    )
+    if (!guard.allowed) return guard.response
+
+    const patientId = resolvePortalPatientId(caller.user.id)
+    const service = new PortalHomeworkService(guard.rlsContext)
+
+    const deleted = await service.deleteAssignment(assignmentId, patientId)
+    if (!deleted) return ehrNotFound('Homework', assignmentId)
+
+    return ehrSuccess({ deleted: true, id: assignmentId })
   },
 )

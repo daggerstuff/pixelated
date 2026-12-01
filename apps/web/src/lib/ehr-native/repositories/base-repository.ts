@@ -77,6 +77,9 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
 
   /**
    * Retrieves all resources for a given patient, ordered by most recent first.
+   *
+   * Subclasses backed by tables with an `active` column override this to
+   * filter soft-deleted rows by default.
    */
   async findByPatient(
     patientId: string,
@@ -96,6 +99,27 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
   }
 
   /**
+   * Soft-deletes a resource by setting `active = false`.
+   *
+   * The record is retained for audit purposes and remains reachable by
+   * `findById`; default list queries filter on `active = true`.
+   *
+   * @returns The stored FHIR resource, or null when not found or RLS denies access.
+   */
+  async deactivate(id: string): Promise<TResource | null> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ fhir_resource: TResource }>(
+        `UPDATE ${this.tableName}
+         SET active = false, updated_at = NOW()
+         WHERE ${this.idColumn} = $1
+         RETURNING fhir_resource`,
+        [id],
+      )
+      return res.rows[0]?.fhir_resource ?? null
+    })
+  }
+
+  /**
    * Deletes a resource by its UUID. Only systemAdmin role typically passes RLS for deletes.
    */
   async delete(id: string): Promise<boolean> {
@@ -110,6 +134,9 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
 
   /**
    * Counts resources for a patient within the current tenant context.
+   *
+   * Subclasses backed by tables with an `active` column override this to
+   * count only non-deleted rows.
    */
   async countByPatient(patientId: string): Promise<number> {
     return this.withRLS(async (client) => {

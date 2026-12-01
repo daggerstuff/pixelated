@@ -232,7 +232,7 @@ class CommunicationRepository extends BaseRepository<
     return this.withRLS(async (client) => {
       const result = await client.query(
         `SELECT fhir_resource FROM ${this.tableName}
-         WHERE patient_id = $1
+         WHERE patient_id = $1 AND active = true
            AND fhir_resource->'category' @> '[{"coding":[{"code":"communication"}]}]'
          ORDER BY updated_at DESC
          LIMIT $2 OFFSET $3`,
@@ -248,21 +248,11 @@ class CommunicationRepository extends BaseRepository<
     return super.findById(id)
   }
 
-  override async delete(id: string): Promise<boolean> {
-    return this.withRLS(async (client) => {
-      const result = await client.query(
-        `DELETE FROM ${this.tableName} WHERE ${this.idColumn} = $1`,
-        [id],
-      )
-      return (result.rowCount ?? 0) > 0
-    })
-  }
-
   override async countByPatient(patientId: string): Promise<number> {
     return this.withRLS(async (client) => {
       const result = await client.query(
         `SELECT COUNT(*)::int as count FROM ${this.tableName}
-         WHERE patient_id = $1
+         WHERE patient_id = $1 AND active = true
            AND fhir_resource->'category' @> '[{"coding":[{"code":"communication"}]}]'`,
         [patientId],
       )
@@ -400,7 +390,9 @@ export class PortalMessagingService {
     const thread = await this.getThread(threadId, patientId)
     if (!thread) return false
 
-    return this.commRepo.delete(threadId)
+    // Soft-delete: retain the thread for audit, exclude it from default reads.
+    const deactivated = await this.commRepo.deactivate(threadId)
+    return deactivated !== null
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

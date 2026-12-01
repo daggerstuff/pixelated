@@ -101,16 +101,20 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds appointments by status within the tenant.
+   *
+   * @param activeOnly - When true (default), excludes soft-deleted appointments.
    */
   async findByStatus(
     status: string,
     limit = 50,
     offset = 0,
+    activeOnly = true,
   ): Promise<Appointment[]> {
+    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE status = $1
+         WHERE status = $1${activeFilter}
          ORDER BY start_time ASC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
@@ -121,17 +125,21 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds appointments within a date range (by start_time).
+   *
+   * @param activeOnly - When true (default), excludes soft-deleted appointments.
    */
   async findByDateRange(
     start: string,
     end: string,
     limit = 50,
     offset = 0,
+    activeOnly = true,
   ): Promise<Appointment[]> {
+    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE start_time >= $1 AND start_time <= $2
+         WHERE start_time >= $1 AND start_time <= $2${activeFilter}
          ORDER BY start_time ASC
          LIMIT $3 OFFSET $4`,
         [start, end, limit, offset],
@@ -142,16 +150,20 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds upcoming appointments for a practitioner.
+   *
+   * @param activeOnly - When true (default), excludes soft-deleted appointments.
    */
   async findUpcomingByPractitioner(
     practitionerId: string,
     limit = 20,
     offset = 0,
+    activeOnly = true,
   ): Promise<Appointment[]> {
+    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE practitioner_id = $1 AND start_time >= NOW()
+         WHERE practitioner_id = $1 AND start_time >= NOW()${activeFilter}
          ORDER BY start_time ASC
          LIMIT $2 OFFSET $3`,
         [practitionerId, limit, offset],
@@ -162,16 +174,20 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds all appointments for a specific practitioner (no time constraint).
+   *
+   * @param activeOnly - When true (default), excludes soft-deleted appointments.
    */
   async findByPractitioner(
     practitionerId: string,
     limit = 50,
     offset = 0,
+    activeOnly = true,
   ): Promise<Appointment[]> {
+    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE practitioner_id = $1
+         WHERE practitioner_id = $1${activeFilter}
          ORDER BY start_time DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [practitionerId, limit, offset],
@@ -182,6 +198,8 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds appointments for a practitioner within a date range.
+   *
+   * @param activeOnly - When true (default), excludes soft-deleted appointments.
    */
   async findByDateRangeAndPractitioner(
     start: string,
@@ -189,11 +207,13 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     practitionerId: string,
     limit = 100,
     offset = 0,
+    activeOnly = true,
   ): Promise<Appointment[]> {
+    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE practitioner_id = $1 AND start_time >= $2 AND start_time <= $3
+         WHERE practitioner_id = $1 AND start_time >= $2 AND start_time <= $3${activeFilter}
          ORDER BY start_time ASC
          LIMIT $4 OFFSET $5`,
         [practitionerId, start, end, limit, offset],
@@ -204,21 +224,39 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
 
   /**
    * Finds appointments for a specific patient.
+   *
+   * @param activeOnly - When true (default), excludes soft-deleted appointments.
    */
   override async findByPatient(
     patientId: string,
     limit = 50,
     offset = 0,
+    activeOnly = true,
   ): Promise<Appointment[]> {
+    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE patient_id = $1
+         WHERE patient_id = $1${activeFilter}
          ORDER BY start_time DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],
       )
       return res.rows.map((r) => r.fhir_resource)
+    })
+  }
+
+  /**
+   * Counts active appointments for a patient.
+   */
+  override async countByPatient(patientId: string): Promise<number> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ count: string }>(
+        `SELECT COUNT(*)::text as count FROM ehr_appointment
+         WHERE patient_id = $1 AND active = true`,
+        [patientId],
+      )
+      return parseInt(res.rows[0]?.count ?? '0', 10)
     })
   }
 }
