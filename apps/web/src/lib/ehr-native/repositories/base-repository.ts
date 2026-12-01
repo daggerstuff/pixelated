@@ -239,6 +239,7 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
       )
       const stored = current.rows[0]
       if (!stored) return null
+      if (expected.includes(stored.version_id)) return null
       throw new PreconditionFailedError(ifMatch, String(stored.version_id))
     })
   }

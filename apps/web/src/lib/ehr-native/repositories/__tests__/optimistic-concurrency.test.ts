@@ -195,6 +195,22 @@ describe('PatientRepository optimistic concurrency', () => {
       // The read of the existing row ran, but no guarded UPDATE was issued.
       expect(mockQuery).toHaveBeenCalledTimes(3)
     })
+
+    it('returns null, not 412, when the matched write was policy-denied', async () => {
+      queueUpdate({
+        existing: { ...validPatient, id: 'p-1' },
+        updated: null,
+        storedVersion: 4,
+      })
+
+      const result = await repo.update(
+        'p-1',
+        { name: [{ family: 'Smith' }] },
+        'W/"4"',
+      )
+
+      expect(result).toBeNull()
+    })
   })
 
   describe('update without If-Match', () => {
