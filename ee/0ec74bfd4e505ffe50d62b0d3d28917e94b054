@@ -1,0 +1,32 @@
+agents/advisor-agent/agent/instructions.md
+  s_0c0eef463d12f5::t_14dd6c4617eb98 72
+agents/advisor-agent/agent/schedules/weekly-recipe-review.ts
+  s_0c0eef463d12f5::t_1ed41c8b4f9ad5 21-22
+  s_0c0eef463d12f5::t_7509253bf6b139 85
+agents/pipeline-agent/agent/tools/check_training_job.ts
+  s_0c0eef463d12f5::t_32191b4fff3c73 31
+  s_0c0eef463d12f5::t_43de70a10ed165 8
+  s_0c0eef463d12f5::t_8ef8a123bb5a26 40-41
+agents/advisor-agent/tests/weekly_recipe_review.test.ts
+  s_0c0eef463d12f5::t_51ad9c722eee14 113
+ai
+  s_0c0eef463d12f5::t_f7f8b4a619c68c 1
+scripts/ci/ai-strict-baseline.json
+  s_0c0eef463d12f5::t_c879a932966fbf 4,6-122,483,520,557,594-604,660-661,663,725,765,783,806,823-824,854,888,937-996,998-1003,1005,1007-1082,1085-1097,1100-1137,1141-1304,1306,1308,1310-1479,1484-1488,1490-1495,1497-1620,1623-1638,1641-1655,1657,1659-1673,1675,1679-1915,1917-1948,1951-1957,1961,1964-1977
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ee0ec74bfd4e505ffe50d62b0d3d28917e94b054",
+  "prompts": {},
+  "sessions": {
+    "s_0c0eef463d12f5": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "faithful-scowl",
+        "model": "unknown"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
