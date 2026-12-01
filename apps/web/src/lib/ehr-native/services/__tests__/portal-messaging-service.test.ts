@@ -82,6 +82,13 @@ function makeMockDocRef(
   }
 }
 
+// Statements that write, as opposed to the filtered reads the guards use.
+function writesIn(mock: { mock: { calls: unknown[][] } }): unknown[][] {
+  return mock.mock.calls.filter((call) =>
+    /^\s*(UPDATE|INSERT)/i.test(String(call[0])),
+  )
+}
+
 describe('PortalMessagingService', () => {
   let service: InstanceType<typeof PortalMessagingService>
 
@@ -164,6 +171,18 @@ describe('PortalMessagingService', () => {
       expect(result).toBeNull()
     })
 
+    it('returns null for a thread owned by another patient', async () => {
+      const otherPatient = 'aaaaaaaa-1111-2222-3333-444444444444'
+      // The thread is active, and it belongs to VALID_PATIENT_ID.
+      mockClientQuery.mockResolvedValueOnce({
+        rows: [{ fhir_resource: makeMockDocRef() }],
+        rowCount: 1,
+      })
+
+      const result = await service.getThread(VALID_THREAD_ID, otherPatient)
+      expect(result).toBeNull()
+    })
+
     it('filters on active and hides a soft-deleted thread', async () => {
       // The row exists, but only the unfiltered base read can see it.
       mockFindById.mockResolvedValue(makeMockDocRef())
@@ -177,21 +196,71 @@ describe('PortalMessagingService', () => {
     it('refuses to append a message to a soft-deleted thread', async () => {
       mockFindById.mockResolvedValue(makeMockDocRef())
       mockClientQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
-      // Without the guard the call continues into the UPDATE; answer it so the
-      // failure is the missing soft-delete check, not an unmocked query.
+      // Answer any UPDATE that slips through, so a failure reads as "the guard
+      // let the write happen" rather than as an unmocked query.
       mockClientQuery.mockResolvedValue({
         rows: [{ fhir_resource: makeMockDocRef() }],
         rowCount: 1,
       })
 
-      await expect(
-        service.addMessage({
-          threadId: VALID_THREAD_ID,
-          senderReference: `Patient/${VALID_PATIENT_ID}`,
-          recipientReference: 'Practitioner/doc-1',
-          body: 'Hello again',
-        }),
-      ).rejects.toThrow(/not found/)
+      const result = await service.addMessage({
+        threadId: VALID_THREAD_ID,
+        patientId: VALID_PATIENT_ID,
+        senderReference: `Patient/${VALID_PATIENT_ID}`,
+        recipientReference: 'Practitioner/doc-1',
+        body: 'Hello again',
+      })
+
+      expect(result).toBeNull()
+      expect(writesIn(mockClientQuery)).toHaveLength(0)
+
+      mockClientQuery.mockReset()
+    })
+
+    it('refuses to append a message to another patient thread', async () => {
+      const otherPatient = 'aaaaaaaa-1111-2222-3333-444444444444'
+      mockClientQuery.mockResolvedValue({
+        rows: [{ fhir_resource: makeMockDocRef() }],
+        rowCount: 1,
+      })
+
+      const result = await service.addMessage({
+        threadId: VALID_THREAD_ID,
+        patientId: otherPatient,
+        senderReference: `Patient/${otherPatient}`,
+        recipientReference: 'Practitioner/doc-1',
+        body: 'Hello again',
+      })
+
+      expect(result).toBeNull()
+      expect(writesIn(mockClientQuery)).toHaveLength(0)
+
+      mockClientQuery.mockReset()
+    })
+
+    it('appends a message to the thread the patient owns', async () => {
+      // First read is the ownership check; the append re-reads and updates.
+      const appended = makeMockDocRef()
+      mockClientQuery
+        .mockResolvedValueOnce({
+          rows: [{ fhir_resource: makeMockDocRef() }],
+          rowCount: 1,
+        })
+        .mockResolvedValue({
+          rows: [{ fhir_resource: appended }],
+          rowCount: 1,
+        })
+
+      const result = await service.addMessage({
+        threadId: VALID_THREAD_ID,
+        patientId: VALID_PATIENT_ID,
+        senderReference: `Patient/${VALID_PATIENT_ID}`,
+        recipientReference: 'Practitioner/doc-1',
+        body: '  Hello again  ',
+      })
+
+      expect(result).not.toBeNull()
+      expect(writesIn(mockClientQuery)).toHaveLength(1)
 
       mockClientQuery.mockReset()
     })

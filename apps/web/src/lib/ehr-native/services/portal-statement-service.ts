@@ -195,9 +195,7 @@ export class PortalStatementService {
     if (!claim) return null
 
     const statement = this.toStatement(claim)
-    if (statement.patientId !== patientId) {
-      throw new Error('Statement does not belong to this patient')
-    }
+    if (statement.patientId !== patientId) return null
 
     return statement
   }

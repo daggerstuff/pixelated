@@ -152,6 +152,20 @@ describe('PortalStatementService', () => {
       expect(result).toBeNull()
       expect(mockClientQuery.mock.calls[0]?.[0]).toContain('active = true')
     })
+
+    it('returns null for a statement owned by another patient', async () => {
+      const otherPatient = 'aaaaaaaa-9999-2222-3333-444444444444'
+      mockClientQuery.mockResolvedValueOnce({
+        rows: [{ fhir_resource: makeMockClaim() }],
+        rowCount: 1,
+      })
+
+      const result = await service.getStatement(
+        VALID_STATEMENT_ID,
+        otherPatient,
+      )
+      expect(result).toBeNull()
+    })
   })
 
   describe('downloadStatement', () => {

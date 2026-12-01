@@ -317,6 +317,10 @@ export class PortalHomeworkService {
 
   /**
    * Get a single homework assignment.
+   *
+   * @returns the assignment, or null when it does not exist or belongs to
+   *   another patient. A foreign assignment is reported as absent so the API
+   *   answers 404 instead of leaking its existence.
    */
   async getAssignment(
     assignmentId: string,
@@ -329,9 +333,7 @@ export class PortalHomeworkService {
     if (!docRef) return null
 
     const assignment = this.toAssignment(docRef)
-    if (assignment.patientId !== patientId) {
-      throw new Error('Assignment does not belong to this patient')
-    }
+    if (assignment.patientId !== patientId) return null
 
     return assignment
   }

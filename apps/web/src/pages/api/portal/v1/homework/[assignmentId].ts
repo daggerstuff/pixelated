@@ -13,6 +13,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import {
   requirePortalClient,
@@ -31,7 +32,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('portalGetHomework', async (ctx, caller) => {
   const assignmentId = ctx.params?.['assignmentId']
-  if (!assignmentId) return ehrValidationError('Assignment ID is required.')
+  if (!isFhirUuid(assignmentId))
+    return ehrValidationError('Assignment ID must be a UUID.')
 
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
@@ -61,7 +63,8 @@ export const PATCH = withV1Contract(
   'portalUpdateHomework',
   async (ctx, caller) => {
     const assignmentId = ctx.params?.['assignmentId']
-    if (!assignmentId) return ehrValidationError('Assignment ID is required.')
+    if (!isFhirUuid(assignmentId))
+      return ehrValidationError('Assignment ID must be a UUID.')
 
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
@@ -117,7 +120,8 @@ export const POST = withV1Contract(
   'portalCompleteHomework',
   async (ctx, caller) => {
     const assignmentId = ctx.params?.['assignmentId']
-    if (!assignmentId) return ehrValidationError('Assignment ID is required.')
+    if (!isFhirUuid(assignmentId))
+      return ehrValidationError('Assignment ID must be a UUID.')
 
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
@@ -168,7 +172,8 @@ export const DELETE = withV1Contract(
   'portalDeleteHomework',
   async (ctx, caller) => {
     const assignmentId = ctx.params?.['assignmentId']
-    if (!assignmentId) return ehrValidationError('Assignment ID is required.')
+    if (!isFhirUuid(assignmentId))
+      return ehrValidationError('Assignment ID must be a UUID.')
 
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)

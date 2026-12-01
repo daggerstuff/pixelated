@@ -165,6 +165,20 @@ describe('PortalHomeworkService', () => {
       expect(result).toBeNull()
       expect(mockClientQuery.mock.calls[0]?.[0]).toContain('active = true')
     })
+
+    it('returns null for an assignment owned by another patient', async () => {
+      const otherPatient = 'aaaaaaaa-9999-2222-3333-444444444444'
+      mockClientQuery.mockResolvedValueOnce({
+        rows: [{ fhir_resource: makeMockHomeworkDocRef() }],
+        rowCount: 1,
+      })
+
+      const result = await service.getAssignment(
+        VALID_ASSIGNMENT_ID,
+        otherPatient,
+      )
+      expect(result).toBeNull()
+    })
   })
 
   describe('completeAssignment', () => {

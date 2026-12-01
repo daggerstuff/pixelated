@@ -67,6 +67,8 @@ export interface CreateThreadInput {
 
 export interface CreateMessageInput {
   threadId: string
+  /** Patient whose thread this is; the message is refused for any other. */
+  patientId: string
   senderReference: string
   recipientReference: string
   body: string
@@ -310,16 +312,24 @@ export class PortalMessagingService {
   }
 
   /**
-   * Add a message to an existing thread.
+   * Add a message to an existing thread the patient owns.
+   *
+   * @returns the updated thread, or null when the thread does not exist or
+   *   belongs to another patient.
    */
-  async addMessage(input: CreateMessageInput): Promise<MessageThread> {
+  async addMessage(input: CreateMessageInput): Promise<MessageThread | null> {
     validateId(input.threadId, 'threadId')
+    validateId(input.patientId, 'patientId')
     if (!input.body || input.body.trim().length === 0) {
       throw new Error('Message body is required')
     }
     if (input.body.length > 5000) {
       throw new Error('Message body must be 5000 characters or less')
     }
+
+    // A message may only be appended to the patient's own thread.
+    const thread = await this.getThread(input.threadId, input.patientId)
+    if (!thread) return null
 
     const updated = await this.commRepo.addMessage(
       input.threadId,
@@ -334,6 +344,10 @@ export class PortalMessagingService {
 
   /**
    * Get a single thread by ID.
+   *
+   * @returns the thread, or null when it does not exist or belongs to another
+   *   patient. A foreign thread is reported as absent so the API answers 404
+   *   instead of leaking its existence.
    */
   async getThread(
     threadId: string,
@@ -347,9 +361,7 @@ export class PortalMessagingService {
 
     // Verify ownership — patient can only see their own threads
     const threadPatientId = this.extractPatientId(docRef)
-    if (threadPatientId !== patientId) {
-      throw new Error('Thread does not belong to this patient')
-    }
+    if (threadPatientId !== patientId) return null
 
     return this.toThread(docRef, patientId)
   }

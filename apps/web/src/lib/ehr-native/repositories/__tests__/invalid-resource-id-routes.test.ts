@@ -56,6 +56,24 @@ const ctxFor = (
   params: { id },
 })
 
+// Portal routes resolve the patient from the caller, so the caller itself has
+// to be a patient. The identifier under test is still the malformed one.
+const PATIENT = 'aaaaaaa2-0000-0000-0000-000000000002'
+
+const PORTAL_CALLER = {
+  user: {
+    id: PATIENT,
+    role: 'patient',
+    accountId: TENANT,
+    workspaceId: TENANT,
+  },
+}
+
+const portalCtxFor = (param: string, id: string): Ctx => ({
+  request: new Request(`http://localhost/api/portal/v1/resource/${id}`),
+  params: { [param]: id },
+})
+
 let routes: Record<string, Record<string, Handler>>
 
 beforeAll(async () => {
@@ -68,6 +86,12 @@ beforeAll(async () => {
     consent: await import('@/pages/api/ehr/v1/consents/[id]'),
     claim: await import('@/pages/api/ehr/v1/claims/[id]'),
     noteSign: await import('@/pages/api/ehr/v1/notes/[id]/sign'),
+    portalHomework:
+      await import('@/pages/api/portal/v1/homework/[assignmentId]'),
+    portalMessaging: await import('@/pages/api/portal/v1/messaging/[threadId]'),
+    portalScheduling: await import('@/pages/api/portal/v1/scheduling/[id]'),
+    portalStatements:
+      await import('@/pages/api/portal/v1/statements/[statementId]'),
   }
 })
 
@@ -92,6 +116,20 @@ const GUARDED: ReadonlyArray<readonly [string, string, string]> = [
   ['claim', 'DELETE', 'Claim'],
   ['noteSign', 'POST', 'note ID'],
 ]
+
+const PORTAL_GUARDED: ReadonlyArray<readonly [string, string, string, string]> =
+  [
+    ['portalHomework', 'GET', 'assignmentId', 'Assignment'],
+    ['portalHomework', 'PATCH', 'assignmentId', 'Assignment'],
+    ['portalHomework', 'POST', 'assignmentId', 'Assignment'],
+    ['portalHomework', 'DELETE', 'assignmentId', 'Assignment'],
+    ['portalMessaging', 'GET', 'threadId', 'Thread'],
+    ['portalMessaging', 'DELETE', 'threadId', 'Thread'],
+    ['portalMessaging', 'POST', 'threadId', 'Thread'],
+    ['portalScheduling', 'GET', 'id', 'Appointment'],
+    ['portalScheduling', 'POST', 'id', 'Appointment'],
+    ['portalStatements', 'GET', 'statementId', 'Statement'],
+  ]
 
 describe('EHR v1 [id] routes reject a non-UUID identifier with 400', () => {
   for (const [resource, method, label] of GUARDED) {
@@ -135,6 +173,21 @@ describe('EHR v1 [id] routes reject a non-UUID identifier with 400', () => {
         error: { code: string; message: string }
       }
       expect(body.error.code).toBe('validation_failed')
+    })
+  }
+})
+
+describe('Portal v1 [id] routes reject a non-UUID identifier with 400', () => {
+  for (const [resource, method, param, label] of PORTAL_GUARDED) {
+    it(`${resource} ${method}`, async () => {
+      const handler = routes[resource][method]
+      const res = await handler(portalCtxFor(param, MALFORMED), PORTAL_CALLER)
+      expect(res.status).toBe(400)
+      const body = (await res.json()) as {
+        error: { code: string; message: string }
+      }
+      expect(body.error.code).toBe('validation_failed')
+      expect(body.error.message).toContain(label)
     })
   }
 })
