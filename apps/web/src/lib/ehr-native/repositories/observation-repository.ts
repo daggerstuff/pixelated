@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto'
+
 import { observationSchema, type Observation } from '../types'
 import {
   BaseRepository,
   type RLSContext,
   type VersionedResource,
+  stampCreatedResource,
 } from './base-repository'
 
 /**
@@ -18,7 +21,6 @@ import {
 export class ObservationRepository extends BaseRepository<Observation> {
   protected readonly tableName = 'ehr_observation'
   protected readonly idColumn = 'observation_id'
-  protected readonly resourceType = 'Observation'
 
   constructor(rlsContext: RLSContext) {
     super(rlsContext)
@@ -29,6 +31,8 @@ export class ObservationRepository extends BaseRepository<Observation> {
    */
   async create(observation: unknown): Promise<Observation> {
     const validated = observationSchema.parse(observation)
+    const id = randomUUID()
+    const stamped = stampCreatedResource(validated, id)
     const patientId =
       validated.subject?.reference?.replace('Patient/', '') ?? null
     const encounterId =
@@ -38,21 +42,22 @@ export class ObservationRepository extends BaseRepository<Observation> {
     const effectiveDate = validated.effectiveDateTime ?? null
 
     return this.withRLS(async (client) => {
-      const res = await client.query<{ observation_id: string }>(
-        `INSERT INTO ehr_observation (tenant_id, patient_id, encounter_id, status, code, effective_date, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         RETURNING observation_id`,
+      const res = await client.query<{ fhir_resource: Observation }>(
+        `INSERT INTO ehr_observation (observation_id, tenant_id, patient_id, encounter_id, status, code, effective_date, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING fhir_resource`,
         [
+          id,
           this.rlsContext.tenantId,
           patientId,
           encounterId,
           validated.status ?? 'final',
           code,
           effectiveDate,
-          JSON.stringify(validated),
+          JSON.stringify(stamped),
         ],
       )
-      return this.stampCreateMetadata(client, res.rows[0].observation_id)
+      return res.rows[0].fhir_resource
     })
   }
 

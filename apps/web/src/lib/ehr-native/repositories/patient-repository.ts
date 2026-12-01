@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto'
+
 import { patientSchema, type Patient } from '../types'
 import {
   BaseRepository,
   type RLSContext,
   type VersionedResource,
+  stampCreatedResource,
 } from './base-repository'
 
 /**
@@ -18,7 +21,6 @@ import {
 export class PatientRepository extends BaseRepository<Patient> {
   protected readonly tableName = 'ehr_patient'
   protected readonly idColumn = 'patient_id'
-  protected readonly resourceType = 'Patient'
 
   constructor(rlsContext: RLSContext) {
     super(rlsContext)
@@ -29,12 +31,15 @@ export class PatientRepository extends BaseRepository<Patient> {
    */
   async create(patient: unknown): Promise<Patient> {
     const validated = patientSchema.parse(patient)
+    const id = randomUUID()
+    const stamped = stampCreatedResource(validated, id)
     return this.withRLS(async (client) => {
-      const res = await client.query<{ patient_id: string }>(
-        `INSERT INTO ehr_patient (tenant_id, mrn, active, family_name, given_name, birth_date, gender, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING patient_id`,
+      const res = await client.query<{ fhir_resource: Patient }>(
+        `INSERT INTO ehr_patient (patient_id, tenant_id, mrn, active, family_name, given_name, birth_date, gender, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING fhir_resource`,
         [
+          id,
           this.rlsContext.tenantId,
           validated.identifier?.[0]?.value ?? null,
           validated.active ?? true,
@@ -42,10 +47,10 @@ export class PatientRepository extends BaseRepository<Patient> {
           validated.name?.[0]?.given?.[0] ?? null,
           validated.birthDate ?? null,
           validated.gender ?? null,
-          JSON.stringify(validated),
+          JSON.stringify(stamped),
         ],
       )
-      return this.stampCreateMetadata(client, res.rows[0].patient_id)
+      return res.rows[0].fhir_resource
     })
   }
 

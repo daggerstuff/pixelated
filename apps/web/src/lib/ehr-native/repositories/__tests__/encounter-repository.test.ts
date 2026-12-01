@@ -51,37 +51,30 @@ describe('EncounterRepository', () => {
   })
 
   describe('create', () => {
-    it('inserts a valid encounter and extracts denormalized fields', async () => {
+    it('inserts a stamped encounter in a single INSERT', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({
-          rows: [{ encounter_id: 'e-1' }],
-          rowCount: 1,
-        })
-        .mockResolvedValueOnce({
-          rows: [
-            {
-              fhir_resource: {
-                ...validEncounter,
-                id: 'e-1',
-                meta: { versionId: '1' },
-              },
-            },
-          ],
-          rowCount: 1,
+        .mockImplementationOnce(async (_text: unknown, params: unknown[]) => {
+          const stored = JSON.parse(String(params[8]))
+          return { rows: [{ fhir_resource: stored }], rowCount: 1 }
         })
 
       const result = await repo.create(validEncounter)
 
-      expect(result.id).toBe('e-1')
-      expect(result.meta?.versionId).toBe('1')
+      expect(mockQuery).toHaveBeenCalledTimes(3)
       const insertCall = mockQuery.mock.calls[2]
       expect(insertCall[0]).toContain('INSERT INTO ehr_encounter')
+      const rowId = insertCall[1][0] as string
+      const stored = JSON.parse(insertCall[1][8] as string)
+      expect(stored.id).toBe(rowId)
+      expect(stored.meta.versionId).toBe('1')
       expect(insertCall[1]).toContain('p-1')
       expect(insertCall[1]).toContain('pr-1')
       expect(insertCall[1]).toContain('in-progress')
       expect(insertCall[1]).toContain('AMB')
+      expect(result.id).toBe(rowId)
+      expect(result.meta?.versionId).toBe('1')
     })
 
     it('rejects invalid encounter schema', async () => {

@@ -45,36 +45,30 @@ describe('PatientRepository', () => {
   })
 
   describe('create', () => {
-    it('inserts a valid patient and returns the stamped FHIR resource', async () => {
+    it('inserts a stamped resource in a single INSERT and returns it', async () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [] }) // SET LOCAL app.tenant_id
         .mockResolvedValueOnce({ rows: [] }) // SET LOCAL request.jwt.claims
-        .mockResolvedValueOnce({
-          rows: [{ patient_id: 'p-1' }],
-          rowCount: 1,
-        })
-        .mockResolvedValueOnce({
-          rows: [
-            {
-              fhir_resource: {
-                ...validPatient,
-                id: 'p-1',
-                meta: { versionId: '1' },
-              },
-            },
-          ],
-          rowCount: 1,
+        .mockImplementationOnce(async (_text: unknown, params: unknown[]) => {
+          const stored = JSON.parse(String(params[8]))
+          return {
+            rows: [{ fhir_resource: stored }],
+            rowCount: 1,
+          }
         })
 
       const result = await repo.create(validPatient)
 
-      expect(result.id).toBe('p-1')
-      expect(result.meta?.versionId).toBe('1')
+      expect(mockQuery).toHaveBeenCalledTimes(3)
       const insertCall = mockQuery.mock.calls[2]
       expect(insertCall[0]).toContain('INSERT INTO ehr_patient')
-      expect(insertCall[1]).toContain('MRN-001')
-      expect(insertCall[1]).toContain('Doe')
-      expect(insertCall[1]).toContain('John')
+      const rowId = insertCall[1][0] as string
+      const stored = JSON.parse(insertCall[1][8] as string)
+      expect(stored.id).toBe(rowId)
+      expect(stored.meta.versionId).toBe('1')
+      expect(stored.meta.lastUpdated).toEqual(expect.any(String))
+      expect(result.id).toBe(rowId)
+      expect(result.meta?.versionId).toBe('1')
     })
 
     it('rejects an invalid patient schema', async () => {

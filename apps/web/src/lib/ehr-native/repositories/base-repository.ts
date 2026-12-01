@@ -4,6 +4,27 @@ import { transaction, type DbQueryResult, type QueryResultRow } from '../../db'
 import { generateETag, parseETag } from '../fhir/etag'
 
 /**
+ * Stamps a just-created resource with its server-managed fields so the stored
+ * JSONB agrees with the row: `id` is the caller-generated UUID the row is
+ * inserted under, and `meta.versionId` is `'1'` because `version_id` defaults
+ * to 1 on insert.
+ */
+export function stampCreatedResource<TResource extends { id?: string }>(
+  resource: TResource,
+  id: string,
+): TResource {
+  return {
+    ...resource,
+    id,
+    meta: {
+      ...(resource as { meta?: Record<string, unknown> }).meta,
+      versionId: '1',
+      lastUpdated: new Date().toISOString(),
+    },
+  }
+}
+
+/**
  * Context for Row-Level Security (RLS) policies.
  * All EHR repositories require this to be set before queries execute.
  */
@@ -59,7 +80,6 @@ export class PreconditionFailedError extends Error {
 export abstract class BaseRepository<TResource extends { id?: string }> {
   protected abstract readonly tableName: string
   protected abstract readonly idColumn: string
-  protected abstract readonly resourceType: string
 
   constructor(protected readonly rlsContext: RLSContext) {}
 
@@ -242,35 +262,6 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
       if (expected.includes(stored.version_id)) return null
       throw new PreconditionFailedError(ifMatch, String(stored.version_id))
     })
-  }
-
-  /**
-   * Stamps the server-managed fields (`id`, `meta.versionId`,
-   * `meta.lastUpdated`) of a just-created row into its stored JSONB so the
-   * stored resource agrees with the row's identity and version.
-   */
-  protected async stampCreateMetadata(
-    client: PoolClient,
-    id: string,
-  ): Promise<TResource> {
-    const res = await client.query<{ fhir_resource: TResource }>(
-      `UPDATE ${this.tableName}
-       SET fhir_resource = fhir_resource || jsonb_build_object(
-         'id', ${this.idColumn}::text,
-         'meta', COALESCE(fhir_resource->'meta', '{}'::jsonb) || jsonb_build_object(
-           'versionId', version_id::text,
-           'lastUpdated', to_jsonb(NOW())))
-       WHERE ${this.idColumn} = $1
-       RETURNING fhir_resource`,
-      [id],
-    )
-    const row = res.rows[0]
-    if (!row) {
-      throw new Error(
-        `Failed to read back the created ${this.resourceType} ${id}.`,
-      )
-    }
-    return row.fhir_resource
   }
 
   /**

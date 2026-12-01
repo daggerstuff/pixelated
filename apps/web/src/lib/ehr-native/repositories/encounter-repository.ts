@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto'
+
 import { encounterSchema, type Encounter } from '../types'
 import {
   BaseRepository,
   type RLSContext,
   type VersionedResource,
+  stampCreatedResource,
 } from './base-repository'
 
 /**
@@ -18,7 +21,6 @@ import {
 export class EncounterRepository extends BaseRepository<Encounter> {
   protected readonly tableName = 'ehr_encounter'
   protected readonly idColumn = 'encounter_id'
-  protected readonly resourceType = 'Encounter'
 
   constructor(rlsContext: RLSContext) {
     super(rlsContext)
@@ -29,6 +31,8 @@ export class EncounterRepository extends BaseRepository<Encounter> {
    */
   async create(encounter: unknown): Promise<Encounter> {
     const validated = encounterSchema.parse(encounter)
+    const id = randomUUID()
+    const stamped = stampCreatedResource(validated, id)
     const patientId =
       validated.subject?.reference?.replace('Patient/', '') ?? null
     const practitionerId =
@@ -38,11 +42,12 @@ export class EncounterRepository extends BaseRepository<Encounter> {
     const periodStart = validated.period?.start ?? null
     const periodEnd = validated.period?.end ?? null
     return this.withRLS(async (client) => {
-      const res = await client.query<{ encounter_id: string }>(
-        `INSERT INTO ehr_encounter (tenant_id, patient_id, practitioner_id, status, class, period_start, period_end, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING encounter_id`,
+      const res = await client.query<{ fhir_resource: Encounter }>(
+        `INSERT INTO ehr_encounter (encounter_id, tenant_id, patient_id, practitioner_id, status, class, period_start, period_end, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING fhir_resource`,
         [
+          id,
           this.rlsContext.tenantId,
           patientId,
           practitionerId,
@@ -50,14 +55,10 @@ export class EncounterRepository extends BaseRepository<Encounter> {
           validated.class?.code ?? null,
           periodStart,
           periodEnd,
-          JSON.stringify(validated),
+          JSON.stringify(stamped),
         ],
       )
-      const row = res.rows[0]
-      if (!row) {
-        throw new Error('Failed to create encounter: no row returned')
-      }
-      return this.stampCreateMetadata(client, row.encounter_id)
+      return res.rows[0].fhir_resource
     })
   }
 

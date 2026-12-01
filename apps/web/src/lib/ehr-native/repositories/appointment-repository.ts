@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto'
+
 import { appointmentSchema, type Appointment } from '../types'
 import {
   BaseRepository,
   type RLSContext,
   type VersionedResource,
+  stampCreatedResource,
 } from './base-repository'
 
 /**
@@ -18,7 +21,6 @@ import {
 export class AppointmentRepository extends BaseRepository<Appointment> {
   protected readonly tableName = 'ehr_appointment'
   protected readonly idColumn = 'appointment_id'
-  protected readonly resourceType = 'Appointment'
 
   constructor(rlsContext: RLSContext) {
     super(rlsContext)
@@ -29,6 +31,8 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
    */
   async create(appointment: unknown): Promise<Appointment> {
     const validated = appointmentSchema.parse(appointment)
+    const id = randomUUID()
+    const stamped = stampCreatedResource(validated, id)
     const patientId =
       validated.participant
         ?.find((p) => p.actor?.reference?.startsWith('Patient/'))
@@ -41,21 +45,22 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     const endTime = validated.end ?? null
 
     return this.withRLS(async (client) => {
-      const res = await client.query<{ appointment_id: string }>(
-        `INSERT INTO ehr_appointment (tenant_id, patient_id, practitioner_id, status, start_time, end_time, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         RETURNING appointment_id`,
+      const res = await client.query<{ fhir_resource: Appointment }>(
+        `INSERT INTO ehr_appointment (appointment_id, tenant_id, patient_id, practitioner_id, status, start_time, end_time, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING fhir_resource`,
         [
+          id,
           this.rlsContext.tenantId,
           patientId,
           practitionerId,
           validated.status ?? 'proposed',
           startTime,
           endTime,
-          JSON.stringify(validated),
+          JSON.stringify(stamped),
         ],
       )
-      return this.stampCreateMetadata(client, res.rows[0].appointment_id)
+      return res.rows[0].fhir_resource
     })
   }
 
