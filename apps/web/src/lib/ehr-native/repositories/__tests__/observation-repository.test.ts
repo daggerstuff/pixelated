@@ -75,7 +75,7 @@ describe('ObservationRepository', () => {
       expect(insertCall[1]).toContain('e-1')
       expect(insertCall[1]).toContain('final')
       expect(insertCall[1]).toContain('2951-2')
-      expect(insertCall[1]).toContain('2025-01-15T10:30:00Z')
+      expect(insertCall[1]).toContain('2025-01-15T10:30:00.000Z')
       expect(result.id).toBe(rowId)
       expect(result.meta?.versionId).toBe('1')
     })

@@ -7,6 +7,7 @@ import {
   type VersionedResource,
   stampCreatedResource,
 } from './base-repository'
+import { fhirDateTimeToInstant } from './fhir-time'
 
 /**
  * Repository for EHR Observation resources backed by the `ehr_observation` table.
@@ -39,7 +40,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
       validated.encounter?.reference?.replace('Encounter/', '') ?? null
     const code =
       validated.code?.coding?.[0]?.code ?? validated.code?.text ?? null
-    const effectiveDate = validated.effectiveDateTime ?? null
+    const effectiveDate = fhirDateTimeToInstant(validated.effectiveDateTime)
 
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
@@ -83,7 +84,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
     const encounterId =
       merged.encounter?.reference?.replace('Encounter/', '') ?? null
     const code = merged.code?.coding?.[0]?.code ?? merged.code?.text ?? null
-    const effectiveDate = merged.effectiveDateTime ?? null
+    const effectiveDate = fhirDateTimeToInstant(merged.effectiveDateTime)
 
     return this.updateVersioned(
       id,

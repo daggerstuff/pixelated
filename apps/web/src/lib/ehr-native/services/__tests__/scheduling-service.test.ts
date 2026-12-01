@@ -17,6 +17,7 @@ const mockAppointmentRepo = {
   findById: vi.fn(),
   update: vi.fn(),
   deactivate: vi.fn(),
+  deactivateVersioned: vi.fn(),
   findByPatient: vi.fn(),
   findByPractitioner: vi.fn(),
   findUpcomingByPractitioner: vi.fn(),
@@ -43,6 +44,7 @@ vi.mock('@/lib/ehr-native/repositories/appointment-repository', () => ({
     findById = mockAppointmentRepo.findById
     update = mockAppointmentRepo.update
     deactivate = mockAppointmentRepo.deactivate
+    deactivateVersioned = mockAppointmentRepo.deactivateVersioned
     findByPatient = mockAppointmentRepo.findByPatient
     findByPractitioner = mockAppointmentRepo.findByPractitioner
     findUpcomingByPractitioner = mockAppointmentRepo.findUpcomingByPractitioner
@@ -159,21 +161,24 @@ describe('SchedulingService', () => {
 
   describe('deactivateAppointment', () => {
     it('soft-deletes via the repository deactivate path', async () => {
-      mockAppointmentRepo.deactivate.mockResolvedValue({
-        ...validAppointment,
+      mockAppointmentRepo.deactivateVersioned.mockResolvedValue({
+        resource: { ...validAppointment },
+        versionId: '2',
+        etag: 'W/"2"',
         active: false,
       })
 
       const result = await service.deactivateAppointment(validAppointmentId)
 
-      expect(mockAppointmentRepo.deactivate).toHaveBeenCalledWith(
+      expect(mockAppointmentRepo.deactivateVersioned).toHaveBeenCalledWith(
         validAppointmentId,
       )
+      expect(result?.versionId).toBe('2')
       expect(result?.active).toBe(false)
     })
 
     it('returns null when the appointment does not exist', async () => {
-      mockAppointmentRepo.deactivate.mockResolvedValue(null)
+      mockAppointmentRepo.deactivateVersioned.mockResolvedValue(null)
 
       const result = await service.deactivateAppointment(validAppointmentId)
 

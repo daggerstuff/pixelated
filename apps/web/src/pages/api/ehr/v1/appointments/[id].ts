@@ -178,6 +178,6 @@ export const DELETE = withV1Contract(
       return ehrForbidden(
         `Appointment ${appointmentId} exists, but your role may not update it.`,
       )
-    return ehrSuccess(appointment)
+    return ehrSuccess({ ...appointment.resource, active: appointment.active })
   },
 )

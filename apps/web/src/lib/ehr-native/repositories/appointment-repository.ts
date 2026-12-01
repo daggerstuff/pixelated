@@ -7,6 +7,7 @@ import {
   type VersionedResource,
   stampCreatedResource,
 } from './base-repository'
+import { fhirDateTimeToInstant } from './fhir-time'
 
 /**
  * Repository for EHR Appointment resources backed by the `ehr_appointment` table.
@@ -41,8 +42,8 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
       validated.participant
         ?.find((p) => p.actor?.reference?.startsWith('Practitioner/'))
         ?.actor?.reference?.replace('Practitioner/', '') ?? null
-    const startTime = validated.start ?? null
-    const endTime = validated.end ?? null
+    const startTime = fhirDateTimeToInstant(validated.start)
+    const endTime = fhirDateTimeToInstant(validated.end)
 
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
@@ -88,8 +89,8 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
       merged.participant
         ?.find((p) => p.actor?.reference?.startsWith('Practitioner/'))
         ?.actor?.reference?.replace('Practitioner/', '') ?? null
-    const startTime = merged.start ?? null
-    const endTime = merged.end ?? null
+    const startTime = fhirDateTimeToInstant(merged.start)
+    const endTime = fhirDateTimeToInstant(merged.end)
 
     return this.updateVersioned(
       id,

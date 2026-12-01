@@ -73,7 +73,7 @@ describe('AppointmentRepository', () => {
       expect(insertCall[1]).toContain('p-1')
       expect(insertCall[1]).toContain('pr-1')
       expect(insertCall[1]).toContain('booked')
-      expect(insertCall[1]).toContain('2025-01-20T09:00:00Z')
+      expect(insertCall[1]).toContain('2025-01-20T09:00:00.000Z')
       expect(result.id).toBe(rowId)
       expect(result.meta?.versionId).toBe('1')
     })

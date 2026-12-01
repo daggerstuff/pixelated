@@ -7,6 +7,7 @@ import {
   type VersionedResource,
   stampCreatedResource,
 } from './base-repository'
+import { fhirDateTimeToInstant } from './fhir-time'
 
 /**
  * Repository for EHR Encounter resources backed by the `ehr_encounter` table.
@@ -39,8 +40,8 @@ export class EncounterRepository extends BaseRepository<Encounter> {
       validated.participant
         ?.find((p) => p.individual?.reference?.startsWith('Practitioner/'))
         ?.individual?.reference?.replace('Practitioner/', '') ?? null
-    const periodStart = validated.period?.start ?? null
-    const periodEnd = validated.period?.end ?? null
+    const periodStart = fhirDateTimeToInstant(validated.period?.start)
+    const periodEnd = fhirDateTimeToInstant(validated.period?.end)
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Encounter }>(
         `INSERT INTO ehr_encounter (encounter_id, tenant_id, patient_id, practitioner_id, status, class, period_start, period_end, fhir_resource)
@@ -94,8 +95,14 @@ export class EncounterRepository extends BaseRepository<Encounter> {
         { column: 'practitioner_id', value: practitionerId },
         { column: 'status', value: merged.status ?? 'planned' },
         { column: 'class', value: merged.class?.code ?? null },
-        { column: 'period_start', value: merged.period?.start ?? null },
-        { column: 'period_end', value: merged.period?.end ?? null },
+        {
+          column: 'period_start',
+          value: fhirDateTimeToInstant(merged.period?.start),
+        },
+        {
+          column: 'period_end',
+          value: fhirDateTimeToInstant(merged.period?.end),
+        },
       ],
       merged,
     )
