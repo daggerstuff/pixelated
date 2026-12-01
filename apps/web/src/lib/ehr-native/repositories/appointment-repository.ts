@@ -110,7 +110,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE status = $1
+         WHERE status = $1 AND active = true
          ORDER BY start_time ASC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
@@ -131,7 +131,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE start_time >= $1 AND start_time <= $2
+         WHERE start_time >= $1 AND start_time <= $2 AND active = true
          ORDER BY start_time ASC
          LIMIT $3 OFFSET $4`,
         [start, end, limit, offset],
@@ -151,7 +151,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE practitioner_id = $1 AND start_time >= NOW()
+         WHERE practitioner_id = $1 AND start_time >= NOW() AND active = true
          ORDER BY start_time ASC
          LIMIT $2 OFFSET $3`,
         [practitionerId, limit, offset],
@@ -171,7 +171,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE practitioner_id = $1
+         WHERE practitioner_id = $1 AND active = true
          ORDER BY start_time DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [practitionerId, limit, offset],
@@ -193,7 +193,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE practitioner_id = $1 AND start_time >= $2 AND start_time <= $3
+         WHERE practitioner_id = $1 AND start_time >= $2 AND start_time <= $3 AND active = true
          ORDER BY start_time ASC
          LIMIT $4 OFFSET $5`,
         [practitionerId, start, end, limit, offset],
@@ -213,12 +213,26 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE patient_id = $1
+         WHERE patient_id = $1 AND active = true
          ORDER BY start_time DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],
       )
       return res.rows.map((r) => r.fhir_resource)
+    })
+  }
+
+  /**
+   * Counts active appointments for a patient.
+   */
+  override async countByPatient(patientId: string): Promise<number> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ count: string }>(
+        `SELECT COUNT(*)::text as count FROM ehr_appointment
+         WHERE patient_id = $1 AND active = true`,
+        [patientId],
+      )
+      return parseInt(res.rows[0]?.count ?? '0', 10)
     })
   }
 }

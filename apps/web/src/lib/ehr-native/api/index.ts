@@ -84,15 +84,8 @@ export async function requireEHRPermission(
   if (!result.granted) {
     return {
       allowed: false,
-      response: new Response(
-        JSON.stringify({
-          error: {
-            code: 'forbidden',
-            message:
-              result.reason ?? 'Insufficient permissions for this operation.',
-          },
-        }),
-        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      response: ehrForbidden(
+        result.reason ?? 'Insufficient permissions for this operation.',
       ),
     }
   }
@@ -140,15 +133,8 @@ export async function requireEHRPermissionWithBreakGlass(
   if (!result.granted) {
     return {
       allowed: false,
-      response: new Response(
-        JSON.stringify({
-          error: {
-            code: 'forbidden',
-            message:
-              result.reason ?? 'Insufficient permissions for this operation.',
-          },
-        }),
-        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      response: ehrForbidden(
+        result.reason ?? 'Insufficient permissions for this operation.',
       ),
     }
   }
@@ -185,6 +171,32 @@ export function sanitizeFhirId(id: string, label = 'ID'): string {
     )
   }
   return trimmed
+}
+
+/**
+ * True when `value` has the canonical 36-character UUID shape that
+ * PostgreSQL accepts for a `uuid` column.
+ *
+ * A route handler checks this before handing a path parameter or a
+ * caller-supplied reference to a repository: PostgreSQL rejects any other
+ * value with `22P02`, which the `withV1Contract` crash boundary reports as
+ * a 500 `internal_error` for what is a malformed request.
+ *
+ * Version and variant nibbles are deliberately not inspected. PostgreSQL's
+ * `uuid` input accepts any 36-character hex-form identifier, and ids minted
+ * before `gen_random_uuid()` (or by an external system) do not always carry a v4
+ * marker. Matching the column's own acceptance is what keeps a well-formed
+ * id from being rejected as malformed; a stricter RFC 4122 check would
+ * answer 400 for rows that exist.
+ *
+ * @param value — Candidate identifier, possibly absent.
+ * @returns True when the value is a UUID-shaped identifier.
+ */
+const FHIR_UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function isFhirUuid(value: string | undefined | null): value is string {
+  return typeof value === 'string' && FHIR_UUID_PATTERN.test(value)
 }
 
 /**
@@ -294,6 +306,24 @@ export function ehrNotFound(resource: string, id: string): Response {
       error: { code: 'not_found', message: `${resource} ${id} not found.` },
     }),
     { status: 404, headers: { 'Content-Type': 'application/json' } },
+  )
+}
+
+/**
+ * Build a 403 forbidden response for a row the caller may read but not mutate.
+ *
+ * RLS filters writes independently of reads, so an UPDATE that matches nothing
+ * is either an absent row or one the role may not write. Endpoints that read
+ * the row first use this helper for the second case instead of reporting a
+ * denied write as a missing record.
+ *
+ * @param message - Why the caller may not perform the operation.
+ * @returns 403 Response with error envelope.
+ */
+export function ehrForbidden(message: string): Response {
+  return new Response(
+    JSON.stringify({ error: { code: 'forbidden', message } }),
+    { status: 403, headers: { 'Content-Type': 'application/json' } },
   )
 }
 

@@ -104,7 +104,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE status = $1
+         WHERE status = $1 AND active = true
          ORDER BY effective_date DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
@@ -124,7 +124,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE code = $1
+         WHERE code = $1 AND active = true
          ORDER BY effective_date DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [code, limit, offset],
@@ -146,7 +146,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE patient_id = $1 AND code = $2
+         WHERE patient_id = $1 AND code = $2 AND active = true
          ORDER BY effective_date DESC NULLS LAST
          LIMIT $3 OFFSET $4`,
         [patientId, code, limit, offset],
@@ -168,7 +168,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE patient_id = $1 AND effective_date >= $2 AND effective_date <= $3
+         WHERE patient_id = $1 AND effective_date >= $2 AND effective_date <= $3 AND active = true
          ORDER BY effective_date DESC
          LIMIT $4 OFFSET $5`,
         [patientId, start, end, limit, offset],
@@ -188,12 +188,46 @@ export class ObservationRepository extends BaseRepository<Observation> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE encounter_id = $1
+         WHERE encounter_id = $1 AND active = true
          ORDER BY effective_date DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [encounterId, limit, offset],
       )
       return res.rows.map((r) => r.fhir_resource)
+    })
+  }
+
+  /**
+   * Finds observations for a patient, ordered by most recent first.
+   */
+  override async findByPatient(
+    patientId: string,
+    limit = 50,
+    offset = 0,
+  ): Promise<Observation[]> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ fhir_resource: Observation }>(
+        `SELECT fhir_resource FROM ehr_observation
+         WHERE patient_id = $1 AND active = true
+         ORDER BY created_at DESC
+         LIMIT $2 OFFSET $3`,
+        [patientId, limit, offset],
+      )
+      return res.rows.map((r) => r.fhir_resource)
+    })
+  }
+
+  /**
+   * Counts active observations for a patient.
+   */
+  override async countByPatient(patientId: string): Promise<number> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ count: string }>(
+        `SELECT COUNT(*)::text as count FROM ehr_observation
+         WHERE patient_id = $1 AND active = true`,
+        [patientId],
+      )
+      return parseInt(res.rows[0]?.count ?? '0', 10)
     })
   }
 }

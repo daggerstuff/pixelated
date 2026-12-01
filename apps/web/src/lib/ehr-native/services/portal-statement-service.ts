@@ -100,7 +100,7 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
   ): Promise<Claim[]> {
     return this.withRLS(async (client) => {
       let query = `SELECT fhir_resource FROM ${this.tableName}
-        WHERE patient_id = $1`
+        WHERE patient_id = $1 AND active = true`
       const params: unknown[] = [patientId]
 
       if (statusFilter) {
@@ -123,7 +123,7 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
     statusFilter?: string,
   ): Promise<number> {
     return this.withRLS(async (client) => {
-      let query = `SELECT COUNT(*)::int as count FROM ${this.tableName} WHERE patient_id = $1`
+      let query = `SELECT COUNT(*)::int as count FROM ${this.tableName} WHERE patient_id = $1 AND active = true`
       const params: unknown[] = [patientId]
 
       if (statusFilter) {
@@ -136,8 +136,19 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
     })
   }
 
+  /**
+   * Resolves a statement by id and hides soft-deleted ones, so no read or
+   * delete path can reach a claim that was already deleted.
+   */
   override async findById(id: string): Promise<Claim | null> {
-    return super.findById(id)
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ fhir_resource: Claim }>(
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE ${this.idColumn} = $1 AND active = true`,
+        [id],
+      )
+      return res.rows[0]?.fhir_resource ?? null
+    })
   }
 }
 
@@ -184,9 +195,7 @@ export class PortalStatementService {
     if (!claim) return null
 
     const statement = this.toStatement(claim)
-    if (statement.patientId !== patientId) {
-      throw new Error('Statement does not belong to this patient')
-    }
+    if (statement.patientId !== patientId) return null
 
     return statement
   }

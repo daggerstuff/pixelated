@@ -11,6 +11,7 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import {
   requirePortalClient,
@@ -27,7 +28,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('portalGetStatement', async (ctx, caller) => {
   const statementId = ctx.params?.['statementId']
-  if (!statementId) return ehrValidationError('Statement ID is required.')
+  if (!isFhirUuid(statementId))
+    return ehrValidationError('Statement ID must be a UUID.')
 
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)

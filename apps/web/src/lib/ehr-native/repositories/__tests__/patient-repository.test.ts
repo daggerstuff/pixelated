@@ -47,8 +47,8 @@ describe('PatientRepository', () => {
   describe('create', () => {
     it('inserts a valid patient and returns the stored FHIR resource', async () => {
       mockQuery
-        .mockResolvedValueOnce({ rows: [] }) // SET LOCAL app.tenant_id
-        .mockResolvedValueOnce({ rows: [] }) // SET LOCAL request.jwt.claims
+        .mockResolvedValueOnce({ rows: [] }) // set_config app.tenant_id
+        .mockResolvedValueOnce({ rows: [] }) // set_config request.jwt.claims
         .mockResolvedValueOnce({
           rows: [{ fhir_resource: { ...validPatient, id: 'p-1' } }],
           rowCount: 1,
@@ -241,10 +241,12 @@ describe('PatientRepository', () => {
       const tenantCall = mockQuery.mock.calls[0]
       const claimsCall = mockQuery.mock.calls[1]
 
-      expect(tenantCall[0]).toContain('SET LOCAL app.tenant_id')
+      expect(tenantCall[0]).toMatch(/set_config\('app\.tenant_id', \$1, true\)/)
       expect(tenantCall[1]).toEqual(['tenant-123'])
 
-      expect(claimsCall[0]).toContain('SET LOCAL request.jwt.claims')
+      expect(claimsCall[0]).toMatch(
+        /set_config\('request\.jwt\.claims', \$1, true\)/,
+      )
       const claims = JSON.parse(claimsCall[1][0] as string)
       expect(claims.sub).toBe('user-456')
       expect(claims.role).toBe('physician')

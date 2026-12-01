@@ -1,9 +1,12 @@
 import {
   resolveTenantId,
   requireEHRPermission,
+  createEHRRLSContext,
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  ehrForbidden,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import { EncounterRepository } from '@/lib/ehr-native/repositories'
 /** EHR Native — Encounter Item API (F1.6) */
@@ -16,19 +19,24 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('getEncounter', async (ctx, caller) => {
   const encounterId = ctx.params?.['id']
-  if (!encounterId) return ehrValidationError('Encounter ID is required.')
+  if (!isFhirUuid(encounterId))
+    return ehrValidationError('Encounter ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
+  const repo = new EncounterRepository(
+    createEHRRLSContext(caller.user.id, caller.user.role, tenantId),
+  )
+  const patientId = await repo.findPatientIdById(encounterId)
+  if (!patientId) return ehrNotFound('Encounter', encounterId)
   const perm = await requireEHRPermission(
     caller.user.role,
     'read_encounter',
     caller.user.id,
     tenantId,
+    patientId,
   )
   if (!perm.allowed) return perm.response
-  const repo = new EncounterRepository(perm.rlsContext)
-
   const encounter = await repo.findById(encounterId)
   if (!encounter) return ehrNotFound('Encounter', encounterId)
   return ehrSuccess(encounter)
@@ -41,18 +49,24 @@ export const GET = withV1Contract('getEncounter', async (ctx, caller) => {
  */
 export const PATCH = withV1Contract('updateEncounter', async (ctx, caller) => {
   const encounterId = ctx.params?.['id']
-  if (!encounterId) return ehrValidationError('Encounter ID is required.')
+  if (!isFhirUuid(encounterId))
+    return ehrValidationError('Encounter ID must be a UUID.')
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
+  const repo = new EncounterRepository(
+    createEHRRLSContext(caller.user.id, caller.user.role, tenantId),
+  )
+  const patientId = await repo.findPatientIdById(encounterId)
+  if (!patientId) return ehrNotFound('Encounter', encounterId)
   const perm = await requireEHRPermission(
     caller.user.role,
     'write_encounter',
     caller.user.id,
     tenantId,
+    patientId,
   )
   if (!perm.allowed) return perm.response
-  const repo = new EncounterRepository(perm.rlsContext)
 
   const raw = await ctx.request.json().catch(() => null)
   if (!raw) return ehrValidationError('Request body must be valid JSON.')
@@ -61,3 +75,40 @@ export const PATCH = withV1Contract('updateEncounter', async (ctx, caller) => {
   if (!encounter) return ehrNotFound('Encounter', encounterId)
   return ehrSuccess(encounter)
 })
+
+/**
+ * DELETE /api/ehr/v1/encounters/[id]
+ * Deactivate an encounter (soft delete). Requires `write_encounter` permission.
+ * @returns 200 with deactivated encounter, or 403/404
+ */
+export const DELETE = withV1Contract(
+  'deactivateEncounter',
+  async (ctx, caller) => {
+    const encounterId = ctx.params?.['id']
+    if (!isFhirUuid(encounterId))
+      return ehrValidationError('Encounter ID must be a UUID.')
+    const tenantId = resolveTenantId(caller.user.accountId)
+    if (!tenantId)
+      return ehrValidationError('Tenant association required for EHR access.')
+    const repo = new EncounterRepository(
+      createEHRRLSContext(caller.user.id, caller.user.role, tenantId),
+    )
+    const patientId = await repo.findPatientIdById(encounterId)
+    if (!patientId) return ehrNotFound('Encounter', encounterId)
+    const perm = await requireEHRPermission(
+      caller.user.role,
+      'write_encounter',
+      caller.user.id,
+      tenantId,
+      patientId,
+    )
+    if (!perm.allowed) return perm.response
+
+    const encounter = await repo.deactivate(encounterId)
+    if (!encounter)
+      return ehrForbidden(
+        `Encounter ${encounterId} exists, but your role may not update it.`,
+      )
+    return ehrSuccess(encounter)
+  },
+)

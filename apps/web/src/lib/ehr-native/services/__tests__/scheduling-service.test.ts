@@ -16,6 +16,7 @@ const mockAppointmentRepo = {
   create: vi.fn(),
   findById: vi.fn(),
   update: vi.fn(),
+  deactivate: vi.fn(),
   findByPatient: vi.fn(),
   findByPractitioner: vi.fn(),
   findUpcomingByPractitioner: vi.fn(),
@@ -41,6 +42,7 @@ vi.mock('@/lib/ehr-native/repositories/appointment-repository', () => ({
     create = mockAppointmentRepo.create
     findById = mockAppointmentRepo.findById
     update = mockAppointmentRepo.update
+    deactivate = mockAppointmentRepo.deactivate
     findByPatient = mockAppointmentRepo.findByPatient
     findByPractitioner = mockAppointmentRepo.findByPractitioner
     findUpcomingByPractitioner = mockAppointmentRepo.findUpcomingByPractitioner
@@ -142,6 +144,36 @@ describe('SchedulingService', () => {
 
     it('throws on invalid appointment ID', async () => {
       await expect(service.getAppointment('not-a-uuid')).rejects.toThrow()
+    })
+  })
+
+  describe('deactivateAppointment', () => {
+    it('soft-deletes via the repository deactivate path', async () => {
+      mockAppointmentRepo.deactivate.mockResolvedValue({
+        ...validAppointment,
+        active: false,
+      })
+
+      const result = await service.deactivateAppointment(validAppointmentId)
+
+      expect(mockAppointmentRepo.deactivate).toHaveBeenCalledWith(
+        validAppointmentId,
+      )
+      expect(result?.active).toBe(false)
+    })
+
+    it('returns null when the appointment does not exist', async () => {
+      mockAppointmentRepo.deactivate.mockResolvedValue(null)
+
+      const result = await service.deactivateAppointment(validAppointmentId)
+
+      expect(result).toBeNull()
+    })
+
+    it('rejects a malformed appointment ID', async () => {
+      await expect(service.deactivateAppointment('not-a-uuid')).rejects.toThrow(
+        /Invalid appointment ID/,
+      )
     })
   })
 

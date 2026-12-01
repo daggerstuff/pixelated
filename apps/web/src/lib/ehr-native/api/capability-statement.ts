@@ -54,7 +54,7 @@ const RESOURCE_INTERACTIONS: Record<
     create: true,
     update: false,
     patch: true,
-    delete: false,
+    delete: true,
   },
   Observation: {
     read: true,
@@ -62,7 +62,7 @@ const RESOURCE_INTERACTIONS: Record<
     create: true,
     update: false,
     patch: true,
-    delete: false,
+    delete: true,
   },
   Appointment: {
     read: true,
@@ -70,7 +70,7 @@ const RESOURCE_INTERACTIONS: Record<
     create: true,
     update: false,
     patch: true,
-    delete: false,
+    delete: true,
   },
   Claim: {
     read: true,
@@ -78,7 +78,7 @@ const RESOURCE_INTERACTIONS: Record<
     create: true,
     update: false,
     patch: true,
-    delete: false,
+    delete: true,
   },
   DocumentReference: {
     read: true,
@@ -86,7 +86,7 @@ const RESOURCE_INTERACTIONS: Record<
     create: true,
     update: false,
     patch: false,
-    delete: false,
+    delete: true,
   },
   Consent: {
     read: true,
@@ -94,7 +94,7 @@ const RESOURCE_INTERACTIONS: Record<
     create: false,
     update: false,
     patch: false,
-    delete: false,
+    delete: true,
   },
 }
 
