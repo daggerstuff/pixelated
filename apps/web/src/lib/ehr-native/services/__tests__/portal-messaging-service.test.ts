@@ -177,6 +177,12 @@ describe('PortalMessagingService', () => {
     it('refuses to append a message to a soft-deleted thread', async () => {
       mockFindById.mockResolvedValue(makeMockDocRef())
       mockClientQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
+      // Without the guard the call continues into the UPDATE; answer it so the
+      // failure is the missing soft-delete check, not an unmocked query.
+      mockClientQuery.mockResolvedValue({
+        rows: [{ fhir_resource: makeMockDocRef() }],
+        rowCount: 1,
+      })
 
       await expect(
         service.addMessage({
@@ -186,6 +192,8 @@ describe('PortalMessagingService', () => {
           body: 'Hello again',
         }),
       ).rejects.toThrow(/not found/)
+
+      mockClientQuery.mockReset()
     })
   })
 
@@ -213,6 +221,19 @@ describe('PortalMessagingService', () => {
         VALID_PATIENT_ID,
       )
       expect(result).toBe(false)
+    })
+
+    it('does not deactivate a soft-deleted thread', async () => {
+      // The row survives for the unfiltered base read; the override hides it.
+      mockFindById.mockResolvedValue(makeMockDocRef())
+      mockClientQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
+
+      const result = await service.deleteThread(
+        VALID_THREAD_ID,
+        VALID_PATIENT_ID,
+      )
+      expect(result).toBe(false)
+      expect(mockDeactivate).not.toHaveBeenCalled()
     })
   })
 })
