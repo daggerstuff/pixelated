@@ -1,6 +1,7 @@
 import {
   resolveTenantId,
   requireEHRPermission,
+  createEHRRLSContext,
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
@@ -20,14 +21,19 @@ export const GET = withV1Contract('getObservation', async (ctx, caller) => {
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
+  const repo = new ObservationRepository(
+    createEHRRLSContext(caller.user.id, caller.user.role, tenantId),
+  )
+  const patientId = await repo.findPatientIdById(observationId)
+  if (!patientId) return ehrNotFound('Observation', observationId)
   const perm = await requireEHRPermission(
     caller.user.role,
     'read_observation',
     caller.user.id,
     tenantId,
+    patientId,
   )
   if (!perm.allowed) return perm.response
-  const repo = new ObservationRepository(perm.rlsContext)
 
   const observation = await repo.findById(observationId)
   if (!observation) return ehrNotFound('Observation', observationId)
@@ -47,14 +53,19 @@ export const PATCH = withV1Contract(
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')
+    const repo = new ObservationRepository(
+      createEHRRLSContext(caller.user.id, caller.user.role, tenantId),
+    )
+    const patientId = await repo.findPatientIdById(observationId)
+    if (!patientId) return ehrNotFound('Observation', observationId)
     const perm = await requireEHRPermission(
       caller.user.role,
       'write_observation',
       caller.user.id,
       tenantId,
+      patientId,
     )
     if (!perm.allowed) return perm.response
-    const repo = new ObservationRepository(perm.rlsContext)
 
     const raw = await ctx.request.json().catch(() => null)
     if (!raw) return ehrValidationError('Request body must be valid JSON.')
@@ -78,14 +89,19 @@ export const DELETE = withV1Contract(
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')
+    const repo = new ObservationRepository(
+      createEHRRLSContext(caller.user.id, caller.user.role, tenantId),
+    )
+    const patientId = await repo.findPatientIdById(observationId)
+    if (!patientId) return ehrNotFound('Observation', observationId)
     const perm = await requireEHRPermission(
       caller.user.role,
       'write_observation',
       caller.user.id,
       tenantId,
+      patientId,
     )
     if (!perm.allowed) return perm.response
-    const repo = new ObservationRepository(perm.rlsContext)
 
     const observation = await repo.deactivate(observationId)
     if (!observation) return ehrNotFound('Observation', observationId)

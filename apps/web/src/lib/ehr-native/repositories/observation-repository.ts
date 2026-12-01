@@ -96,19 +96,16 @@ export class ObservationRepository extends BaseRepository<Observation> {
   /**
    * Finds observations by status within the tenant.
    *
-   * @param activeOnly - When true (default), excludes soft-deleted observations.
    */
   async findByStatus(
     status: string,
     limit = 50,
     offset = 0,
-    activeOnly = true,
   ): Promise<Observation[]> {
-    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE status = $1${activeFilter}
+         WHERE status = $1 AND active = true
          ORDER BY effective_date DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
@@ -120,19 +117,16 @@ export class ObservationRepository extends BaseRepository<Observation> {
   /**
    * Finds observations by LOINC code (e.g., "2951-2" for sodium).
    *
-   * @param activeOnly - When true (default), excludes soft-deleted observations.
    */
   async findByCode(
     code: string,
     limit = 50,
     offset = 0,
-    activeOnly = true,
   ): Promise<Observation[]> {
-    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE code = $1${activeFilter}
+         WHERE code = $1 AND active = true
          ORDER BY effective_date DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [code, limit, offset],
@@ -145,20 +139,17 @@ export class ObservationRepository extends BaseRepository<Observation> {
    * Finds observations for a specific patient filtered by LOINC code.
    * Used for outcome measure queries (e.g., all PHQ-9 observations for a patient).
    *
-   * @param activeOnly - When true (default), excludes soft-deleted observations.
    */
   async findByPatientAndCode(
     patientId: string,
     code: string,
     limit = 100,
     offset = 0,
-    activeOnly = true,
   ): Promise<Observation[]> {
-    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE patient_id = $1 AND code = $2${activeFilter}
+         WHERE patient_id = $1 AND code = $2 AND active = true
          ORDER BY effective_date DESC NULLS LAST
          LIMIT $3 OFFSET $4`,
         [patientId, code, limit, offset],
@@ -170,7 +161,6 @@ export class ObservationRepository extends BaseRepository<Observation> {
   /**
    * Finds observations for a patient within a date range.
    *
-   * @param activeOnly - When true (default), excludes soft-deleted observations.
    */
   async findByPatientAndDateRange(
     patientId: string,
@@ -178,13 +168,11 @@ export class ObservationRepository extends BaseRepository<Observation> {
     end: string,
     limit = 50,
     offset = 0,
-    activeOnly = true,
   ): Promise<Observation[]> {
-    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE patient_id = $1 AND effective_date >= $2 AND effective_date <= $3${activeFilter}
+         WHERE patient_id = $1 AND effective_date >= $2 AND effective_date <= $3 AND active = true
          ORDER BY effective_date DESC
          LIMIT $4 OFFSET $5`,
         [patientId, start, end, limit, offset],
@@ -196,19 +184,16 @@ export class ObservationRepository extends BaseRepository<Observation> {
   /**
    * Finds observations by encounter ID.
    *
-   * @param activeOnly - When true (default), excludes soft-deleted observations.
    */
   async findByEncounter(
     encounterId: string,
     limit = 100,
     offset = 0,
-    activeOnly = true,
   ): Promise<Observation[]> {
-    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE encounter_id = $1${activeFilter}
+         WHERE encounter_id = $1 AND active = true
          ORDER BY effective_date DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [encounterId, limit, offset],
@@ -220,19 +205,16 @@ export class ObservationRepository extends BaseRepository<Observation> {
   /**
    * Finds observations for a patient, ordered by most recent first.
    *
-   * @param activeOnly - When true (default), excludes soft-deleted observations.
    */
   override async findByPatient(
     patientId: string,
     limit = 50,
     offset = 0,
-    activeOnly = true,
   ): Promise<Observation[]> {
-    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Observation }>(
         `SELECT fhir_resource FROM ehr_observation
-         WHERE patient_id = $1${activeFilter}
+         WHERE patient_id = $1 AND active = true
          ORDER BY created_at DESC
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],

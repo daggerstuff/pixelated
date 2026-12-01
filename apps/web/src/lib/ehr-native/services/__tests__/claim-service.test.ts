@@ -11,6 +11,7 @@ import type { RLSContext } from '@/lib/ehr-native/repositories/base-repository'
 const mockClaimRepo = {
   create: vi.fn(),
   findById: vi.fn(),
+  findPatientIdById: vi.fn(),
   update: vi.fn(),
   deactivate: vi.fn(),
   findByPatient: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('@/lib/ehr-native/repositories/claim-repository', () => ({
   ClaimRepository: class MockClaimRepository {
     create = mockClaimRepo.create
     findById = mockClaimRepo.findById
+    findPatientIdById = mockClaimRepo.findPatientIdById
     update = mockClaimRepo.update
     deactivate = mockClaimRepo.deactivate
     findByPatient = mockClaimRepo.findByPatient
@@ -95,30 +97,17 @@ describe('ClaimService', () => {
   })
 
   describe('listClaims', () => {
-    it('excludes inactive claims by default', async () => {
-      mockClaimRepo.findByPatient.mockResolvedValue([])
+    it('lists claims for a patient with pagination', async () => {
+      mockClaimRepo.findByPatient.mockResolvedValue([{ ...validClaim, id: CLAIM_ID }])
 
-      await service.listClaims({ patientId: PATIENT_ID })
-
-      expect(mockClaimRepo.findByPatient).toHaveBeenCalledWith(
-        PATIENT_ID,
-        50,
-        0,
-        true,
-      )
-    })
-
-    it('includes inactive claims when includeInactive is true', async () => {
-      mockClaimRepo.findByPatient.mockResolvedValue([])
-
-      await service.listClaims({ patientId: PATIENT_ID, includeInactive: true })
+      const result = await service.listClaims({ patientId: PATIENT_ID })
 
       expect(mockClaimRepo.findByPatient).toHaveBeenCalledWith(
         PATIENT_ID,
         50,
         0,
-        false,
       )
+      expect(result).toHaveLength(1)
     })
 
     it('filters by status when no patient is given', async () => {
@@ -130,7 +119,6 @@ describe('ClaimService', () => {
         'active',
         50,
         0,
-        true,
       )
     })
 
@@ -138,6 +126,24 @@ describe('ClaimService', () => {
       await expect(service.listClaims({})).rejects.toThrow(
         /at least one filter/,
       )
+    })
+  })
+
+  describe('findClaimPatientId', () => {
+    it('resolves the owning patient through the RLS-gated lookup', async () => {
+      mockClaimRepo.findPatientIdById.mockResolvedValue(PATIENT_ID)
+
+      const result = await service.findClaimPatientId(CLAIM_ID)
+
+      expect(mockClaimRepo.findPatientIdById).toHaveBeenCalledWith(CLAIM_ID)
+      expect(result).toBe(PATIENT_ID)
+    })
+
+    it('rejects a malformed claim ID', async () => {
+      await expect(service.findClaimPatientId('not-a-uuid')).rejects.toThrow(
+        /Invalid claim ID/,
+      )
+      expect(mockClaimRepo.findPatientIdById).not.toHaveBeenCalled()
     })
   })
 

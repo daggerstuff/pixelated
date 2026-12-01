@@ -1,6 +1,7 @@
 import {
   resolveTenantId,
   requireEHRPermission,
+  createEHRRLSContext,
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
@@ -14,6 +15,19 @@ import {
 import { withV1Contract } from '@/lib/middleware/with-v1-contract'
 
 /**
+ * Extracts the patient UUID from a caller-supplied FHIR Claim for the
+ * consent-aware permission check.
+ */
+function extractPatientId(claim: unknown): string | null {
+  const reference = (
+    claim as { patient?: { reference?: string } } | null
+  )?.patient?.reference
+  if (!reference?.startsWith('Patient/')) return null
+  const id = reference.slice('Patient/'.length)
+  return id.length > 0 ? id : null
+}
+
+/**
  * GET /api/ehr/v1/claims/[id]
  * Claims are stateless; the caller must provide the claim object in the body
  * for validation or summary. This endpoint validates a claim and returns its summary.
@@ -25,13 +39,6 @@ export const GET = withV1Contract('getClaim', async (ctx, caller) => {
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
-  const perm = await requireEHRPermission(
-    caller.user.role,
-    'read_claim',
-    caller.user.id,
-    tenantId,
-  )
-  if (!perm.allowed) return perm.response
 
   const url = new URL(ctx.request.url)
   const claimJson = url.searchParams.get('claim')
@@ -41,8 +48,29 @@ export const GET = withV1Contract('getClaim', async (ctx, caller) => {
     )
   }
 
+  let claim: unknown
   try {
-    const claim = JSON.parse(decodeURIComponent(claimJson))
+    claim = JSON.parse(decodeURIComponent(claimJson))
+  } catch (err) {
+    return ehrValidationError(
+      err instanceof Error ? err.message : 'Invalid claim JSON.',
+    )
+  }
+  const patientId = extractPatientId(claim)
+  if (!patientId)
+    return ehrValidationError(
+      'Claim must reference a patient (`patient.reference`: "Patient/<uuid>").',
+    )
+  const perm = await requireEHRPermission(
+    caller.user.role,
+    'read_claim',
+    caller.user.id,
+    tenantId,
+    patientId,
+  )
+  if (!perm.allowed) return perm.response
+
+  try {
     const validation = claimsService.validateClaim(claim)
     const summary = claimsService.getSummary(claim)
     return ehrSuccess({ claimId, validation, summary })
@@ -66,13 +94,6 @@ export const PATCH = withV1Contract(
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
       return ehrValidationError('Tenant association required for EHR access.')
-    const perm = await requireEHRPermission(
-      caller.user.role,
-      'submit_claim',
-      caller.user.id,
-      tenantId,
-    )
-    if (!perm.allowed) return perm.response
 
     const raw = await ctx.request.json().catch(() => null)
     if (!raw || typeof raw !== 'object')
@@ -83,6 +104,20 @@ export const PATCH = withV1Contract(
     const newStatus = body['newStatus'] as ClaimStatus | undefined
     if (!claim || !newStatus)
       return ehrValidationError('Body must include `claim` and `newStatus`.')
+
+    const patientId = extractPatientId(claim)
+    if (!patientId)
+      return ehrValidationError(
+        'Claim must reference a patient (`patient.reference`: "Patient/<uuid>").',
+      )
+    const perm = await requireEHRPermission(
+      caller.user.role,
+      'submit_claim',
+      caller.user.id,
+      tenantId,
+      patientId,
+    )
+    if (!perm.allowed) return perm.response
 
     try {
       const updated = claimsService.updateStatus(claim as never, newStatus)
@@ -106,14 +141,19 @@ export const DELETE = withV1Contract('deactivateClaim', async (ctx, caller) => {
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
+  const service = new ClaimService(
+    createEHRRLSContext(caller.user.id, caller.user.role, tenantId),
+  )
+  const patientId = await service.findClaimPatientId(claimId)
+  if (!patientId) return ehrNotFound('Claim', claimId)
   const perm = await requireEHRPermission(
     caller.user.role,
     'submit_claim',
     caller.user.id,
     tenantId,
+    patientId,
   )
   if (!perm.allowed) return perm.response
-  const service = new ClaimService(perm.rlsContext)
 
   const claim = await service.deactivateClaim(claimId)
   if (!claim) return ehrNotFound('Claim', claimId)

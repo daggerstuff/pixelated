@@ -34,10 +34,7 @@ export { ClaimsService, claimsService } from './claims-service'
 
 export { ClaimService, type ClaimSearchParams } from './claim-service'
 
-export {
-  ServiceRequestService,
-  type ServiceRequestSearchParams,
-} from './service-request-service'
+export { ServiceRequestService } from './service-request-service'
 
 export {
   PortalMessagingService,

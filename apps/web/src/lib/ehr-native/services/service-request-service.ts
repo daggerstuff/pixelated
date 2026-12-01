@@ -26,33 +26,6 @@ function validateServiceRequestId(serviceRequestId: string): string {
   return sanitized
 }
 
-function sanitizeLimit(value: number, max = 100): number {
-  return Math.max(1, Math.min(max, Math.floor(value)))
-}
-
-function sanitizeOffset(value: number): number {
-  return Math.max(0, Math.floor(value))
-}
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-export interface ServiceRequestSearchParams {
-  /** Filter by FHIR ServiceRequest status. */
-  readonly status?: string
-  /** Filter by patient UUID. */
-  readonly patientId?: string
-  /** Filter by requesting practitioner UUID. */
-  readonly practitionerId?: string
-  /** Include soft-deleted requests. Defaults to false. */
-  readonly includeInactive?: boolean
-  /** Maximum results to return. Defaults to 50. */
-  readonly limit?: number
-  /** Pagination offset. Defaults to 0. */
-  readonly offset?: number
-}
-
 // ---------------------------------------------------------------------------
 // ServiceRequest Service
 // ---------------------------------------------------------------------------
@@ -65,82 +38,13 @@ export class ServiceRequestService {
   }
 
   /**
-   * Creates a new service request record.
+   * Resolves the owning patient of a service request for RBAC consent checks.
    */
-  async createServiceRequest(fhirResource: unknown): Promise<ServiceRequest> {
-    return this.serviceRequestRepo.create(fhirResource)
-  }
-
-  /**
-   * Retrieves a service request by its UUID.
-   */
-  async getServiceRequest(
+  async findServiceRequestPatientId(
     serviceRequestId: string,
-  ): Promise<ServiceRequest | null> {
-    return this.serviceRequestRepo.findById(
+  ): Promise<string | null> {
+    return this.serviceRequestRepo.findPatientIdById(
       validateServiceRequestId(serviceRequestId),
-    )
-  }
-
-  /**
-   * Updates an existing service request.
-   */
-  async updateServiceRequest(
-    serviceRequestId: string,
-    fhirResource: Partial<ServiceRequest>,
-  ): Promise<ServiceRequest | null> {
-    return this.serviceRequestRepo.update(
-      validateServiceRequestId(serviceRequestId),
-      fhirResource,
-    )
-  }
-
-  /**
-   * Lists service requests, optionally filtered by patient, practitioner, or status.
-   *
-   * Excludes soft-deleted requests unless `includeInactive` is true.
-   */
-  async listServiceRequests(
-    params: ServiceRequestSearchParams = {},
-  ): Promise<ServiceRequest[]> {
-    const {
-      status,
-      patientId,
-      practitionerId,
-      includeInactive = false,
-      limit = 50,
-      offset = 0,
-    } = params
-    const activeOnly = !includeInactive
-    const safeLimit = sanitizeLimit(limit)
-    const safeOffset = sanitizeOffset(offset)
-
-    if (patientId) {
-      return this.serviceRequestRepo.findByPatient(
-        validateServiceRequestId(patientId),
-        safeLimit,
-        safeOffset,
-        activeOnly,
-      )
-    }
-    if (practitionerId) {
-      return this.serviceRequestRepo.findByPractitioner(
-        validateServiceRequestId(practitionerId),
-        safeLimit,
-        safeOffset,
-        activeOnly,
-      )
-    }
-    if (status) {
-      return this.serviceRequestRepo.findByStatus(
-        status,
-        safeLimit,
-        safeOffset,
-        activeOnly,
-      )
-    }
-    throw new Error(
-      'Provide at least one filter: patientId, practitionerId, or status.',
     )
   }
 

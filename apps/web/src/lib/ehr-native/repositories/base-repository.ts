@@ -76,6 +76,25 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
   }
 
   /**
+   * Resolves the owning patient of a record by its UUID.
+   *
+   * Runs the same RLS SELECT policies as `findById`, so it returns null when
+   * the record is missing or the caller's role/consent denies the row. Route
+   * handlers use this to obtain the patient context required by the RBAC
+   * consent check before mutating a record.
+   */
+  async findPatientIdById(id: string): Promise<string | null> {
+    const result = await this.withRLS(async (client) => {
+      const res = await client.query<{ patient_id: string }>(
+        `SELECT patient_id FROM ${this.tableName} WHERE ${this.idColumn} = $1`,
+        [id],
+      )
+      return res.rows[0]?.patient_id ?? null
+    })
+    return result
+  }
+
+  /**
    * Retrieves all resources for a given patient, ordered by most recent first.
    *
    * Subclasses backed by tables with an `active` column override this to

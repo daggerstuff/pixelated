@@ -27,10 +27,6 @@ export class ClaimRepository extends BaseRepository<Claim> {
     const validated = claimSchema.parse(claim)
     const patientId =
       validated.patient?.reference?.replace('Patient/', '') ?? null
-    const encounterId =
-      (
-        validated as Claim & { encounter?: { reference?: string } }
-      ).encounter?.reference?.replace('Encounter/', '') ?? null
     const total = validated.total?.value ?? null
 
     return this.withRLS(async (client) => {
@@ -38,13 +34,12 @@ export class ClaimRepository extends BaseRepository<Claim> {
         claim_id: string
         fhir_resource: Claim
       }>(
-        `INSERT INTO ehr_claim (tenant_id, patient_id, encounter_id, status, total, created_date, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO ehr_claim (tenant_id, patient_id, status, total, created_date, fhir_resource)
+         VALUES ($1, $2, $3, $4, COALESCE($5, NOW()), $6)
          RETURNING claim_id, fhir_resource`,
         [
           this.rlsContext.tenantId,
           patientId,
-          encounterId,
           validated.status ?? 'active',
           total,
           validated.created ?? null,
@@ -80,22 +75,17 @@ export class ClaimRepository extends BaseRepository<Claim> {
       resourceType: 'Claim',
     })
     const patientId = merged.patient?.reference?.replace('Patient/', '') ?? null
-    const encounterId =
-      (
-        merged as Claim & { encounter?: { reference?: string } }
-      ).encounter?.reference?.replace('Encounter/', '') ?? null
 
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Claim }>(
         `UPDATE ehr_claim
-         SET patient_id = $2, encounter_id = $3, status = $4, total = $5,
-             fhir_resource = $6, updated_at = NOW()
+         SET patient_id = $2, status = $3, total = $4,
+             fhir_resource = $5, updated_at = NOW()
          WHERE claim_id = $1
          RETURNING fhir_resource`,
         [
           id,
           patientId,
-          encounterId,
           merged.status ?? 'active',
           merged.total?.value ?? null,
           JSON.stringify(merged),
@@ -107,20 +97,16 @@ export class ClaimRepository extends BaseRepository<Claim> {
 
   /**
    * Finds claims by status within the tenant.
-   *
-   * @param activeOnly - When true (default), excludes soft-deleted claims.
    */
   async findByStatus(
     status: string,
     limit = 50,
     offset = 0,
-    activeOnly = true,
   ): Promise<Claim[]> {
-    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Claim }>(
         `SELECT fhir_resource FROM ehr_claim
-         WHERE status = $1${activeFilter}
+         WHERE status = $1 AND active = true
          ORDER BY created_date DESC
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
@@ -131,20 +117,16 @@ export class ClaimRepository extends BaseRepository<Claim> {
 
   /**
    * Finds claims for a patient, ordered by most recent first.
-   *
-   * @param activeOnly - When true (default), excludes soft-deleted claims.
    */
   override async findByPatient(
     patientId: string,
     limit = 50,
     offset = 0,
-    activeOnly = true,
   ): Promise<Claim[]> {
-    const activeFilter = activeOnly ? ' AND active = true' : ''
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Claim }>(
         `SELECT fhir_resource FROM ehr_claim
-         WHERE patient_id = $1${activeFilter}
+         WHERE patient_id = $1 AND active = true
          ORDER BY created_date DESC
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],

@@ -44,8 +44,6 @@ export interface ClaimSearchParams {
   readonly status?: string
   /** Filter by patient UUID. */
   readonly patientId?: string
-  /** Include soft-deleted claims. Defaults to false. */
-  readonly includeInactive?: boolean
   /** Maximum results to return. Defaults to 50. */
   readonly limit?: number
   /** Pagination offset. Defaults to 0. */
@@ -78,6 +76,13 @@ export class ClaimService {
   }
 
   /**
+   * Resolves the owning patient of a claim for RBAC consent checks.
+   */
+  async findClaimPatientId(claimId: string): Promise<string | null> {
+    return this.claimRepo.findPatientIdById(validateClaimId(claimId))
+  }
+
+  /**
    * Updates an existing claim.
    */
   async updateClaim(
@@ -90,17 +95,10 @@ export class ClaimService {
   /**
    * Lists claims, optionally filtered by patient or status.
    *
-   * Excludes soft-deleted claims unless `includeInactive` is true.
+   * Excludes soft-deleted claims.
    */
   async listClaims(params: ClaimSearchParams = {}): Promise<Claim[]> {
-    const {
-      status,
-      patientId,
-      includeInactive = false,
-      limit = 50,
-      offset = 0,
-    } = params
-    const activeOnly = !includeInactive
+    const { status, patientId, limit = 50, offset = 0 } = params
     const safeLimit = sanitizeLimit(limit)
     const safeOffset = sanitizeOffset(offset)
 
@@ -109,16 +107,10 @@ export class ClaimService {
         validateClaimId(patientId),
         safeLimit,
         safeOffset,
-        activeOnly,
       )
     }
     if (status) {
-      return this.claimRepo.findByStatus(
-        status,
-        safeLimit,
-        safeOffset,
-        activeOnly,
-      )
+      return this.claimRepo.findByStatus(status, safeLimit, safeOffset)
     }
     throw new Error('Provide at least one filter: patientId or status.')
   }

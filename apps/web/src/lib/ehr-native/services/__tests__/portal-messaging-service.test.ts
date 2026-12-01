@@ -10,6 +10,7 @@ const mockClient = { query: mockClientQuery }
 // findById is delegated to super.findById() which we mock here
 // It must return a DocumentReference (the fhir_resource), NOT a DB row
 const mockFindById = vi.fn()
+const mockDeactivate = vi.fn()
 
 vi.mock('@/lib/db', () => ({
   query: vi.fn(),
@@ -31,19 +32,7 @@ vi.mock('@/lib/ehr-native/repositories/base-repository', () => ({
       cb(mockClient),
     )
     findById = mockFindById
-    // Mirrors BaseRepository.deactivate: UPDATE ... SET active = false
-    deactivate = vi.fn(async (id: string) => {
-      const result = await this.withRLS((client: unknown) =>
-        (client as { query: typeof mockClientQuery }).query(
-          `UPDATE ehr_document_reference SET active = false, updated_at = NOW() WHERE document_reference_id = $1 RETURNING fhir_resource`,
-          [id],
-        ),
-      )
-      return (
-        (result as { rows?: Array<{ fhir_resource: unknown }> }).rows?.[0]
-          ?.fhir_resource ?? null
-      )
-    })
+    deactivate = mockDeactivate
   },
 }))
 
@@ -169,25 +158,17 @@ describe('PortalMessagingService', () => {
   })
 
   describe('deleteThread', () => {
-    it('soft-deletes the thread by setting active = false', async () => {
+    it('soft-deletes the thread via the repository deactivate path', async () => {
       const mockDocRef = makeMockDocRef()
       mockFindById.mockResolvedValue(mockDocRef)
-      // deactivate() calls withRLS → client.query(UPDATE ... active = false)
-      mockClientQuery.mockResolvedValueOnce({
-        rows: [{ fhir_resource: mockDocRef }],
-        rowCount: 1,
-      })
+      mockDeactivate.mockResolvedValueOnce(mockDocRef)
 
       const result = await service.deleteThread(
         VALID_THREAD_ID,
         VALID_PATIENT_ID,
       )
       expect(result).toBe(true)
-
-      const updateCall = mockClientQuery.mock.calls[0]
-      expect(updateCall[0]).toContain('UPDATE ehr_document_reference')
-      expect(updateCall[0]).toContain('SET active = false')
-      expect(updateCall[0]).not.toContain('DELETE FROM')
+      expect(mockDeactivate).toHaveBeenCalledWith(VALID_THREAD_ID)
     })
 
     it('returns false when thread not found', async () => {
