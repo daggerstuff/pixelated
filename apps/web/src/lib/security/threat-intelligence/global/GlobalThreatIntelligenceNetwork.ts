@@ -30,10 +30,7 @@ import {
   ExternalThreatFeedIntegrationCore,
 } from '../feeds/ExternalThreatFeedIntegration'
 import type { EdgeDetectionResult } from '../global/types'
-import {
-  type ThreatHuntingSystem,
-  ThreatHuntingSystemCore,
-} from '../hunting/ThreatHuntingSystem'
+import { ThreatHuntingSystemCore } from '../hunting/ThreatHuntingSystem'
 import {
   type AutomatedThreatResponseOrchestrator,
   AutomatedThreatResponseOrchestratorCore,
@@ -59,7 +56,7 @@ import {
 
 const logger = createBuildSafeLogger('global-threat-intelligence-network')
 
-export interface GlobalThreatIntelligenceNetwork {
+interface GlobalThreatIntelligenceNetwork {
   initialize(): Promise<void>
   processThreatIntelligence(
     threatData: RealTimeThreatData,
@@ -81,7 +78,7 @@ export interface GlobalThreatSummary {
   validationMetrics: ValidationMetrics
 }
 
-export interface ValidationMetrics extends ValidationSystemMetrics {}
+interface ValidationMetrics extends ValidationSystemMetrics {}
 
 export class GlobalThreatIntelligenceNetworkCore
   extends EventEmitter
@@ -94,7 +91,7 @@ export class GlobalThreatIntelligenceNetworkCore
   private correlationEngine!: ThreatCorrelationEngine
   private intelligenceDatabase!: ThreatIntelligenceDatabase
   private responseOrchestrator!: AutomatedThreatResponseOrchestrator
-  private huntingSystem!: ThreatHuntingSystem
+  private huntingSystem!: ThreatHuntingSystemCore
   private feedIntegration!: ExternalThreatFeedIntegration
   private validationSystem!: ThreatValidationSystem
 
@@ -118,8 +115,6 @@ export class GlobalThreatIntelligenceNetworkCore
   ) {
     super()
     this.existingResponseOrchestrator = existingServices?.responseOrchestrator
-    void existingServices?.intelligenceService
-    void existingServices?.predictiveService
   }
 
   async initialize(): Promise<void> {

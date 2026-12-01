@@ -163,10 +163,6 @@ export class MLAnomalyDetector implements AnomalyDetector {
   private model: tf.Sequential | null = null
   private isolationForest: IsolationForest | null = null
 
-  constructor(private readonly modelPath: string) {
-    void this.modelPath
-  }
-
   async detectAnomalies(
     profile: BehaviorProfile,
     features: BehavioralFeatures,

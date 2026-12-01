@@ -249,6 +249,11 @@ overrides:
   # auto-instrumentations-node 0.81.2 wants 0.76.0; @sentry/node 8.55.2 still
   # asks 0.51.0 for its bundled spotlights chain, so pin the newest single copy.
   '@opentelemetry/instrumentation-mongodb': 0.76.0
+  # Drift consolidation: typescript-operations 7.0.3 moved to
+  # visitor-plugin-common ^8.0.3 while typescript (^8.0.1) and
+  # typed-document-node (^8.0.0) stayed below it, so codegen resolved three
+  # copies. Pin the newest; every range above accepts it.
+  '@graphql-codegen/visitor-plugin-common': 8.0.3
   '@oxc-project/types': 0.160.0
   aria-query: 5.3.2
   cluster-key-slot: 1.1.2

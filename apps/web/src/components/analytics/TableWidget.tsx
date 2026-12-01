@@ -16,7 +16,7 @@ import type { DashboardWidgetProps as WidgetProps } from './DashboardWidget'
 // TableState type is not currently used in this component
 
 // Define a generic type for table row data
-export type TableRowData = Record<string, unknown> & {
+type TableRowData = Record<string, unknown> & {
   id?: string | number
   [key: string]: unknown
 }
@@ -206,10 +206,6 @@ export function TableWidget({
         return direction === 'asc' ? comparison : -comparison
       })
     }
-
-    // Pagination is not currently implemented
-    // The pagination object is intentionally unused for now
-    void pagination
 
     return result
   }, [data, debouncedSearchTerm, sortConfig, columns, pagination])

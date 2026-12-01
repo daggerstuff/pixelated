@@ -274,5 +274,3 @@ const schemaCompatibilityChecks: [
   true,
   true,
 ]
-
-void schemaCompatibilityChecks
