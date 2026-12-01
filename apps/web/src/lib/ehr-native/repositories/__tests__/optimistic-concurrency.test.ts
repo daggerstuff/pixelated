@@ -15,9 +15,8 @@ const { transaction } = await import('@/lib/db')
 const mockedTransaction = vi.mocked(transaction)
 
 import type { RLSContext } from '../base-repository'
-const { PreconditionFailedError, WriteForbiddenError } = await import(
-  '../base-repository'
-)
+const { PreconditionFailedError, WriteForbiddenError } =
+  await import('../base-repository')
 const { PatientRepository } = await import('../patient-repository')
 
 const rlsContext: RLSContext = {
@@ -211,9 +210,9 @@ describe('PatientRepository optimistic concurrency', () => {
         .catch((err: unknown) => err)
 
       expect(error).toBeInstanceOf(WriteForbiddenError)
-      expect((error as InstanceType<typeof WriteForbiddenError>).resourceId).toBe(
-        'p-1',
-      )
+      expect(
+        (error as InstanceType<typeof WriteForbiddenError>).resourceId,
+      ).toBe('p-1')
     })
   })
 
