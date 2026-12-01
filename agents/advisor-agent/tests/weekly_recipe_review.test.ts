@@ -110,7 +110,7 @@ describe('advisor weekly-recipe-review schedule (P3.3)', () => {
     )
     expect(prompt).toContain('validate_recipe')
     expect(prompt).toContain(
-      'pull request against ai/training/mcp/recipes.yaml',
+      'pull request against ai/training/control_plane/recipes.yaml',
     )
   })
 

@@ -18,8 +18,8 @@ import {
 const REVIEW_CHANNEL =
   process.env.SLACK_TRAINING_CHANNEL_ID ?? 'training-pipeline'
 
-// Mirrors the enforcement in `ai/training/mcp/recipes.py::_multi_node_errors`
-// (see ai/training/mcp/MULTI_NODE_DECISION.md). If the MCP ever relaxes that rule, this
+// Mirrors the enforcement in `ai/training/control_plane/recipes.py::_multi_node_errors`
+// (see ai/training/control_plane/MULTI_NODE_DECISION.md). If the MCP ever relaxes that rule, this
 // detector is the thing that will start reporting healthy multi-GPU recipes as
 // suspicious — so it is deliberately conservative and read-only.
 function multiGpuReason(recipe: Record<string, unknown>): string | null {
@@ -82,7 +82,7 @@ export default defineSchedule({
             '',
             'Do NOT edit recipes.yaml. For each problem, draft a corrected recipe',
             'entry and call validate_recipe on the training-infra MCP; if it returns',
-            'valid=true, open a pull request against ai/training/mcp/recipes.yaml and',
+            'valid=true, open a pull request against ai/training/control_plane/recipes.yaml and',
             'post the diff link to the operator for review. Record your findings in',
             'Foresight. If validation fails, report the errors and propose nothing.',
           ].join('\n')

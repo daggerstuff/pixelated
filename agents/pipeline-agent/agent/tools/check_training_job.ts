@@ -5,7 +5,7 @@ import { searchMemories, storeMemory } from '../foresight-client.js'
 import { getTrainingJob } from '../lib/training-infra-client.js'
 
 /**
- * The runner's terminal set (ai/training/mcp/runner.py TERMINAL_STATUSES).
+ * The runner's terminal set (ai/training/control_plane/runner.py TERMINAL_STATUSES).
  * `completed` is deliberately absent: it is not a status the control plane
  * ever writes, so treating it as terminal would let this tool declare a
  * still-running job finished.
@@ -28,7 +28,7 @@ export default defineTool({
     let alreadyRecorded = false
     if (terminal && job) {
       // The MCP server already writes this outcome on the terminal transition
-      // (ai/training/mcp/runner.py _record_terminal_outcome). Writing again
+      // (ai/training/control_plane/runner.py _record_terminal_outcome). Writing again
       // here would duplicate the provenance row, so reuse the existing memory
       // when the server got there first.
       const existing = await searchMemories({
@@ -37,7 +37,8 @@ export default defineTool({
         min_importance: 0.1,
       })
       const found = (existing ?? []).find(
-        (m) => typeof m.memory_id === 'string' && m.content?.includes(input.job_id),
+        (m) =>
+          typeof m.memory_id === 'string' && m.content?.includes(input.job_id),
       )
       if (found?.memory_id) {
         alreadyRecorded = true
