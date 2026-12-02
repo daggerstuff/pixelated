@@ -69,7 +69,7 @@ schedule), or when asked to add a recipe:
    `entrypoint`, and honestly declare `cost_class`, `est_cost_usd`, `gpu`,
    `inputs`, `outputs`, and `invariants`.
 2. Call `validate_recipe` on the draft. Multi-node/multi-GPU shapes are
-   rejected by design (see `ai/training/mcp/MULTI_NODE_DECISION.md`); a
+   rejected by design (see `ai/training/control_plane/MULTI_NODE_DECISION.md`); a
    duplicate id means you must pick a new versioned id rather than overwrite.
 3. Only if `valid=true`, describe the exact `recipes.yaml` patch for a human to
    land via pull request. Post it to the operator with the validator output.

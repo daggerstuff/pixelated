@@ -10,18 +10,17 @@ sys.path.insert(0, ".")
 
 from ai.research.gates import GatingReport
 from ai.research.local_foresight_memory_write_service import LocalForesightMemoryWriteService
+from ai.research.local_foresight_protocol_adapter import LocalForesightProtocolAdapter
 from ai.research.schema import ConsentGate
 
 
 # Mock protocol adapter for QA
-class MockProtocol:
+class MockProtocol(LocalForesightProtocolAdapter):
     """In-memory stand-in; implements the two methods the write service calls.
 
-    Structural (no base class): the write service's ``protocol=`` parameter is
-    typed against ``LocalForesightProtocolAdapter`` where that module is
-    importable, but CI environments without the ``ai`` submodule check out see
-    it as ``Any`` — and strict mypy forbids subclassing an Any base. Every
-    method signature matches the adapter's interface.
+    Subclasses the adapter so the nominal ``protocol=`` parameter type-checks;
+    ``__init__`` skips the document store the real adapter requires. Every
+    overridden method signature matches the adapter's interface.
     """
 
     def __init__(self) -> None:
