@@ -1,0 +1,19 @@
+scripts/qa/test_gating_pipeline_manual.py
+  s_0c0eef463d12f5::t_58b87cd6795d38 13,18,21-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6fa5356359ad309c57fa02ca0e10f858bd74131",
+  "prompts": {},
+  "sessions": {
+    "s_0c0eef463d12f5": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "faithful-scowl",
+        "model": "unknown"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
