@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [staging]
+    types: [opened, synchronize, reopened, labeled]
     paths:
       # Rebuild Vercel when frontend assets or deployment configs change.
       - apps/web/**
@@ -51,9 +52,13 @@ jobs:
     # each preview spends one deployment from the account build quota.
     # Keyed on the PR author, not github.actor: a maintainer amending a
     # Dependabot branch must not turn its preview back on.
+    # Previews are opt-in: add the vercel-preview label to the PR to build
+    # one. Without the label this job is skipped, so routine pushes to a PR
+    # no longer spend a preview deployment each.
     if: >-
       github.event_name == 'pull_request'
       && github.event.pull_request.user.login != 'dependabot[bot]'
+      && contains(github.event.pull_request.labels.*.name, 'vercel-preview')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
