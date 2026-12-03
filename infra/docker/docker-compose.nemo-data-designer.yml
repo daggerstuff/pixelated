@@ -24,7 +24,7 @@ services:
     volumes:
       - nemo_data_designer_data:/data
       - nemo_data_designer_config:/config
-      - ./ai/dataset_pipeline/prompt_corpus:/workspace/prompt_corpus:ro
+      - ./ai/pipelines/data_processing/prompt_corpus:/workspace/prompt_corpus:ro
       - ./ai/pipelines/edge_case_pipeline_standalone/output:/workspace/edge_cases
       - ./ai/training_data_consolidated/final:/workspace/stage_exports
     networks:
