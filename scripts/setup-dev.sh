@@ -36,7 +36,7 @@ if [ "$MISSING" -eq 1 ]; then
   echo ""
   echo "❌ Prerequisites missing. Install them before continuing."
   echo "   Node.js >= 24: https://nodejs.org"
-  echo "   pnpm 12.21.0:  npm install -g pnpm@12.21.0"
+  echo "   pnpm 12.25.1:  npm install -g pnpm@12.25.1"
   echo "   Python 3.12+:  https://python.org"
   echo "   uv:            curl -LsSf https://astral.sh/uv/install.sh | sh"
   exit 1
@@ -80,7 +80,7 @@ if command -v docker &>/dev/null; then
   echo "▸ Checking Docker services..."
 
   # PostgreSQL
-  if ! docker ps --format '{{.Names}}' | grep -q "pixelated-postgres" 2>/dev/null; then
+  if ! grep -q "pixelated-postgres" < <(docker ps --format '{{.Names}}' 2>/dev/null); then
     if [ -f "docker-compose.yml" ] || [ -f "infra/docker-compose.yml" ]; then
       echo "  Starting PostgreSQL and Redis via Docker Compose..."
       if [ -f "docker-compose.yml" ]; then

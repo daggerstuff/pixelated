@@ -3,7 +3,7 @@ name: Devcontainer
 # Readiness: devcontainer + devcontainer_runnable. The local policy bans
 # building Docker images on dev machines (pull only), so the container
 # image is built here in CI and smoke-checked: the pinned toolchain
-# (node 24, pnpm 11.24 via corepack, uv) must come up and answer with
+# (node 24, pnpm 12.25.1 via corepack, uv) must come up and answer with
 # the expected versions.
 
 on:
