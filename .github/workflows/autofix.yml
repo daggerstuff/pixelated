@@ -1,0 +1,113 @@
+name: autofix.ci # needed to securely identify the workflow
+
+# Applies the same fixes the pre-commit hook applies (oxfmt, ruff, oxlint),
+# but only to the files a pull request already touches. autofix.ci pushes the
+# result back onto the PR branch, so a contributor without the hook installed
+# still gets a formatted diff instead of a red "Format check" job.
+#
+# Scope is deliberately changed-files-only: the workflow should only ever
+# touch what the PR author wrote, never rewrite unrelated files in the tree.
+on:
+  pull_request:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autofix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Submodules own their own formatting, and oxfmt/ruff skip them
+          # anyway; checking them out would only cost time.
+          submodules: false
+
+      # Same pnpm/node/uv setup the other workflows use, so the formatter
+      # versions autofix.ci runs match what `pnpm format` runs locally.
+      # A plain `pnpm install` keeps the dependency lifecycle out of this job:
+      # the previous autofix workflow was deleted (2206d6de7) after its
+      # `--frozen-lockfile` install crashed the pnpm self-installer on every
+      # PR, which took the whole check run down.
+      - uses: ./.github/actions/setup-node-pnpm
+        with:
+          node-version: '24.16.0'
+          cache-key-prefix: 'autofix-v1'
+          install-native-deps: 'false'
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      # Deleted files are dropped here: the list is a diff against the base
+      # commit, so a removed path would otherwise be handed to every formatter
+      # below and fail the step.
+      - name: Collect changed files
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          bash scripts/ci/get-changed-files.sh /tmp/changed_all.txt
+          while IFS= read -r file; do
+            [ -f "$file" ] && printf '%s\n' "$file"
+          done < /tmp/changed_all.txt > /tmp/changed_files.txt
+          echo "Formatting $(wc -l < /tmp/changed_files.txt) existing changed file(s)."
+
+      # oxfmt: the repo's sole JS/TS/Astro/Markdown/JSON/YAML formatter.
+      # Reuses the CI script rather than a raw `oxfmt --write .` so the
+      # `.oxfmtrc.jsonc` ignore rules and extension list stay in one place.
+      - name: Format changed files (oxfmt)
+        run: |
+          if [ -s /tmp/changed_files.txt ]; then
+            pnpm format:changed --write /tmp/changed_files.txt
+          else
+            echo "No files changed; skipping."
+          fi
+
+      # No --target-version here: ruff resolves it per file from the nearest
+      # pyproject.toml (root py314, tools/skillreducer py311, ...). Forcing one
+      # value globally would rewrite nested projects against the wrong target.
+      # Ruff comes from the project venv when present (same version the
+      # pre-commit hook uses) and is otherwise fetched unpinned, matching
+      # .lintstagedrc.json. --exit-zero keeps a remaining finding from failing
+      # the job; the lint gates in quality.yml own that decision.
+      - name: Lint and format changed Python (ruff)
+        shell: bash
+        run: |
+          mapfile -t files < <(grep -E '\.py$' /tmp/changed_files.txt || true)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No Python files changed; skipping."
+            exit 0
+          fi
+          uv run --no-project --with ruff ruff check --fix --exit-zero "${files[@]}"
+          uv run --no-project --with ruff ruff format "${files[@]}"
+
+      - name: Apply oxlint's safe fixes (changed files)
+        shell: bash
+        run: |
+          mapfile -t files < <(grep -E '\.(js|ts|jsx|tsx|mjs|cjs|mts|cts)$' /tmp/changed_files.txt || true)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No JS/TS files changed; skipping."
+            exit 0
+          fi
+          # `scripts/**` is oxlint-ignored in .oxlintrc.json, so a PR touching
+          # only scripts/ would select zero files and oxlint exits 1.
+          pnpm exec oxlint --fix-dangerously --no-error-on-unmatched-pattern \
+            -c .oxlintrc.json "${files[@]}"
+
+      # Markdown is not auto-fixed: markdownlint's fixes fight oxfmt's prose
+      # output (MD049 rewrites `*emphasis*` to `_emphasis_`, oxfmt reverts it),
+      # so the two would ping-pong on every push.
+
+      - uses: autofix-ci/action@c5b2d67aa2274e7b5a18224e8171550871fc7e4a
