@@ -1,0 +1,28 @@
+.github/workflows/autofix.yml
+  s_f2335979425d81::t_dc0647357f667d 57
+  s_f2335979425d81::t_df106c682dfbe4 8-9
+  s_f2335979425d81::t_72914afc995127 53-55,60-65
+  s_f2335979425d81::t_208577def375b4 78-80,93-94
+  s_f2335979425d81::t_694863ef7ca852 81-84
+  s_f2335979425d81::t_1c1ba691a52197 1-7,10-38,43-52,56,58-59,66-77,85,87-92,95-96,98-103,108-113
+  s_f2335979425d81::t_ce76b0fea089d8 39-42
+  s_f2335979425d81::t_846348d3fca3d0 86
+  s_f2335979425d81::t_05c72641040392 97
+  s_f2335979425d81::t_366c68a988bab5 104-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b3155d08f9052017a03bd73a63b659bc580f9fca",
+  "prompts": {},
+  "sessions": {
+    "s_f2335979425d81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "143b1e48-bce7-4547-acd6-6ceb4955b7f1",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
