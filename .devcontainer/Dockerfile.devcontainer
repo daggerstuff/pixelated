@@ -1,5 +1,5 @@
 # Devcontainer image: matches the documented toolchain exactly.
-# - Node 24 (repo runs Node v24) with the pinned pnpm 11.24 from
+# - Node 24 (repo runs Node v24) with the pinned pnpm 12.25.1 from
 #   package.json `packageManager`, installed via corepack so the pin is
 #   the only source of truth.
 # - uv for Python 3.14 (apps/web requires >= 3.14; ai/ requires >= 3.13); the actual
@@ -24,7 +24,7 @@ RUN apt-get update \
     procps \
   && rm -rf /var/lib/apt/lists/*
 
-# pnpm via corepack honors the packageManager pin (pnpm@11.24.0).
+# pnpm via corepack honors the packageManager pin (pnpm@12.25.1).
 RUN corepack enable
 
 # uv (official installer) for Python 3.14 management.
