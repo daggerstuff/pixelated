@@ -152,6 +152,9 @@ jobs:
       - name: Style ratchet (ai, ruff per rule)
         run: node scripts/ci/ai-ruff-ratchet.mjs
 
+      - name: Security ratchet (ai, bandit per rule)
+        run: node scripts/ci/ai-bandit-ratchet.mjs
+
   # pe service test suite against a real postgres (the DB-backed tests are
   # integration tests; there is no in-memory escape hatch for asyncpg).
   # Coverage floor is a regression gate: current coverage is ~79%; the
