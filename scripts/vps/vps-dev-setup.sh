@@ -590,7 +590,7 @@ setup_ohmyzsh() {
     # Restore custom plugins from backup
     local backup_custom="${user_home}/.oh-my-zsh/custom"
     if [[ -d "${backup_custom}/plugins/autoswitch_virtualenv" ]]; then
-        cp -r "${backup_custom}/plugins/autoswitch_virtualenv" "${zsh_custom}/plugins/" 2>/dev/null || true
+        cp -a "${backup_custom}/plugins/autoswitch_virtualenv" "${zsh_custom}/plugins/" 2>/dev/null || true
         chown -R "${username}:${username}" "${zsh_custom}/plugins/autoswitch_virtualenv"
     fi
     
@@ -723,13 +723,13 @@ setup_cloud_cli_auth() {
     
     # AWS
     if [[ -d "${backup_config}/aws" ]]; then
-        cp -r "${backup_config}/aws" "${user_home}/.config/"
+        cp -a "${backup_config}/aws" "${user_home}/.config/"
         chown -R "${username}:${username}" "${user_home}/.config/aws"
     fi
     
     # Azure
     if [[ -d "${backup_config}/Azure" ]]; then
-        cp -r "${backup_config}/Azure" "${user_home}/.config/"
+        cp -a "${backup_config}/Azure" "${user_home}/.config/"
         chown -R "${username}:${username}" "${user_home}/.config/Azure"
     fi
     
@@ -747,7 +747,7 @@ setup_cloud_cli_auth() {
     
     # Oracle Cloud
     if [[ -d "${backup_config}/oci" ]]; then
-        cp -r "${backup_config}/oci" "${user_home}/.config/"
+        cp -a "${backup_config}/oci" "${user_home}/.config/"
         chown -R "${username}:${username}" "${user_home}/.config/oci"
     fi
     
@@ -861,7 +861,7 @@ restore_gitignore_gaps() {
     )
     
     # Try to restore from rclone backup
-    if command_exists rclone && rclone listremotes 2>/dev/null | grep -q "^${rclone_remote}:"; then
+    if command_exists rclone && grep -q "^${rclone_remote}:" < <(rclone listremotes 2>/dev/null); then
         info "Restoring from rclone backup..."
         
         for path in "${restore_paths[@]}"; do
@@ -897,7 +897,7 @@ setup_coding_agents() {
         # Restore from backup
         local backup_continue="${user_home}/.continue"
         if [[ -d "${backup_continue}" ]]; then
-            cp -r "${backup_continue}/." "${continue_dir}/" 2>/dev/null || true
+            cp -a "${backup_continue}/." "${continue_dir}/" 2>/dev/null || true
             chown -R "${username}:${username}" "${continue_dir}"
         fi
         
@@ -954,7 +954,7 @@ EOF
     local backup_goose="${user_home}/.config/goose"
     if [[ -d "${backup_goose}" ]]; then
         ensure_dir "${user_home}/.config/goose" 755 "${username}:${username}"
-        cp -r "${backup_goose}/." "${user_home}/.config/goose/" 2>/dev/null || true
+        cp -a "${backup_goose}/." "${user_home}/.config/goose/" 2>/dev/null || true
         chown -R "${username}:${username}" "${user_home}/.config/goose"
         success "Goose config restored"
     fi
@@ -971,7 +971,7 @@ EOF
     local backup_crush="${user_home}/.config/crush"
     if [[ -d "${backup_crush}" ]]; then
         ensure_dir "${user_home}/.config/crush" 755 "${username}:${username}"
-        cp -r "${backup_crush}/." "${user_home}/.config/crush/" 2>/dev/null || true
+        cp -a "${backup_crush}/." "${user_home}/.config/crush/" 2>/dev/null || true
         chown -R "${username}:${username}" "${user_home}/.config/crush"
         success "Crush config restored"
     fi
@@ -988,7 +988,7 @@ EOF
     local backup_opencode="${user_home}/.config/opencode"
     if [[ -d "${backup_opencode}" ]]; then
         ensure_dir "${user_home}/.config/opencode" 755 "${username}:${username}"
-        cp -r "${backup_opencode}/." "${user_home}/.config/opencode/" 2>/dev/null || true
+        cp -a "${backup_opencode}/." "${user_home}/.config/opencode/" 2>/dev/null || true
         chown -R "${username}:${username}" "${user_home}/.config/opencode"
         success "OpenCode config restored"
     fi
@@ -1005,7 +1005,7 @@ EOF
     local backup_qwen="${user_home}/.qwen"
     if [[ -d "${backup_qwen}" ]]; then
         ensure_dir "${user_home}/.qwen" 755 "${username}:${username}"
-        cp -r "${backup_qwen}/." "${user_home}/.qwen/" 2>/dev/null || true
+        cp -a "${backup_qwen}/." "${user_home}/.qwen/" 2>/dev/null || true
         chown -R "${username}:${username}" "${user_home}/.qwen"
         success "Qwen config restored"
     fi
@@ -1022,7 +1022,7 @@ EOF
     local backup_alci="${user_home}/.alci"
     if [[ -d "${backup_alci}" ]]; then
         ensure_dir "${user_home}/.alci" 755 "${username}:${username}"
-        cp -r "${backup_alci}/." "${user_home}/.alci/" 2>/dev/null || true
+        cp -a "${backup_alci}/." "${user_home}/.alci/" 2>/dev/null || true
         chown -R "${username}:${username}" "${user_home}/.alci"
         success "ALCI config restored"
     fi
@@ -1039,7 +1039,7 @@ EOF
     local backup_openai="${user_home}/.openai"
     if [[ -d "${backup_openai}" ]]; then
         ensure_dir "${user_home}/.openai" 755 "${username}:${username}"
-        cp -r "${backup_openai}/." "${user_home}/.openai/" 2>/dev/null || true
+        cp -a "${backup_openai}/." "${user_home}/.openai/" 2>/dev/null || true
         chown -R "${username}:${username}" "${user_home}/.openai"
         success "OpenAI config restored"
     fi
@@ -1056,7 +1056,7 @@ EOF
     local backup_claude="${user_home}/.claude"
     if [[ -d "${backup_claude}" ]]; then
         ensure_dir "${user_home}/.claude" 755 "${username}:${username}"
-        cp -r "${backup_claude}/." "${user_home}/.claude/" 2>/dev/null || true
+        cp -a "${backup_claude}/." "${user_home}/.claude/" 2>/dev/null || true
         chown -R "${username}:${username}" "${user_home}/.claude"
         success "Claude config restored"
     fi
@@ -1073,7 +1073,7 @@ EOF
     local backup_gemini="${user_home}/.gemini"
     if [[ -d "${backup_gemini}" ]]; then
         ensure_dir "${user_home}/.gemini" 755 "${username}:${username}"
-        cp -r "${backup_gemini}/." "${user_home}/.gemini/" 2>/dev/null || true
+        cp -a "${backup_gemini}/." "${user_home}/.gemini/" 2>/dev/null || true
         chown -R "${username}:${username}" "${user_home}/.gemini"
         success "Gemini config restored"
     fi
@@ -1094,7 +1094,7 @@ setup_ohmyzsh_from_backup() {
     # Restore entire custom directory from backup
     if [[ -d "${backup_ohmyzsh}/custom" ]]; then
         rm -rf "${zsh_dir}/custom"
-        cp -r "${backup_ohmyzsh}/custom" "${zsh_dir}/"
+        cp -a "${backup_ohmyzsh}/custom" "${zsh_dir}/"
         chown -R "${username}:${username}" "${zsh_dir}/custom"
         success "oh-my-zsh custom config restored from backup"
     fi

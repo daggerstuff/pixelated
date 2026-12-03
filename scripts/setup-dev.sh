@@ -80,7 +80,7 @@ if command -v docker &>/dev/null; then
   echo "▸ Checking Docker services..."
 
   # PostgreSQL
-  if ! docker ps --format '{{.Names}}' | grep -q "pixelated-postgres" 2>/dev/null; then
+  if ! grep -q "pixelated-postgres" < <(docker ps --format '{{.Names}}' 2>/dev/null); then
     if [ -f "docker-compose.yml" ] || [ -f "infra/docker-compose.yml" ]; then
       echo "  Starting PostgreSQL and Redis via Docker Compose..."
       if [ -f "docker-compose.yml" ]; then
