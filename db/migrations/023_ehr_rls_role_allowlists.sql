@@ -108,6 +108,14 @@ CREATE POLICY ehr_patient_select
         )
         AND (
             ehr_patient_has_consent(patient_id, tenant_id, 'minimal')
+-- break_glass leg: inert as of this change (023 + the 021/022 app-role
+-- enforcement). No data route stamps break_glass=true: requireEHRPermission
+-- hardcodes createEHRRLSContext(..., false), and the only break-glass-aware
+-- wrapper, requireEHRPermissionWithBreakGlass, serves the note-sign route,
+-- which performs no SQL. Before 021/022 the owner bypass meant policies never
+-- executed; now that they do, this leg is binding rather than theoretical,
+-- and it goes live once break-glass is wired through requireEHRPermission
+-- into data-route RLS contexts. The leg is correct as written; keep it.
             OR current_setting('request.jwt.claims', true)::jsonb->>'break_glass' = 'true'
             OR current_setting('request.jwt.claims', true)::jsonb->>'role' IN (
                 'complianceOfficer', 'systemAdmin'
