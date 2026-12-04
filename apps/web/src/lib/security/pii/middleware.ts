@@ -106,13 +106,15 @@ async function piiMiddleware(
     if (isSensitivePath) {
       // Implement your PII detection logic here
       // For now, just pass through
-      logger.info('Processing sensitive path', { path: url.pathname })
+      // Paths can carry patient identifiers; log only the fact, never the path.
+      logger.info('Processing request on a sensitive path')
     }
 
     // Continue to next middleware/handler
     return next()
   } catch (error: unknown) {
-    logger.error('Error in PII middleware', { error })
+    // Do not log the error object: it can carry request data (URL, headers).
+    logger.error('Error in PII middleware')
     return new Response('Internal Server Error', { status: 500 })
   }
 }
@@ -123,11 +125,12 @@ async function piiMiddleware(
 export const onRequest = defineMiddleware(
   async (context: APIContext, next: MiddlewareNext) => {
     try {
-      logger.info('onRequest context:', context)
-      // Add PII detection logic here
+      // Do not log the request context: it carries headers, cookies and URL,
+      // any of which can hold PHI.
       return await next()
     } catch (error: unknown) {
-      logger.error('Error in PII middleware', { error })
+      // Do not log the error object: it can carry request data (URL, headers).
+      logger.error('Error in PII middleware')
       return new Response('Internal Server Error', { status: 500 })
     }
   },

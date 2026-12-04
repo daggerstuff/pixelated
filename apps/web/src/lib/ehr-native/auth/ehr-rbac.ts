@@ -202,10 +202,10 @@ export async function checkPermission(
     )
 
     if (consentVerified === false) {
+      // Do not log patientId: patient identifiers must not reach logs.
       logger.debug('Permission denied by consent check', {
         role,
         permission,
-        patientId,
       })
       return {
         granted: false,
@@ -267,7 +267,6 @@ export async function activateBreakGlass(
     logger.warn('Break-glass denied — role lacks break_glass permission', {
       userId,
       role,
-      patientId,
       permission,
     })
 
@@ -301,7 +300,6 @@ export async function activateBreakGlass(
     logger.warn('Break-glass denied — role lacks requested permission', {
       userId,
       role,
-      patientId,
       permission,
     })
 
@@ -333,7 +331,6 @@ export async function activateBreakGlass(
     logger.warn('Break-glass denied — no reason provided', {
       userId,
       role,
-      patientId,
       permission,
     })
 
@@ -381,7 +378,6 @@ export async function activateBreakGlass(
   logger.warn('Break-glass access granted', {
     userId,
     role,
-    patientId,
     permission,
     auditLogId: auditLog.id,
   })

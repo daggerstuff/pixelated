@@ -145,7 +145,9 @@ const SENTRY_CONFIG = {
   replaysSessionSampleRate: 0,
   replaysOnErrorSampleRate: 0,
 
-  sendDefaultPii: true,
+  // Never attach PII (IP, cookies, headers) to events. Patient-facing
+  // surfaces must not leak identifiers into Sentry.
+  sendDefaultPii: false,
 
   // Only enable debug logs when explicitly requested
   debug: import.meta.env['PUBLIC_SENTRY_DEBUG'] === '1',

@@ -58,6 +58,32 @@ When you report a vulnerability, we will:
 
 We transparently track risks that cannot be addressed by simple upgrades.
 
+- **EHR/FHIR plaintext at the application layer (PIX-5286)**
+  - **Issue**: FHIR resources are stored as plaintext JSONB in the `ehr_*`
+    Postgres tables (`db/migrations/015_ehr_native_tables.sql`), with patient
+    identifiers (`mrn`, `family_name`, `given_name`, `birth_date`) in
+    plaintext columns. Application-layer AES-256-GCM is NOT implemented;
+    `ENCRYPTION_ALGORITHM` is accepted by config validation but no code path
+    applies it to EHR data.
+  - **Mitigation (current)**: at-rest protection rests on the Postgres
+    provider's storage encryption (managed disk/volume + encrypted backups)
+    plus row-level security for tenant isolation. This is infrastructure-level,
+    verified in the provider console — not in this repository. The
+    `baa-compliance-gate` workflow echoes `PHI_ENCRYPTION_AT_REST=aes-256`
+    but does not verify any control.
+  - **Residual risk**: anyone with SQL access (superuser or decrypted volume
+    snapshot) reads plaintext PHI.
+  - **Remediation path**: envelope encryption with a KMS-wrapped per-tenant
+    data key for `fhir_resource`, HMAC blind indexes for name columns to
+    preserve search, dual-write + backfill migration, then drop plaintext.
+    Until then, BAA/compliance statements must describe the at-rest control as
+    provider-managed storage encryption, and nothing more.
+  - **Verification checklist** (attach evidence to PIX-5286): provider-console
+    screenshot of storage/volume encryption enabled; backup/snapshot encryption
+    confirmed with retention period; production `DATABASE_URL` uses
+    `sslmode=require` or stricter; no plaintext `ehr_*` dumps in object
+    storage, CI artifacts, or backup buckets.
+
 - **DiskCache (CVE-2025-69872)**
   - **Issue**: Uses `pickle` for serialization, unsafe for untrusted data.
   - **Status**: No official patch as of February 2026.
