@@ -166,7 +166,7 @@ describe('queryAuditEvents', () => {
     expect(filter).not.toHaveProperty('tenantId')
   })
 
-  it('maps MongoDB docs to AuditEvent shape', async () => {
+  it('maps MongoDB docs to AuditEvent shape with ISO string timestamps', async () => {
     const mockDocs = [
       {
         _id: 'doc1',
@@ -179,6 +179,18 @@ describe('queryAuditEvents', () => {
         resourceId: 'patient-1',
         resourceType: 'Patient',
       },
+      {
+        _id: 'doc2',
+        id: 'evt-string-ts',
+        timestamp: '2024-12-01T00:00:00.000Z',
+        userId: 'user-2',
+        type: 'ACCESS',
+        action: 'patient_edit',
+        severity: 'INFO',
+        status: 'success',
+        resourceId: 'patient-2',
+        resourceType: 'Patient',
+      },
     ]
     // Override the mock for this test
     mockFind.mockReturnValueOnce({
@@ -188,10 +200,12 @@ describe('queryAuditEvents', () => {
     })
 
     const events = await queryAuditEvents('2025-01-01', '2025-01-31')
-    expect(events).toHaveLength(1)
+    expect(events).toHaveLength(2)
     expect(events[0].id).toBe('doc1')
     expect(events[0].userId).toBe('user-1')
     expect(events[0].action).toBe('patient_view')
+    expect(events[0].timestamp).toBe('2025-01-15T10:00:00.000Z')
+    expect(events[1].timestamp).toBe('2024-12-01T00:00:00.000Z')
   })
 })
 

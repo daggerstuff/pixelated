@@ -109,6 +109,10 @@ interface AuditLogDocument {
   hash?: string
 }
 
+export type AuditEventWithIsoTimestamp = Omit<AuditEvent, 'timestamp'> & {
+  timestamp: string
+}
+
 /**
  * Query audit events from MongoDB within a date range.
  * The base AuditLogger doesn't expose date-range queries, so we
@@ -118,7 +122,7 @@ export async function queryAuditEvents(
   startDate: string,
   endDate: string,
   tenantId?: string,
-): Promise<AuditEvent[]> {
+): Promise<AuditEventWithIsoTimestamp[]> {
   const { mongodb } = await import('@/config/mongodb.config')
   const db = await mongodb.connect()
   const collection = db.collection<AuditLogDocument>('audit_logs')
@@ -136,14 +140,13 @@ export async function queryAuditEvents(
 
   const events = await collection.find(filter).sort({ _id: 1 }).toArray()
 
-  // Map MongoDB docs to AuditEvent shape. `timestamp` stays a Date (the
-  // interface's type); a stored string or number is parsed into one.
-  return events.map((doc): AuditEvent => ({
+  // Map MongoDB docs to AuditEvent shape
+  return events.map((doc): AuditEventWithIsoTimestamp => ({
     id: doc.id ?? String(doc._id),
     timestamp:
       doc.timestamp instanceof Date
-        ? doc.timestamp
-        : new Date(String(doc.timestamp)),
+        ? doc.timestamp.toISOString()
+        : String(doc.timestamp),
     userId: doc.userId ?? '',
     type: doc.type ?? AuditEventType.SYSTEM,
     action: doc.action ?? '',
