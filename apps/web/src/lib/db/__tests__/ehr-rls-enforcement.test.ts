@@ -80,8 +80,8 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
     initializeDatabase({ ...parseDatabaseUrl(dsn), max: 5 })
     queryAsApp = db.query
 
-    const pgModule = (await import('pg')) as typeof import('pg')
-    const adminPool: pgModule.Pool = new pgModule.Pool({
+    const { Pool } = await import('pg')
+    const adminPool = new Pool({
       ...parseDatabaseUrl(adminDsn),
       max: 2,
     })
@@ -148,26 +148,35 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
     })
 
     it('holds DML privileges on every EHR table', async () => {
+      // `information_schema.role_table_grants` only shows grants the current
+      // user is a party to, so a non-owner admin sees nothing even when the
+      // grants exist. Read the catalog ACL instead, which is not filtered.
       const grants = await adminQuery(
-        `SELECT table_name, privilege_type
-           FROM information_schema.role_table_grants
-          WHERE grantee = $1
-            AND table_schema = 'public'
-            AND table_name = ANY($2)`,
+        `SELECT c.relname AS table_name,
+                has_table_privilege($1, c.oid, 'SELECT')   AS can_select,
+                has_table_privilege($1, c.oid, 'INSERT')   AS can_insert,
+                has_table_privilege($1, c.oid, 'UPDATE')   AS can_update,
+                has_table_privilege($1, c.oid, 'DELETE')   AS can_delete
+           FROM pg_class c
+           JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public'
+            AND c.relname = ANY($2)`,
         [APP_ROLE, FORCED_TABLES],
       )
-      const byTable = new Map<string, Set<string>>()
+      const byTable = new Map<string, Record<string, unknown>>()
       for (const row of grants.rows) {
-        const name = String(row['table_name'])
-        const set = byTable.get(name) ?? new Set<string>()
-        set.add(String(row['privilege_type']))
-        byTable.set(name, set)
+        byTable.set(String(row['table_name']), row)
       }
       for (const table of FORCED_TABLES) {
         const privs = byTable.get(table)
-        expect(privs, `${table} must be granted to ${APP_ROLE}`).toBeDefined()
-        for (const priv of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
-          expect(privs?.has(priv), `${table} must grant ${priv}`).toBe(true)
+        expect(privs, `${table} must exist for ${APP_ROLE}`).toBeDefined()
+        for (const priv of [
+          'can_select',
+          'can_insert',
+          'can_update',
+          'can_delete',
+        ]) {
+          expect(privs?.[priv], `${table} must grant ${priv}`).toBe(true)
         }
       }
     })
@@ -189,7 +198,7 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
           [JSON.stringify({ sub: 'user-rls-probe', role, break_glass: false })],
         )
         const result = await client.query(read.sql, read.params)
-        return result.rows[0]
+        return result.rows[0] as Record<string, unknown> | undefined
       })
     }
 

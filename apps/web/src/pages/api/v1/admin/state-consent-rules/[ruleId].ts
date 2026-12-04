@@ -38,7 +38,7 @@ export const GET = async ({ request, cookies, params }: BaseAPIContext) => {
   }
 
   try {
-    const ruleId = params.ruleId
+    const ruleId = params['ruleId']
     if (!ruleId) {
       return new Response(JSON.stringify({ error: 'ruleId is required' }), {
         status: 400,
@@ -94,7 +94,7 @@ export const PATCH = async ({ request, cookies, params }: BaseAPIContext) => {
   }
 
   try {
-    const ruleId = params.ruleId
+    const ruleId = params['ruleId']
     if (!ruleId) {
       return new Response(JSON.stringify({ error: 'ruleId is required' }), {
         status: 400,
@@ -185,7 +185,7 @@ export const DELETE = async ({ request, cookies, params }: BaseAPIContext) => {
   }
 
   try {
-    const ruleId = params.ruleId
+    const ruleId = params['ruleId']
     if (!ruleId) {
       return new Response(JSON.stringify({ error: 'ruleId is required' }), {
         status: 400,

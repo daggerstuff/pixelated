@@ -6,8 +6,7 @@
  * compliance rate computation.
  */
 
-import type { QueryResultRow } from 'pg'
-
+import type { QueryResultRow } from '@/lib/db'
 import { transaction } from '@/lib/db'
 
 import type {

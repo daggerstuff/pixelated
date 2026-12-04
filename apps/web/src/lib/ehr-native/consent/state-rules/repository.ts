@@ -15,6 +15,11 @@ import type { PoolClient } from 'pg'
 import type { QueryResultRow } from '@/lib/db'
 import { transaction } from '@/lib/db'
 
+import {
+  insertAuditLog,
+  selectAuditLog,
+  selectAuditLogByState,
+} from './audit-log'
 import type {
   AuditAction,
   CreateStateRuleInput,
@@ -53,22 +58,6 @@ export interface StateConsentRuleRow extends QueryResultRow {
   updated_at: string
 }
 
-export interface StateRuleAuditRow extends QueryResultRow {
-  audit_id: string
-  rule_id: string | null
-  tenant_id: string | null
-  state_code: string
-  version: number
-  action: AuditAction
-  actor_id: string
-  actor_role: string
-  old_status: RuleStatus | null
-  new_status: RuleStatus | null
-  changes: Record<string, unknown> | null
-  timestamp: string
-  created_at: string
-}
-
 // ---------------------------------------------------------------------------
 // Row → Record mappers (snake_case → camelCase)
 // ---------------------------------------------------------------------------
@@ -96,24 +85,6 @@ function mapRuleRow(row: StateConsentRuleRow): StateConsentRuleRecord {
     notes: row.notes,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-  }
-}
-
-function mapAuditRow(row: StateRuleAuditRow): StateRuleAuditRecord {
-  return {
-    auditId: row.audit_id,
-    ruleId: row.rule_id,
-    tenantId: row.tenant_id,
-    stateCode: row.state_code,
-    version: row.version,
-    action: row.action,
-    actorId: row.actor_id,
-    actorRole: row.actor_role,
-    oldStatus: row.old_status,
-    newStatus: row.new_status,
-    changes: row.changes,
-    timestamp: row.timestamp,
-    createdAt: row.created_at,
   }
 }
 
@@ -220,7 +191,7 @@ export class StateConsentRulesRepository {
       const record = mapRuleRow(row)
 
       // Audit log
-      await this.insertAuditLog(client, {
+      await insertAuditLog(client, {
         ruleId: row.rule_id,
         tenantId: row.tenant_id,
         stateCode: row.state_code,
@@ -445,7 +416,7 @@ export class StateConsentRulesRepository {
       const record = mapRuleRow(row)
 
       // Audit log
-      await this.insertAuditLog(client, {
+      await insertAuditLog(client, {
         ruleId: row.rule_id,
         tenantId: row.tenant_id,
         stateCode: row.state_code,
@@ -562,7 +533,7 @@ export class StateConsentRulesRepository {
         supersededRules.push(activeRow.rule_id)
 
         // Audit log for supersede
-        await this.insertAuditLog(client, {
+        await insertAuditLog(client, {
           ruleId: activeRow.rule_id,
           tenantId: activeRow.tenant_id,
           stateCode: activeRow.state_code,
@@ -601,7 +572,7 @@ export class StateConsentRulesRepository {
       const record = mapRuleRow(row)
 
       // Audit log for activation
-      await this.insertAuditLog(client, {
+      await insertAuditLog(client, {
         ruleId: row.rule_id,
         tenantId: row.tenant_id,
         stateCode: row.state_code,
@@ -669,7 +640,7 @@ export class StateConsentRulesRepository {
       )
       if ((result.rowCount ?? 0) === 0) return 'refused'
 
-      await this.insertAuditLog(client, {
+      await insertAuditLog(client, {
         ruleId: row.rule_id,
         tenantId: row.tenant_id,
         stateCode: row.state_code,
@@ -698,16 +669,9 @@ export class StateConsentRulesRepository {
     limit = 50,
     actor?: ActorContext,
   ): Promise<StateRuleAuditRecord[]> {
-    return this.withRuleRLS(actor, async (client) => {
-      const result = await client.query<StateRuleAuditRow>(
-        `SELECT * FROM ehr_state_consent_rules_audit
-         WHERE rule_id = $1
-         ORDER BY timestamp DESC
-         LIMIT $2`,
-        [ruleId, limit],
-      )
-      return result.rows.map((row) => mapAuditRow(row))
-    })
+    return this.withRuleRLS(actor, (client) =>
+      selectAuditLog(client, ruleId, limit),
+    )
   }
 
   /**
@@ -718,16 +682,9 @@ export class StateConsentRulesRepository {
     limit = 100,
     actor?: ActorContext,
   ): Promise<StateRuleAuditRecord[]> {
-    return this.withRuleRLS(actor, async (client) => {
-      const result = await client.query<StateRuleAuditRow>(
-        `SELECT * FROM ehr_state_consent_rules_audit
-         WHERE state_code = $1
-         ORDER BY timestamp DESC
-         LIMIT $2`,
-        [stateCode.toUpperCase(), limit],
-      )
-      return result.rows.map((row) => mapAuditRow(row))
-    })
+    return this.withRuleRLS(actor, (client) =>
+      selectAuditLogByState(client, stateCode, limit),
+    )
   }
 
   // -------------------------------------------------------------------------
@@ -794,7 +751,7 @@ export class StateConsentRulesRepository {
       const record = mapRuleRow(row)
 
       // Audit log
-      await this.insertAuditLog(client, {
+      await insertAuditLog(client, {
         ruleId: row.rule_id,
         tenantId: row.tenant_id,
         stateCode: row.state_code,
@@ -809,45 +766,6 @@ export class StateConsentRulesRepository {
 
       return record
     })
-  }
-
-  /**
-   * Insert an audit log entry.
-   * Must be called within a transaction.
-   */
-  private async insertAuditLog(
-    client: PoolClient,
-    entry: {
-      ruleId: string
-      tenantId: string | null
-      stateCode: string
-      version: number
-      action: AuditAction
-      actorId: string
-      actorRole: string
-      oldStatus: RuleStatus | null
-      newStatus: RuleStatus | null
-      changes: Record<string, unknown>
-    },
-  ): Promise<void> {
-    await client.query(
-      `INSERT INTO ehr_state_consent_rules_audit
-         (rule_id, tenant_id, state_code, version, action,
-          actor_id, actor_role, old_status, new_status, changes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [
-        entry.ruleId,
-        entry.tenantId,
-        entry.stateCode,
-        entry.version,
-        entry.action,
-        entry.actorId,
-        entry.actorRole,
-        entry.oldStatus,
-        entry.newStatus,
-        JSON.stringify(entry.changes),
-      ],
-    )
   }
 }
 

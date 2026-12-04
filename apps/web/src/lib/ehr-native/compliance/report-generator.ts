@@ -83,6 +83,32 @@ export async function verifyAuditChain(): Promise<ChainVerificationResult> {
 }
 
 /**
+ * The subset of an `audit_logs` MongoDB document this module reads. Declaring
+ * it explicitly keeps the field access checked: an untyped document type is an
+ * index signature, which forbids dot access and turns every field into
+ * `unknown`.
+ */
+interface AuditLogDocument {
+  _id?: unknown
+  id?: string
+  timestamp?: Date | string
+  userId?: string
+  type?: AuditEvent['type']
+  action?: string
+  severity?: AuditEvent['severity']
+  resourceId?: string
+  resourceType?: string
+  metadata?: Record<string, unknown>
+  ipAddress?: string
+  userAgent?: string
+  tenantId?: string
+  status?: AuditEvent['status']
+  errorMessage?: string
+  previousHash?: string
+  hash?: string
+}
+
+/**
  * Query audit events from MongoDB within a date range.
  * The base AuditLogger doesn't expose date-range queries, so we
  * access the MongoDB collection directly.
@@ -94,7 +120,7 @@ export async function queryAuditEvents(
 ): Promise<AuditEvent[]> {
   const { mongodb } = await import('@/config/mongodb.config')
   const db = await mongodb.connect()
-  const collection = db.collection('audit_logs')
+  const collection = db.collection<AuditLogDocument>('audit_logs')
 
   const filter: Record<string, unknown> = {
     timestamp: {
