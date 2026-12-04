@@ -9,9 +9,9 @@ name: PR Labeler
 # keeps scheduling normally. `pull_request_target` is left in as a fallback
 # for the day it recovers; the job is idempotent, so a double run is harmless.
 #
-# Fork PRs get a read-only GITHUB_TOKEN under `pull_request`, so the label
-# step is skipped there rather than failing — labeling is a same-repo
-# convenience, not a gate.
+# Fork and Dependabot PRs get a read-only GITHUB_TOKEN under `pull_request`,
+# so the label step is skipped there rather than failing with a 403 —
+# labeling is a same-repo convenience, not a gate.
 
 permissions:
   contents: read
@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 5
     if: >-
       github.event_name != 'workflow_dispatch' &&
+      github.actor != 'dependabot[bot]' &&
       (github.event_name == 'pull_request_target' ||
        github.event.pull_request.head.repo.full_name == github.repository)
     steps:
