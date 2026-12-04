@@ -19,7 +19,6 @@ const {
   mockGenerateSOC2Avail,
   mockGenerateConsent,
   mockGenerateAccessReview,
-  SCHEDULED_REPORT_PRINCIPAL,
 } = vi.hoisted(() => {
   const mockVerifyChain = vi.fn()
   const mockGetInstance = vi.fn(() => ({
@@ -36,10 +35,6 @@ const {
   const mockGenerateSOC2Avail = vi.fn()
   const mockGenerateConsent = vi.fn()
   const mockGenerateAccessReview = vi.fn()
-  const SCHEDULED_REPORT_PRINCIPAL = {
-    userId: 'system-scheduler',
-    role: 'complianceOfficer',
-  }
   return {
     mockVerifyChain,
     mockGetInstance,
@@ -52,7 +47,6 @@ const {
     mockGenerateSOC2Avail,
     mockGenerateConsent,
     mockGenerateAccessReview,
-    SCHEDULED_REPORT_PRINCIPAL,
   }
 })
 
@@ -73,14 +67,19 @@ vi.mock('../soc2-report', () => ({
   generateSOC2SecurityReport: mockGenerateSOC2Sec,
   generateSOC2AvailabilityReport: mockGenerateSOC2Avail,
 }))
-vi.mock('../consent-compliance-report', () => ({
-  generateConsentComplianceReport: mockGenerateConsent,
-  SCHEDULED_REPORT_PRINCIPAL,
-}))
+vi.mock('../consent-compliance-report', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../consent-compliance-report')>()
+  return {
+    generateConsentComplianceReport: mockGenerateConsent,
+    SCHEDULED_REPORT_PRINCIPAL: actual.SCHEDULED_REPORT_PRINCIPAL,
+  }
+})
 vi.mock('../access-review-report', () => ({
   generateAccessReviewReport: mockGenerateAccessReview,
 }))
 
+import { SCHEDULED_REPORT_PRINCIPAL } from '../consent-compliance-report'
 // Import after mocks are set up
 import {
   generateReportId,
@@ -521,5 +520,50 @@ describe('runScheduledReport', () => {
     expect(metadata.type).toBe('hipaa_audit')
     expect(metadata.tenantId).toBe('tenant-001')
     expect(metadata.generatedBy).toBe('system-scheduler')
+  })
+
+  it('dispatches a scheduled consent report under the service principal', async () => {
+    mockGenerateConsent.mockResolvedValue({
+      reportType: 'consent_compliance',
+      reportId: '',
+      generatedAt: new Date().toISOString(),
+      period: { startDate: '2025-01-01', endDate: '2025-02-01' },
+      tenantId: 'tenant-001',
+      byState: [],
+      byTreatment: [],
+      expiringConsents: [],
+      summary: {
+        totalConsents: 0,
+        activeConsents: 0,
+        expiredConsents: 0,
+        revokedConsents: 0,
+        expiringWithin30Days: 0,
+        overallComplianceRate: 0,
+        statesCovered: 0,
+      },
+    })
+
+    const config: ScheduledReportConfig = {
+      scheduleId: 'sch-002',
+      type: 'consent_compliance',
+      schedule: 'monthly',
+      tenantId: 'tenant-001',
+      emailRecipients: ['admin@example.com'],
+      format: 'json',
+      dayOfMonth: 1,
+      active: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }
+
+    const metadata = await runScheduledReport(config)
+    expect(metadata.type).toBe('consent_compliance')
+    expect(metadata.tenantId).toBe('tenant-001')
+    expect(metadata.generatedBy).toBe('system-scheduler')
+    expect(mockGenerateConsent).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      SCHEDULED_REPORT_PRINCIPAL,
+    )
   })
 })

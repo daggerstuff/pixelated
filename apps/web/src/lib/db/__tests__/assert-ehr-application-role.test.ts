@@ -209,13 +209,42 @@ describe('migration runner exemption', () => {
     )
     await fresh.closeDatabase()
 
-    // Runner path: the explicit allowOwnerRole option skips the guard, so
-    // the same owner connection can migrate.
+    // Runner path: the explicit allowOwnerRole option skips the guard. The
+    // owner row stays scripted, so a guard that ran would throw here — the
+    // exemption is the only thing that lets the query succeed.
     mockClientQuery.mockReset()
-    mockClientQuery.mockResolvedValue({ rows: [{ ok: 1 }], rowCount: 1 })
+    mockClientQuery.mockResolvedValue({ rows: [ownerRow], rowCount: 1 })
     fresh.initializeDatabase({ allowOwnerRole: true })
-    const result = await fresh.query<{ ok: number }>('SELECT 1 AS ok')
-    expect(result.rows[0]).toEqual({ ok: 1 })
+    await expect(fresh.query('SELECT 1')).resolves.toBeTruthy()
+    await fresh.closeDatabase()
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it('drives the transaction gate: serving path refuses, runner path proceeds', async () => {
+    await closeDatabase()
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.resetModules()
+    const fresh = await import('../index')
+    const ownerRow = {
+      role: 'postgres',
+      superuser: true,
+      bypassrls: true,
+      owns_forced_table: true,
+    }
+    mockClientQuery.mockReset()
+    mockClientQuery.mockResolvedValue({ rows: [ownerRow], rowCount: 1 })
+
+    fresh.initializeDatabase()
+    await expect(fresh.transaction(async () => 'done')).rejects.toBeInstanceOf(
+      fresh.EhrApplicationRoleError,
+    )
+    await fresh.closeDatabase()
+
+    mockClientQuery.mockReset()
+    mockClientQuery.mockResolvedValue({ rows: [ownerRow], rowCount: 1 })
+    fresh.initializeDatabase({ allowOwnerRole: true })
+    await expect(fresh.transaction(async () => 'done')).resolves.toBe('done')
     await fresh.closeDatabase()
     vi.unstubAllEnvs()
     vi.resetModules()

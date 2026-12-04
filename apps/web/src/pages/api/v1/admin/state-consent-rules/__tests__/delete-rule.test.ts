@@ -26,6 +26,8 @@ vi.mock('@/lib/db', () => ({
 }))
 
 // Import after mocks
+import { mapAdminRoleToEhrRole } from '@/lib/ehr-native/consent/state-rules/repository'
+
 import { DELETE } from '../[ruleId]'
 
 const RULE_ID = '550e8400-e29b-41d4-a716-446655440000'
@@ -164,5 +166,16 @@ describe('DELETE /api/v1/admin/state-consent-rules/{ruleId}', () => {
 
     const res = await DELETE(ctx(RULE_ID) as never)
     expect(res.status).toBe(401)
+  })
+})
+
+describe('mapAdminRoleToEhrRole', () => {
+  it('maps each admin role to an EHR role the widened delete policy admits', () => {
+    expect(mapAdminRoleToEhrRole('super_admin')).toBe('systemAdmin')
+    expect(mapAdminRoleToEhrRole('clinical_admin')).toBe('complianceOfficer')
+    expect(mapAdminRoleToEhrRole('security_admin')).toBe('complianceOfficer')
+    expect(mapAdminRoleToEhrRole('support_admin')).toBe(
+      'healthInformationManager',
+    )
   })
 })
