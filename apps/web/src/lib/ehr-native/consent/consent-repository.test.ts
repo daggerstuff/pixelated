@@ -115,7 +115,7 @@ describe('ConsentRepository', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    repo = new ConsentRepository()
+    repo = new ConsentRepository({ userId: 'user-1', role: 'physician' })
     clientQuery = vi.fn()
     mockTransaction.mockImplementation(
       async (cb: (client: { query: typeof clientQuery }) => Promise<unknown>) =>
@@ -175,6 +175,28 @@ describe('ConsentRepository', () => {
       expect(tenantSet?.[1]).toEqual(['t1'])
     })
 
+    it('stamps the caller claims for the transaction', async () => {
+      clientQuery.mockResolvedValue({ rows: [makeConsentRow()], rowCount: 1 })
+
+      await repo.create({
+        tenantId: 't1',
+        patientId: 'p1',
+        consentLevel: 'minimal',
+        fhirResource: makeConsentResource(),
+      })
+
+      const claimsSet = clientQuery.mock.calls.find(([sql]) =>
+        String(sql).includes("set_config('request.jwt.claims'"),
+      )
+      expect(claimsSet?.[1]).toEqual([
+        JSON.stringify({
+          sub: 'user-1',
+          role: 'physician',
+          break_glass: false,
+        }),
+      ])
+    })
+
     it('passes provided values instead of defaults', async () => {
       const row = makeConsentRow()
       clientQuery.mockResolvedValue({ rows: [row], rowCount: 1 })
@@ -202,6 +224,41 @@ describe('ConsentRepository', () => {
       expect(params[6]).toBe('2025-06-01')
       expect(params[7]).toBe('2026-06-01')
       expect(storedResource(params[8])).toEqual(fhir)
+    })
+  })
+
+  // -------------------------------------------------------------------------
+  // hasConsent
+  // -------------------------------------------------------------------------
+
+  describe('hasConsent', () => {
+    it('runs the SQL consent helper inside the RLS transaction', async () => {
+      clientQuery.mockResolvedValue({
+        rows: [{ has_consent: true }],
+        rowCount: 1,
+      })
+
+      const result = await repo.hasConsent(
+        'patient-456',
+        'tenant-abc',
+        'minimal',
+      )
+
+      expect(result).toBe(true)
+      const [sql, params] = workCalls(clientQuery)[0]
+      expect(sql).toContain('ehr_patient_has_consent($1, $2, $3)')
+      expect(params).toEqual(['patient-456', 'tenant-abc', 'minimal'])
+    })
+
+    it('returns false when the helper reports no consent', async () => {
+      clientQuery.mockResolvedValue({
+        rows: [{ has_consent: false }],
+        rowCount: 1,
+      })
+
+      expect(await repo.hasConsent('patient-456', 'tenant-abc', 'full')).toBe(
+        false,
+      )
     })
   })
 

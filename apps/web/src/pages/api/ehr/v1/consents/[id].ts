@@ -42,6 +42,7 @@ export const GET = withV1Contract('getConsent', async (ctx, caller) => {
     patientId,
     tenantId,
     minimumLevel as never,
+    { userId: caller.user.id, role: caller.user.role },
     stateCode,
     treatmentCategory,
   )
@@ -72,7 +73,10 @@ export const DELETE = withV1Contract('revokeConsent', async (ctx, caller) => {
   )
   if (!perm.allowed) return perm.response
 
-  const revoked = await consentService.revokeConsent(consentId, tenantId)
+  const revoked = await consentService.revokeConsent(consentId, tenantId, {
+    userId: caller.user.id,
+    role: caller.user.role,
+  })
   if (!revoked) return ehrNotFound('Consent', consentId)
   return ehrSuccess(revoked)
 })

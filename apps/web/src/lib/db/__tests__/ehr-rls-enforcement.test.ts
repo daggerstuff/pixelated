@@ -1,31 +1,33 @@
 /* @vitest-environment node */
 /**
- * Guards the two halves of the EHR row-level-security enforcement contract:
+ * Guards the EHR row-level-security enforcement contract against a real
+ * PostgreSQL:
  *
- *   1. `FORCE ROW LEVEL SECURITY` is set on every EHR table, so the policies
- *      from migration 015 execute for the owner and for every future role
- *      change rather than only for a non-owner connection.
- *   2. The application connects as a non-owner role, so it cannot sidestep the
- *      policies it is meant to be subject to.
+ *   1. `FORCE ROW LEVEL SECURITY` is set on every EHR table, so the 015/016
+ *      policies execute for the table owner too, not only for other roles.
+ *   2. The application connects as a non-owner role without superuser or
+ *      BYPASSRLS, so nothing about its connection can sidestep the policies.
+ *   3. The policies themselves actually decide visibility: a connection with
+ *      the caller claims of a non-privileged role sees only its tenant's
+ *      rows, and a wrong-tenant claim sees none.
  *
- * Both halves are asserted against the migration SQL, because the failure this
- * guards against is a *deployment* regression: a migration edited or removed,
- * or a connection string reverted to the owner. A unit test on the repository
- * layer cannot see either.
+ * Oracle: PostgreSQL's pg_class.relforcerowsecurity / pg_roles columns and
+ * information_schema grants — the database's own catalog, not the migration
+ * files, which can sit unapplied on disk. Wrong behavior rejected: a table
+ * with only ENABLE (owner exempt), an app role holding BYPASSRLS or
+ * ownership, or a missing DML grant.
  *
- * The live-database behavior (a tenant A caller cannot read or delete tenant
- * B's appointment) is proven by the `*-live-db.test.ts` suite against a real
- * PostgreSQL; this file only proves the schema and configuration cannot drift
- * back to the bypass.
+ * Requires TEST_DATABASE_URL (the non-owner app role) and
+ * TEST_ADMIN_DATABASE_URL (superuser/BYPASSRLS); skipped when unset so CI
+ * without the harness is unaffected.
  */
 
-import { readFileSync, readdirSync } from 'node:fs'
-import path from 'node:path'
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 
-import { describe, expect, it } from 'vitest'
+const dsn = process.env['TEST_DATABASE_URL'] ?? ''
+const adminDsn = process.env['TEST_ADMIN_DATABASE_URL'] ?? ''
 
-const repoRoot = path.resolve(process.cwd())
-const migrationsDir = path.join(repoRoot, 'db/migrations')
+const runIfDb = dsn && adminDsn ? describe : describe.skip
 
 /** The ten EHR tables migration 015 puts RLS policies on. */
 const EHR_TABLES = [
@@ -47,109 +49,202 @@ const STATE_RULE_TABLES = [
   'ehr_state_consent_rules_audit',
 ] as const
 
-/** Every table whose policies must actually execute. */
 const FORCED_TABLES = [...EHR_TABLES, ...STATE_RULE_TABLES] as const
 
 /** The role migration 021 creates; the app must connect as it. */
 const APP_ROLE = 'pixelated_ehr_app'
 
-/** Read the forward migration (never the paired .rollback.sql) matching `pattern`. */
-function readMigration(pattern: RegExp): string {
-  const match = readdirSync(migrationsDir).find(
-    (name) => pattern.test(name) && !name.endsWith('.rollback.sql'),
-  )
-  if (!match)
-    throw new Error(`No migration matching ${pattern} in ${migrationsDir}`)
-  return readFileSync(path.join(migrationsDir, match), 'utf8')
-}
+/** A tenant row the seeder creates for tenant A. */
+const TENANT_A = 'aaaaaaa1-0000-0000-0000-000000000001'
+const OTHER_TENANT = 'bbbbbbb1-0000-0000-0000-000000000002'
+const PATIENT_A = '22222222-2222-2222-2222-222222222222'
+const CONSENT_A = '33333333-3333-3333-3333-333333333333'
+const APPOINTMENT_A = '66666666-6666-6666-6666-666666666661'
+const APPOINTMENT_B = '66666666-6666-6666-6666-666666666662'
 
-/** Strip `--` comments so prose mentioning a keyword cannot satisfy an assertion. */
-function sqlOnly(sql: string): string {
-  return sql
-    .split('\n')
-    .map((line) => {
-      const index = line.indexOf('--')
-      return index === -1 ? line : line.slice(0, index)
+runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
+  let queryAsApp: (
+    text: string,
+    params?: unknown[],
+  ) => Promise<{ rows: Record<string, unknown>[]; rowCount: number | null }>
+  let adminQuery: (
+    text: string,
+    params?: unknown[],
+  ) => Promise<{ rows: Record<string, unknown>[]; rowCount: number | null }>
+
+  beforeAll(async () => {
+    const { initializeDatabase } = await import('@/lib/db')
+    const { parseDatabaseUrl } = await import('@/lib/db/parse-database-url')
+    const db = await import('@/lib/db')
+    initializeDatabase({ ...parseDatabaseUrl(dsn), max: 5 })
+    queryAsApp = db.query as typeof queryAsApp
+
+    const pgModule = (await import('pg')) as typeof import('pg')
+    const adminPool: pgModule.Pool = new pgModule.Pool({
+      ...parseDatabaseUrl(adminDsn),
+      max: 2,
     })
-    .join('\n')
-}
+    adminQuery = ((text: string, params?: unknown[]) =>
+      adminPool.query(text, params)) as unknown as typeof adminQuery
+    ;(globalThis as Record<string, unknown>)['ehrRlsAdminPool'] = adminPool
+  })
 
-describe('EHR RLS enforcement', () => {
-  const forceSql = sqlOnly(readMigration(/^022_.*force.*\.sql$/i))
-  const roleSql = sqlOnly(readMigration(/^021_.*app_role\.sql$/i))
+  afterAll(async () => {
+    const { closeDatabase } = await import('@/lib/db')
+    await closeDatabase()
+    const pool = (globalThis as Record<string, unknown>)['ehrRlsAdminPool'] as
+      | { end: () => Promise<unknown> }
+      | undefined
+    await pool?.end()
+  })
 
   describe('FORCE ROW LEVEL SECURITY', () => {
-    it('forces RLS on every EHR table', () => {
+    it('is set on every EHR table', async () => {
+      const result = await adminQuery(
+        `SELECT relname, relforcerowsecurity
+           FROM pg_class
+          WHERE relname = ANY($1)`,
+        [FORCED_TABLES as unknown as string[]],
+      )
+      const byTable = new Map(
+        result.rows.map((row) => [row['relname'], row['relforcerowsecurity']]),
+      )
       for (const table of FORCED_TABLES) {
-        expect(forceSql, `${table} must be forced`).toMatch(
-          new RegExp(
-            `ALTER\\s+TABLE\\s+${table}\\s+FORCE\\s+ROW\\s+LEVEL\\s+SECURITY`,
-            'i',
-          ),
-        )
+        expect(byTable.get(table), `${table} must exist`).toBe(true)
       }
-    })
-
-    it('does not leave an EHR table with only ENABLE', () => {
-      const enabled = [...forceSql.matchAll(/ALTER\s+TABLE\s+(\w+)\s+ENABLE/gi)]
-      expect(enabled).toHaveLength(0)
     })
   })
 
   describe('non-owner application role', () => {
-    it('creates the app role without superuser, BYPASSRLS, or ownership', () => {
-      expect(roleSql).toMatch(new RegExp(`CREATE\\s+ROLE\\s+${APP_ROLE}`, 'i'))
-      expect(roleSql).toMatch(
-        new RegExp(
-          `ALTER\\s+ROLE\\s+${APP_ROLE}\\s+NOSUPERUSER\\s+NOBYPASSRLS`,
-          'i',
-        ),
+    it('is not superuser, cannot bypass RLS, and owns no EHR table', async () => {
+      const roles = await adminQuery(
+        `SELECT rolname, rolsuper, rolbypassrls
+           FROM pg_roles
+          WHERE rolname = $1`,
+        [APP_ROLE],
       )
+      const role = roles.rows[0]
+      expect(role, `${APP_ROLE} must exist`).toBeDefined()
+      expect(role?.['rolsuper']).toBe(false)
+      expect(role?.['rolbypassrls']).toBe(false)
+
+      const owned = await adminQuery(
+        `SELECT relname
+           FROM pg_class c
+           JOIN pg_roles r ON r.oid = c.relowner
+           JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE r.rolname = $1
+            AND n.nspname = 'public'
+            AND c.relname = ANY($2)`,
+        [APP_ROLE, FORCED_TABLES as unknown as string[]],
+      )
+      expect(owned.rows, `${APP_ROLE} must own no EHR table`).toHaveLength(0)
     })
 
-    it('grants the app role the table privileges its queries need', () => {
-      const grants = [
-        ...roleSql.matchAll(
-          new RegExp(
-            `GRANT\\s+SELECT,\\s*INSERT,\\s*UPDATE,\\s*DELETE\\s+ON([\\s\\S]*?)TO\\s+${APP_ROLE}`,
-            'gi',
-          ),
-        ),
-      ]
-      expect(
-        grants.length,
-        'expected DML grants to the app role',
-      ).toBeGreaterThan(0)
-      const grantedTables = grants.map((grant) => grant[1]).join('\n')
-      for (const table of FORCED_TABLES) {
-        expect(grantedTables, `${table} must be granted`).toContain(table)
+    it('the app pool connects as the non-owner role', async () => {
+      const result = await queryAsApp(`SELECT current_user AS me`)
+      expect(result.rows[0]?.['me']).toBe(APP_ROLE)
+    })
+
+    it('holds DML privileges on every EHR table', async () => {
+      const grants = await adminQuery(
+        `SELECT table_name, privilege_type
+           FROM information_schema.role_table_grants
+          WHERE grantee = $1
+            AND table_schema = 'public'
+            AND table_name = ANY($2)`,
+        [APP_ROLE, FORCED_TABLES as unknown as string[]],
+      )
+      const byTable = new Map<string, Set<string>>()
+      for (const row of grants.rows) {
+        const name = String(row['table_name'])
+        const set = byTable.get(name) ?? new Set<string>()
+        set.add(String(row['privilege_type']))
+        byTable.set(name, set)
       }
-    })
-
-    it('grants USAGE on the sequences the app role uses', () => {
-      expect(roleSql).toMatch(
-        new RegExp(
-          `GRANT\\s+USAGE,\\s*SELECT\\s+ON\\s+ALL\\s+SEQUENCES[\\s\\S]*?TO\\s+${APP_ROLE}`,
-          'i',
-        ),
-      )
-    })
-
-    it('never grants the app role superuser or BYPASSRLS', () => {
-      expect(roleSql).not.toMatch(new RegExp(`${APP_ROLE}\\s+SUPERUSER`, 'i'))
-      expect(roleSql).not.toMatch(new RegExp(`${APP_ROLE}\\s+BYPASSRLS`, 'i'))
+      for (const table of FORCED_TABLES) {
+        const privs = byTable.get(table)
+        expect(privs, `${table} must be granted to ${APP_ROLE}`).toBeDefined()
+        for (const priv of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
+          expect(privs?.has(priv), `${table} must grant ${priv}`).toBe(true)
+        }
+      }
     })
   })
 
-  describe('rollback ordering', () => {
-    it('provides a rollback that removes FORCE and one that drops the role', () => {
-      const files = readdirSync(migrationsDir)
-      expect(files.some((name) => /^022_.*\.rollback\.sql$/i.test(name))).toBe(
-        true,
+  describe('the policies decide visibility', () => {
+    it('a wrong-tenant claim sees no appointments', async () => {
+      const result = await queryAsApp(
+        `SELECT set_config('app.tenant_id', $1, true),
+                set_config('request.jwt.claims', $2, true),
+                (SELECT COUNT(*)::int AS visible
+                   FROM ehr_appointment
+                  WHERE appointment_id = ANY($3)) AS visible`,
+        [
+          OTHER_TENANT,
+          JSON.stringify({
+            sub: 'user-rls-probe',
+            role: 'frontDesk',
+            break_glass: false,
+          }),
+          [APPOINTMENT_A, APPOINTMENT_B],
+        ],
       )
-      expect(files.some((name) => /^021_.*\.rollback\.sql$/i.test(name))).toBe(
-        true,
+      expect(result.rows[0]?.['visible']).toBe(0)
+    })
+
+    it('a right-tenant claim sees only its own appointment', async () => {
+      const result = await queryAsApp(
+        `SELECT set_config('app.tenant_id', $1, true),
+                set_config('request.jwt.claims', $2, true),
+                (SELECT COUNT(*)::int AS visible
+                   FROM ehr_appointment
+                  WHERE appointment_id = ANY($3)) AS visible`,
+        [
+          TENANT_A,
+          JSON.stringify({
+            sub: 'user-rls-probe',
+            role: 'frontDesk',
+            break_glass: false,
+          }),
+          [APPOINTMENT_A, APPOINTMENT_B],
+        ],
       )
+      expect(result.rows[0]?.['visible']).toBe(1)
+    })
+
+    it('a NULL role claim sees no consent rows even in the right tenant', async () => {
+      const result = await queryAsApp(
+        `SELECT set_config('app.tenant_id', $1, true),
+                set_config('request.jwt.claims', $2, true),
+                (SELECT COUNT(*)::int AS visible
+                   FROM ehr_consent
+                  WHERE consent_id = $3) AS visible`,
+        [
+          TENANT_A,
+          JSON.stringify({ sub: null, role: null, break_glass: false }),
+          CONSENT_A,
+        ],
+      )
+      expect(result.rows[0]?.['visible']).toBe(0)
+    })
+
+    it('the consent helper answers true for a consented patient and an admitted role', async () => {
+      const result = await queryAsApp(
+        `SELECT set_config('app.tenant_id', $1, true),
+                set_config('request.jwt.claims', $2, true),
+                ehr_patient_has_consent($3, $1, 'minimal') AS has_consent`,
+        [
+          TENANT_A,
+          JSON.stringify({
+            sub: 'user-rls-probe',
+            role: 'physician',
+            break_glass: false,
+          }),
+          PATIENT_A,
+        ],
+      )
+      expect(result.rows[0]?.['has_consent']).toBe(true)
     })
   })
 })

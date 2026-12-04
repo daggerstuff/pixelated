@@ -106,8 +106,7 @@ GRANT EXECUTE ON FUNCTION ehr_patient_has_consent(uuid, uuid, text)
 -- Both steps are environment configuration, not schema, and are out of scope
 -- for a SQL migration. Until step 2 lands, the deployment still connects as
 -- the owner; migration 022's FORCE is what makes that connection subject to
--- the policies, and the application's own startup check refuses to serve when
--- it is still the owner (see `assertEhrApplicationRole` in lib/db).
+-- the policies.
 --
 -- Rollback: 021_ehr_app_role.rollback.sql drops the role. Roll it back only
 -- after rolling back 022, because 022's FORCE policies depend on a non-owner

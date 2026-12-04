@@ -4,10 +4,11 @@
  * Drives the REAL Astro route handlers (withV1Contract wrappers replaced by a
  * direct handler invocation with a synthetic authenticated caller — the
  * production `requireAuthenticatedMemoryCaller` needs Auth0, which no local
- * harness can satisfy) against the real PostgreSQL. The DB connection uses
- * the table-owner role so RLS session-variable lookups on `ehr_consent`
- * (bare `query()` paths like `ConsentRepository.getActiveByPatient`) behave
- * exactly as they do in production, where the app user owns the tables.
+ * harness can satisfy) against the real PostgreSQL. The app pool connects as
+ * the non-owner role `pixelated_ehr_app` so forced RLS executes for every
+ * handler query; seeding and row-state assertions run on a separate
+ * BYPASSRLS admin connection (`TEST_ADMIN_DATABASE_URL`) so they never
+ * depend on RLS session variables.
  *
  * What this proves that the repository-level file cannot: the full route
  * wiring — resolve tenant → resolve patient context via findPatientIdById →
@@ -29,9 +30,11 @@
  * @vitest-environment node
  */
 
+import type { Pool } from 'pg'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 
 const dsn = process.env['TEST_ROUTE_DATABASE_URL'] ?? ''
+const adminDsn = process.env['TEST_ADMIN_DATABASE_URL'] ?? ''
 const TENANT = 'aaaaaaa1-0000-0000-0000-000000000001'
 const PATIENT = '22222222-2222-2222-2222-222222222222'
 const CONSENT_ID = '33333333-3333-3333-3333-333333333333'
@@ -43,7 +46,7 @@ const APPOINTMENT_A = '66666666-6666-6666-6666-666666666661'
 const CLAIM_A = '77777777-7777-7777-7777-777777777771'
 const SERVICE_REQUEST_A = '88888888-8888-8888-8888-888888888881'
 
-const runIfDb = dsn ? describe : describe.skip
+const runIfDb = dsn && adminDsn ? describe : describe.skip
 
 // The route modules import withV1Contract, which resolves the caller via
 // Auth0 session validation (unreachable from any local harness). Replace only
@@ -106,10 +109,18 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
   } as const
 
   beforeAll(async () => {
+    const pgModule = (await import('pg')) as typeof import('pg')
     const db = await import('@/lib/db')
     const { parseDatabaseUrl } = await import('@/lib/db/parse-database-url')
     db.initializeDatabase({ ...parseDatabaseUrl(dsn), max: 5 })
-    adminQuery = db.query
+
+    const adminPool: Pool = new pgModule.Pool({
+      ...parseDatabaseUrl(adminDsn),
+      max: 2,
+    })
+    adminQuery = ((text: string, params?: unknown[]) =>
+      adminPool.query(text, params)) as unknown as typeof adminQuery
+    ;(globalThis as Record<string, unknown>)['ehrRouteAdminPool'] = adminPool
 
     const encounters = await import('@/pages/api/ehr/v1/encounters/[id].ts')
     const observations = await import('@/pages/api/ehr/v1/observations/[id].ts')
@@ -133,6 +144,10 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     vi.restoreAllMocks()
     const { closeDatabase } = await import('@/lib/db')
     await closeDatabase()
+    const pool = (globalThis as Record<string, unknown>)[
+      'ehrRouteAdminPool'
+    ] as { end: () => Promise<unknown> } | undefined
+    await pool?.end()
   })
 
   function ctxFor(id: string): {
@@ -670,8 +685,8 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     const OTHER_TENANT = 'bbbbbbb1-0000-0000-0000-000000000002'
     const APPOINTMENT_B = '66666666-6666-6666-6666-666666666662'
 
-    // Seed the victim row as the owner (bypassing RLS) so the test does not
-    // depend on the fixture's prior state.
+    // Seed the victim row on the BYPASSRLS admin connection so the test does
+    // not depend on RLS session variables.
     await adminQuery(
       `INSERT INTO ehr_appointment
          (appointment_id, tenant_id, patient_id, start_time, active, fhir_resource)

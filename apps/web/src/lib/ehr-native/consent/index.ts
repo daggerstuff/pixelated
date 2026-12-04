@@ -12,6 +12,7 @@
 
 export {
   ConsentRepository,
+  type ConsentCaller,
   type ConsentRow,
   type CreateConsentInput,
   type UpdateConsentInput,

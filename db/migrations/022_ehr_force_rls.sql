@@ -52,5 +52,6 @@ ALTER TABLE ehr_state_consent_rules_audit FORCE ROW LEVEL SECURITY;
 -- Rollback
 -- ============================================================================
 -- 022_ehr_force_rls.rollback.sql restores the owner exemption. Roll it back
--- only after the deployment stops connecting as the app role, or the app's
--- startup check will keep refusing to serve.
+-- only after the deployment stops connecting as the app role, because the
+-- owner connection does not set the `app.tenant_id` / `request.jwt.claims`
+-- session variables these policies read.

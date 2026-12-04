@@ -186,7 +186,7 @@ export class StateConsentRulesRepository {
     input: CreateStateRuleInput,
     actor: ActorContext,
   ): Promise<StateConsentRuleRecord> {
-    return await transaction(async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       // Get next version number for this state_code + tenant
       const versionResult = await client.query<{ next_version: number }>(
         `SELECT ehr_get_next_rule_version($1, $2) AS next_version`,
@@ -385,7 +385,7 @@ export class StateConsentRulesRepository {
     input: UpdateStateRuleInput,
     actor: ActorContext,
   ): Promise<StateConsentRuleRecord | null> {
-    return await transaction(async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       const sets: string[] = []
       const params: unknown[] = []
       let paramIdx = 1
@@ -514,7 +514,7 @@ export class StateConsentRulesRepository {
     actor: ActorContext,
     notes?: string,
   ): Promise<StateConsentRuleRecord | null> {
-    return await transaction(async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       // Get the rule to activate
       const ruleResult = await client.query<StateConsentRuleRow>(
         `SELECT * FROM ehr_state_consent_rules
@@ -632,7 +632,7 @@ export class StateConsentRulesRepository {
    * Only draft rules can be deleted. Uses audit log.
    */
   async delete(ruleId: string, actor: ActorContext): Promise<boolean> {
-    return await transaction(async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       // Get the rule first for audit logging
       const ruleResult = await client.query<StateConsentRuleRow>(
         `SELECT * FROM ehr_state_consent_rules
@@ -722,7 +722,7 @@ export class StateConsentRulesRepository {
     actor: ActorContext,
     extraSets: Record<string, unknown> = {},
   ): Promise<StateConsentRuleRecord | null> {
-    return await transaction(async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       const sets: string[] = ['status = $1', 'updated_at = NOW()']
       const params: unknown[] = [toStatus]
       let paramIdx = 2

@@ -38,6 +38,7 @@ export const GET = withV1Contract('verifyConsent', async (ctx, caller) => {
     patientId,
     tenantId,
     minimumLevel as never,
+    { userId: caller.user.id, role: caller.user.role },
     stateCode,
     treatmentCategory,
   )
@@ -78,6 +79,7 @@ export const POST = withV1Contract('checkConsent', async (ctx, caller) => {
     patientId,
     tenantId,
     minimumLevel as never,
+    { userId: caller.user.id, role: caller.user.role },
     stateCode,
     treatmentCategory,
   )
