@@ -138,6 +138,8 @@ export function mapAdminRoleToEhrRole(role: string): string {
   return ADMIN_ROLE_TO_EHR_ROLE[role] ?? role
 }
 
+export type RuleDeleteOutcome = 'deleted' | 'refused' | 'not_found'
+
 // ---------------------------------------------------------------------------
 // Repository
 // ---------------------------------------------------------------------------
@@ -549,12 +551,14 @@ export class StateConsentRulesRepository {
 
       const supersededRules: string[] = []
       for (const activeRow of activeResult.rows) {
-        await client.query(
+        const superseded = await client.query(
           `UPDATE ehr_state_consent_rules
            SET status = 'superseded', superseded_by = $1, updated_at = NOW()
-           WHERE rule_id = $2`,
+           WHERE rule_id = $2
+           RETURNING rule_id`,
           [ruleId, activeRow.rule_id],
         )
+        if ((superseded.rowCount ?? 0) === 0) continue
         supersededRules.push(activeRow.rule_id)
 
         // Audit log for supersede
@@ -642,18 +646,28 @@ export class StateConsentRulesRepository {
 
   /**
    * Permanently delete a draft rule.
-   * Only draft rules can be deleted. Uses audit log.
+   * Only draft rules can be deleted. Audits only after the DELETE matched,
+   * so a policy refusal can never commit a false 'delete' audit record.
    */
-  async delete(ruleId: string, actor: ActorContext): Promise<boolean> {
+  async delete(
+    ruleId: string,
+    actor: ActorContext,
+  ): Promise<RuleDeleteOutcome> {
     return this.withRuleRLS(actor, async (client) => {
-      // Get the rule first for audit logging
       const ruleResult = await client.query<StateConsentRuleRow>(
         `SELECT * FROM ehr_state_consent_rules
          WHERE rule_id = $1 AND status = 'draft'`,
         [ruleId],
       )
-      if (!ruleResult.rows[0]) return false
+      if (!ruleResult.rows[0]) return 'not_found'
       const row = ruleResult.rows[0]
+
+      const result = await client.query(
+        `DELETE FROM ehr_state_consent_rules
+         WHERE rule_id = $1 AND status = 'draft'`,
+        [ruleId],
+      )
+      if ((result.rowCount ?? 0) === 0) return 'refused'
 
       await this.insertAuditLog(client, {
         ruleId: row.rule_id,
@@ -668,13 +682,7 @@ export class StateConsentRulesRepository {
         changes: { deleted: true },
       })
 
-      const result = await client.query(
-        `DELETE FROM ehr_state_consent_rules
-         WHERE rule_id = $1 AND status = 'draft'`,
-        [ruleId],
-      )
-
-      return (result.rowCount ?? 0) > 0
+      return 'deleted'
     })
   }
 

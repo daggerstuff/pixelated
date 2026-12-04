@@ -2,10 +2,10 @@
 -- Rollback for Migration 023: Widen the 015 role allowlists to the roles the
 -- app stamps
 -- ============================================================================
--- Restores the original 015 role lists for the twenty-five policies 023
--- widened, verbatim from migration 015. Tenant scoping, the consent clauses,
--- and the break-glass/complianceOfficer/systemAdmin bypasses are the same in
--- both directions.
+-- Restores the original 015/016 role lists for the twenty-six policies 023
+-- touched, verbatim from migrations 015 and 016. Tenant scoping, the consent
+-- clauses, and the break-glass/complianceOfficer/systemAdmin bypasses are the
+-- same in both directions.
 --
 -- Order: roll back 023 before 022. Doing it in this order just returns the
 -- therapist/supervisor/patient/admin callers to the pre-023 denials; rolling
@@ -441,4 +441,13 @@ CREATE POLICY ehr_audit_history_select
         AND current_setting('request.jwt.claims', true)::jsonb->>'role' IN (
             'complianceOfficer', 'healthInformationManager', 'systemAdmin'
         )
+    );
+
+-- ============================================================================
+-- ehr_state_consent_rules (migration 016)
+-- ============================================================================
+DROP POLICY IF EXISTS ehr_state_consent_rules_delete ON ehr_state_consent_rules;
+CREATE POLICY ehr_state_consent_rules_delete ON ehr_state_consent_rules FOR DELETE
+    USING (
+        current_setting('request.jwt.claims', true)::jsonb->>'role' = 'systemAdmin'
     );

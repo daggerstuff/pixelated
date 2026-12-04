@@ -1,0 +1,14 @@
+commit df76148792271c966fd33d9cd4322d7f9b04eb30
+
+36	3	apps/web/src/lib/db/__tests__/assert-ehr-application-role.test.ts
+29	0	apps/web/src/lib/db/__tests__/ehr-rls-enforcement.test.ts
+28	6	apps/web/src/lib/db/index.ts
+1	0	apps/web/src/lib/ehr-native/consent/service.ts
+4	1	apps/web/src/lib/ehr-native/consent/state-rules/cache.ts
+4	0	apps/web/src/lib/ehr-native/consent/state-rules/engine.ts
+55	40	apps/web/src/lib/ehr-native/consent/state-rules/repository.ts
+9	2	apps/web/src/pages/api/v1/admin/state-consent-rules/[ruleId].ts
+10	1	apps/web/src/pages/api/v1/admin/state-consent-rules/audit.ts
+10	7	apps/web/src/pages/api/v1/admin/state-consent-rules/index.ts
+10	10	db/migrations/023_ehr_rls_role_allowlists.sql
+3	2	scripts/db-migrate.ts

@@ -25,7 +25,7 @@
 --              unchanged.
 --
 -- Ordering: after 022.
--- Dependencies: 015_ehr_native_tables.sql, 022_ehr_force_rls.sql
+-- Dependencies: 015_ehr_native_tables.sql, 016_state_consent_rules.sql, 022_ehr_force_rls.sql
 -- ============================================================================
 
 -- ============================================================================
@@ -491,4 +491,17 @@ CREATE POLICY ehr_audit_history_select
             'supervisor', 'complianceOfficer', 'healthInformationManager',
             'systemAdmin'
         )
+    );
+
+-- ============================================================================
+-- ehr_state_consent_rules (migration 016)
+-- ============================================================================
+-- The admin route's verifyAdmin gate authorizes every AdminRole, whose mapped
+-- EHR roles are systemAdmin, complianceOfficer, and healthInformationManager.
+-- Admit all three on DELETE so the database matches the route's authorization.
+DROP POLICY IF EXISTS ehr_state_consent_rules_delete ON ehr_state_consent_rules;
+CREATE POLICY ehr_state_consent_rules_delete ON ehr_state_consent_rules FOR DELETE
+    USING (
+        current_setting('request.jwt.claims', true)::jsonb->>'role'
+            IN ('complianceOfficer', 'healthInformationManager', 'systemAdmin')
     );

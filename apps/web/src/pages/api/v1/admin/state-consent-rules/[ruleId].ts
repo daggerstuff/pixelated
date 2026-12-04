@@ -190,8 +190,19 @@ export const DELETE = async ({ request, cookies, params }: BaseAPIContext) => {
 
     const actor = buildActor(admin)
 
-    const deleted = await stateConsentRulesRepository.delete(ruleId, actor)
-    if (!deleted) {
+    const outcome = await stateConsentRulesRepository.delete(ruleId, actor)
+    if (outcome === 'refused') {
+      return new Response(
+        JSON.stringify({
+          error: 'Rule exists but your role is not permitted to delete it',
+        }),
+        {
+          status: 403,
+          headers: JSON_HEADERS,
+        },
+      )
+    }
+    if (outcome === 'not_found') {
       return new Response(
         JSON.stringify({ error: 'Rule not found or not in draft status' }),
         {

@@ -298,5 +298,55 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
         [PATIENT_A],
       )
     })
+
+    it('admits each mapped admin role to delete a draft state rule', async () => {
+      const MAPPED_ADMIN_ROLES = [
+        'systemAdmin',
+        'complianceOfficer',
+        'healthInformationManager',
+      ]
+      for (const role of MAPPED_ADMIN_ROLES) {
+        const inserted = await adminQuery(
+          `INSERT INTO ehr_state_consent_rules
+             (tenant_id, state_code, version, status, rule_config)
+           VALUES ($1, 'ZZ', 1, 'draft', '{}')
+           RETURNING rule_id`,
+          [TENANT_A],
+        )
+        const ruleId = (inserted.rows[0] as { rule_id: string })['rule_id']
+
+        const row = await claimAs(TENANT_A, role, {
+          sql: `DELETE FROM ehr_state_consent_rules
+                WHERE rule_id = $1
+                RETURNING rule_id`,
+          params: [ruleId],
+        })
+        expect(row?.['rule_id'], `role ${role}`).toBe(ruleId)
+      }
+    })
+
+    it('refuses a state-rule delete to a role outside the widened list', async () => {
+      const inserted = await adminQuery(
+        `INSERT INTO ehr_state_consent_rules
+           (tenant_id, state_code, version, status, rule_config)
+         VALUES ($1, 'ZZ', 1, 'draft', '{}')
+         RETURNING rule_id`,
+        [TENANT_A],
+      )
+      const ruleId = (inserted.rows[0] as { rule_id: string })['rule_id']
+
+      const row = await claimAs(TENANT_A, 'physician', {
+        sql: `DELETE FROM ehr_state_consent_rules
+              WHERE rule_id = $1
+              RETURNING rule_id`,
+        params: [ruleId],
+      })
+      expect(row).toBeUndefined()
+
+      await adminQuery(
+        `DELETE FROM ehr_state_consent_rules WHERE rule_id = $1`,
+        [ruleId],
+      )
+    })
   })
 })
