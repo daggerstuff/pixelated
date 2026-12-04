@@ -198,7 +198,9 @@ if [ "${AT_REST_EVIDENCE_REQUIRED:-false}" = "true" ]; then
     fail "AT_REST_EVIDENCE_REQUIRED=true but $EVIDENCE_FILE is missing or malformed."
   fi
 else
-  warn "at-rest encryption not verifiable from CI — rely on provider console evidence (see SECURITY.md)"
+  # Advisory only: CI has no provider-console access, so this is a notice,
+  # not a warning — --strict stays meaningful for the guards above.
+  printf '%sNOTE:%s at-rest encryption cannot be verified from CI — see SECURITY.md for the provider-console checklist. Set AT_REST_EVIDENCE_REQUIRED=true to enforce a dated evidence record.\n' "$YELLOW" "$NC"
 fi
 
 echo ""
