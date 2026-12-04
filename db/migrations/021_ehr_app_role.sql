@@ -100,7 +100,9 @@ GRANT EXECUTE ON FUNCTION ehr_patient_has_consent(uuid, uuid, text)
 --
 --   1. Set a password out of band:
 --        ALTER ROLE pixelated_ehr_app LOGIN PASSWORD '<from secret manager>';
---   2. Use the role for an EHR-scoped connection pool, e.g.:
+--   2. Use the role for an EHR-scoped connection pool, exporting it as
+--      EHR_APP_DATABASE_URL (commented template in .env.example and
+--      infra/docker/docker-compose.production.yml):
 --        postgresql://pixelated_ehr_app:<secret>@<host>:5432/<database>
 --
 -- Step 2 is narrower than it looks: this role is scoped to the EHR surface.
@@ -110,7 +112,10 @@ GRANT EXECUTE ON FUNCTION ehr_patient_has_consent(uuid, uuid, text)
 -- ledger, none of which this role can touch, so pointing the shared DSN at
 -- pixelated_ehr_app breaks every non-EHR query and `pnpm db:migrate` itself.
 -- Do not replace the shared application DSN with this role until its grants
--- are widened or a dedicated EHR-scoped pool exists.
+-- are widened or a dedicated EHR-scoped pool exists. The app service does
+-- not read EHR_APP_DATABASE_URL today; wiring that pool is a follow-up, so
+-- for now the variable only documents the DSN shape this role will serve
+-- once it is wired.
 --
 -- Both steps are environment configuration, not schema, and are out of scope
 -- for a SQL migration. In production the application refuses to serve when

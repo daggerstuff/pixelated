@@ -16,6 +16,15 @@ services:
       - DB_NAME=${DB_NAME:-pixelated}
       - DB_USER=${DB_USER:-pixelated_user}
       - DB_PASSWORD_FILE=/run/secrets/db-password
+      # EHR-scoped DSN for the non-owner role pixelated_ehr_app created by
+      # migration 021 (grant it LOGIN and set its password out of band first).
+      # Defined for the migration 021 deployment path only: the app service
+      # does not read it yet, so wiring an EHR-scoped pool is a follow-up.
+      # Keep DATABASE_URL (DB_* above) on the owner role until the app role's
+      # grants are widened past the EHR surface or that pool ships: pointing
+      # the shared DSN at pixelated_ehr_app breaks non-EHR queries and
+      # `pnpm db:migrate` (see migration 021's header).
+      # - EHR_APP_DATABASE_URL=postgresql://pixelated_ehr_app:<secret>@postgres:5432/${DB_NAME:-pixelated}
       - REDIS_PASSWORD_FILE=/run/secrets/redis-password
       - JWT_SECRET_FILE=/run/secrets/jwt-secret
       - AUTH0_DOMAIN_FILE=/run/secrets/auth0-domain
