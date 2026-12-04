@@ -660,4 +660,73 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
 
     await adminQuery(`DELETE FROM ehr_claim WHERE claim_id = $1`, [claimId])
   })
+
+  // ── Cross-tenant refusal on the consent-bypass permission path ──────────
+  // The reported exposure: a tenant A front-desk user holding `manage_schedule`
+  // (a consent-bypass permission) retracting tenant B's appointment. With RLS
+  // actually enforced, the pre-read cannot see the row, so the route answers
+  // 404 and the tenant B record is untouched — a refusal, not a deletion.
+  it("a tenant A front-desk user with manage_schedule cannot delete tenant B's appointment", async () => {
+    const OTHER_TENANT = 'bbbbbbb1-0000-0000-0000-000000000002'
+    const APPOINTMENT_B = '66666666-6666-6666-6666-666666666662'
+
+    // Seed the victim row as the owner (bypassing RLS) so the test does not
+    // depend on the fixture's prior state.
+    await adminQuery(
+      `INSERT INTO ehr_appointment
+         (appointment_id, tenant_id, patient_id, start_time, active, fhir_resource)
+       VALUES ($1, $2, $3, NOW(), true, '{"resourceType":"Appointment"}')
+       ON CONFLICT (appointment_id) DO UPDATE
+         SET tenant_id = EXCLUDED.tenant_id, active = true`,
+      [APPOINTMENT_B, OTHER_TENANT, PATIENT],
+    )
+
+    const frontDeskOfTenantA = {
+      user: { id: 'user-front-a', role: 'frontDesk', accountId: TENANT },
+    }
+    const res = await routeDelete['appointment'](
+      { ...ctxFor(APPOINTMENT_B), params: { id: APPOINTMENT_B } },
+      frontDeskOfTenantA,
+    )
+
+    expect(res.status).toBe(404)
+    const body = (await res.json()) as {
+      data?: unknown
+      error?: { code?: string }
+    }
+    expect(body.error?.code).toBe('not_found')
+    expect(body.data).toBeUndefined()
+
+    // The victim row survives, still active and still owned by tenant B.
+    const row = await adminQuery(
+      `SELECT tenant_id, active FROM ehr_appointment WHERE appointment_id = $1`,
+      [APPOINTMENT_B],
+    )
+    expect(row.rows[0]?.['tenant_id']).toBe(OTHER_TENANT)
+    expect(row.rows[0]?.['active']).toBe(true)
+
+    await adminQuery(`DELETE FROM ehr_appointment WHERE appointment_id = $1`, [
+      APPOINTMENT_B,
+    ])
+  })
+
+  it("a tenant A front-desk user can still delete its own tenant's appointment", async () => {
+    const APPOINTMENT_A = '66666666-6666-6666-6666-666666666661'
+    await reactivate('ehr_appointment', 'appointment_id', APPOINTMENT_A)
+
+    const frontDeskOfTenantA = {
+      user: { id: 'user-front-a', role: 'frontDesk', accountId: TENANT },
+    }
+    const res = await routeDelete['appointment'](
+      { ...ctxFor(APPOINTMENT_A), params: { id: APPOINTMENT_A } },
+      frontDeskOfTenantA,
+    )
+
+    expect(res.status).toBe(200)
+    expect(
+      await isActive('ehr_appointment', 'appointment_id', APPOINTMENT_A),
+    ).toBe(false)
+
+    await reactivate('ehr_appointment', 'appointment_id', APPOINTMENT_A)
+  })
 })

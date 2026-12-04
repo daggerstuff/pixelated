@@ -8,12 +8,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Mock @/lib/db
+//
+// The report generator runs its read inside `transaction()` so it can set the
+// RLS session variables before querying `ehr_consent`. The mock drives the
+// transaction client's `query` with the same `mockQuery`, so every existing
+// expectation against `mockQuery.mockResolvedValue(...)` still applies to the
+// real report query; the two `set_config` preamble calls are absorbed by
+// delegating to `mockQuery` as well (they resolve to the same rows, which the
+// generator never reads).
 const { mockQuery } = vi.hoisted(() => ({
   mockQuery: vi.fn(),
 }))
 vi.mock('@/lib/db', () => ({
   query: mockQuery,
-  transaction: vi.fn(),
+  transaction: vi.fn(
+    async (cb: (client: { query: typeof mockQuery }) => unknown) =>
+      cb({ query: mockQuery }),
+  ),
 }))
 
 import { generateConsentComplianceReport } from '../consent-compliance-report'
