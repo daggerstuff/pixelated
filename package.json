@@ -497,7 +497,7 @@
     "rehype-external-links": "^3.0.0",
     "remark-code-import": "^1.2.0",
     "remark-imgattr": "^1.1.1",
-    "rollup": "^4.68.9",
+    "rollup": "^4.69.1",
     "rollup-plugin-visualizer": "^7.3.0",
     "satori": "^0.64.2",
     "satori-html": "^0.3.2",
