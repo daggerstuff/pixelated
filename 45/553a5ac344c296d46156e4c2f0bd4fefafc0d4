@@ -1,0 +1,20 @@
+.github/workflows/labeler.yml
+  s_4a198687b00ad4::t_4ffde45326bd76 12-14
+  s_4a198687b00ad4::t_0361a5c28725a1 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "45553a5ac344c296d46156e4c2f0bd4fefafc0d4",
+  "prompts": {},
+  "sessions": {
+    "s_4a198687b00ad4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a654db6d-6619-4469-ba59-340d162a3003",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
