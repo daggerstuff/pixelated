@@ -1,8 +1,11 @@
 import type { PoolClient } from 'pg'
 
 import { transaction, type DbQueryResult, type QueryResultRow } from '../../db'
+import {
+  openFromStorage,
+  sealForStorage,
+} from '../../security/field-encryption'
 import { generateETag, parseETag } from '../fhir/etag'
-import { openFromStorage, sealForStorage } from '../../security/field-encryption'
 
 /**
  * Stamps a just-created resource with its server-managed fields so the stored
@@ -305,7 +308,9 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
         [id, sealForStorage(merged), nextVersion],
       )
       const updated = res.rows[0]
-      return updated ? { ...toVersionedResult(updated), active: updated.active } : null
+      return updated
+        ? { ...toVersionedResult(updated), active: updated.active }
+        : null
     })
   }
 

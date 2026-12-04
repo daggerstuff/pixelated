@@ -1,6 +1,6 @@
+import { openFromStorage } from '../../security/field-encryption'
 import type { ServiceRequest } from '../types'
 import { BaseRepository, type RLSContext } from './base-repository'
-import { openFromStorage } from '../../security/field-encryption'
 
 /**
  * Repository for EHR ServiceRequest resources backed by the

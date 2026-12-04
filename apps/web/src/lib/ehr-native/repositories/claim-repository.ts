@@ -1,6 +1,9 @@
+import {
+  openFromStorage,
+  sealForStorage,
+} from '../../security/field-encryption'
 import { claimSchema, type Claim } from '../types'
 import { BaseRepository, type RLSContext } from './base-repository'
-import { openFromStorage, sealForStorage } from '../../security/field-encryption'
 
 /**
  * Repository for EHR Claim resources backed by the `ehr_claim` table.
