@@ -90,18 +90,22 @@ def _make_nim_response(content: str) -> dict[str, Any]:
     }
 
 
-SOAP_NIM_CONTENT = json.dumps({
-    "subjective": "Patient reports anxiety and insomnia for 2 weeks.",
-    "objective": "Alert, oriented, no acute distress.",
-    "assessment": "Generalized anxiety with insomnia.",
-    "plan": "Weekly therapy, CBT for sleep, follow-up in 2 weeks.",
-})
+SOAP_NIM_CONTENT = json.dumps(
+    {
+        "subjective": "Patient reports anxiety and insomnia for 2 weeks.",
+        "objective": "Alert, oriented, no acute distress.",
+        "assessment": "Generalized anxiety with insomnia.",
+        "plan": "Weekly therapy, CBT for sleep, follow-up in 2 weeks.",
+    }
+)
 
-DAP_NIM_CONTENT = json.dumps({
-    "data": "Patient reports anxiety and insomnia for 2 weeks.",
-    "assessment": "Generalized anxiety with insomnia.",
-    "plan": "Weekly therapy, CBT for sleep, follow-up in 2 weeks.",
-})
+DAP_NIM_CONTENT = json.dumps(
+    {
+        "data": "Patient reports anxiety and insomnia for 2 weeks.",
+        "assessment": "Generalized anxiety with insomnia.",
+        "plan": "Weekly therapy, CBT for sleep, follow-up in 2 weeks.",
+    }
+)
 
 
 # --- Model validation tests ---
@@ -238,9 +242,7 @@ class TestNoteDraftingService:
     """Tests for the NoteDraftingService class."""
 
     @pytest.mark.asyncio
-    async def test_draft_note_success(
-        self, configured_settings: NoteDraftingSettings
-    ) -> None:
+    async def test_draft_note_success(self, configured_settings: NoteDraftingSettings) -> None:
         """Test successful NIM call with SOAP format."""
         service = NoteDraftingService(configured_settings)
         req = DraftRequest(
@@ -262,9 +264,7 @@ class TestNoteDraftingService:
         assert result.warnings == []
 
     @pytest.mark.asyncio
-    async def test_draft_note_dap_success(
-        self, configured_settings: NoteDraftingSettings
-    ) -> None:
+    async def test_draft_note_dap_success(self, configured_settings: NoteDraftingSettings) -> None:
         """Test successful NIM call with DAP format."""
         service = NoteDraftingService(configured_settings)
         req = DraftRequest(
@@ -285,9 +285,7 @@ class TestNoteDraftingService:
         assert result.confidence >= 0.8
 
     @pytest.mark.asyncio
-    async def test_draft_note_nim_timeout_retry(
-        self, configured_settings: NoteDraftingSettings
-    ) -> None:
+    async def test_draft_note_nim_timeout_retry(self, configured_settings: NoteDraftingSettings) -> None:
         """Test that timeout triggers retry."""
         service = NoteDraftingService(configured_settings)
         req = DraftRequest(
@@ -312,9 +310,7 @@ class TestNoteDraftingService:
         assert isinstance(result, DraftResponse)
 
     @pytest.mark.asyncio
-    async def test_draft_note_all_retries_exhausted(
-        self, configured_settings: NoteDraftingSettings
-    ) -> None:
+    async def test_draft_note_all_retries_exhausted(self, configured_settings: NoteDraftingSettings) -> None:
         """Test that exhausting retries raises RuntimeError."""
         service = NoteDraftingService(configured_settings)
         req = DraftRequest(
@@ -334,9 +330,7 @@ class TestNoteDraftingService:
             await service.draft_note(req)
 
     @pytest.mark.asyncio
-    async def test_draft_note_4xx_no_retry(
-        self, configured_settings: NoteDraftingSettings
-    ) -> None:
+    async def test_draft_note_4xx_no_retry(self, configured_settings: NoteDraftingSettings) -> None:
         """Test that 4xx errors (except 429) don't retry."""
         service = NoteDraftingService(configured_settings)
         req = DraftRequest(
@@ -346,9 +340,7 @@ class TestNoteDraftingService:
         )
         error_response = MagicMock()
         error_response.status_code = 400
-        http_error = httpx.HTTPStatusError(
-            "Bad Request", request=MagicMock(), response=error_response
-        )
+        http_error = httpx.HTTPStatusError("Bad Request", request=MagicMock(), response=error_response)
 
         mock_post = AsyncMock(side_effect=http_error)
 
@@ -412,8 +404,12 @@ class TestBAAGate:
     ) -> None:
         """Test that BAA disabled returns 403."""
         app.dependency_overrides[get_settings] = lambda: baa_disabled_settings
-        app.dependency_overrides[verify_baa_gate] = lambda: None if baa_disabled_settings.baa_confirmed else (_ for _ in ()).throw(
-            __import__("fastapi").HTTPException(status_code=403, detail="BAA not confirmed.")
+        app.dependency_overrides[verify_baa_gate] = lambda: (
+            None
+            if baa_disabled_settings.baa_confirmed
+            else (_ for _ in ()).throw(
+                __import__("fastapi").HTTPException(status_code=403, detail="BAA not confirmed.")
+            )
         )
         client = TestClient(app)
         response = client.post("/draft", json=valid_request_body)
@@ -421,9 +417,7 @@ class TestBAAGate:
         app.dependency_overrides.clear()
 
     @pytest.mark.usefixtures("unconfigured_settings")
-    def test_baa_enabled_accepts(
-        self, valid_request_body: dict[str, Any]
-    ) -> None:
+    def test_baa_enabled_accepts(self, valid_request_body: dict[str, Any]) -> None:
         """Test that BAA enabled with unconfigured NIM returns mock response."""
         settings = NoteDraftingSettings(
             baa_confirmed=True,

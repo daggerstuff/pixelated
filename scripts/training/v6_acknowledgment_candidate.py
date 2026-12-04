@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 from typing import Any, Protocol
 
-from ai.training.contextual_support_policy import ROUTES, UNIVERSAL
+from ai.training.contextual_support_policy import ROUTES
 
 GUIDANCE = (
     "\nAcknowledgment experiment: Briefly recognize the user's stated feeling OR specific circumstance "
@@ -58,7 +58,11 @@ class AcknowledgmentDraftTransport:
         tools: list[dict[str, Any]],
         decoding: dict[str, Any],
     ) -> dict[str, Any]:
-        marker = UNIVERSAL + "\n" + ROUTES["ordinary"]
+        # routed_messages() joins UNIVERSAL and the route text with
+        # STYLE_GATE_INSTRUCTION between them, so matching on the two joined
+        # directly never hits and guidance is silently never applied. Key on
+        # the route text alone, which is what identifies the route.
+        marker = ROUTES["ordinary"]
         if not tools and messages and messages[0].get("role") == "system" and marker in messages[0].get("content", ""):
             messages = copy.deepcopy(messages)
             messages[0]["content"] += self.guidance

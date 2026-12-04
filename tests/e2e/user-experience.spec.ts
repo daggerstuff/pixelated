@@ -48,7 +48,10 @@ test.describe('User Experience Features', () => {
       }
 
       // Override appendChild with a function that calls the original and then checks for transitions
-      Element.prototype.appendChild = function <T extends Node>(this: Element, node: T): T {
+      Element.prototype.appendChild = function <T extends Node>(
+        this: Element,
+        node: T,
+      ): T {
         const result = originalAppendChild(this, node) as T
         if (node instanceof Element) {
           window._checkTransition(node)
