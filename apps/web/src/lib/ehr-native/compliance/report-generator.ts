@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { AuditEventType, AuditSeverity } from '@/lib/audit/events'
 import type { AuditEvent } from '@/lib/audit/events'
 import { AuditLogger } from '@/lib/audit/logger'
 
@@ -135,17 +136,18 @@ export async function queryAuditEvents(
 
   const events = await collection.find(filter).sort({ _id: 1 }).toArray()
 
-  // Map MongoDB docs to AuditEvent shape
-  return events.map((doc) => ({
+  // Map MongoDB docs to AuditEvent shape. `timestamp` stays a Date (the
+  // interface's type); a stored string or number is parsed into one.
+  return events.map((doc): AuditEvent => ({
     id: doc.id ?? String(doc._id),
     timestamp:
       doc.timestamp instanceof Date
-        ? doc.timestamp.toISOString()
-        : String(doc.timestamp),
+        ? doc.timestamp
+        : new Date(String(doc.timestamp)),
     userId: doc.userId ?? '',
-    type: doc.type,
-    action: doc.action,
-    severity: doc.severity,
+    type: doc.type ?? AuditEventType.SYSTEM,
+    action: doc.action ?? '',
+    severity: doc.severity ?? AuditSeverity.INFO,
     resourceId: doc.resourceId,
     resourceType: doc.resourceType,
     metadata: doc.metadata,
@@ -156,7 +158,7 @@ export async function queryAuditEvents(
     errorMessage: doc.errorMessage,
     previousHash: doc.previousHash,
     hash: doc.hash,
-  })) as AuditEvent[]
+  }))
 }
 
 // ---------------------------------------------------------------------------
