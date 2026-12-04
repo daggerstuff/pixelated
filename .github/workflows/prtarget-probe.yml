@@ -1,0 +1,14 @@
+name: PR Target Probe
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "pull_request_target scheduled"
