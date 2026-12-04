@@ -59,7 +59,7 @@ function makeConsentRow(overrides: Partial<ConsentRow> = {}): ConsentRow {
       category: [{ coding: [{ system: 'http://loinc.org', code: '59284-0' }] }],
       patient: { reference: 'Patient/patient-456' },
       dateTime: '2025-01-01',
-    } as Consent,
+    },
     created_at: '2025-01-01T00:00:00Z',
     updated_at: '2025-01-01T00:00:00Z',
     ...overrides,
@@ -81,7 +81,7 @@ function makeConsentResource(): Consent {
     category: [{ coding: [{ system: 'http://loinc.org', code: '59284-0' }] }],
     patient: { reference: 'Patient/patient-456' },
     dateTime: '2025-01-01',
-  } as Consent
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -128,7 +128,7 @@ describe('ConsentRepository', () => {
       expect(params[5]).toBe('minimal')
       expect(params[6]).toBeNull() // default periodStart
       expect(params[7]).toBeNull() // default periodEnd
-      expect(params[8]).toBe(JSON.stringify(input.fhirResource))
+      expect(params[8]).toEqual(input.fhirResource)
     })
 
     it('passes provided values instead of defaults', async () => {
@@ -157,7 +157,7 @@ describe('ConsentRepository', () => {
       expect(params[5]).toBe('full')
       expect(params[6]).toBe('2025-06-01')
       expect(params[7]).toBe('2026-06-01')
-      expect(params[8]).toBe(JSON.stringify(fhir))
+      expect(params[8]).toEqual(fhir)
     })
   })
 
@@ -327,14 +327,14 @@ describe('ConsentRepository', () => {
       expect(params).toEqual(['consent-123', 'tenant-abc'])
     })
 
-    it('serializes fhirResource to JSON in params', async () => {
+    it('stores fhirResource in the fhir_resource parameter', async () => {
       const fhir = makeConsentResource()
       mockQuery.mockResolvedValue({ rows: [makeConsentRow()], rowCount: 1 })
 
       await repo.update('c1', 't1', { fhirResource: fhir })
 
       const params = mockQuery.mock.calls[0][1]
-      expect(params[0]).toBe(JSON.stringify(fhir))
+      expect(params[0]).toEqual(fhir)
     })
 
     it('returns null when row not found', async () => {

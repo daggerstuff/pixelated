@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg'
 
 import { transaction, type DbQueryResult, type QueryResultRow } from '../../db'
 import { generateETag, parseETag } from '../fhir/etag'
+import { openFromStorage, sealForStorage } from '../../security/field-encryption'
 
 /**
  * Stamps a just-created resource with its server-managed fields so the stored
@@ -140,7 +141,7 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
         `SELECT fhir_resource FROM ${this.tableName} WHERE ${this.idColumn} = $1`,
         [id],
       )
-      return res.rows[0]?.fhir_resource ?? null
+      return openFromStorage(res.rows[0]?.fhir_resource) ?? null
     })
     return result
   }
@@ -206,7 +207,7 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -246,7 +247,9 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
         [id],
       )
       const row = res.rows[0]
-      return row ? { ...row.fhir_resource, active: row.active } : null
+      return row
+        ? { ...openFromStorage(row.fhir_resource), active: row.active }
+        : null
     })
   }
 
@@ -265,6 +268,29 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
     id: string,
   ): Promise<(VersionedResource<TResource> & { active: boolean }) | null> {
     return this.withRLS(async (client) => {
+      const current = await client.query<{
+        fhir_resource: TResource
+        version_id: number
+      }>(
+        `SELECT fhir_resource, version_id FROM ${this.tableName}
+         WHERE ${this.idColumn} = $1
+         FOR UPDATE`,
+        [id],
+      )
+      const row = current.rows[0]
+      if (!row) return null
+      const nextVersion = row.version_id + 1
+      const opened = openFromStorage(row.fhir_resource) as TResource & {
+        meta?: Record<string, unknown>
+      }
+      const merged = {
+        ...opened,
+        meta: {
+          ...(opened.meta ?? {}),
+          versionId: String(nextVersion),
+          lastUpdated: new Date().toISOString(),
+        },
+      }
       const res = await client.query<{
         fhir_resource: TResource
         version_id: number
@@ -272,17 +298,14 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
       }>(
         `UPDATE ${this.tableName}
          SET active = false,
-             fhir_resource = fhir_resource || jsonb_build_object(
-               'meta', COALESCE(fhir_resource->'meta', '{}'::jsonb) || jsonb_build_object(
-                 'versionId', (version_id + 1)::text,
-                 'lastUpdated', to_jsonb(NOW()))),
-             version_id = version_id + 1, updated_at = NOW()
+             fhir_resource = $2,
+             version_id = $3, updated_at = NOW()
          WHERE ${this.idColumn} = $1
          RETURNING fhir_resource, version_id, active`,
-        [id],
+        [id, sealForStorage(merged), nextVersion],
       )
-      const row = res.rows[0]
-      return row ? { ...toVersionedResult(row), active: row.active } : null
+      const updated = res.rows[0]
+      return updated ? { ...toVersionedResult(updated), active: updated.active } : null
     })
   }
 
@@ -343,14 +366,42 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
     const expected = ifMatch === null ? null : expectedVersions(ifMatch)
 
     return this.withRLS(async (client) => {
+      // Lock the row first so the version check and the write are atomic.
+      const current = await client.query<{ version_id: number }>(
+        `SELECT version_id FROM ${this.tableName}
+         WHERE ${this.idColumn} = $1::uuid
+         FOR UPDATE`,
+        [id],
+      )
+      const stored = current.rows[0]
+      if (!stored) return null
+      if (
+        ifMatch !== null &&
+        expected !== null &&
+        !expected.includes(stored.version_id)
+      ) {
+        throw new PreconditionFailedError(ifMatch, String(stored.version_id))
+      }
+
+      const nextVersion = stored.version_id + 1
+      const stamped = {
+        ...merged,
+        id: (merged as { id?: string }).id ?? id,
+        meta: {
+          ...((merged as { meta?: Record<string, unknown> }).meta ?? {}),
+          versionId: String(nextVersion),
+          lastUpdated: new Date().toISOString(),
+        },
+      }
+
       const params: unknown[] = [
         id,
-        expected,
         ...columns.map((entry) => entry.value),
-        JSON.stringify(merged),
+        sealForStorage(stamped),
+        stored.version_id,
       ]
       const assignments = columns
-        .map((entry, index) => `${entry.column} = $${index + 3}`)
+        .map((entry, index) => `${entry.column} = $${index + 2}`)
         .join(', ')
       const res = await client.query<{
         fhir_resource: TResource
@@ -358,44 +409,20 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
       }>(
         `UPDATE ${this.tableName}
          SET ${assignments},
-             fhir_resource = $${params.length}::jsonb || jsonb_build_object(
-               'id', $1::text,
-               'meta', COALESCE($${params.length}::jsonb->'meta', '{}'::jsonb) || jsonb_build_object(
-                 'versionId', (version_id + 1)::text,
-                 'lastUpdated', to_jsonb(NOW()))),
+             fhir_resource = $${params.length - 1},
              version_id = version_id + 1, updated_at = NOW()
          WHERE ${this.idColumn} = $1::uuid
-           AND ($2::integer[] IS NULL OR version_id = ANY($2::integer[]))
+           AND version_id = $${params.length}
          RETURNING fhir_resource, version_id`,
         params,
       )
 
       const row = res.rows[0]
       if (row) return toVersionedResult(row)
-
-      // The guarded UPDATE matched nothing. Re-read inside the same RLS
-      // context to tell three cases apart: the row is invisible to this
-      // caller (404), it is visible but the write policy refused the change
-      // (403), or it is visible with a version the precondition does not name
-      // (412). The read policy and the write policy are evaluated separately,
-      // so a readable row with no updated row can only be a denial.
-      const current = await client.query<{ version_id: number }>(
-        `SELECT version_id FROM ${this.tableName} WHERE ${this.idColumn} = $1::uuid`,
-        [id],
-      )
-      const stored = current.rows[0]
-      if (!stored) return null
-      // A readable row that the guarded UPDATE could not touch is a denial:
-      // either the caller sent no precondition, or the stored version is one
-      // they did name. Only a version they did not name is a 412.
-      if (
-        ifMatch === null ||
-        expected === null ||
-        expected.includes(stored.version_id)
-      ) {
-        throw new WriteForbiddenError(this.tableName, id)
-      }
-      throw new PreconditionFailedError(ifMatch, String(stored.version_id))
+      // The row was readable but the write matched nothing: the write policy
+      // refused (RLS) or a concurrent transaction moved it. Either way the
+      // caller may not write, so the answer is a denial, not a 412.
+      throw new WriteForbiddenError(this.tableName, id)
     })
   }
 
@@ -453,7 +480,7 @@ function toVersionedResult<TResource extends object>(row: {
   version_id: number
 }): VersionedResource<TResource> {
   const versionId = String(row.version_id)
-  const resource = row.fhir_resource as TResource & {
+  const resource = openFromStorage(row.fhir_resource) as TResource & {
     meta?: { versionId?: string }
   }
   return {

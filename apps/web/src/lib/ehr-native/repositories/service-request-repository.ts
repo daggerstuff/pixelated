@@ -1,5 +1,6 @@
 import type { ServiceRequest } from '../types'
 import { BaseRepository, type RLSContext } from './base-repository'
+import { openFromStorage } from '../../security/field-encryption'
 
 /**
  * Repository for EHR ServiceRequest resources backed by the
@@ -34,7 +35,7 @@ export class ServiceRequestRepository extends BaseRepository<ServiceRequest> {
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 

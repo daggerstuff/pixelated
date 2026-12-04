@@ -82,7 +82,7 @@ jobs:
       - name: Gate passed
         if: success()
         run: |
-          echo "BAA Compliance Gate PASSED — all AI services have BAA confirmation."
-          echo "PHI encryption: TLS 1.3 (transit) / AES-256 (at rest)"
-          echo "Data retention: documented"
+          echo "BAA Compliance Gate PASSED — BAA confirmations present, regression guards green."
+          echo "Note: at-rest encryption is provider-managed and is NOT verified here;"
+          echo "see SECURITY.md (EHR/FHIR at-rest risk) for the verification checklist."
           echo "Gate behavior: fails closed (blocks deployment if BAA missing)"

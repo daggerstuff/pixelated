@@ -106,7 +106,10 @@ describe('PortalMessagingService', () => {
           rows: [{ fhir_resource: mockDocRef }],
           rowCount: 1,
         })
-        .mockResolvedValueOnce({ rows: [{ count: 1 }] })
+        .mockResolvedValueOnce({
+          rows: [{ fhir_resource: mockDocRef }],
+          rowCount: 1,
+        })
 
       const result = await service.listThreads(VALID_PATIENT_ID, {
         limit: 20,
@@ -119,7 +122,7 @@ describe('PortalMessagingService', () => {
     it('returns empty array when no threads exist', async () => {
       mockClientQuery
         .mockResolvedValueOnce({ rows: [], rowCount: 0 })
-        .mockResolvedValueOnce({ rows: [{ count: 0 }] })
+        .mockResolvedValueOnce({ rows: [] })
 
       const result = await service.listThreads(VALID_PATIENT_ID, {
         limit: 20,

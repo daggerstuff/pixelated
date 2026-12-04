@@ -8,6 +8,7 @@
 import type { RLSContext } from '@/lib/ehr-native/repositories/base-repository'
 import { BaseRepository } from '@/lib/ehr-native/repositories/base-repository'
 import { type Claim } from '@/lib/ehr-native/types'
+import { openFromStorage } from '@/lib/security/field-encryption'
 
 // ── Validation helpers (local, matching pattern in scheduling-service.ts) ──
 
@@ -99,22 +100,20 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
     statusFilter?: string,
   ): Promise<Claim[]> {
     return this.withRLS(async (client) => {
-      let query = `SELECT fhir_resource FROM ${this.tableName}
-        WHERE patient_id = $1 AND active = true`
-      const params: unknown[] = [patientId]
-
-      if (statusFilter) {
-        query += ` AND fhir_resource->>'status' = $${params.length + 1}`
-        params.push(statusFilter)
-      }
-
-      query += ` ORDER BY created_at DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`
-      params.push(limit, offset)
-
-      const result = await client.query(query, params)
-      return (result.rows as Array<{ fhir_resource: Claim }>).map(
-        (r) => r.fhir_resource,
+      // The stored fhir_resource may be sealed; filter in application code.
+      const result = await client.query(
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE patient_id = $1 AND active = true
+         ORDER BY created_at DESC`,
+        [patientId],
       )
+      const all = (result.rows as Array<{ fhir_resource: Claim }>).map((r) =>
+        openFromStorage(r.fhir_resource),
+      )
+      const filtered = statusFilter
+        ? all.filter((c) => c.status === statusFilter)
+        : all
+      return filtered.slice(offset, offset + limit)
     })
   }
 
@@ -123,16 +122,17 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
     statusFilter?: string,
   ): Promise<number> {
     return this.withRLS(async (client) => {
-      let query = `SELECT COUNT(*)::int as count FROM ${this.tableName} WHERE patient_id = $1 AND active = true`
-      const params: unknown[] = [patientId]
-
-      if (statusFilter) {
-        query += ` AND fhir_resource->>'status' = $${params.length + 1}`
-        params.push(statusFilter)
-      }
-
-      const result = await client.query(query, params)
-      return (result.rows[0] as { count?: number } | undefined)?.count ?? 0
+      const result = await client.query(
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE patient_id = $1 AND active = true`,
+        [patientId],
+      )
+      const all = (result.rows as Array<{ fhir_resource: Claim }>).map((r) =>
+        openFromStorage(r.fhir_resource),
+      )
+      return statusFilter
+        ? all.filter((c) => c.status === statusFilter).length
+        : all.length
     })
   }
 
@@ -147,7 +147,7 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
          WHERE ${this.idColumn} = $1 AND active = true`,
         [id],
       )
-      return res.rows[0]?.fhir_resource ?? null
+      return openFromStorage(res.rows[0]?.fhir_resource) ?? null
     })
   }
 }

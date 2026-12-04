@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto'
-
+import {
+  openFromStorage,
+  sealForStorage,
+} from '../../security/field-encryption'
 import { observationSchema, type Observation } from '../types'
 import {
   BaseRepository,
@@ -55,10 +58,10 @@ export class ObservationRepository extends BaseRepository<Observation> {
           validated.status ?? 'final',
           code,
           effectiveDate,
-          JSON.stringify(stamped),
+          sealForStorage(stamped),
         ],
       )
-      return res.rows[0].fhir_resource
+      return openFromStorage(res.rows[0].fhir_resource)
     })
   }
 
@@ -116,7 +119,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -136,7 +139,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
          LIMIT $2 OFFSET $3`,
         [code, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -158,7 +161,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
          LIMIT $3 OFFSET $4`,
         [patientId, code, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -180,7 +183,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
          LIMIT $4 OFFSET $5`,
         [patientId, start, end, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -200,7 +203,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
          LIMIT $2 OFFSET $3`,
         [encounterId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -220,7 +223,7 @@ export class ObservationRepository extends BaseRepository<Observation> {
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 

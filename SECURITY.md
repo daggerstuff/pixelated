@@ -58,31 +58,35 @@ When you report a vulnerability, we will:
 
 We transparently track risks that cannot be addressed by simple upgrades.
 
-- **EHR/FHIR plaintext at the application layer (PIX-5286)**
-  - **Issue**: FHIR resources are stored as plaintext JSONB in the `ehr_*`
-    Postgres tables (`db/migrations/015_ehr_native_tables.sql`), with patient
-    identifiers (`mrn`, `family_name`, `given_name`, `birth_date`) in
-    plaintext columns. Application-layer AES-256-GCM is NOT implemented;
-    `ENCRYPTION_ALGORITHM` is accepted by config validation but no code path
-    applies it to EHR data.
-  - **Mitigation (current)**: at-rest protection rests on the Postgres
-    provider's storage encryption (managed disk/volume + encrypted backups)
-    plus row-level security for tenant isolation. This is infrastructure-level,
-    verified in the provider console — not in this repository. The
-    `baa-compliance-gate` workflow echoes `PHI_ENCRYPTION_AT_REST=aes-256`
-    but does not verify any control.
-  - **Residual risk**: anyone with SQL access (superuser or decrypted volume
-    snapshot) reads plaintext PHI.
-  - **Remediation path**: envelope encryption with a KMS-wrapped per-tenant
-    data key for `fhir_resource`, HMAC blind indexes for name columns to
-    preserve search, dual-write + backfill migration, then drop plaintext.
-    Until then, BAA/compliance statements must describe the at-rest control as
-    provider-managed storage encryption, and nothing more.
+- **EHR/FHIR at-rest encryption (PIX-5286)**
+  - **Control**: `apps/web/src/lib/security/field-encryption.ts` seals
+    `fhir_resource` JSONB with AES-256-GCM (key: `ENCRYPTION_KEY`, 32 bytes,
+    utf8 or base64) before every write in the EHR repositories and services,
+    and opens it on read. Legacy plaintext rows pass through untouched on
+    read; `scripts/compliance/encrypt-ehr-at-rest.mjs` re-encrypts them in
+    place (dry-run by default, `--apply` to write). Ciphertext is stored as a
+    `{"__enc_v1": ...}` JSON object, so sealed rows are self-describing.
+    With no `ENCRYPTION_KEY` the writers fail closed in production and pass
+    through (with a warning) elsewhere.
+  - **Residual risk**: the denormalized search columns (`mrn`, `family_name`,
+    `given_name`, `birth_date`, `active`) remain plaintext because patient
+    search and ordering depend on them; closing that needs an HMAC blind
+    index. Direct SQL access to those columns reveals patient names. Rows
+    written before the migration runs stay plaintext until
+    `encrypt-ehr-at-rest.mjs --apply` is executed.
+  - **Provider layer**: Postgres volume/snapshot encryption and backup
+    encryption remain part of the at-rest story and are verifiable only in
+    the provider console — not from this repository.
   - **Verification checklist** (attach evidence to PIX-5286): provider-console
-    screenshot of storage/volume encryption enabled; backup/snapshot encryption
-    confirmed with retention period; production `DATABASE_URL` uses
-    `sslmode=require` or stricter; no plaintext `ehr_*` dumps in object
-    storage, CI artifacts, or backup buckets.
+    screenshot of storage/volume encryption enabled; backup/snapshot
+    encryption confirmed with retention period; production `DATABASE_URL`
+    uses `sslmode=require` or stricter; no plaintext `ehr_*` dumps in object
+    storage, CI artifacts, or backup buckets; a post-migration row sample
+    shows `{"__enc_v1": ...}` envelopes.
+  - The `baa-compliance-gate` now fails closed on PHI-control regressions
+    (Sentry `sendDefaultPii`, tracing query/URL attributes, missing
+    `field-encryption.ts`) and warns that provider-side at-rest verification
+    cannot be checked from CI.
 
 - **DiskCache (CVE-2025-69872)**
   - **Issue**: Uses `pickle` for serialization, unsafe for untrusted data.

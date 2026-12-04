@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto'
-
+import {
+  openFromStorage,
+  sealForStorage,
+} from '../../security/field-encryption'
 import { patientSchema, type Patient } from '../types'
 import {
   BaseRepository,
@@ -47,10 +50,10 @@ export class PatientRepository extends BaseRepository<Patient> {
           validated.name?.[0]?.given?.[0] ?? null,
           validated.birthDate ?? null,
           validated.gender ?? null,
-          JSON.stringify(stamped),
+          sealForStorage(stamped),
         ],
       )
-      return res.rows[0].fhir_resource
+      return openFromStorage(res.rows[0].fhir_resource)
     })
   }
 
@@ -99,7 +102,7 @@ export class PatientRepository extends BaseRepository<Patient> {
         `SELECT fhir_resource FROM ehr_patient WHERE mrn = $1`,
         [mrn],
       )
-      return res.rows[0]?.fhir_resource ?? null
+      return openFromStorage(res.rows[0]?.fhir_resource) ?? null
     })
   }
 
@@ -114,7 +117,7 @@ export class PatientRepository extends BaseRepository<Patient> {
          LIMIT $1 OFFSET $2`,
         [limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -136,7 +139,7 @@ export class PatientRepository extends BaseRepository<Patient> {
          LIMIT $2 OFFSET $3`,
         [pattern, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 }
