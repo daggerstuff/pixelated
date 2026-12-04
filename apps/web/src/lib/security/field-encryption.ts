@@ -35,7 +35,10 @@ export function isSealedValue(raw: unknown): raw is SealedValue {
   )
 }
 
-export function sealForStorage(value: unknown): unknown {
+// Returns a JSON string ready for a JSONB column: either the plain payload
+// (non-production without a key) or the sealed envelope. Drivers that hand
+// JSON strings to Postgres let the column parse them into jsonb objects.
+export function sealForStorage(value: unknown): string {
   const key = phiEncryptionKey()
   if (!key) {
     if (process.env['NODE_ENV'] === 'production') throw missingKey()
@@ -45,7 +48,7 @@ export function sealForStorage(value: unknown): unknown {
         '[field-encryption] ENCRYPTION_KEY unset — writing PHI plaintext (non-production only)',
       )
     }
-    return value
+    return JSON.stringify(value ?? null)
   }
   const iv = randomBytes(IV_BYTES)
   const cipher = createCipheriv('aes-256-gcm', key, iv)
@@ -55,14 +58,25 @@ export function sealForStorage(value: unknown): unknown {
   const sealed: SealedValue = {
     [SEAL_MARKER]: Buffer.concat([iv, tag, ciphertext]).toString('base64'),
   }
-  return sealed
+  return JSON.stringify(sealed)
 }
 
 export function openFromStorage<T>(raw: T): T {
-  if (!isSealedValue(raw)) return raw
+  let value: unknown = raw
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        value = JSON.parse(value)
+      } catch {
+        return raw
+      }
+    }
+  }
+  if (!isSealedValue(value)) return value as T
   const key = phiEncryptionKey()
   if (!key) throw missingKey()
-  const blob = Buffer.from((raw as SealedValue)[SEAL_MARKER], 'base64')
+  const blob = Buffer.from(value[SEAL_MARKER], 'base64')
   if (blob.length <= IV_BYTES + TAG_BYTES) {
     throw new Error('Ciphertext payload too short')
   }

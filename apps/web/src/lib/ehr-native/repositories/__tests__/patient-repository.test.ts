@@ -122,6 +122,10 @@ describe('PatientRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
+          rows: [{ version_id: 1 }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
           rows: [
             { fhir_resource: { ...existing, active: false }, version_id: 2 },
           ],

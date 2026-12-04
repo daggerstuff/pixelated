@@ -24,14 +24,18 @@ describe('field-encryption', () => {
   it('round-trips a JSON payload through seal/open', () => {
     const value = { resourceType: 'Patient', name: [{ family: 'Doe' }] }
     const sealed = sealForStorage(value)
-    expect(isSealedValue(sealed)).toBe(true)
-    expect(JSON.stringify(sealed)).not.toContain('Doe')
+    expect(sealed).not.toContain('Doe')
+    const parsed = JSON.parse(sealed) as Record<string, unknown>
+    expect(isSealedValue(parsed)).toBe(true)
+    // pg returns jsonb as an object; both shapes must open
+    expect(openFromStorage(parsed)).toEqual(value)
     expect(openFromStorage(sealed)).toEqual(value)
   })
 
   it('detects tampering via the GCM auth tag', () => {
-    const sealed = sealForStorage({ secret: 'x'.repeat(64) })
-    if (!isSealedValue(sealed)) throw new Error('expected sealed value')
+    const sealed = JSON.parse(
+      sealForStorage({ secret: 'x'.repeat(64) }),
+    ) as Record<string, string>
     const raw = Buffer.from(sealed[SEAL_MARKER], 'base64')
     raw[raw.length - 1] = raw[raw.length - 1] ^ 0xff
     expect(() =>
@@ -44,7 +48,7 @@ describe('field-encryption', () => {
     expect(openFromStorage(legacy)).toBe(legacy)
   })
 
-  it('seals deterministically-different ciphertexts (random IV)', () => {
+  it('seals different ciphertexts for identical input (random IV)', () => {
     const a = sealForStorage({ a: 1 })
     const b = sealForStorage({ a: 1 })
     expect(a).not.toEqual(b)
@@ -55,7 +59,7 @@ describe('field-encryption', () => {
   it('passes values through untouched when no key is set outside production', () => {
     delete process.env['ENCRYPTION_KEY']
     const value = { resourceType: 'Patient' }
-    expect(sealForStorage(value)).toBe(value)
+    expect(sealForStorage(value)).toBe(JSON.stringify(value))
     expect(openFromStorage(value)).toBe(value)
   })
 

@@ -126,6 +126,10 @@ describe('AppointmentRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({
+          rows: [{ version_id: 1 }],
+          rowCount: 1,
+        })
+        .mockResolvedValueOnce({
           rows: [
             {
               fhir_resource: { ...existing, status: 'cancelled' as const },
