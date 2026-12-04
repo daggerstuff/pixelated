@@ -4,11 +4,11 @@ Three AI reviewers are configured for `daggerstuff/pixelated` (base branch: `sta
 All three review PRs through their GitHub Apps — there is no GitHub Actions workflow for any of them.
 Keep their instructions aligned: HIPAA/PHI, anti-suppression, tenant isolation/RLS, async error handling, no style/formatting nitpicks, never suggest `tsc`/`astro check` (OOM; type-aware `oxlint` instead).
 
-| Reviewer | Repo config | Local CLI | GitHub trigger |
-| --- | --- | --- | --- |
-| Greptile | [.greptile/config.json](../.greptile/config.json), [rules.md](../.greptile/rules.md), [files.json](../.greptile/files.json) | `greptile review` | Auto on open/push; `@greptile` comment |
-| CodeRabbit | [.coderabbit.yaml](../.coderabbit.yaml) | `coderabbit review` / `cr review` | Auto on open/push; `@coderabbitai review` comment |
-| Cubic | [cubic.yaml](../cubic.yaml) (read only from `staging`) | `cubic review` | Auto on open/push; `@cubic-dev-ai review this PR` comment |
+| Reviewer   | Repo config                                                                                                                 | Local CLI                         | GitHub trigger                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------- |
+| Greptile   | [.greptile/config.json](../.greptile/config.json), [rules.md](../.greptile/rules.md), [files.json](../.greptile/files.json) | `greptile review`                 | Auto on open/push; `@greptile` comment                    |
+| CodeRabbit | [.coderabbit.yaml](../.coderabbit.yaml)                                                                                     | `coderabbit review` / `cr review` | Auto on open/push; `@coderabbitai review` comment         |
+| Cubic      | [cubic.yaml](../cubic.yaml) (read only from `staging`)                                                                      | `cubic review`                    | Auto on open/push; `@cubic-dev-ai review this PR` comment |
 
 ## CLIs (installed on this machine)
 

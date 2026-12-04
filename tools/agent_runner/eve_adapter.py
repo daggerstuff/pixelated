@@ -94,9 +94,7 @@ class EveAgentAdapter(AgentAdapter):
             return str(data.get("outcome") or "completed")
         return None
 
-    def _stream_session(
-        self, endpoint: str, session_id: str, timeout: int
-    ) -> tuple[str, dict[str, object], bool]:
+    def _stream_session(self, endpoint: str, session_id: str, timeout: int) -> tuple[str, dict[str, object], bool]:
         """Stream session events; return (reply_text, usage, completed)."""
         reply_parts: list[str] = []
         usage: dict[str, object] = {}

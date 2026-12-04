@@ -2,12 +2,13 @@
 import asyncio
 import json
 import os
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any
 
+from art import TrainableModel, TrainSFTConfig, Trajectory, TrajectoryGroup
 from art.serverless.backend import ServerlessBackend
-from art import TrainableModel, Trajectory, TrajectoryGroup, TrainSFTConfig
 
 WANDB_API_KEY = os.environ.get("WANDB_API_KEY")
 
@@ -15,6 +16,7 @@ WANDB_API_KEY = os.environ.get("WANDB_API_KEY")
 @dataclass
 class LabeledModel:
     """TrainableModel with A/B tags attached."""
+
     model: TrainableModel
     tags: list[str]
 

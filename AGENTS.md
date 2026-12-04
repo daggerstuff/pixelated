@@ -122,25 +122,25 @@ phase:
 
 ### Essential Execution Matrix
 
-| Domain         | Action                   | Command                                                |
-| -------------- | ------------------------ | ------------------------------------------------------ |
-| **Submodules** | Init & sync (first step) | `git submodule update --init --recursive`              |
-| **Node / TS**  | Dev Server               | `pnpm dev` _(port 5173)_ or `pnpm dev:all-services`    |
-|                | Lint (type-aware)        | `pnpm lint` (oxlint)                                   |
-|                | Format                   | `pnpm format`                                          |
-|                | Code-quality audits      | `pnpm lint:quality` (see `CONTRIBUTING.md`)            |
-|                | Unit & Integration Tests | `pnpm vitest run -c config/vitest.config.ts`           |
-|                | Test performance         | `pnpm test:perf` (slowest tests + regression gate)     |
-|                | Production Build         | `pnpm build`                                           |
-| **Python**     | Run script / module      | `uv run python <script.py>` / `uv run python -m <pkg>` |
-|                | Pytest Test Suite        | `uv run pytest`                                        |
-|                | Lint & Format            | `uv run ruff check .` / `uv run ruff format .`         |
-|                | Strict types (mypy)      | `pnpm typecheck:python`                                |
-| **Foresight**  | System Health            | `foresight doctor` / `foresight security status`       |
-|                | Run Proof Benchmark      | `foresight prove`                                      |
-| **Modal**      | Status / smoke check     | `make modal-status` / `make modal-check`               |
+| Domain         | Action                   | Command                                                                              |
+| -------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| **Submodules** | Init & sync (first step) | `git submodule update --init --recursive`                                            |
+| **Node / TS**  | Dev Server               | `pnpm dev` _(port 5173)_ or `pnpm dev:all-services`                                  |
+|                | Lint (type-aware)        | `pnpm lint` (oxlint)                                                                 |
+|                | Format                   | `pnpm format`                                                                        |
+|                | Code-quality audits      | `pnpm lint:quality` (see `CONTRIBUTING.md`)                                          |
+|                | Unit & Integration Tests | `pnpm vitest run -c config/vitest.config.ts`                                         |
+|                | Test performance         | `pnpm test:perf` (slowest tests + regression gate)                                   |
+|                | Production Build         | `pnpm build`                                                                         |
+| **Python**     | Run script / module      | `uv run python <script.py>` / `uv run python -m <pkg>`                               |
+|                | Pytest Test Suite        | `uv run pytest`                                                                      |
+|                | Lint & Format            | `uv run ruff check .` / `uv run ruff format .`                                       |
+|                | Strict types (mypy)      | `pnpm typecheck:python`                                                              |
+| **Foresight**  | System Health            | `foresight doctor` / `foresight security status`                                     |
+|                | Run Proof Benchmark      | `foresight prove`                                                                    |
+| **Modal**      | Status / smoke check     | `make modal-status` / `make modal-check`                                             |
 |                | Workload targets         | `make modal-targets`; `modal-dataset` / `modal-train` / `modal-test` / `modal-embed` |
-|                | Deploy GPU/CPU apps      | `make modal-deploy` (needs `uv run modal setup`)       |
+|                | Deploy GPU/CPU apps      | `make modal-deploy` (needs `uv run modal setup`)                                     |
 
 ### Headless MCP Auth (Vercel)
 

@@ -10,13 +10,13 @@ account: the local CLI reports what is missing instead of failing, and CI
 validates offline and only deploys when `MODAL_TOKEN_ID` /
 `MODAL_TOKEN_SECRET` are present.
 
-| Property        | Value                                            |
-| --------------- | ------------------------------------------------ |
-| **SDK**         | `modal` — declared in `pyproject.toml` (`>=1.4.1`); the wrapper runs `>=1.6.4` |
-| **Config style**| Python, in-app — Modal has no YAML manifest      |
-| **Entry point** | `scripts/devops/modal.sh` (`make modal-*`)       |
-| **CI workflow** | `.github/workflows/modal.yml`                    |
-| **Default GPU** | `L4` (override with `PIXELATED_MODAL_GPU`)       |
+| Property         | Value                                                                          |
+| ---------------- | ------------------------------------------------------------------------------ |
+| **SDK**          | `modal` — declared in `pyproject.toml` (`>=1.4.1`); the wrapper runs `>=1.6.4` |
+| **Config style** | Python, in-app — Modal has no YAML manifest                                    |
+| **Entry point**  | `scripts/devops/modal.sh` (`make modal-*`)                                     |
+| **CI workflow**  | `.github/workflows/modal.yml`                                                  |
+| **Default GPU**  | `L4` (override with `PIXELATED_MODAL_GPU`)                                     |
 
 ---
 
@@ -53,19 +53,19 @@ Modal issues one **token pair** per API token: an ID (`ak-...`) and a secret
 (`as-...`). Both are required — the ID is the username, the secret is the
 password.
 
-* **Dashboard (copy both):** <https://modal.com/settings/tokens> → **New
+- **Dashboard (copy both):** <https://modal.com/settings/tokens> → **New
   token**. The secret is shown **once**, at creation time; copy it immediately.
   Existing tokens list only their ID and creation date, so a lost secret means
   creating a new token.
-* **CLI (browser login):** `uv run modal token new` opens the browser and writes
+- **CLI (browser login):** `uv run modal token new` opens the browser and writes
   both values into `~/.modal.toml`; `uv run modal setup` does the same on a fresh
   machine.
-* **Inspect what is already configured:** `uv run modal token info` prints the
+- **Inspect what is already configured:** `uv run modal token info` prints the
   token **ID**, workspace and user — never the secret. The secret stays in
   `~/.modal.toml` under `token_secret`.
-* **Set a pair without a browser:** `uv run modal token set --token-id ak-...
+- **Set a pair without a browser:** `uv run modal token set --token-id ak-...
   --token-secret as-...` writes `~/.modal.toml`.
-* **Rotate:** `uv run modal token rotate` creates a new pair and revokes the old
+- **Rotate:** `uv run modal token rotate` creates a new pair and revokes the old
   one.
 
 `MODAL_TOKEN_ID` / `MODAL_TOKEN_SECRET` take precedence over `~/.modal.toml`,
@@ -120,8 +120,8 @@ seconds of compute and uses no GPU or secrets.
 
 | Job        | Trigger                                        | What it does                                                  |
 | ---------- | ---------------------------------------------- | ------------------------------------------------------------- |
-| `validate` | push/PR to `staging` touching `infra/modal/**` | `ruff check` + `ruff format --check` + offline pytest          |
-| `deploy`   | `workflow_dispatch` with `deploy: true`        | `modal deploy` for every app, skipped when secrets are absent   |
+| `validate` | push/PR to `staging` touching `infra/modal/**` | `ruff check` + `ruff format --check` + offline pytest         |
+| `deploy`   | `workflow_dispatch` with `deploy: true`        | `modal deploy` for every app, skipped when secrets are absent |
 
 Add both secrets to the repository (or the `production` environment):
 
@@ -140,10 +140,10 @@ the workflow stays green on a repo that has not been connected yet.
 `./scripts/devops/modal.sh targets` (or `make modal-targets`) lists the
 workloads this repo can run. Each one is a `modal run` job, so nothing has to be
 deployed first — and every job can also run locally, which is what makes Modal
-an *option* target rather than a requirement.
+an _option_ target rather than a requirement.
 
-| Target    | GPU    | What it does                                                       |
-| --------- | ------ | ------------------------------------------------------------------ |
+| Target    | GPU    | What it does                                                        |
+| --------- | ------ | ------------------------------------------------------------------- |
 | `dataset` | CPU    | Normalize, dedupe, filter and split JSONL into `train`/`val`        |
 | `train`   | `A100` | LoRA fine-tuning; adapters + `training_summary.json` to a volume    |
 | `test`    | CPU    | Run the offline suite in a container with no local checkout or venv |
@@ -170,11 +170,11 @@ target, `PIXELATED_MODAL_GPU` overrides all of them.
 
 ### Volumes used by the workloads
 
-| Volume               | Mount     | Written by       | Holds                                       |
-| -------------------- | --------- | ---------------- | ------------------------------------------- |
-| `pixelated-datasets` | `/datasets` | `dataset`      | `train.jsonl`, `val.jsonl`, `manifest.json` |
-| `pixelated-training` | `/training` | `train`        | LoRA adapters, tokenizer, run summary       |
-| `pixelated-hf-cache` | `HF_HOME` | `train`, `embed` | Hugging Face weights                        |
+| Volume               | Mount       | Written by       | Holds                                       |
+| -------------------- | ----------- | ---------------- | ------------------------------------------- |
+| `pixelated-datasets` | `/datasets` | `dataset`        | `train.jsonl`, `val.jsonl`, `manifest.json` |
+| `pixelated-training` | `/training` | `train`          | LoRA adapters, tokenizer, run summary       |
+| `pixelated-hf-cache` | `HF_HOME`   | `train`, `embed` | Hugging Face weights                        |
 
 A relative `--out` is resolved inside the target's volume, so a flag can never
 write to the container's ephemeral filesystem.
@@ -220,14 +220,14 @@ Output is JSONL with `text` and `embedding` keys.
 
 ## Configuration
 
-| Variable                      | Default                                  | Purpose                            |
-| ----------------------------- | ---------------------------------------- | ---------------------------------- |
-| `MODAL_TOKEN_ID` / `_SECRET`  | —                                        | Headless auth (CI)                 |
-| `PIXELATED_MODAL_NAMESPACE`   | `pixelated`                              | Prefix for deployed app names      |
-| `PIXELATED_MODAL_GPU`         | `L4`                                     | Accelerator for every GPU workload |
-| `PIXELATED_MODAL_EMBED_GPU`   | `L4`                                     | Embedding-only accelerator override |
-| `PIXELATED_MODAL_TRAIN_GPU`   | `A100`                                   | Training-only accelerator override |
-| `PIXELATED_MODAL_EMBED_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Model the embedding app loads      |
+| Variable                      | Default                                  | Purpose                                |
+| ----------------------------- | ---------------------------------------- | -------------------------------------- |
+| `MODAL_TOKEN_ID` / `_SECRET`  | —                                        | Headless auth (CI)                     |
+| `PIXELATED_MODAL_NAMESPACE`   | `pixelated`                              | Prefix for deployed app names          |
+| `PIXELATED_MODAL_GPU`         | `L4`                                     | Accelerator for every GPU workload     |
+| `PIXELATED_MODAL_EMBED_GPU`   | `L4`                                     | Embedding-only accelerator override    |
+| `PIXELATED_MODAL_TRAIN_GPU`   | `A100`                                   | Training-only accelerator override     |
+| `PIXELATED_MODAL_EMBED_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Model the embedding app loads          |
 | `PIXELATED_MODAL_TRAIN_MODEL` | `Qwen/Qwen2.5-0.5B-Instruct`             | Base model the training app fine-tunes |
 
 All six are documented (commented) in `.env.example`.
@@ -273,18 +273,18 @@ secrets = [modal.Secret.from_name("pixelated-runtime")]
 
 ## Break/fix
 
-| Symptom                                         | Cause                               | Fix                                                         |
-| ----------------------------------------------- | ----------------------------------- | ----------------------------------------------------------- |
-| `status` prints `authenticated no`              | No token in `~/.modal.toml` or env  | `uv run modal setup`, or export the token pair              |
-| `deploy` job skipped with a warning             | Secrets not configured              | `gh secret set MODAL_TOKEN_ID` / `MODAL_TOKEN_SECRET`       |
-| `modal run` sits at "Initializing"              | First-run image build               | Wait; later runs reuse the cached image                     |
-| `Volume ... not found`                          | Volume deleted or wrong workspace   | `modal volume create pixelated-hf-cache`                    |
-| `Invalid GPU type`                              | Typo in `PIXELATED_MODAL_GPU`       | Use a Modal spec: `L4`, `A10G`, `A100`, `H100`, `H100:2`    |
-| Embedding re-downloads the model every run      | Volume not mounted at `HF_HOME`     | Check `volumes={CACHE_DIR: model_cache}` in `batch_embed.py` |
-| Offline tests fail with `ModuleNotFoundError`   | `modal` missing from the env        | `uv sync` (the SDK is a declared dependency)                |
-| `train` fails with `no usable training rows`    | Corpus has no `messages`/`text` content | Run `make modal-dataset` first, or inspect the JSONL      |
-| `dataset`/`train` raises `FileNotFoundError`    | Relative input not baked into the image | Use `dataset/...` or an absolute `/datasets/...` path    |
-| `test` cannot import `infra.modal`               | Path outside the baked trees        | Add the directory to `test_suite.image` and rerun           |
+| Symptom                                       | Cause                                   | Fix                                                          |
+| --------------------------------------------- | --------------------------------------- | ------------------------------------------------------------ |
+| `status` prints `authenticated no`            | No token in `~/.modal.toml` or env      | `uv run modal setup`, or export the token pair               |
+| `deploy` job skipped with a warning           | Secrets not configured                  | `gh secret set MODAL_TOKEN_ID` / `MODAL_TOKEN_SECRET`        |
+| `modal run` sits at "Initializing"            | First-run image build                   | Wait; later runs reuse the cached image                      |
+| `Volume ... not found`                        | Volume deleted or wrong workspace       | `modal volume create pixelated-hf-cache`                     |
+| `Invalid GPU type`                            | Typo in `PIXELATED_MODAL_GPU`           | Use a Modal spec: `L4`, `A10G`, `A100`, `H100`, `H100:2`     |
+| Embedding re-downloads the model every run    | Volume not mounted at `HF_HOME`         | Check `volumes={CACHE_DIR: model_cache}` in `batch_embed.py` |
+| Offline tests fail with `ModuleNotFoundError` | `modal` missing from the env            | `uv sync` (the SDK is a declared dependency)                 |
+| `train` fails with `no usable training rows`  | Corpus has no `messages`/`text` content | Run `make modal-dataset` first, or inspect the JSONL         |
+| `dataset`/`train` raises `FileNotFoundError`  | Relative input not baked into the image | Use `dataset/...` or an absolute `/datasets/...` path        |
+| `test` cannot import `infra.modal`            | Path outside the baked trees            | Add the directory to `test_suite.image` and rerun            |
 
 ---
 

@@ -53,11 +53,7 @@ export async function invokeAgentTool(
  * with the given parameters.
  */
 function buildToolMessage(tool: string, body: unknown): string {
-  if (
-    body &&
-    typeof body === 'object' &&
-    Object.keys(body).length > 0
-  ) {
+  if (body && typeof body === 'object' && Object.keys(body).length > 0) {
     return `Run the ${tool} tool with these parameters:\n${JSON.stringify(body, null, 2)}`
   }
   return `Run the ${tool} tool.`

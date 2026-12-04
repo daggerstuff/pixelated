@@ -28,7 +28,7 @@ class AuthError(RuntimeError):
 def read_client_id(token_path: Path) -> str | None:
     try:
         data = json.loads(token_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except OSError, json.JSONDecodeError:
         return None
     client_id = data.get("client_id")
     return client_id if isinstance(client_id, str) else None
