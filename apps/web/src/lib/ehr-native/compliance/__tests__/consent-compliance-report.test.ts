@@ -57,6 +57,8 @@ function makeConsentRow(overrides: Record<string, string> = {}) {
 }
 
 describe('generateConsentComplianceReport', () => {
+  const CALLER = { userId: 'user-1', role: 'complianceOfficer' } as const
+
   it('builds report from consent records', async () => {
     mockQuery.mockResolvedValue({
       rows: [
@@ -81,7 +83,7 @@ describe('generateConsentComplianceReport', () => {
       ],
     })
 
-    const report = await generateConsentComplianceReport(period, 'tenant-001')
+    const report = await generateConsentComplianceReport(period, 'tenant-001', CALLER)
     expect(report.reportType).toBe('consent_compliance')
     expect(report.summary.totalConsents).toBe(3)
     expect(report.summary.activeConsents).toBe(1)
@@ -110,7 +112,7 @@ describe('generateConsentComplianceReport', () => {
       ],
     })
 
-    const report = await generateConsentComplianceReport(period, 'tenant-001')
+    const report = await generateConsentComplianceReport(period, 'tenant-001', CALLER)
     expect(report.byState).toHaveLength(2)
     const ca = report.byState.find((s) => s.stateCode === 'CA')
     expect(ca).toBeDefined()
@@ -142,7 +144,7 @@ describe('generateConsentComplianceReport', () => {
       ],
     })
 
-    const report = await generateConsentComplianceReport(period, 'tenant-001')
+    const report = await generateConsentComplianceReport(period, 'tenant-001', CALLER)
     expect(report.byTreatment).toHaveLength(2)
     const mh = report.byTreatment.find(
       (t) => t.treatmentCategory === 'mental_health',
@@ -164,7 +166,7 @@ describe('generateConsentComplianceReport', () => {
       ],
     })
 
-    const report = await generateConsentComplianceReport(period, 'tenant-001')
+    const report = await generateConsentComplianceReport(period, 'tenant-001', CALLER)
     // 2 active out of 4 total = 50%
     expect(report.summary.overallComplianceRate).toBe(50)
   })
@@ -172,7 +174,7 @@ describe('generateConsentComplianceReport', () => {
   it('handles zero consents', async () => {
     mockQuery.mockResolvedValue({ rows: [] })
 
-    const report = await generateConsentComplianceReport(period, 'tenant-001')
+    const report = await generateConsentComplianceReport(period, 'tenant-001', CALLER)
     expect(report.summary.totalConsents).toBe(0)
     expect(report.summary.overallComplianceRate).toBe(0)
     expect(report.byState).toHaveLength(0)
@@ -207,7 +209,7 @@ describe('generateConsentComplianceReport', () => {
       ],
     })
 
-    const report = await generateConsentComplianceReport(period, 'tenant-001')
+    const report = await generateConsentComplianceReport(period, 'tenant-001', CALLER)
     // Only c1 is active AND expires within 30 days; c2 is too far, c3 is expired
     expect(report.expiringConsents).toHaveLength(1)
     expect(report.expiringConsents[0].consentId).toBe('c1')
@@ -219,7 +221,7 @@ describe('generateConsentComplianceReport', () => {
       rows: [makeConsentRow({ consent_id: 'c1', scope: 'mental_health' })],
     })
 
-    const report = await generateConsentComplianceReport(period, 'tenant-001')
+    const report = await generateConsentComplianceReport(period, 'tenant-001', CALLER)
     expect(report.byState).toHaveLength(1)
     expect(report.byState[0].stateCode).toBe('unknown')
   })
@@ -240,8 +242,19 @@ describe('generateConsentComplianceReport', () => {
       ],
     })
 
-    const report = await generateConsentComplianceReport(period, 'tenant-001')
+    const report = await generateConsentComplianceReport(period, 'tenant-001', CALLER)
     // 'written' has highest priority
     expect(report.byState[0].requiredLevel).toBe('written')
+  })
+
+  it('stamps the caller identity into the RLS claims', async () => {
+    mockQuery.mockResolvedValue({ rows: [], rowCount: 0 })
+    await generateConsentComplianceReport(period, 'tenant-001', CALLER)
+    const claimsSet = mockQuery.mock.calls.find(
+      ([sql]) => String(sql).includes("set_config('request.jwt.claims'"),
+    )
+    expect(claimsSet?.[1]).toEqual([
+      JSON.stringify({ sub: 'user-1', role: 'complianceOfficer', break_glass: false }),
+    ])
   })
 })

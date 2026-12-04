@@ -366,6 +366,10 @@ jobs:
             ('88888888-8888-8888-8888-888888888881', 'aaaaaaa1-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'active', '{"resourceType":"ServiceRequest"}'),
             ('88888888-8888-8888-8888-888888888882', 'aaaaaaa1-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'active', '{"resourceType":"ServiceRequest"}')
           ON CONFLICT (service_request_id) DO NOTHING;
+          INSERT INTO ehr_document_reference (document_id, tenant_id, patient_id, status, fhir_resource)
+          VALUES
+            ('99999999-9999-9999-9999-999999999901', 'aaaaaaa1-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'current', '{"resourceType":"DocumentReference"}')
+          ON CONFLICT (document_id) DO NOTHING;
           UPDATE ehr_practitioner
              SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(practitioner_id::text));
           UPDATE ehr_patient
@@ -382,6 +386,8 @@ jobs:
              SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(claim_id::text));
           UPDATE ehr_service_request
              SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(service_request_id::text));
+          UPDATE ehr_document_reference
+             SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(document_id::text));
           SQL
 
       - name: Run EHR live-DB suites

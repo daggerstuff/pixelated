@@ -14,7 +14,10 @@ import type { AuditEvent } from '@/lib/audit/events'
 import { AuditLogger } from '@/lib/audit/logger'
 
 import { generateAccessReviewReport } from './access-review-report'
-import { generateConsentComplianceReport } from './consent-compliance-report'
+import {
+  generateConsentComplianceReport,
+  SCHEDULED_REPORT_PRINCIPAL,
+} from './consent-compliance-report'
 import { generateHIPAAAuditReport } from './hipaa-report'
 import {
   generateSOC2SecurityReport,
@@ -188,7 +191,11 @@ export async function generateReport(
       report = await generateSOC2AvailabilityReport(period, tenantId)
       break
     case 'consent_compliance':
-      report = await generateConsentComplianceReport(period, tenantId)
+      report = await generateConsentComplianceReport(
+        period,
+        tenantId,
+        request.caller,
+      )
       break
     case 'access_review':
       report = await generateAccessReviewReport(period, tenantId)
@@ -238,6 +245,7 @@ export async function runScheduledReport(
     type: config.type,
     period,
     tenantId: config.tenantId,
+    caller: SCHEDULED_REPORT_PRINCIPAL,
     format: config.format,
     schedule: config.schedule,
     requestedBy: 'system-scheduler',

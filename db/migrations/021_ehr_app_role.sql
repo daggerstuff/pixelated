@@ -113,9 +113,15 @@ GRANT EXECUTE ON FUNCTION ehr_patient_has_consent(uuid, uuid, text)
 -- are widened or a dedicated EHR-scoped pool exists.
 --
 -- Both steps are environment configuration, not schema, and are out of scope
--- for a SQL migration. Until an EHR-scoped pool connects as this role, the
--- deployment still connects as the owner; migration 022's FORCE is what
--- makes that connection subject to the policies.
+-- for a SQL migration. In production the application refuses to serve when
+-- the connection is still the table owner: `assertEhrApplicationRole` in
+-- lib/db fails closed if the connected role is a superuser, holds BYPASSRLS,
+-- or owns any forced EHR table, naming the role it found. The role's grants
+-- must therefore cover everything the shared application DSN serves before
+-- the rollover: widen them beyond the EHR surface (users, sessions, and the
+-- migration runner's schema_migrations ledger) or point the application at
+-- a dedicated EHR-scoped pool and keep the shared DSN on a widened
+-- non-owner role. Either way, production must not serve as the owner.
 --
 -- Rollback: 021_ehr_app_role.rollback.sql drops the role. Roll it back only
 -- after rolling back 022, because 022's FORCE policies depend on a non-owner

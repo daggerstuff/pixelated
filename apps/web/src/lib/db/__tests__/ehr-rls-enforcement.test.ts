@@ -61,6 +61,7 @@ const PATIENT_A = '22222222-2222-2222-2222-222222222222'
 const CONSENT_A = '33333333-3333-3333-3333-333333333333'
 const APPOINTMENT_A = '66666666-6666-6666-6666-666666666661'
 const APPOINTMENT_B = '66666666-6666-6666-6666-666666666662'
+const DOCUMENT_A = '99999999-9999-9999-9999-999999999901'
 
 runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
   let queryAsApp: (
@@ -227,6 +228,46 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
         params: [PATIENT_A, TENANT_A],
       })
       expect(row?.['has_consent']).toBe(true)
+    })
+
+    it("a therapist claim reads the patient's consent rows", async () => {
+      const row = await claimAs(TENANT_A, 'therapist', {
+        sql: `SELECT COUNT(*)::int AS visible
+               FROM ehr_consent
+              WHERE consent_id = $1`,
+        params: [CONSENT_A],
+      })
+      expect(row?.['visible']).toBe(1)
+    })
+
+    it('a supervisor claim is admitted to patient reads', async () => {
+      const row = await claimAs(TENANT_A, 'supervisor', {
+        sql: `SELECT COUNT(*)::int AS visible
+               FROM ehr_patient
+              WHERE patient_id = $1`,
+        params: [PATIENT_A],
+      })
+      expect(row?.['visible']).toBe(1)
+    })
+
+    it('a portal patient claim reads its own document rows', async () => {
+      const row = await claimAs(TENANT_A, 'patient', {
+        sql: `SELECT COUNT(*)::int AS visible
+               FROM ehr_document_reference
+              WHERE document_id = $1`,
+        params: [DOCUMENT_A],
+      })
+      expect(row?.['visible']).toBe(1)
+    })
+
+    it('a widened role is still refused cross-tenant', async () => {
+      const row = await claimAs(EMPTY_TENANT, 'supervisor', {
+        sql: `SELECT COUNT(*)::int AS visible
+               FROM ehr_patient
+              WHERE patient_id = $1`,
+        params: [PATIENT_A],
+      })
+      expect(row?.['visible']).toBe(0)
     })
   })
 })

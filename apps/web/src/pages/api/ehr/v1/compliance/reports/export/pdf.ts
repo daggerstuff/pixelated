@@ -74,6 +74,7 @@ export const POST = withV1Contract(
         type: type as ReportType,
         period: { startDate: start, endDate: end },
         tenantId,
+        caller: { userId: caller.user.id, role: caller.user.role },
         format: 'pdf',
         requestedBy: caller.user.id,
       })

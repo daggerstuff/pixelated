@@ -19,6 +19,7 @@ const {
   mockGenerateSOC2Avail,
   mockGenerateConsent,
   mockGenerateAccessReview,
+  SCHEDULED_REPORT_PRINCIPAL,
 } = vi.hoisted(() => {
   const mockVerifyChain = vi.fn()
   const mockGetInstance = vi.fn(() => ({
@@ -35,6 +36,10 @@ const {
   const mockGenerateSOC2Avail = vi.fn()
   const mockGenerateConsent = vi.fn()
   const mockGenerateAccessReview = vi.fn()
+  const SCHEDULED_REPORT_PRINCIPAL = {
+    userId: 'system-scheduler',
+    role: 'complianceOfficer',
+  }
   return {
     mockVerifyChain,
     mockGetInstance,
@@ -47,6 +52,7 @@ const {
     mockGenerateSOC2Avail,
     mockGenerateConsent,
     mockGenerateAccessReview,
+    SCHEDULED_REPORT_PRINCIPAL,
   }
 })
 
@@ -69,6 +75,7 @@ vi.mock('../soc2-report', () => ({
 }))
 vi.mock('../consent-compliance-report', () => ({
   generateConsentComplianceReport: mockGenerateConsent,
+  SCHEDULED_REPORT_PRINCIPAL,
 }))
 vi.mock('../access-review-report', () => ({
   generateAccessReviewReport: mockGenerateAccessReview,
@@ -249,6 +256,7 @@ describe('generateReport', () => {
       endDate: '2025-01-31T23:59:59.000Z',
     },
     tenantId: 'tenant-001',
+    caller: { userId: 'test-user', role: 'complianceOfficer' },
     requestedBy: 'test-user',
   }
 

@@ -330,7 +330,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     expect(res.status).toBe(404)
   })
 
-  it('DELETE claim with revoked consent answers 403 and leaves the row active (consent gate enforced)', async () => {
+  it('DELETE claim with revoked consent answers 404 and leaves the row active (RLS consent gate enforced)', async () => {
     await reactivate('ehr_claim', 'claim_id', CLAIM_A)
     await adminQuery(
       `UPDATE ehr_consent SET status = 'inactive' WHERE consent_id = $1`,
@@ -341,7 +341,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
         { ...ctxFor(CLAIM_A), params: { id: CLAIM_A } },
         BILLING,
       )
-      expect(res.status).toBe(403)
+      expect(res.status).toBe(404)
       expect(await isActive('ehr_claim', 'claim_id', CLAIM_A)).toBe(true)
     } finally {
       await adminQuery(
@@ -559,7 +559,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
       resourceType: 'DocumentReference',
       status: 'current',
       type: { coding: [{ system: 'http://loinc.org', code: '77826-2' }] },
-      category: [{ coding: [{ code: 'messaging' }] }],
+      category: [{ coding: [{ code: 'communication' }] }],
       subject: { reference: `Patient/${PATIENT}` },
       date: new Date().toISOString(),
       author: [{ reference: `Patient/${PATIENT}` }],
