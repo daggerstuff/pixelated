@@ -11,7 +11,7 @@
 --              ehr_patient_has_consent never executed for the app's own
 --              connection.
 --
---              This migration creates a dedicated LOGIN role with no superuser,
+--              This migration creates a dedicated application role with no superuser,
 --              no BYPASSRLS, and no table ownership, then grants it exactly the
 --              privileges its queries need on the EHR surface. Migration 022
 --              sets FORCE RLS on the same tables; the two must land together.
