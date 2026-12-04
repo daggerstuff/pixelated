@@ -102,7 +102,12 @@ export const PATCH = async ({ request, cookies, params }: BaseAPIContext) => {
       })
     }
 
-    const body = await request.json()
+    const body = (await request.json()) as {
+      ruleConfig?: unknown
+      notes?: string | null
+      effectiveDate?: string | null
+      expiryDate?: string | null
+    }
 
     const updates: UpdateStateRuleInput = {}
 

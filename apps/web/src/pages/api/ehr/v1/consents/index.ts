@@ -63,7 +63,7 @@ export const POST = withV1Contract('checkConsent', async (ctx, caller) => {
   )
   if (!perm.allowed) return perm.response
 
-  const raw = await ctx.request.json().catch(() => null)
+  const raw: unknown = await ctx.request.json().catch(() => null)
   if (!raw || typeof raw !== 'object')
     return ehrValidationError('Request body must be a JSON object.')
 

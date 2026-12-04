@@ -78,15 +78,15 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
     const { parseDatabaseUrl } = await import('@/lib/db/parse-database-url')
     const db = await import('@/lib/db')
     initializeDatabase({ ...parseDatabaseUrl(dsn), max: 5 })
-    queryAsApp = db.query as typeof queryAsApp
+    queryAsApp = db.query
 
     const pgModule = (await import('pg')) as typeof import('pg')
     const adminPool: pgModule.Pool = new pgModule.Pool({
       ...parseDatabaseUrl(adminDsn),
       max: 2,
     })
-    adminQuery = ((text: string, params?: unknown[]) =>
-      adminPool.query(text, params)) as unknown as typeof adminQuery
+    adminQuery = (text: string, params?: unknown[]) =>
+      adminPool.query(text, params)
     ;(globalThis as Record<string, unknown>)['ehrRlsAdminPool'] = adminPool
   })
 
@@ -105,7 +105,7 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
         `SELECT relname, relforcerowsecurity
            FROM pg_class
           WHERE relname = ANY($1)`,
-        [FORCED_TABLES as unknown as string[]],
+        [FORCED_TABLES],
       )
       const byTable = new Map(
         result.rows.map((row) => [row['relname'], row['relforcerowsecurity']]),
@@ -137,7 +137,7 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
           WHERE r.rolname = $1
             AND n.nspname = 'public'
             AND c.relname = ANY($2)`,
-        [APP_ROLE, FORCED_TABLES as unknown as string[]],
+        [APP_ROLE, FORCED_TABLES],
       )
       expect(owned.rows, `${APP_ROLE} must own no EHR table`).toHaveLength(0)
     })
@@ -154,7 +154,7 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
           WHERE grantee = $1
             AND table_schema = 'public'
             AND table_name = ANY($2)`,
-        [APP_ROLE, FORCED_TABLES as unknown as string[]],
+        [APP_ROLE, FORCED_TABLES],
       )
       const byTable = new Map<string, Set<string>>()
       for (const row of grants.rows) {
