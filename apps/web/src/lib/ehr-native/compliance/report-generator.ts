@@ -233,7 +233,7 @@ export async function generateReport(
       break
     default: {
       const exhaustive: never = type
-      throw new Error(`Unsupported report type: ${exhaustive}`)
+      throw new Error(`Unsupported report type: ${String(exhaustive)}`)
     }
   }
 
@@ -243,7 +243,7 @@ export async function generateReport(
   const metadata: ReportMetadata = {
     reportId,
     type,
-    status: 'completed' as ReportStatus,
+    status: 'completed',
     format: request.format ?? 'json',
     period,
     tenantId,
@@ -320,7 +320,7 @@ export function computePeriodForSchedule(
     }
     default: {
       const exhaustive: never = schedule
-      throw new Error(`Unsupported schedule: ${exhaustive}`)
+      throw new Error(`Unsupported schedule: ${String(exhaustive)}`)
     }
   }
 
