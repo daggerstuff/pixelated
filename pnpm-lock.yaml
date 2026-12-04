@@ -729,8 +729,8 @@ importers:
         specifier: ^19.2.4
         version: 19.3.1
       react-chartjs-2:
-        specifier: ^5.3.1
-        version: 5.3.1(chart.js@4.6.2)(react@19.3.1)
+        specifier: ^6.0.0
+        version: 6.0.0(chart.js@4.6.2)(react@19.3.1)
       react-dom:
         specifier: ^19.2.4
         version: 19.3.1(react@19.3.1)
@@ -1069,8 +1069,8 @@ importers:
         specifier: ^9.1.7
         version: 9.1.7
       ioredis-mock:
-        specifier: ^8.13.1
-        version: 8.13.1(@types/ioredis-mock@8.2.8(ioredis@6.1.0(supports-color@10.2.2)))(ioredis@6.1.0(supports-color@10.2.2))
+        specifier: ^9.0.0
+        version: 9.0.0(@types/ioredis-mock@8.2.8(ioredis@6.1.0(supports-color@10.2.2)))(ioredis@6.1.0(supports-color@10.2.2))
       js-base64:
         specifier: ^3.9.8
         version: 3.9.8
@@ -3980,9 +3980,6 @@ packages:
 
   '@ioredis/commands@1.10.0':
     resolution: {integrity: sha512-UmeW7z4LfctwoQ5wkhVzgq8tXkreED2xZGpX+Bg+zA+WJFZCT6c062AfCK/Dfk81xZnnwdhJCUMkitihRaoC2Q==}
-
-  '@ioredis/commands@1.11.0':
-    resolution: {integrity: sha512-tuMmOu6dtyGFv/fzCjtapCJj/zgoHaFsqs3wKsroJSRXtlLmyL/t+B7uaQiavGk1F3WWFQcUqZwk92bpp9jKcA==}
 
   '@ioredis/commands@2.4.0':
     resolution: {integrity: sha512-fyu7ZM5RvtsYZ3pz4DFlPqSGB3aoVD9ir0vL6/TLtRo8EMuC7f0Z+qGBskDkUL/gJs5fzelxityZAfNNUCrVrQ==}
@@ -10466,12 +10463,12 @@ packages:
   invariant@2.2.4:
     resolution: {integrity: sha512-phJfQVBuaJM5raOpJjSfkiD6BpbCE4Ns//LaXl6wGYtUBY83nWS6Rf9tXm2e8VaK60JEjYldbPif/A2B1C2gNA==}
 
-  ioredis-mock@8.13.1:
-    resolution: {integrity: sha512-Wsi50AU+cMiI32nAgfwpUaJVBtb4iQdVsOHl9M6R3tePCO/8vGsToCVIG82XWAxN4Se55TZoOzVseu+QngFLyw==}
-    engines: {node: '>=12.22'}
+  ioredis-mock@9.0.0:
+    resolution: {integrity: sha512-EAc931gb4vwhj5wCpduCHLkswPRfFIWsEUEgeTyAdQ3ER7rfcR3Tq3KlrSzz4iafDPTgv3KU9F/jJyqjzza0fg==}
+    engines: {node: '>=20'}
     peerDependencies:
       '@types/ioredis-mock': ^8
-      ioredis: ^5
+      ioredis: ^5 || ^6
 
   ioredis@5.11.1:
     resolution: {integrity: sha512-ehuGcf94bQXhfagULNXrJdfnWO38v070jxSx/qE87Kjzmu2fU7ro5EFAb+OPituLqgfyuQaym5DlrNydW2sJ9A==}
@@ -12599,8 +12596,8 @@ packages:
     resolution: {integrity: sha512-JIT3bEEUZTOR2YS1walNEIfH4cF/cQeZcBUFq7ldqO6lR6g0X5CBq/S8rsa9omzZcsNf8qc36jCkWpKKtncrZg==}
     engines: {node: '>=20.0.0'}
 
-  react-chartjs-2@5.3.1:
-    resolution: {integrity: sha512-h5IPXKg9EXpjoBzUfyWJvllMjG2mQ4EiuHQFhms/AjUm0XSZHhyRy2xVmLXHKrtcdrPO4mnGqRtYoD0vp95A0A==}
+  react-chartjs-2@6.0.0:
+    resolution: {integrity: sha512-+kQd5ekL8DP1HVooZrJW7e4ZpNx7O3jxERv8+qg9XSExClt0sC/38MP0YdR3YIXjVeLQtAOlnlBXliYzT+MGUQ==}
     peerDependencies:
       chart.js: ^4.1.1
       react: ^19.2.4
@@ -17201,8 +17198,6 @@ snapshots:
   '@ioredis/as-callback@3.0.0': {}
 
   '@ioredis/commands@1.10.0': {}
-
-  '@ioredis/commands@1.11.0': {}
 
   '@ioredis/commands@2.4.0': {}
 
@@ -24083,15 +24078,15 @@ snapshots:
     dependencies:
       loose-envify: 1.4.0
 
-  ioredis-mock@8.13.1(@types/ioredis-mock@8.2.8(ioredis@6.1.0(supports-color@10.2.2)))(ioredis@6.1.0(supports-color@10.2.2)):
+  ioredis-mock@9.0.0(@types/ioredis-mock@8.2.8(ioredis@6.1.0(supports-color@10.2.2)))(ioredis@6.1.0(supports-color@10.2.2)):
     dependencies:
       '@ioredis/as-callback': 3.0.0
-      '@ioredis/commands': 1.11.0
+      '@ioredis/commands': 2.4.0
       '@types/ioredis-mock': 8.2.8(ioredis@6.1.0(supports-color@10.2.2))
       fengari: 0.1.5
       fengari-interop: 0.1.4(fengari@0.1.5)
       ioredis: 6.1.0(supports-color@10.2.2)
-      semver: 7.8.5
+      semver: 7.8.6
 
   ioredis@5.11.1(supports-color@10.2.2):
     dependencies:
@@ -26491,7 +26486,7 @@ snapshots:
 
   re2js@2.9.1: {}
 
-  react-chartjs-2@5.3.1(chart.js@4.6.2)(react@19.3.1):
+  react-chartjs-2@6.0.0(chart.js@4.6.2)(react@19.3.1):
     dependencies:
       chart.js: 4.6.2
       react: 19.3.1
@@ -28854,7 +28849,6 @@ time:
   html-escaper@3.0.3: '2021-02-18T08:35:19.586Z'
   husky@9.1.7: '2024-11-18T15:28:26.026Z'
   idb@8.0.4: '2026-10-06T08:20:40.245Z'
-  ioredis-mock@8.13.1: '2025-10-29T15:34:25.148Z'
   jigsawstack@0.4.6: '2026-07-06T22:49:40.597Z'
   jotai@2.20.3: '2026-08-24T07:26:18.202Z'
   jsonwebtoken@9.0.3: '2025-12-04T10:27:57.257Z'
@@ -28881,7 +28875,6 @@ time:
   postinstall-postinstall@2.1.0: '2020-03-27T11:28:06.658Z'
   prop-types@15.8.1: '2022-01-05T00:08:33.458Z'
   qrcode@1.5.4: '2024-08-05T21:52:58.518Z'
-  react-chartjs-2@5.3.1: '2025-10-27T16:41:52.213Z'
   react-dom@19.3.1: '2026-10-14T16:49:10.081Z'
   react-hot-toast@2.6.1: '2026-09-16T12:45:49.652Z'
   react@19.3.1: '2026-10-14T16:47:15.290Z'
