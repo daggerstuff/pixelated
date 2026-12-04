@@ -372,7 +372,9 @@ export async function activateBreakGlass(
       reason,
       consentBypassed: true,
     },
-    notes: `Break-glass: ${permission} for patient ${patientId}. Reason: ${reason}`,
+    // The patientId lives in the structured audit row (same table); the
+    // free-text note stays free of identifiers.
+    notes: `Break-glass: ${permission}. Reason: ${reason}`,
   })
 
   logger.warn('Break-glass access granted', {

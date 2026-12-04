@@ -41,7 +41,10 @@ export function isSealedValue(raw: unknown): raw is SealedValue {
 export function sealForStorage(value: unknown): string {
   const key = phiEncryptionKey()
   if (!key) {
-    if (process.env['NODE_ENV'] === 'production') throw missingKey()
+    // Passthrough is allowed only for explicit local development/test runs.
+    // Every other environment (unset, staging, production) fails closed.
+    const env = process.env['NODE_ENV']
+    if (env !== 'development' && env !== 'test') throw missingKey()
     if (!warnedMissingKey) {
       warnedMissingKey = true
       console.warn(

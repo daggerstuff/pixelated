@@ -34,4 +34,22 @@ describe('sanitizeRoutePath', () => {
       '/api/ehr/v1/patients/',
     )
   })
+
+  it('redacts any segment directly under a PHI collection, even names', () => {
+    expect(sanitizeRoutePath('/api/ehr/v1/patients/John%20Doe')).toBe(
+      '/api/ehr/v1/patients/:id',
+    )
+    expect(sanitizeRoutePath('/api/ehr/v1/patients/jane/encounters')).toBe(
+      '/api/ehr/v1/patients/:id/encounters',
+    )
+    expect(sanitizeRoutePath('/api/ehr/v1/encounters/office-visit-2024')).toBe(
+      '/api/ehr/v1/encounters/:id',
+    )
+  })
+
+  it('keeps known route literals after a redacted segment', () => {
+    expect(sanitizeRoutePath('/api/ehr/v1/patients/John%20Doe/chart')).toBe(
+      '/api/ehr/v1/patients/:id/chart',
+    )
+  })
 })

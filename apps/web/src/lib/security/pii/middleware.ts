@@ -113,8 +113,11 @@ async function piiMiddleware(
     // Continue to next middleware/handler
     return next()
   } catch (error: unknown) {
-    // Do not log the error object: it can carry request data (URL, headers).
-    logger.error('Error in PII middleware')
+    // Error objects can carry request data (URL, headers); log only the
+    // error's class name, which carries no request content.
+    logger.error('Error in PII middleware', {
+      kind: error instanceof Error ? error.name : 'unknown',
+    })
     return new Response('Internal Server Error', { status: 500 })
   }
 }
