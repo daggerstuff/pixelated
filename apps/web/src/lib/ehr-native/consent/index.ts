@@ -40,9 +40,10 @@ export {
   StateConsentRulesRepository,
   stateConsentRulesRepository,
   type StateConsentRuleRow,
-  type StateRuleAuditRow,
   type ActorContext,
 } from './state-rules/repository'
+
+export { type StateRuleAuditRow } from './state-rules/audit-log'
 
 export {
   StateConsentRulesCache,
