@@ -33,7 +33,7 @@ interface PoolWithConnectEvent {
 }
 
 // Database configuration
-export interface DatabaseConfig {
+interface DatabaseConfig {
   host: string
   port: number
   database: string
