@@ -1,0 +1,119 @@
+.github/workflows/pr-agent.yml
+  s_f2335979425d81::t_f4b5fb312457af 4-7,10-12,15-27,29-36,38-84
+tools/px/src/lib/invoke.ts
+  s_f2335979425d81::t_f4b5fb312457af 56
+agents/pipeline-agent/README.md
+  s_f2335979425d81::t_f4b5fb312457af 14,19
+tools/agent_runner/eve_adapter.py
+  s_f2335979425d81::t_bb71e3b240b3c0 97
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection/services/linguistic_service.py
+  s_f2335979425d81::t_bb71e3b240b3c0 44,47,53,70,104-106,147
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection/routers/bias_analysis.py
+  s_f2335979425d81::t_bb71e3b240b3c0 66
+experiments/compare_endpoints.py
+  s_f2335979425d81::t_bb71e3b240b3c0 36,51,59,62-67,124,141,146-147
+  s_f2335979425d81::t_4a1d89c3740c7f 8-11
+.github/AI_REVIEWERS.md
+  s_f2335979425d81::t_f4b5fb312457af 7-11
+agents/pipeline-agent/package.json
+  s_f2335979425d81::t_f4b5fb312457af 46
+agents/pipeline-agent/agent/tools/curate_dataset.ts
+  s_f2335979425d81::t_f4b5fb312457af 76-78,120-126
+.github/workflows/labeler.yml
+  s_4a198687b00ad4::t_e645256a49f909 13-16,22,24
+scripts/task_sync/provider_bridge.py
+  s_f2335979425d81::t_bb71e3b240b3c0 218,278
+agents/advisor-agent/README.md
+  s_f2335979425d81::t_f4b5fb312457af 15
+.greptile/README.md
+  s_f2335979425d81::t_f4b5fb312457af 8-9,11-12
+packages/deslop/landing/index.html
+  s_f2335979425d81::t_6744466830b62f 757-758
+scripts/ci/ci-ops-dashboard.py
+  s_f2335979425d81::t_bb71e3b240b3c0 395
+.linear/environment.json
+  s_f2335979425d81::t_f4b5fb312457af 8
+.github/workflows/vercel-policy.md
+  s_f2335979425d81::t_f4b5fb312457af 24-26,28-29
+AGENTS.md
+  s_f2335979425d81::t_f4b5fb312457af 125-141,143
+experiments/experiment_runner.py
+  s_f2335979425d81::t_bb71e3b240b3c0 19,169
+  s_f2335979425d81::t_432f576f2714e8 5,8,10
+.linear/agent.md
+  s_f2335979425d81::t_f4b5fb312457af 7-9,12-15,19,25-26,30,33
+  s_f2335979425d81::t_a36552faf9447c 6
+scripts/data/ingest_iansteenstra_therapy_eval.py
+  s_f2335979425d81::t_bb71e3b240b3c0 77
+infra/modal/README.md
+  s_f2335979425d81::t_f4b5fb312457af 13-19,56,60,63,66,68,123-124,143,145-146,173-177,223-230,276-287
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection/routers/errors.py
+  s_f2335979425d81::t_bb71e3b240b3c0 13
+tools/gdrive-dataset-manager/src/gdrive_index/auth.py
+  s_f2335979425d81::t_bb71e3b240b3c0 31
+scripts/services/monthly_llm_driver/dispatch_resume_gate.py
+  s_f2335979425d81::t_bb71e3b240b3c0 503
+tools/agent_runner/pr_bridge.py
+  s_f2335979425d81::t_bb71e3b240b3c0 113
+experiments/config_experiments_2_4_5_6.py
+  s_f2335979425d81::t_bb71e3b240b3c0 121
+  s_f2335979425d81::t_60e96cd871971c 9,11
+scripts/task_sync/tri_sync.py
+  s_f2335979425d81::t_bb71e3b240b3c0 1052
+apps/web/src/lib/ai/bias-detection/python-service/celery_config.py
+  s_f2335979425d81::t_bb71e3b240b3c0 48
+scripts/task_sync/config.py
+  s_f2335979425d81::t_bb71e3b240b3c0 24
+apps/web/src/lib/ai/bias-detection/python-service/tests/test_linguistic_analyzer.py
+  s_f2335979425d81::t_bb71e3b240b3c0 17
+experiments/config_experiment_3.py
+  s_f2335979425d81::t_bb71e3b240b3c0 35
+index.ts
+  s_f2335979425d81::t_f4b5fb312457af 1-2,5-6,12,14,18-20
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection/middleware.py
+  s_f2335979425d81::t_bb71e3b240b3c0 31
+ai
+  s_6b71a9005e907e::t_a151ef89fd1a16 1
+planning/training-strategy-2026-11-24.md
+  s_e73733aa39a2ab::t_507a59d403dcf3 3-4,584
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fc0b0b89c56a640e5c29b9aeff28905dd4146f14",
+  "prompts": {},
+  "sessions": {
+    "s_4a198687b00ad4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a654db6d-6619-4469-ba59-340d162a3003",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_6b71a9005e907e": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "14a2d3e5-c47d-4d8e-a96a-1afff99bd6d7",
+        "model": "custom:9Router-nvidia-step-5-preview"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_e73733aa39a2ab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a35-1132-7812-ae9f-fcf7daf2d87b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_f2335979425d81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "143b1e48-bce7-4547-acd6-6ceb4955b7f1",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
