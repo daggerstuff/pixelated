@@ -46,7 +46,10 @@ export const GET = async ({ request, cookies, params }: BaseAPIContext) => {
       })
     }
 
-    const rule = await stateConsentRulesRepository.getById(ruleId)
+    const rule = await stateConsentRulesRepository.getById(
+      ruleId,
+      buildActor(admin),
+    )
     if (!rule) {
       return new Response(JSON.stringify({ error: 'Rule not found' }), {
         status: 404,
@@ -54,7 +57,11 @@ export const GET = async ({ request, cookies, params }: BaseAPIContext) => {
       })
     }
 
-    const auditLog = await stateConsentRulesRepository.getAuditLog(ruleId)
+    const auditLog = await stateConsentRulesRepository.getAuditLog(
+      ruleId,
+      50,
+      buildActor(admin),
+    )
 
     return new Response(JSON.stringify({ rule, auditLog }), {
       status: 200,

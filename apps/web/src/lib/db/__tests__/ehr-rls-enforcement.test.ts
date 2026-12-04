@@ -269,5 +269,34 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
       })
       expect(row?.['visible']).toBe(0)
     })
+
+    it('a portal patient claim can create its own appointment', async () => {
+      const row = await claimAs(TENANT_A, 'patient', {
+        sql: `INSERT INTO ehr_appointment
+                (tenant_id, patient_id, start_time, fhir_resource)
+              VALUES ($1, $2, NOW(), '{"resourceType":"Appointment"}')
+              RETURNING appointment_id`,
+        params: [TENANT_A, PATIENT_A],
+      })
+      expect(row?.['appointment_id']).toBeTruthy()
+      await adminQuery(
+        `DELETE FROM ehr_appointment WHERE appointment_id = $1`,
+        [row?.['appointment_id']],
+      )
+    })
+
+    it('a technician claim can update its own patient record', async () => {
+      const row = await claimAs(TENANT_A, 'technician', {
+        sql: `UPDATE ehr_patient SET family_name = 'Probe'
+              WHERE patient_id = $1
+              RETURNING patient_id`,
+        params: [PATIENT_A],
+      })
+      expect(row?.['patient_id']).toBe(PATIENT_A)
+      await adminQuery(
+        `UPDATE ehr_patient SET family_name = NULL WHERE patient_id = $1`,
+        [PATIENT_A],
+      )
+    })
   })
 })

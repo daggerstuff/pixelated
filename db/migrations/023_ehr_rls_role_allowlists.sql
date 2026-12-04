@@ -122,8 +122,8 @@ CREATE POLICY ehr_patient_insert
         tenant_id = current_setting('app.tenant_id')::uuid
         AND current_setting('request.jwt.claims', true)::jsonb->>'role' IN (
             'physician', 'nurse', 'medicalAssistant', 'careCoordinator',
-            'frontDesk', 'therapist', 'supervisor', 'healthInformationManager',
-            'systemAdmin'
+            'frontDesk', 'technician', 'therapist', 'supervisor',
+            'socialWorker', 'healthInformationManager', 'systemAdmin'
         )
     );
 
@@ -134,8 +134,8 @@ CREATE POLICY ehr_patient_update
         tenant_id = current_setting('app.tenant_id')::uuid
         AND current_setting('request.jwt.claims', true)::jsonb->>'role' IN (
             'physician', 'nurse', 'medicalAssistant', 'careCoordinator',
-            'frontDesk', 'therapist', 'supervisor', 'healthInformationManager',
-            'systemAdmin'
+            'frontDesk', 'technician', 'therapist', 'supervisor',
+            'socialWorker', 'healthInformationManager', 'systemAdmin'
         )
         AND (
             ehr_patient_has_consent(patient_id, tenant_id, 'minimal')
@@ -149,8 +149,8 @@ CREATE POLICY ehr_patient_update
         tenant_id = current_setting('app.tenant_id')::uuid
         AND current_setting('request.jwt.claims', true)::jsonb->>'role' IN (
             'physician', 'nurse', 'medicalAssistant', 'careCoordinator',
-            'frontDesk', 'therapist', 'supervisor', 'healthInformationManager',
-            'systemAdmin'
+            'frontDesk', 'technician', 'therapist', 'supervisor',
+            'socialWorker', 'healthInformationManager', 'systemAdmin'
         )
     );
 
@@ -239,7 +239,7 @@ CREATE POLICY ehr_appointment_insert
         AND current_setting('request.jwt.claims', true)::jsonb->>'role' IN (
             'physician', 'nurse', 'medicalAssistant', 'careCoordinator',
             'frontDesk', 'technician', 'therapist', 'supervisor',
-            'socialWorker', 'systemAdmin'
+            'socialWorker', 'patient', 'admin', 'systemAdmin'
         )
     );
 
@@ -251,7 +251,7 @@ CREATE POLICY ehr_appointment_update
         AND current_setting('request.jwt.claims', true)::jsonb->>'role' IN (
             'physician', 'nurse', 'medicalAssistant', 'careCoordinator',
             'frontDesk', 'technician', 'therapist', 'supervisor',
-            'socialWorker', 'systemAdmin'
+            'socialWorker', 'patient', 'admin', 'systemAdmin'
         )
     )
     WITH CHECK (
@@ -259,7 +259,7 @@ CREATE POLICY ehr_appointment_update
         AND current_setting('request.jwt.claims', true)::jsonb->>'role' IN (
             'physician', 'nurse', 'medicalAssistant', 'careCoordinator',
             'frontDesk', 'technician', 'therapist', 'supervisor',
-            'socialWorker', 'systemAdmin'
+            'socialWorker', 'patient', 'admin', 'systemAdmin'
         )
     );
 
@@ -306,7 +306,7 @@ CREATE POLICY ehr_document_reference_insert
         tenant_id = current_setting('app.tenant_id')::uuid
         AND current_setting('request.jwt.claims', true)::jsonb->>'role' IN (
             'physician', 'nurse', 'therapist', 'supervisor',
-            'healthInformationManager', 'systemAdmin'
+            'healthInformationManager', 'patient', 'admin', 'systemAdmin'
         )
     );
 

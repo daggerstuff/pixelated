@@ -398,6 +398,10 @@ let activeConfig: DatabaseConfig | null = null
 // transaction() in production before the first statement runs.
 let ehrApplicationRoleVerified = false
 
+// Set only by the migration runner via initializeDatabase({ allowOwnerRole:
+// true }), which must connect as an owner to apply DDL.
+let ehrOwnerRoleAllowed = false
+
 // When each pooled client connected. Used to recycle a client that has outlived
 // `clientLifetimeSeconds` before it is handed to a statement.
 const clientConnectedAt = new WeakMap<PoolClient, number>()
@@ -436,10 +440,23 @@ function normalisePoolSize(value: number): number {
   return Math.floor(value)
 }
 
+export interface InitializeDatabaseOptions extends Partial<DatabaseConfig> {
+  allowOwnerRole?: boolean
+}
+
 /**
  * Initialize database connection pool
  */
-export function initializeDatabase(config: Partial<DatabaseConfig> = {}): Pool {
+export function initializeDatabase(
+  config: InitializeDatabaseOptions = {},
+): Pool {
+  const { allowOwnerRole, ...poolConfig } = config
+  if (allowOwnerRole) {
+    ehrOwnerRoleAllowed = true
+    logger.warn(
+      'EHR application-role guard disabled for this process: the migration runner may connect with owner privileges.',
+    )
+  }
   if (pool) {
     return hardenPool(pool)
   }
@@ -457,8 +474,8 @@ export function initializeDatabase(config: Partial<DatabaseConfig> = {}): Pool {
     )
   }
 
-  lastConfig = config
-  const finalConfig = { ...resolveDefaultConfig(), ...config }
+  lastConfig = poolConfig
+  const finalConfig = { ...resolveDefaultConfig(), ...poolConfig }
   activeConfig = finalConfig
   const newPool = new Pool({
     ...finalConfig,
@@ -1046,7 +1063,8 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
 ): Promise<DbQueryResult<T>> {
   if (
     process.env['NODE_ENV'] === 'production' &&
-    !ehrApplicationRoleVerified
+    !ehrApplicationRoleVerified &&
+    !ehrOwnerRoleAllowed
   ) {
     await assertEhrApplicationRole()
   }
@@ -1078,7 +1096,8 @@ export async function transaction<T>(
 ): Promise<T> {
   if (
     process.env['NODE_ENV'] === 'production' &&
-    !ehrApplicationRoleVerified
+    !ehrApplicationRoleVerified &&
+    !ehrOwnerRoleAllowed
   ) {
     await assertEhrApplicationRole()
   }
@@ -1147,7 +1166,10 @@ export async function assertEhrApplicationRole(): Promise<EhrApplicationRoleInfo
     )
     const row = result.rows[0]
     if (!row) {
-      throw new EhrApplicationRoleError('unknown', 'could not be resolved in pg_roles')
+      throw new EhrApplicationRoleError(
+        'unknown',
+        'could not be resolved in pg_roles',
+      )
     }
     const violations: string[] = []
     if (row.superuser) violations.push('is a superuser')

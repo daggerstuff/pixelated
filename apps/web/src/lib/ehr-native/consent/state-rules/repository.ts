@@ -150,19 +150,20 @@ export class StateConsentRulesRepository {
    *
    * The policies gate by JWT role, not tenant. Reads of active rules are open
    * to any role; reads of inactive rules require compliance/HIM/systemAdmin.
-   * `actor` is the caller's claims; when omitted the repository runs as the
-   * system actor, which the policies treat as a privileged reader.
+   * `actor` is the caller's claims; the claims carry exactly the actor given,
+   * so a null role only reaches rows the 016 policies admit to every role (the
+   * status='active' branch).
    */
   private async withRuleRLS<TResult>(
     actor:
-      | { tenantId?: string | null; userId?: string; role?: string }
+      | { tenantId?: string | null; userId?: string; role?: string | null }
       | undefined,
     work: (client: PoolClient) => Promise<TResult>,
   ): Promise<TResult> {
     return transaction(async (client) => {
       const claims = JSON.stringify({
         sub: actor?.userId ?? null,
-        role: actor?.role ?? 'systemAdmin',
+        role: actor?.role ?? null,
         break_glass: false,
       })
       await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [
@@ -241,8 +242,11 @@ export class StateConsentRulesRepository {
   /**
    * Get a rule by its ID.
    */
-  async getById(ruleId: string): Promise<StateConsentRuleRecord | null> {
-    return this.withRuleRLS(undefined, async (client) => {
+  async getById(
+    ruleId: string,
+    actor?: ActorContext,
+  ): Promise<StateConsentRuleRecord | null> {
+    return this.withRuleRLS(actor, async (client) => {
       const result = await client.query<StateConsentRuleRow>(
         `SELECT * FROM ehr_state_consent_rules WHERE rule_id = $1`,
         [ruleId],
@@ -262,6 +266,7 @@ export class StateConsentRulesRepository {
       page?: number
       limit?: number
     } = {},
+    actor?: ActorContext,
   ): Promise<StateConsentRuleRecord[]> {
     const conditions: string[] = []
     const params: unknown[] = []
@@ -291,7 +296,7 @@ export class StateConsentRulesRepository {
 
     params.push(limit, offset)
 
-    return this.withRuleRLS(undefined, async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       const result = await client.query<StateConsentRuleRow>(
         `SELECT * FROM ehr_state_consent_rules
          ${where}
@@ -310,31 +315,35 @@ export class StateConsentRulesRepository {
   async getActiveRule(
     stateCode: string,
     tenantId?: string | null,
+    callerRole?: string | null,
   ): Promise<StateConsentRuleRecord | null> {
     const upperStateCode = stateCode.toUpperCase()
-    return this.withRuleRLS({ tenantId: tenantId ?? null }, async (client) => {
-      if (tenantId) {
-        const tenantResult = await client.query<StateConsentRuleRow>(
+    return this.withRuleRLS(
+      { tenantId: tenantId ?? null, role: callerRole ?? null },
+      async (client) => {
+        if (tenantId) {
+          const tenantResult = await client.query<StateConsentRuleRow>(
+            `SELECT * FROM ehr_state_consent_rules
+               WHERE state_code = $1 AND status = 'active' AND tenant_id = $2
+                 AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)
+               ORDER BY version DESC LIMIT 1`,
+            [upperStateCode, tenantId],
+          )
+          if (tenantResult.rows[0]) {
+            return mapRuleRow(tenantResult.rows[0])
+          }
+        }
+
+        const result = await client.query<StateConsentRuleRow>(
           `SELECT * FROM ehr_state_consent_rules
-             WHERE state_code = $1 AND status = 'active' AND tenant_id = $2
+             WHERE state_code = $1 AND status = 'active' AND tenant_id IS NULL
                AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)
              ORDER BY version DESC LIMIT 1`,
-          [upperStateCode, tenantId],
+          [upperStateCode],
         )
-        if (tenantResult.rows[0]) {
-          return mapRuleRow(tenantResult.rows[0])
-        }
-      }
-
-      const result = await client.query<StateConsentRuleRow>(
-        `SELECT * FROM ehr_state_consent_rules
-           WHERE state_code = $1 AND status = 'active' AND tenant_id IS NULL
-             AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)
-           ORDER BY version DESC LIMIT 1`,
-        [upperStateCode],
-      )
-      return result.rows[0] ? mapRuleRow(result.rows[0]) : null
-    })
+        return result.rows[0] ? mapRuleRow(result.rows[0]) : null
+      },
+    )
   }
 
   /**
@@ -358,18 +367,22 @@ export class StateConsentRulesRepository {
   async getLatestVersion(
     stateCode: string,
     tenantId?: string | null,
+    callerRole?: string | null,
   ): Promise<number> {
-    return this.withRuleRLS({ tenantId: tenantId ?? null }, async (client) => {
-      const result = await client.query<{ max_version: number }>(
-        `SELECT COALESCE(MAX(version), 0) AS max_version
-           FROM ehr_state_consent_rules
-           WHERE state_code = $1
-             AND COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid)
-               = COALESCE($2, '00000000-0000-0000-0000-000000000000'::uuid)`,
-        [stateCode, tenantId ?? null],
-      )
-      return result.rows[0]?.max_version ?? 0
-    })
+    return this.withRuleRLS(
+      { tenantId: tenantId ?? null, role: callerRole ?? null },
+      async (client) => {
+        const result = await client.query<{ max_version: number }>(
+          `SELECT COALESCE(MAX(version), 0) AS max_version
+             FROM ehr_state_consent_rules
+             WHERE state_code = $1
+               AND COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid)
+                 = COALESCE($2, '00000000-0000-0000-0000-000000000000'::uuid)`,
+          [stateCode, tenantId ?? null],
+        )
+        return result.rows[0]?.max_version ?? 0
+      },
+    )
   }
 
   // -------------------------------------------------------------------------
@@ -610,7 +623,7 @@ export class StateConsentRulesRepository {
     actor: ActorContext,
     notes?: string,
   ): Promise<StateConsentRuleRecord | null> {
-    const rule = await this.getById(ruleId)
+    const rule = await this.getById(ruleId, actor)
     if (!rule || rule.status === 'active') return null
 
     return await this.transitionStatus(
@@ -675,8 +688,9 @@ export class StateConsentRulesRepository {
   async getAuditLog(
     ruleId: string,
     limit = 50,
+    actor?: ActorContext,
   ): Promise<StateRuleAuditRecord[]> {
-    return this.withRuleRLS(undefined, async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       const result = await client.query<StateRuleAuditRow>(
         `SELECT * FROM ehr_state_consent_rules_audit
          WHERE rule_id = $1
@@ -694,8 +708,9 @@ export class StateConsentRulesRepository {
   async getAuditLogByState(
     stateCode: string,
     limit = 100,
+    actor?: ActorContext,
   ): Promise<StateRuleAuditRecord[]> {
-    return this.withRuleRLS(undefined, async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       const result = await client.query<StateRuleAuditRow>(
         `SELECT * FROM ehr_state_consent_rules_audit
          WHERE state_code = $1

@@ -1,6 +1,9 @@
 import { verifyAdmin } from '@/lib/admin/middleware'
 import type { BaseAPIContext } from '@/lib/auth/apiRouteTypes'
-import { stateConsentRulesRepository } from '@/lib/ehr-native/consent/state-rules/repository'
+import {
+  stateConsentRulesRepository,
+  mapAdminRoleToEhrRole,
+} from '@/lib/ehr-native/consent/state-rules/repository'
 
 export const prerender = false
 
@@ -42,9 +45,15 @@ export const GET = async ({ request, cookies }: BaseAPIContext) => {
       Math.max(1, parseInt(searchParams.get('limit') ?? '50', 10)),
     )
 
+    const actor = {
+      userId: admin.userId,
+      role: mapAdminRoleToEhrRole(admin.role),
+    }
+
     const entries = await stateConsentRulesRepository.getAuditLogByState(
       stateCode.toUpperCase(),
       limit,
+      actor,
     )
 
     return new Response(

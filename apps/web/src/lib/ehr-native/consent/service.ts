@@ -127,6 +127,7 @@ export class ConsentService {
         treatmentCategory,
         tenantId,
         patientId,
+        callerRole: caller.role,
       }
 
       const engineResult = await stateConsentRulesEngine.evaluateConsent(

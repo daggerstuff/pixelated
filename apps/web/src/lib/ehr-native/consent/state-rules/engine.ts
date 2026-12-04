@@ -44,6 +44,8 @@ export interface PatientConsentContext {
   tenantId?: string | null
   /** Patient UUID — passed to Phase 1 validateConsent callback. */
   patientId?: string
+  /** The EHR role of the caller whose claims the RLS policies evaluate. */
+  callerRole?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -103,6 +105,7 @@ export class StateConsentRulesEngine {
     const ruleRecord = await stateConsentRulesCache.getActiveRule(
       context.stateCode ?? '',
       context.tenantId,
+      context.callerRole,
     )
 
     let stateRules: StateConsentRules
@@ -292,6 +295,7 @@ export class StateConsentRulesEngine {
     const ruleRecord = await stateConsentRulesCache.getActiveRule(
       context.stateCode ?? '',
       context.tenantId,
+      context.callerRole,
     )
 
     let stateRules: StateConsentRules
