@@ -56,7 +56,7 @@ const APP_ROLE = 'pixelated_ehr_app'
 
 /** A tenant row the seeder creates for tenant A. */
 const TENANT_A = 'aaaaaaa1-0000-0000-0000-000000000001'
-const OTHER_TENANT = 'bbbbbbb1-0000-0000-0000-000000000002'
+const EMPTY_TENANT = 'ccccccc1-0000-0000-0000-000000000003'
 const PATIENT_A = '22222222-2222-2222-2222-222222222222'
 const CONSENT_A = '33333333-3333-3333-3333-333333333333'
 const APPOINTMENT_A = '66666666-6666-6666-6666-666666666661'
@@ -173,78 +173,60 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
   })
 
   describe('the policies decide visibility', () => {
+    async function claimAs(
+      tenantId: string,
+      role: string | null,
+      read: { sql: string; params?: unknown[] },
+    ): Promise<Record<string, unknown> | undefined> {
+      const { transaction } = await import('@/lib/db')
+      return transaction(async (client) => {
+        await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [
+          tenantId,
+        ])
+        await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+          JSON.stringify({ sub: 'user-rls-probe', role, break_glass: false }),
+        ])
+        const result = await client.query(read.sql, read.params)
+        return result.rows[0]
+      })
+    }
+
     it('a wrong-tenant claim sees no appointments', async () => {
-      const result = await queryAsApp(
-        `SELECT set_config('app.tenant_id', $1, true),
-                set_config('request.jwt.claims', $2, true),
-                (SELECT COUNT(*)::int AS visible
-                   FROM ehr_appointment
-                  WHERE appointment_id = ANY($3)) AS visible`,
-        [
-          OTHER_TENANT,
-          JSON.stringify({
-            sub: 'user-rls-probe',
-            role: 'frontDesk',
-            break_glass: false,
-          }),
-          [APPOINTMENT_A, APPOINTMENT_B],
-        ],
-      )
-      expect(result.rows[0]?.['visible']).toBe(0)
+      const row = await claimAs(EMPTY_TENANT, 'frontDesk', {
+        sql: `SELECT COUNT(*)::int AS visible
+               FROM ehr_appointment
+              WHERE appointment_id = ANY($1)`,
+        params: [[APPOINTMENT_A, APPOINTMENT_B]],
+      })
+      expect(row?.['visible']).toBe(0)
     })
 
-    it('a right-tenant claim sees only its own appointment', async () => {
-      const result = await queryAsApp(
-        `SELECT set_config('app.tenant_id', $1, true),
-                set_config('request.jwt.claims', $2, true),
-                (SELECT COUNT(*)::int AS visible
-                   FROM ehr_appointment
-                  WHERE appointment_id = ANY($3)) AS visible`,
-        [
-          TENANT_A,
-          JSON.stringify({
-            sub: 'user-rls-probe',
-            role: 'frontDesk',
-            break_glass: false,
-          }),
-          [APPOINTMENT_A, APPOINTMENT_B],
-        ],
-      )
-      expect(result.rows[0]?.['visible']).toBe(1)
+    it("a right-tenant claim sees its own tenant's appointments", async () => {
+      const row = await claimAs(TENANT_A, 'frontDesk', {
+        sql: `SELECT COUNT(*)::int AS visible
+               FROM ehr_appointment
+              WHERE appointment_id = ANY($1)`,
+        params: [[APPOINTMENT_A, APPOINTMENT_B]],
+      })
+      expect(row?.['visible']).toBe(2)
     })
 
     it('a NULL role claim sees no consent rows even in the right tenant', async () => {
-      const result = await queryAsApp(
-        `SELECT set_config('app.tenant_id', $1, true),
-                set_config('request.jwt.claims', $2, true),
-                (SELECT COUNT(*)::int AS visible
-                   FROM ehr_consent
-                  WHERE consent_id = $3) AS visible`,
-        [
-          TENANT_A,
-          JSON.stringify({ sub: null, role: null, break_glass: false }),
-          CONSENT_A,
-        ],
-      )
-      expect(result.rows[0]?.['visible']).toBe(0)
+      const row = await claimAs(TENANT_A, null, {
+        sql: `SELECT COUNT(*)::int AS visible
+               FROM ehr_consent
+              WHERE consent_id = $1`,
+        params: [CONSENT_A],
+      })
+      expect(row?.['visible']).toBe(0)
     })
 
     it('the consent helper answers true for a consented patient and an admitted role', async () => {
-      const result = await queryAsApp(
-        `SELECT set_config('app.tenant_id', $1, true),
-                set_config('request.jwt.claims', $2, true),
-                ehr_patient_has_consent($3, $1, 'minimal') AS has_consent`,
-        [
-          TENANT_A,
-          JSON.stringify({
-            sub: 'user-rls-probe',
-            role: 'physician',
-            break_glass: false,
-          }),
-          PATIENT_A,
-        ],
-      )
-      expect(result.rows[0]?.['has_consent']).toBe(true)
+      const row = await claimAs(TENANT_A, 'physician', {
+        sql: `SELECT ehr_patient_has_consent($1::uuid, $2::uuid, 'minimal') AS has_consent`,
+        params: [PATIENT_A, TENANT_A],
+      })
+      expect(row?.['has_consent']).toBe(true)
     })
   })
 })

@@ -227,7 +227,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
       await new EncounterRepository({ ...ctx }).findPatientIdById(ENCOUNTER_A),
     ).toBe(PATIENT)
 
-    vi.spyOn(EncounterRepository.prototype, 'deactivate').mockResolvedValue(
+    vi.spyOn(EncounterRepository.prototype, 'deactivateVersioned').mockResolvedValue(
       null,
     )
     try {
@@ -683,7 +683,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
   // 404 and the tenant B record is untouched — a refusal, not a deletion.
   it("a tenant A front-desk user with manage_schedule cannot delete tenant B's appointment", async () => {
     const OTHER_TENANT = 'bbbbbbb1-0000-0000-0000-000000000002'
-    const APPOINTMENT_B = '66666666-6666-6666-6666-666666666662'
+    const APPOINTMENT_B = '66666666-6666-6666-6666-666666666663'
 
     // Seed the victim row on the BYPASSRLS admin connection so the test does
     // not depend on RLS session variables.

@@ -100,13 +100,22 @@ GRANT EXECUTE ON FUNCTION ehr_patient_has_consent(uuid, uuid, text)
 --
 --   1. Set a password out of band:
 --        ALTER ROLE pixelated_ehr_app LOGIN PASSWORD '<from secret manager>';
---   2. Point the application's DATABASE_URL at it:
+--   2. Use the role for an EHR-scoped connection pool, e.g.:
 --        postgresql://pixelated_ehr_app:<secret>@<host>:5432/<database>
 --
+-- Step 2 is narrower than it looks: this role is scoped to the EHR surface.
+-- Its grants cover the twelve EHR tables, schema USAGE, sequences, and the
+-- consent helper, nothing else. The shared application DATABASE_URL also
+-- serves users, sessions, and the migration runner's schema_migrations
+-- ledger, none of which this role can touch, so pointing the shared DSN at
+-- pixelated_ehr_app breaks every non-EHR query and `pnpm db:migrate` itself.
+-- Do not replace the shared application DSN with this role until its grants
+-- are widened or a dedicated EHR-scoped pool exists.
+--
 -- Both steps are environment configuration, not schema, and are out of scope
--- for a SQL migration. Until step 2 lands, the deployment still connects as
--- the owner; migration 022's FORCE is what makes that connection subject to
--- the policies.
+-- for a SQL migration. Until an EHR-scoped pool connects as this role, the
+-- deployment still connects as the owner; migration 022's FORCE is what
+-- makes that connection subject to the policies.
 --
 -- Rollback: 021_ehr_app_role.rollback.sql drops the role. Roll it back only
 -- after rolling back 022, because 022's FORCE policies depend on a non-owner

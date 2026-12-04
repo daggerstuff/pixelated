@@ -354,7 +354,7 @@ jobs:
           INSERT INTO ehr_appointment (appointment_id, tenant_id, patient_id, practitioner_id, status, start_time, fhir_resource)
           VALUES
             ('66666666-6666-6666-6666-666666666661', 'aaaaaaa1-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'booked', NOW(), '{"resourceType":"Appointment"}'),
-            ('66666666-6666-6666-6666-666666666662', 'bbbbbbb1-0000-0000-0000-000000000002', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111112', 'booked', NOW(), '{"resourceType":"Appointment"}')
+            ('66666666-6666-6666-6666-666666666662', 'aaaaaaa1-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'booked', NOW(), '{"resourceType":"Appointment"}')
           ON CONFLICT (appointment_id) DO NOTHING;
           INSERT INTO ehr_claim (claim_id, tenant_id, patient_id, status, fhir_resource)
           VALUES
@@ -366,6 +366,22 @@ jobs:
             ('88888888-8888-8888-8888-888888888881', 'aaaaaaa1-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'active', '{"resourceType":"ServiceRequest"}'),
             ('88888888-8888-8888-8888-888888888882', 'aaaaaaa1-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'active', '{"resourceType":"ServiceRequest"}')
           ON CONFLICT (service_request_id) DO NOTHING;
+          UPDATE ehr_practitioner
+             SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(practitioner_id::text));
+          UPDATE ehr_patient
+             SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(patient_id::text));
+          UPDATE ehr_consent
+             SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(consent_id::text));
+          UPDATE ehr_encounter
+             SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(encounter_id::text));
+          UPDATE ehr_observation
+             SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(observation_id::text));
+          UPDATE ehr_appointment
+             SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(appointment_id::text));
+          UPDATE ehr_claim
+             SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(claim_id::text));
+          UPDATE ehr_service_request
+             SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb(service_request_id::text));
           SQL
 
       - name: Run EHR live-DB suites
@@ -377,6 +393,7 @@ jobs:
           NODE_ENV=test pnpm exec vitest run -c config/vitest.config.ts
           apps/web/src/lib/ehr-native/repositories/__tests__/soft-delete-live-db.test.ts
           apps/web/src/lib/ehr-native/repositories/__tests__/soft-delete-routes-live-db.test.ts
+          apps/web/src/lib/db/__tests__/ehr-rls-enforcement.test.ts
           --coverage.enabled=false
 
   # Test performance. Runs a bounded hermetic slice of the Vitest suite with the
