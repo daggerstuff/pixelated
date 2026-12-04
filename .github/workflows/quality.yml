@@ -259,7 +259,7 @@ jobs:
       - name: Run N+1 detection tests
         run: pnpm test:nplusone
 
-  # EHR RLS enforcement against a real PostgreSQL. Migrations 015-022 are
+  # EHR RLS enforcement against a real PostgreSQL. Migrations 015-023 are
   # applied as the superuser, then the suites connect: the app pool as the
   # non-owner role pixelated_ehr_app (created NOLOGIN by migration 021, so
   # the job grants it LOGIN plus the same DSN shape the deployment uses),

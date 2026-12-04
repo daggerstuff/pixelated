@@ -184,9 +184,10 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
         await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [
           tenantId,
         ])
-        await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
-          JSON.stringify({ sub: 'user-rls-probe', role, break_glass: false }),
-        ])
+        await client.query(
+          `SELECT set_config('request.jwt.claims', $1, true)`,
+          [JSON.stringify({ sub: 'user-rls-probe', role, break_glass: false })],
+        )
         const result = await client.query(read.sql, read.params)
         return result.rows[0]
       })
