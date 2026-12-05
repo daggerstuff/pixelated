@@ -49,16 +49,26 @@ export const tracingMiddleware: MiddlewareHandler = async (context, next) => {
 
   // Resolve a robust URL object; some runtimes may not provide `context.url` as a URL
   const req = context.request
-  const url = (() => {
-    try {
-      const ctxUrl = (context as { url?: string }).url
-      if (ctxUrl && ctxUrl instanceof URL) return ctxUrl
-      // Fallback to constructing from request.url when available
-      if (typeof req?.url === 'string') return new URL(req.url)
-    } catch {
-      // ignore and use final fallback below
+  const url = ((): URL => {
+    // context.url is typed in Astro as a URL but tests and some runtimes
+    // hand us a string or nothing; normalize defensively without casts that
+    // assert an impossible type.
+    const ctxUrl: unknown = (context as unknown as { url?: unknown }).url
+    if (ctxUrl instanceof URL) return ctxUrl
+    if (typeof ctxUrl === 'string') {
+      try {
+        return new URL(ctxUrl)
+      } catch {
+        // fall through to the request URL
+      }
     }
-    // Final safe fallback to avoid crashing spans; minimal default
+    if (typeof req?.url === 'string') {
+      try {
+        return new URL(req.url)
+      } catch {
+        // fall through to the safe default
+      }
+    }
     return new URL('http://localhost/')
   })()
 

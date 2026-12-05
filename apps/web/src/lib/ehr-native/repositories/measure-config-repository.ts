@@ -12,7 +12,9 @@ import { BaseRepository, type RLSContext } from './base-repository.js'
  * Questionnaire-derived JSONB resource. The table follows the `ehr_<resource>`
  * convention with RLS enforced at the database layer.
  */
-export class MeasureConfigRepository extends BaseRepository<MeasureConfig> {
+export class MeasureConfigRepository extends BaseRepository<
+  MeasureConfig & { id?: string }
+> {
   protected readonly tableName = 'ehr_measure_config'
   protected readonly idColumn = 'measure_config_id'
   protected readonly resourceType = 'MeasureConfig'
