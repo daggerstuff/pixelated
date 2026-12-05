@@ -104,8 +104,9 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
       const result = await client.query(
         `SELECT fhir_resource FROM ${this.tableName}
          WHERE patient_id = $1 AND active = true
+           AND ($2::text IS NULL OR status = $2)
          ORDER BY created_at DESC`,
-        [patientId],
+        [patientId, statusFilter ?? null],
       )
       const all = (result.rows as Array<{ fhir_resource: Claim }>).map((r) =>
         openFromStorage(r.fhir_resource, 'portal-statement'),
@@ -124,8 +125,9 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
     return this.withRLS(async (client) => {
       const result = await client.query(
         `SELECT fhir_resource FROM ${this.tableName}
-         WHERE patient_id = $1 AND active = true`,
-        [patientId],
+         WHERE patient_id = $1 AND active = true
+           AND ($2::text IS NULL OR status = $2)`,
+        [patientId, statusFilter ?? null],
       )
       const all = (result.rows as Array<{ fhir_resource: Claim }>).map((r) =>
         openFromStorage(r.fhir_resource, 'portal-statement'),

@@ -173,13 +173,14 @@ class CommunicationRepository extends BaseRepository<
     return this.withRLS(async (client) => {
       const result = await client.query(
         `INSERT INTO ${this.tableName}
-          (tenant_id, patient_id, status, date, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5)
+          (tenant_id, patient_id, status, type, created_date, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING fhir_resource`,
         [
           this.rlsContext.tenantId,
           patientId,
           'current',
+          'communication',
           now,
           sealForStorage(parsed),
         ],
@@ -248,7 +249,7 @@ class CommunicationRepository extends BaseRepository<
       // The stored fhir_resource may be sealed; filter in application code.
       const result = await client.query(
         `SELECT fhir_resource FROM ${this.tableName}
-         WHERE patient_id = $1 AND active = true
+         WHERE patient_id = $1 AND active = true AND type = 'communication'
          ORDER BY updated_at DESC`,
         [patientId],
       )
@@ -268,7 +269,7 @@ class CommunicationRepository extends BaseRepository<
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: DocumentReference }>(
         `SELECT fhir_resource FROM ${this.tableName}
-         WHERE ${this.idColumn} = $1 AND active = true`,
+         WHERE ${this.idColumn} = $1 AND active = true AND type = 'communication'`,
         [id],
       )
       const row = res.rows[0]
@@ -282,7 +283,7 @@ class CommunicationRepository extends BaseRepository<
     return this.withRLS(async (client) => {
       const result = await client.query(
         `SELECT fhir_resource FROM ${this.tableName}
-         WHERE patient_id = $1 AND active = true`,
+         WHERE patient_id = $1 AND active = true AND type = 'communication'`,
         [patientId],
       )
       return (result.rows as Array<{ fhir_resource: DocumentReference }>)

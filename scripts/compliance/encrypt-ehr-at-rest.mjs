@@ -76,11 +76,15 @@ const main = async () => {
             'ALTER TABLE ' + pg.escapeIdentifier(table) + ' DISABLE TRIGGER ' + pg.escapeIdentifier(tgname),
           )
         }
+        const isDocumentReference = table === 'ehr_document_reference'
         const { rows } = await client.query(
-          'SELECT ctid::text AS ctid, fhir_resource FROM ' + pg.escapeIdentifier(table),
+          'SELECT ctid::text AS ctid, fhir_resource' +
+            (isDocumentReference ? ', type' : '') +
+            ' FROM ' + pg.escapeIdentifier(table),
         )
         let sealed = 0
         let skipped = 0
+        let typed = 0
         for (const row of rows) {
           const value = row.fhir_resource
           const alreadySealed =
@@ -90,11 +94,23 @@ const main = async () => {
             skipped += 1
             continue
           }
+          const docType =
+            isDocumentReference && !row.type
+              ? value?.category?.[0]?.coding?.[0]?.code ?? null
+              : null
           if (APPLY) {
-            await client.query(
-              'UPDATE ' + pg.escapeIdentifier(table) + ' SET fhir_resource = $1 WHERE ctid = $2::tid',
-              [JSON.stringify(seal(value)), row.ctid],
-            )
+            if (docType) {
+              await client.query(
+                'UPDATE ' + pg.escapeIdentifier(table) + ' SET fhir_resource = $1, type = $3 WHERE ctid = $2::tid',
+                [JSON.stringify(seal(value)), row.ctid, docType],
+              )
+              typed += 1
+            } else {
+              await client.query(
+                'UPDATE ' + pg.escapeIdentifier(table) + ' SET fhir_resource = $1 WHERE ctid = $2::tid',
+                [JSON.stringify(seal(value)), row.ctid],
+              )
+            }
           }
           sealed += 1
         }
@@ -114,7 +130,10 @@ const main = async () => {
         }
         totalSealed += sealed
         totalSkipped += skipped
-        console.log(`${APPLY ? 'sealed' : 'would seal'} ${sealed} row(s) in ${table} (already sealed: ${skipped})`)
+        console.log(
+          `${APPLY ? 'sealed' : 'would seal'} ${sealed} row(s) in ${table} (already sealed: ${skipped})` +
+            (isDocumentReference ? `; document type backfilled: ${typed}` : ''),
+        )
       } catch (error) {
         await client.query('ROLLBACK')
         throw error
