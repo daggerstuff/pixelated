@@ -6,17 +6,23 @@ import {
 // Rows written through the repositories are sealed when ENCRYPTION_KEY is
 // set (CI exports one) and plain JSON strings otherwise; both shapes must
 // decode to the same resource.
-export function storedResource<T = Record<string, unknown>>(raw: unknown): T {
+export interface StoredResource {
+  id?: string
+  meta?: { versionId?: string } & Record<string, unknown>
+  [key: string]: unknown
+}
+
+export function storedResource(raw: unknown): StoredResource {
   if (typeof raw === 'string') {
     try {
-      const parsed = JSON.parse(raw)
+      const parsed: unknown = JSON.parse(raw)
       if (isSealedValue(parsed)) {
-        return openFromStorage(parsed) as T
+        return openFromStorage(parsed) as StoredResource
       }
-      return parsed as T
+      return parsed as StoredResource
     } catch {
-      return raw as unknown as T
+      return { value: raw }
     }
   }
-  return openFromStorage(raw) as T
+  return openFromStorage(raw) as StoredResource
 }

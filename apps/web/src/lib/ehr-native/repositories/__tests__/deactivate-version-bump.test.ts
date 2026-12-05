@@ -95,9 +95,7 @@ describe('BaseRepository soft delete version handling', () => {
     const result = await repo.deactivateVersioned('e1')
 
     expect(sealedPayload).toBeDefined()
-    const stored = storedResource<{ meta?: { versionId?: string } }>(
-      sealedPayload,
-    )
+    const stored = storedResource(sealedPayload)
     expect(stored.meta?.versionId).toBe('5')
     expect(result?.active).toBe(false)
     expect(result?.versionId).toBe('5')
