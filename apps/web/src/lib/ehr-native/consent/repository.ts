@@ -7,8 +7,10 @@
  * @see db/migrations/015_ehr_native_tables.sql
  */
 
+import type { PoolClient } from 'pg'
+
 import type { QueryResultRow } from '@/lib/db'
-import { query, transaction } from '@/lib/db'
+import { transaction } from '@/lib/db'
 
 import {
   openFromStorage,
@@ -66,30 +68,92 @@ export interface UpdateConsentInput {
 // Repository
 // ---------------------------------------------------------------------------
 
+/**
+ * Caller claims the `ehr_consent` RLS policies read. The consent repository
+ * is constructed by consent-gated paths that already resolved the caller, so
+ * the claims are supplied to the constructor rather than looked up here.
+ */
+export interface ConsentCaller {
+  userId?: string
+  role: string
+  breakGlass?: boolean
+}
+
 export class ConsentRepository {
+  constructor(private readonly caller: ConsentCaller) {}
+
+  /**
+   * Run `work` in a transaction with the RLS session variables set, so the
+   * `ehr_consent` policies execute. Migration 022 forces RLS on this table;
+   * a bare pooled `query()` carries no tenant context and is refused.
+   *
+   * `set_config(name, value, true)` is transaction-local, so a pooled
+   * connection cannot leak one request's tenant into the next.
+   */
+  private async withConsentRLS<TResult>(
+    tenantId: string,
+    work: (client: PoolClient) => Promise<TResult>,
+  ): Promise<TResult> {
+    return transaction(async (client) => {
+      const claims = JSON.stringify({
+        sub: this.caller.userId ?? null,
+        role: this.caller.role,
+        break_glass: this.caller.breakGlass ?? false,
+      })
+      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [
+        tenantId,
+      ])
+      await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+        claims,
+      ])
+      return work(client)
+    })
+  }
+
   /**
    * Create a new consent record.
    */
   async create(input: CreateConsentInput): Promise<ConsentRow> {
-    const result = await query<ConsentRow>(
-      `INSERT INTO ehr_consent
-        (tenant_id, patient_id, status, scope, category, consent_level,
-         period_start, period_end, fhir_resource)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING *`,
-      [
-        input.tenantId,
-        input.patientId,
-        input.status ?? 'active',
-        input.scope ?? null,
-        input.category ?? null,
-        input.consentLevel,
-        input.periodStart ?? null,
-        input.periodEnd ?? null,
-        sealForStorage(input.fhirResource),
-      ],
-    )
-    return openConsentRow(result.rows[0])
+    return this.withConsentRLS(input.tenantId, async (client) => {
+      const result = await client.query<ConsentRow>(
+        `INSERT INTO ehr_consent
+            (tenant_id, patient_id, status, scope, category, consent_level,
+             period_start, period_end, fhir_resource)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           RETURNING *`,
+        [
+          input.tenantId,
+          input.patientId,
+          input.status ?? 'active',
+          input.scope ?? null,
+          input.category ?? null,
+          input.consentLevel,
+          input.periodStart ?? null,
+          input.periodEnd ?? null,
+          sealForStorage(input.fhirResource),
+        ],
+      )
+      return openConsentRow(result.rows[0])
+    })
+  }
+
+  /**
+   * Baseline consent check via the SECURITY DEFINER helper. Under forced RLS
+   * the helper's inner `ehr_consent` read is policy-filtered too, so it must
+   * run with the tenant and caller claims set like every other query.
+   */
+  async hasConsent(
+    patientId: string,
+    tenantId: string,
+    minimumLevel: string,
+  ): Promise<boolean> {
+    return this.withConsentRLS(tenantId, async (client) => {
+      const result = await client.query<{ has_consent: boolean }>(
+        `SELECT ehr_patient_has_consent($1, $2, $3) AS has_consent`,
+        [patientId, tenantId, minimumLevel],
+      )
+      return result.rows[0]?.has_consent ?? false
+    })
   }
 
   /**
@@ -99,12 +163,14 @@ export class ConsentRepository {
     consentId: string,
     tenantId: string,
   ): Promise<ConsentRow | null> {
-    const result = await query<ConsentRow>(
-      `SELECT * FROM ehr_consent
-       WHERE consent_id = $1 AND tenant_id = $2`,
-      [consentId, tenantId],
-    )
-    return result.rows[0] ? openConsentRow(result.rows[0]) : null
+    return this.withConsentRLS(tenantId, async (client) => {
+      const result = await client.query<ConsentRow>(
+        `SELECT * FROM ehr_consent
+         WHERE consent_id = $1 AND tenant_id = $2`,
+        [consentId, tenantId],
+      )
+      return result.rows[0] ? openConsentRow(result.rows[0]) : null
+    })
   }
 
   /**
@@ -114,13 +180,15 @@ export class ConsentRepository {
     patientId: string,
     tenantId: string,
   ): Promise<ConsentRow[]> {
-    const result = await query<ConsentRow>(
-      `SELECT * FROM ehr_consent
-       WHERE patient_id = $1 AND tenant_id = $2
-       ORDER BY created_at DESC`,
-      [patientId, tenantId],
-    )
-    return result.rows.map(openConsentRow)
+    return this.withConsentRLS(tenantId, async (client) => {
+      const result = await client.query<ConsentRow>(
+        `SELECT * FROM ehr_consent
+         WHERE patient_id = $1 AND tenant_id = $2
+         ORDER BY created_at DESC`,
+        [patientId, tenantId],
+      )
+      return result.rows.map(openConsentRow)
+    })
   }
 
   /**
@@ -130,14 +198,16 @@ export class ConsentRepository {
     patientId: string,
     tenantId: string,
   ): Promise<ConsentRow | null> {
-    const result = await query<ConsentRow>(
-      `SELECT * FROM ehr_consent
-       WHERE patient_id = $1 AND tenant_id = $2 AND status = 'active'
-       ORDER BY created_at DESC
-       LIMIT 1`,
-      [patientId, tenantId],
-    )
-    return result.rows[0] ? openConsentRow(result.rows[0]) : null
+    return this.withConsentRLS(tenantId, async (client) => {
+      const result = await client.query<ConsentRow>(
+        `SELECT * FROM ehr_consent
+         WHERE patient_id = $1 AND tenant_id = $2 AND status = 'active'
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [patientId, tenantId],
+      )
+      return result.rows[0] ? openConsentRow(result.rows[0]) : null
+    })
   }
 
   /**
@@ -148,14 +218,16 @@ export class ConsentRepository {
     limit = 50,
     offset = 0,
   ): Promise<ConsentRow[]> {
-    const result = await query<ConsentRow>(
-      `SELECT * FROM ehr_consent
-       WHERE tenant_id = $1
-       ORDER BY created_at DESC
-       LIMIT $2 OFFSET $3`,
-      [tenantId, limit, offset],
-    )
-    return result.rows.map(openConsentRow)
+    return this.withConsentRLS(tenantId, async (client) => {
+      const result = await client.query<ConsentRow>(
+        `SELECT * FROM ehr_consent
+         WHERE tenant_id = $1
+         ORDER BY created_at DESC
+         LIMIT $2 OFFSET $3`,
+        [tenantId, limit, offset],
+      )
+      return result.rows.map(openConsentRow)
+    })
   }
 
   /**
@@ -194,14 +266,16 @@ export class ConsentRepository {
     sets.push(`updated_at = NOW()`)
     params.push(consentId, tenantId)
 
-    const result = await query<ConsentRow>(
-      `UPDATE ehr_consent
-       SET ${sets.join(', ')}
-       WHERE consent_id = $${paramIdx++} AND tenant_id = $${paramIdx++}
-       RETURNING *`,
-      params,
-    )
-    return result.rows[0] ? openConsentRow(result.rows[0]) : null
+    return this.withConsentRLS(tenantId, async (client) => {
+      const result = await client.query<ConsentRow>(
+        `UPDATE ehr_consent
+         SET ${sets.join(', ')}
+         WHERE consent_id = $${paramIdx++} AND tenant_id = $${paramIdx++}
+         RETURNING *`,
+        params,
+      )
+      return result.rows[0] ? openConsentRow(result.rows[0]) : null
+    })
   }
 
   /**
@@ -212,7 +286,7 @@ export class ConsentRepository {
     consentId: string,
     tenantId: string,
   ): Promise<ConsentRow | null> {
-    return await transaction(async (client) => {
+    return this.withConsentRLS(tenantId, async (client) => {
       const result = await client.query<ConsentRow>(
         `UPDATE ehr_consent
          SET status = 'inactive', updated_at = NOW()
@@ -229,7 +303,7 @@ export class ConsentRepository {
    * Uses a transaction for safety.
    */
   async delete(consentId: string, tenantId: string): Promise<boolean> {
-    return await transaction(async (client) => {
+    return this.withConsentRLS(tenantId, async (client) => {
       const result = await client.query(
         `DELETE FROM ehr_consent
          WHERE consent_id = $1 AND tenant_id = $2`,

@@ -67,13 +67,19 @@ vi.mock('../soc2-report', () => ({
   generateSOC2SecurityReport: mockGenerateSOC2Sec,
   generateSOC2AvailabilityReport: mockGenerateSOC2Avail,
 }))
-vi.mock('../consent-compliance-report', () => ({
-  generateConsentComplianceReport: mockGenerateConsent,
-}))
+vi.mock('../consent-compliance-report', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../consent-compliance-report')>()
+  return {
+    generateConsentComplianceReport: mockGenerateConsent,
+    SCHEDULED_REPORT_PRINCIPAL: actual.SCHEDULED_REPORT_PRINCIPAL,
+  }
+})
 vi.mock('../access-review-report', () => ({
   generateAccessReviewReport: mockGenerateAccessReview,
 }))
 
+import { SCHEDULED_REPORT_PRINCIPAL } from '../consent-compliance-report'
 // Import after mocks are set up
 import {
   generateReportId,
@@ -160,7 +166,7 @@ describe('queryAuditEvents', () => {
     expect(filter).not.toHaveProperty('tenantId')
   })
 
-  it('maps MongoDB docs to AuditEvent shape', async () => {
+  it('maps MongoDB docs to AuditEvent shape with ISO string timestamps', async () => {
     const mockDocs = [
       {
         _id: 'doc1',
@@ -173,6 +179,18 @@ describe('queryAuditEvents', () => {
         resourceId: 'patient-1',
         resourceType: 'Patient',
       },
+      {
+        _id: 'doc2',
+        id: 'evt-string-ts',
+        timestamp: '2024-12-01T00:00:00.000Z',
+        userId: 'user-2',
+        type: 'ACCESS',
+        action: 'patient_edit',
+        severity: 'INFO',
+        status: 'success',
+        resourceId: 'patient-2',
+        resourceType: 'Patient',
+      },
     ]
     // Override the mock for this test
     mockFind.mockReturnValueOnce({
@@ -182,10 +200,12 @@ describe('queryAuditEvents', () => {
     })
 
     const events = await queryAuditEvents('2025-01-01', '2025-01-31')
-    expect(events).toHaveLength(1)
+    expect(events).toHaveLength(2)
     expect(events[0].id).toBe('doc1')
     expect(events[0].userId).toBe('user-1')
     expect(events[0].action).toBe('patient_view')
+    expect(events[0].timestamp).toBe('2025-01-15T10:00:00.000Z')
+    expect(events[1].timestamp).toBe('2024-12-01T00:00:00.000Z')
   })
 })
 
@@ -249,6 +269,7 @@ describe('generateReport', () => {
       endDate: '2025-01-31T23:59:59.000Z',
     },
     tenantId: 'tenant-001',
+    caller: { userId: 'test-user', role: 'complianceOfficer' },
     requestedBy: 'test-user',
   }
 
@@ -513,5 +534,50 @@ describe('runScheduledReport', () => {
     expect(metadata.type).toBe('hipaa_audit')
     expect(metadata.tenantId).toBe('tenant-001')
     expect(metadata.generatedBy).toBe('system-scheduler')
+  })
+
+  it('dispatches a scheduled consent report under the service principal', async () => {
+    mockGenerateConsent.mockResolvedValue({
+      reportType: 'consent_compliance',
+      reportId: '',
+      generatedAt: new Date().toISOString(),
+      period: { startDate: '2025-01-01', endDate: '2025-02-01' },
+      tenantId: 'tenant-001',
+      byState: [],
+      byTreatment: [],
+      expiringConsents: [],
+      summary: {
+        totalConsents: 0,
+        activeConsents: 0,
+        expiredConsents: 0,
+        revokedConsents: 0,
+        expiringWithin30Days: 0,
+        overallComplianceRate: 0,
+        statesCovered: 0,
+      },
+    })
+
+    const config: ScheduledReportConfig = {
+      scheduleId: 'sch-002',
+      type: 'consent_compliance',
+      schedule: 'monthly',
+      tenantId: 'tenant-001',
+      emailRecipients: ['admin@example.com'],
+      format: 'json',
+      dayOfMonth: 1,
+      active: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }
+
+    const metadata = await runScheduledReport(config)
+    expect(metadata.type).toBe('consent_compliance')
+    expect(metadata.tenantId).toBe('tenant-001')
+    expect(metadata.generatedBy).toBe('system-scheduler')
+    expect(mockGenerateConsent).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      SCHEDULED_REPORT_PRINCIPAL,
+    )
   })
 })

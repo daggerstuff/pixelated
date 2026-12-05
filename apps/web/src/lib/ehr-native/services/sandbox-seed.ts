@@ -344,6 +344,14 @@ async function setRLSContext(
   ])
 }
 
+function sandboxRlsContext(tenantId: string): RLSContext {
+  return {
+    tenantId,
+    userId: 'system-sandbox-seeder',
+    role: 'systemAdmin',
+  }
+}
+
 // ─── Seed Function ─────────────────────────────────────
 
 /**
@@ -373,11 +381,7 @@ export async function seedSandboxTenant(
     observationIds: [],
   }
 
-  const rlsContext: RLSContext = {
-    tenantId,
-    userId: 'system-sandbox-seeder',
-    role: 'system',
-  }
+  const rlsContext = sandboxRlsContext(tenantId)
 
   await transaction(async (client) => {
     await setRLSContext(client, rlsContext)
@@ -494,6 +498,7 @@ export async function seedSandboxTenant(
 export async function clearSandboxData(tenantId: string): Promise<number> {
   let deleted = 0
   await transaction(async (client) => {
+    await setRLSContext(client, sandboxRlsContext(tenantId))
     const obsRes = await client.query(
       `DELETE FROM ehr_observation WHERE tenant_id = $1`,
       [tenantId],
@@ -520,6 +525,7 @@ export async function clearSandboxData(tenantId: string): Promise<number> {
 export async function isSandboxSeeded(tenantId: string): Promise<boolean> {
   let exists = false
   await transaction(async (client) => {
+    await setRLSContext(client, sandboxRlsContext(tenantId))
     const res = await client.query<{ exists: boolean }>(
       `SELECT EXISTS(SELECT 1 FROM ehr_patient WHERE tenant_id = $1 LIMIT 1)`,
       [tenantId],

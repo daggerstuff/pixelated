@@ -366,6 +366,7 @@ apps/web/public/test-results/
 config/playwright-report/
 *_output.txt
 test_output.txt
+.review-*.txt
 security-scan-artifacts
 coverage/
 cover/

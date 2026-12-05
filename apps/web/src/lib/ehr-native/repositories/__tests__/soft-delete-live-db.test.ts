@@ -408,8 +408,8 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
       }
       const inserted = await adminQuery(
         `INSERT INTO ehr_document_reference
-           (tenant_id, patient_id, status, fhir_resource)
-         VALUES ($1, $2, 'current', $3)
+           (tenant_id, patient_id, status, type, fhir_resource)
+         VALUES ($1, $2, 'current', 'homework', $3)
          RETURNING document_id`,
         [TENANT, PATIENT, JSON.stringify(seeded)],
       )
@@ -511,10 +511,10 @@ runIfDb('EHR soft-delete (live PostgreSQL, RLS active)', () => {
       }
       const inserted = await adminQuery(
         `INSERT INTO ehr_document_reference
-           (tenant_id, patient_id, status, fhir_resource)
-         VALUES ($1, $2, 'current', $3)
+           (tenant_id, patient_id, status, type, fhir_resource)
+         VALUES ($1, $2, 'current', $3, $4)
          RETURNING document_id`,
-        [TENANT, PATIENT, JSON.stringify(resource)],
+        [TENANT, PATIENT, category, JSON.stringify(resource)],
       )
       const id = (inserted.rows[0] as { document_id: string })['document_id']
       seeded.push(id)

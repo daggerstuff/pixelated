@@ -10,8 +10,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // Mock dependencies
 // ---------------------------------------------------------------------------
 
-const { mockQuery, mockRepo } = vi.hoisted(() => ({
-  mockQuery: vi.fn(),
+const { mockRepo, mockCtor } = vi.hoisted(() => ({
   mockRepo: {
     create: vi.fn(),
     getById: vi.fn(),
@@ -21,16 +20,16 @@ const { mockQuery, mockRepo } = vi.hoisted(() => ({
     update: vi.fn(),
     revoke: vi.fn(),
     delete: vi.fn(),
+    hasConsent: vi.fn(),
   },
-}))
-
-vi.mock('@/lib/db', () => ({
-  query: mockQuery,
-  transaction: vi.fn(),
+  mockCtor: vi.fn(),
 }))
 
 vi.mock('./repository', () => ({
   ConsentRepository: class MockConsentRepository {
+    constructor(caller?: unknown) {
+      mockCtor(caller)
+    }
     create = mockRepo.create
     getById = mockRepo.getById
     getByPatient = mockRepo.getByPatient
@@ -39,6 +38,7 @@ vi.mock('./repository', () => ({
     update = mockRepo.update
     revoke = mockRepo.revoke
     delete = mockRepo.delete
+    hasConsent = mockRepo.hasConsent
   },
 }))
 
@@ -89,22 +89,14 @@ function makeConsentRow(overrides: Partial<ConsentRow> = {}): ConsentRow {
   }
 }
 
-function mockSqlResult(
-  hasConsent: boolean,
-  consentLevel: string = 'minimal',
-): void {
-  mockQuery.mockResolvedValue({
-    rows: [{ has_consent: hasConsent, consent_level: consentLevel }],
-    rowCount: 1,
-  })
-}
-
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
 describe('ConsentService', () => {
   let service: ConsentService
+
+  const CALLER = { userId: 'user-1', role: 'physician' } as const
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -117,8 +109,8 @@ describe('ConsentService', () => {
   // -------------------------------------------------------------------------
 
   describe('verifyConsent', () => {
-    it('returns verified=true when SQL function says consent is sufficient and not expired', async () => {
-      mockSqlResult(true)
+    it('returns verified=true when the hasConsent helper says consent is sufficient and not expired', async () => {
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'full' }),
       )
@@ -127,6 +119,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
       )
 
       expect(result.verified).toBe(true)
@@ -135,14 +128,15 @@ describe('ConsentService', () => {
       expect(result.reason).toBe('Consent verified')
     })
 
-    it('returns verified=false when SQL function says consent is insufficient', async () => {
-      mockSqlResult(false)
+    it('returns verified=false when the hasConsent helper says consent is insufficient', async () => {
+      mockRepo.hasConsent.mockResolvedValue(false)
       mockRepo.getActiveByPatient.mockResolvedValue(makeConsentRow())
 
       const result = await service.verifyConsent(
         'patient-1',
         'tenant-1',
         'full',
+        CALLER,
       )
 
       expect(result.verified).toBe(false)
@@ -151,7 +145,7 @@ describe('ConsentService', () => {
     })
 
     it('returns verified=false when consent has expired', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       const expiredRow = makeConsentRow({ period_end: '2020-01-01' })
       mockRepo.getActiveByPatient.mockResolvedValue(expiredRow)
 
@@ -159,6 +153,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
       )
 
       expect(result.verified).toBe(false)
@@ -167,13 +162,14 @@ describe('ConsentService', () => {
     })
 
     it('returns expired=true when no active consent exists (null row)', async () => {
-      mockSqlResult(false)
+      mockRepo.hasConsent.mockResolvedValue(false)
       mockRepo.getActiveByPatient.mockResolvedValue(null)
 
       const result = await service.verifyConsent(
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
       )
 
       expect(result.expired).toBe(true)
@@ -181,7 +177,7 @@ describe('ConsentService', () => {
     })
 
     it('returns expired=false when consent has no period_end', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       const noEndRow = makeConsentRow({ period_end: null })
       mockRepo.getActiveByPatient.mockResolvedValue(noEndRow)
 
@@ -189,23 +185,30 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
       )
 
       expect(result.expired).toBe(false)
       expect(result.verified).toBe(true)
     })
 
-    it('calls the SQL function ehr_patient_has_consent with correct params', async () => {
-      mockSqlResult(true)
+    it('delegates the baseline check to the repository hasConsent helper', async () => {
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(makeConsentRow())
 
-      await service.verifyConsent('patient-1', 'tenant-1', 'limited')
-
-      const [sql, params] = mockQuery.mock.calls[0]
-      expect(sql).toBe(
-        'SELECT ehr_patient_has_consent($1, $2, $3) AS has_consent',
+      const result = await service.verifyConsent(
+        'patient-1',
+        'tenant-1',
+        'limited',
+        CALLER,
       )
-      expect(params).toEqual(['patient-1', 'tenant-1', 'limited'])
+
+      expect(mockRepo.hasConsent).toHaveBeenCalledWith(
+        'patient-1',
+        'tenant-1',
+        'limited',
+      )
+      expect(result.verified).toBe(true)
     })
   })
 
@@ -215,7 +218,7 @@ describe('ConsentService', () => {
 
   describe('verifyConsent with state rules', () => {
     it('applies state rules when stateCode is provided and passes', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'full' }),
       )
@@ -224,6 +227,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
         'CA',
       )
 
@@ -233,7 +237,7 @@ describe('ConsentService', () => {
     })
 
     it('fails when state override requires higher consent than patient has', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'minimal' }),
       )
@@ -248,6 +252,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
         'CA',
       )
 
@@ -256,7 +261,7 @@ describe('ConsentService', () => {
     })
 
     it('passes when state override matches patient consent level', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'limited' }),
       )
@@ -271,6 +276,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
         'CA',
       )
 
@@ -278,7 +284,7 @@ describe('ConsentService', () => {
     })
 
     it('requires limited consent for mental_health treatment when state requires it', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'minimal' }),
       )
@@ -287,6 +293,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
         'CA',
         'mental_health',
       )
@@ -296,7 +303,7 @@ describe('ConsentService', () => {
     })
 
     it('passes mental health check when consent level is limited or higher', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'limited' }),
       )
@@ -305,6 +312,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
         'CA',
         'mental_health',
       )
@@ -313,7 +321,7 @@ describe('ConsentService', () => {
     })
 
     it('requires limited consent for substance_use_disorder treatment', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'minimal' }),
       )
@@ -322,6 +330,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
         'CA',
         'substance_use_disorder',
       )
@@ -330,7 +339,7 @@ describe('ConsentService', () => {
     })
 
     it('passes SUD check when consent level is limited or higher', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'limited' }),
       )
@@ -339,6 +348,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
         'CA',
         'substance_use_disorder',
       )
@@ -347,7 +357,7 @@ describe('ConsentService', () => {
     })
 
     it('invokes custom validateConsent callback when present', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'full' }),
       )
@@ -363,6 +373,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
         'CA',
         'mental_health',
       )
@@ -377,7 +388,7 @@ describe('ConsentService', () => {
     })
 
     it('state rules can elevate but not lower the minimum consent', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'minimal' }),
       )
@@ -394,6 +405,7 @@ describe('ConsentService', () => {
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
         'CA',
       )
 
@@ -401,13 +413,14 @@ describe('ConsentService', () => {
     })
 
     it('does not apply state rules when stateCode is not provided', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(makeConsentRow())
 
       const result = await service.verifyConsent(
         'patient-1',
         'tenant-1',
         'minimal',
+        CALLER,
       )
 
       expect(result.stateRules).toBeUndefined()
@@ -428,6 +441,7 @@ describe('ConsentService', () => {
       const result = await service.getEffectiveConsentLevel(
         'patient-1',
         'tenant-1',
+        CALLER,
       )
 
       expect(result).toBe('full')
@@ -443,6 +457,7 @@ describe('ConsentService', () => {
       const result = await service.getEffectiveConsentLevel(
         'patient-1',
         'tenant-1',
+        CALLER,
       )
 
       expect(result).toBe('none')
@@ -455,6 +470,7 @@ describe('ConsentService', () => {
       const result = await service.getEffectiveConsentLevel(
         'patient-1',
         'tenant-1',
+        CALLER,
       )
 
       expect(result).toBe('none')
@@ -470,6 +486,7 @@ describe('ConsentService', () => {
       const result = await service.getEffectiveConsentLevel(
         'patient-1',
         'tenant-1',
+        CALLER,
       )
 
       expect(result).toBe('limited')
@@ -486,12 +503,15 @@ describe('ConsentService', () => {
       const row = makeConsentRow({ consent_level: 'full' })
       mockRepo.create.mockResolvedValue(row)
 
-      const result = await service.createConsent({
-        tenantId: 'tenant-1',
-        patientId: 'patient-1',
-        consentLevel: 'full',
-        fhirResource: fhir,
-      })
+      const result = await service.createConsent(
+        {
+          tenantId: 'tenant-1',
+          patientId: 'patient-1',
+          consentLevel: 'full',
+          fhirResource: fhir,
+        },
+        CALLER,
+      )
 
       expect(result).toEqual(row)
       expect(mockRepo.create).toHaveBeenCalledTimes(1)
@@ -507,16 +527,19 @@ describe('ConsentService', () => {
       const row = makeConsentRow()
       mockRepo.create.mockResolvedValue(row)
 
-      await service.createConsent({
-        tenantId: 't1',
-        patientId: 'p1',
-        consentLevel: 'limited',
-        scope: 'research',
-        category: 'cat-1',
-        periodStart: '2025-01-01',
-        periodEnd: '2026-01-01',
-        fhirResource: fhir,
-      })
+      await service.createConsent(
+        {
+          tenantId: 't1',
+          patientId: 'p1',
+          consentLevel: 'limited',
+          scope: 'research',
+          category: 'cat-1',
+          periodStart: '2025-01-01',
+          periodEnd: '2026-01-01',
+          fhirResource: fhir,
+        },
+        CALLER,
+      )
 
       const input = mockRepo.create.mock.calls[0][0]
       expect(input.scope).toBe('research')
@@ -535,7 +558,11 @@ describe('ConsentService', () => {
       const revokedRow = makeConsentRow({ status: 'inactive' })
       mockRepo.revoke.mockResolvedValue(revokedRow)
 
-      const result = await service.revokeConsent('consent-1', 'tenant-1')
+      const result = await service.revokeConsent(
+        'consent-1',
+        'tenant-1',
+        CALLER,
+      )
 
       expect(result).toEqual(revokedRow)
       expect(mockRepo.revoke).toHaveBeenCalledWith('consent-1', 'tenant-1')
@@ -544,7 +571,11 @@ describe('ConsentService', () => {
     it('returns null when consent not found', async () => {
       mockRepo.revoke.mockResolvedValue(null)
 
-      const result = await service.revokeConsent('nonexistent', 'tenant-1')
+      const result = await service.revokeConsent(
+        'nonexistent',
+        'tenant-1',
+        CALLER,
+      )
 
       expect(result).toBeNull()
     })
@@ -559,7 +590,11 @@ describe('ConsentService', () => {
       const row = makeConsentRow()
       mockRepo.getActiveByPatient.mockResolvedValue(row)
 
-      const result = await service.getActiveConsent('patient-1', 'tenant-1')
+      const result = await service.getActiveConsent(
+        'patient-1',
+        'tenant-1',
+        CALLER,
+      )
 
       expect(result).toEqual(row)
       expect(mockRepo.getActiveByPatient).toHaveBeenCalledWith(
@@ -571,9 +606,28 @@ describe('ConsentService', () => {
     it('returns null when no active consent exists', async () => {
       mockRepo.getActiveByPatient.mockResolvedValue(null)
 
-      const result = await service.getActiveConsent('patient-1', 'tenant-1')
+      const result = await service.getActiveConsent(
+        'patient-1',
+        'tenant-1',
+        CALLER,
+      )
 
       expect(result).toBeNull()
+    })
+  })
+
+  // -------------------------------------------------------------------------
+  // caller plumbing
+  // -------------------------------------------------------------------------
+
+  describe('caller plumbing', () => {
+    it('constructs the repository with the caller claims', async () => {
+      mockRepo.hasConsent.mockResolvedValue(true)
+      mockRepo.getActiveByPatient.mockResolvedValue(makeConsentRow())
+
+      await service.verifyConsent('patient-1', 'tenant-1', 'minimal', CALLER)
+
+      expect(mockCtor).toHaveBeenCalledWith(CALLER)
     })
   })
 
@@ -583,36 +637,36 @@ describe('ConsentService', () => {
 
   describe('reason strings', () => {
     it('returns "Consent verified" when all checks pass', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(makeConsentRow())
 
-      const result = await service.verifyConsent('p1', 't1', 'minimal')
+      const result = await service.verifyConsent('p1', 't1', 'minimal', CALLER)
 
       expect(result.reason).toBe('Consent verified')
     })
 
     it('returns "Consent has expired" when consent is expired', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ period_end: '2020-01-01' }),
       )
 
-      const result = await service.verifyConsent('p1', 't1', 'minimal')
+      const result = await service.verifyConsent('p1', 't1', 'minimal', CALLER)
 
       expect(result.reason).toBe('Consent has expired')
     })
 
-    it('returns "Patient does not have sufficient consent" when SQL check fails', async () => {
-      mockSqlResult(false)
+    it('returns "Patient does not have sufficient consent" when the baseline check fails', async () => {
+      mockRepo.hasConsent.mockResolvedValue(false)
       mockRepo.getActiveByPatient.mockResolvedValue(makeConsentRow())
 
-      const result = await service.verifyConsent('p1', 't1', 'full')
+      const result = await service.verifyConsent('p1', 't1', 'full', CALLER)
 
       expect(result.reason).toBe('Patient does not have sufficient consent')
     })
 
     it('returns "State-specific consent requirements not met" when state rules fail', async () => {
-      mockSqlResult(true)
+      mockRepo.hasConsent.mockResolvedValue(true)
       mockRepo.getActiveByPatient.mockResolvedValue(
         makeConsentRow({ consent_level: 'minimal' }),
       )
@@ -621,6 +675,7 @@ describe('ConsentService', () => {
         'p1',
         't1',
         'minimal',
+        CALLER,
         'CA',
         'mental_health',
       )

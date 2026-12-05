@@ -1506,26 +1506,50 @@ paths:
           $ref: '#/components/responses/Forbidden'
     post:
       tags: [Consents]
-      summary: Check consent for a patient
+      summary: Record a consent for a patient
       description:
-        Verifies consent for a specific patient and minimum consent level. This
-        is a consent verification operation, not a FHIR Consent resource create.
-      operationId: checkConsent
+        Creates an active consent record for the patient so consent-gated reads
+        (portal homework, messaging, statements) admit the tenant's rows.
+        Requires the `manage_consent` permission.
+      operationId: createConsent
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ConsentVerificationRequest'
+              type: object
+              required: [patientId, consentLevel]
+              properties:
+                patientId:
+                  type: string
+                  description: Patient ID to record consent for
+                consentLevel:
+                  type: string
+                  enum: [none, minimal, limited, full]
+                  description: Consent level being granted
+                scope:
+                  type: string
+                  description: Optional scope of the consent
+                category:
+                  type: string
+                  description: Optional treatment category
+                periodStart:
+                  type: string
+                  format: date
+                  description: Optional consent period start
+                periodEnd:
+                  type: string
+                  format: date
+                  description: Optional consent period end
       responses:
-        '200':
-          description: Consent verification result
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConsentVerificationResult'
+        '201':
+          description: The created consent record
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /consents/{id}:
     get:
@@ -2382,25 +2406,6 @@ components:
                   $ref: '#/components/schemas/CodeableConcept'
         meta:
           $ref: '#/components/schemas/Meta'
-
-    ConsentVerificationRequest:
-      type: object
-      required: [patientId, minimumLevel]
-      properties:
-        patientId:
-          type: string
-          description: Patient ID to verify consent for
-        minimumLevel:
-          type: string
-          description:
-            Minimum consent level required (e.g. general, mental_health,
-            substance_abuse)
-        stateCode:
-          type: string
-          description: Optional state code for jurisdiction-specific consent rules
-        treatmentCategory:
-          type: string
-          description: Optional treatment category filter
 
     ConsentVerificationResult:
       type: object

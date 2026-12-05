@@ -33,7 +33,7 @@ interface PoolWithConnectEvent {
 }
 
 // Database configuration
-export interface DatabaseConfig {
+interface DatabaseConfig {
   host: string
   port: number
   database: string
@@ -51,6 +51,22 @@ export interface DatabaseConfig {
   keepAliveInitialDelayMillis: number
   ssl?: boolean | object
 }
+
+/** The tables migrations 015/016 put under FORCE ROW LEVEL SECURITY. */
+export const FORCED_EHR_TABLES: readonly string[] = [
+  'ehr_practitioner',
+  'ehr_patient',
+  'ehr_consent',
+  'ehr_encounter',
+  'ehr_appointment',
+  'ehr_document_reference',
+  'ehr_observation',
+  'ehr_claim',
+  'ehr_service_request',
+  'ehr_audit_history',
+  'ehr_state_consent_rules',
+  'ehr_state_consent_rules_audit',
+]
 
 /**
  * Upper bound on a single Postgres client-acquisition attempt.
@@ -377,6 +393,15 @@ let lastConfig: Partial<DatabaseConfig> = {}
 // acquireClient can read its own bound without re-resolving the environment.
 let activeConfig: DatabaseConfig | null = null
 
+// Whether assertEhrApplicationRole() has proven the connected role cannot
+// sidestep the EHR row-level security policies. Checked by query() and
+// transaction() in production before the first statement runs.
+let ehrApplicationRoleVerified = false
+
+// Set only by the migration runner via initializeDatabase({ allowOwnerRole:
+// true }), which must connect as an owner to apply DDL.
+let ehrOwnerRoleAllowed = false
+
 // When each pooled client connected. Used to recycle a client that has outlived
 // `clientLifetimeSeconds` before it is handed to a statement.
 const clientConnectedAt = new WeakMap<PoolClient, number>()
@@ -415,10 +440,23 @@ function normalisePoolSize(value: number): number {
   return Math.floor(value)
 }
 
+export interface InitializeDatabaseOptions extends Partial<DatabaseConfig> {
+  allowOwnerRole?: boolean
+}
+
 /**
  * Initialize database connection pool
  */
-export function initializeDatabase(config: Partial<DatabaseConfig> = {}): Pool {
+export function initializeDatabase(
+  config: InitializeDatabaseOptions = {},
+): Pool {
+  const { allowOwnerRole, ...poolConfig } = config
+  if (allowOwnerRole) {
+    ehrOwnerRoleAllowed = true
+    logger.warn(
+      'EHR application-role guard disabled for this process: the migration runner may connect with owner privileges.',
+    )
+  }
   if (pool) {
     return hardenPool(pool)
   }
@@ -436,8 +474,8 @@ export function initializeDatabase(config: Partial<DatabaseConfig> = {}): Pool {
     )
   }
 
-  lastConfig = config
-  const finalConfig = { ...resolveDefaultConfig(), ...config }
+  lastConfig = poolConfig
+  const finalConfig = { ...resolveDefaultConfig(), ...poolConfig }
   activeConfig = finalConfig
   const newPool = new Pool({
     ...finalConfig,
@@ -670,6 +708,19 @@ export class DatabaseUnavailableError extends Error {
     super(message)
     this.name = 'DatabaseUnavailableError'
     if (cause !== undefined) this.cause = cause
+  }
+}
+
+export class EhrApplicationRoleError extends Error {
+  constructor(
+    readonly role: string,
+    readonly reason: string,
+  ) {
+    super(
+      `EHR row-level security is not enforced: the application is connected as "${role}", which ${reason}. ` +
+        `Connect as a non-owner role without superuser or BYPASSRLS (see migration 021, pixelated_ehr_app) and restart.`,
+    )
+    this.name = 'EhrApplicationRoleError'
   }
 }
 
@@ -1010,6 +1061,13 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params?: unknown[],
 ): Promise<DbQueryResult<T>> {
+  if (
+    process.env['NODE_ENV'] === 'production' &&
+    !ehrApplicationRoleVerified &&
+    !ehrOwnerRoleAllowed
+  ) {
+    await assertEhrApplicationRole()
+  }
   recordQuery(text)
   const timeoutMs = resolveQueryTimeoutMs()
   const client = await acquireClient()
@@ -1036,6 +1094,13 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
 export async function transaction<T>(
   callback: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
+  if (
+    process.env['NODE_ENV'] === 'production' &&
+    !ehrApplicationRoleVerified &&
+    !ehrOwnerRoleAllowed
+  ) {
+    await assertEhrApplicationRole()
+  }
   const timeoutMs = resolveQueryTimeoutMs()
   const client = await acquireClient()
   let destroy = false
@@ -1058,6 +1123,71 @@ export async function transaction<T>(
   } finally {
     if (destroy) client.release(true)
     else client.release()
+  }
+}
+
+export interface EhrApplicationRoleInfo {
+  readonly role: string
+  readonly superuser: boolean
+  readonly bypassrls: boolean
+  readonly ownsForcedTable: boolean
+}
+
+/**
+ * Verify the connected database role cannot sidestep the EHR RLS policies:
+ * fail closed when it is a superuser, holds BYPASSRLS, or owns any table
+ * migration 022 put under FORCE ROW LEVEL SECURITY. Named in the deployment
+ * notes of migration 021.
+ */
+export async function assertEhrApplicationRole(): Promise<EhrApplicationRoleInfo> {
+  const client = await acquireClient()
+  try {
+    const result = await client.query<{
+      role: string
+      superuser: boolean
+      bypassrls: boolean
+      owns_forced_table: boolean
+    }>(
+      `SELECT current_user AS role,
+              r.rolsuper AS superuser,
+              r.rolbypassrls AS bypassrls,
+              EXISTS (
+                  SELECT 1
+                    FROM pg_class c
+                    JOIN pg_roles o ON o.oid = c.relowner
+                    JOIN pg_namespace n ON n.oid = c.relnamespace
+                   WHERE o.rolname = current_user
+                     AND n.nspname = 'public'
+                     AND c.relname = ANY($1)
+              ) AS owns_forced_table
+         FROM pg_roles r
+        WHERE r.rolname = current_user`,
+      [FORCED_EHR_TABLES],
+    )
+    const row = result.rows[0]
+    if (!row) {
+      throw new EhrApplicationRoleError(
+        'unknown',
+        'could not be resolved in pg_roles',
+      )
+    }
+    const violations: string[] = []
+    if (row.superuser) violations.push('is a superuser')
+    if (row.bypassrls) violations.push('holds BYPASSRLS')
+    if (row.owns_forced_table)
+      violations.push('owns a table under FORCE ROW LEVEL SECURITY')
+    if (violations.length > 0) {
+      throw new EhrApplicationRoleError(row.role, violations.join(' and '))
+    }
+    ehrApplicationRoleVerified = true
+    return {
+      role: row.role,
+      superuser: row.superuser,
+      bypassrls: row.bypassrls,
+      ownsForcedTable: row.owns_forced_table,
+    }
+  } finally {
+    client.release()
   }
 }
 
