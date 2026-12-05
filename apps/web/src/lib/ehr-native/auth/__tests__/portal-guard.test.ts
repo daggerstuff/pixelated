@@ -13,11 +13,12 @@ vi.mock('@/lib/ehr-native/api', () => ({
       breakGlass,
     }),
   ),
-  ehrForbidden: vi.fn((message: string) =>
-    new Response(
-      JSON.stringify({ error: { code: 'forbidden', message } }),
-      { status: 403, headers: { 'Content-Type': 'application/json' } },
-    ),
+  ehrForbidden: vi.fn(
+    (message: string) =>
+      new Response(JSON.stringify({ error: { code: 'forbidden', message } }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      }),
   ),
 }))
 

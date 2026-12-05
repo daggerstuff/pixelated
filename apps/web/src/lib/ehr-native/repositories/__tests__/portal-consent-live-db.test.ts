@@ -99,10 +99,12 @@ runIfDb('portal consent gate + provisioning (live PostgreSQL)', () => {
     await adminQuery(`DELETE FROM ehr_consent WHERE tenant_id = $1`, [TENANT])
 
     const homework = await import('@/pages/api/portal/v1/homework/index.ts')
-    const res = await (homework.GET as unknown as (
-      ctx: { request: Request },
-      caller: unknown,
-    ) => Promise<Response>)(
+    const res = await (
+      homework.GET as unknown as (
+        ctx: { request: Request },
+        caller: unknown,
+      ) => Promise<Response>
+    )(
       { request: new Request('http://localhost/api/portal/v1/homework') },
       PORTAL_PATIENT,
     )
@@ -116,10 +118,12 @@ runIfDb('portal consent gate + provisioning (live PostgreSQL)', () => {
 
   it('after provisioning consent through the route, the same read succeeds', async () => {
     const consents = await import('@/pages/api/ehr/v1/consents/index.ts')
-    const created = await (consents.POST as unknown as (
-      ctx: { request: Request },
-      caller: unknown,
-    ) => Promise<Response>)(
+    const created = await (
+      consents.POST as unknown as (
+        ctx: { request: Request },
+        caller: unknown,
+      ) => Promise<Response>
+    )(
       {
         request: new Request('http://localhost/api/ehr/v1/consents', {
           method: 'POST',
@@ -137,10 +141,12 @@ runIfDb('portal consent gate + provisioning (live PostgreSQL)', () => {
     expect(createdBody.data).toBeDefined()
 
     const homework = await import('@/pages/api/portal/v1/homework/index.ts')
-    const res = await (homework.GET as unknown as (
-      ctx: { request: Request },
-      caller: unknown,
-    ) => Promise<Response>)(
+    const res = await (
+      homework.GET as unknown as (
+        ctx: { request: Request },
+        caller: unknown,
+      ) => Promise<Response>
+    )(
       { request: new Request('http://localhost/api/portal/v1/homework') },
       PORTAL_PATIENT,
     )
