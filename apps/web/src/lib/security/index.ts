@@ -270,14 +270,7 @@ async function simulateHomomorphicOperation(
 }
 
 // Export security types and utilities
-export {
-  SecurityEventSeverity,
-  SecurityEventType,
-  SecurityMonitoringService,
-} from './monitoring'
+export { SecurityEventType, SecurityMonitoringService } from './monitoring'
 
 // Export PII detection functionality
 export * from './pii'
-export { default as piiDetection } from './pii'
-export { createPIIMiddleware as piiMiddleware } from './pii/middleware'
-export { default as piiRegister } from './pii/register'
