@@ -9,9 +9,6 @@
  * - Redirect to secure endpoints for sensitive operations
  */
 
-import type { APIContext, MiddlewareNext } from 'astro'
-import { defineMiddleware } from 'astro/middleware'
-
 import type { PIIType } from '.'
 import { createBuildSafeLogger } from '../../logging/build-safe-logger'
 
@@ -106,32 +103,21 @@ async function piiMiddleware(
     if (isSensitivePath) {
       // Implement your PII detection logic here
       // For now, just pass through
-      logger.info('Processing sensitive path', { path: url.pathname })
+      // Paths can carry patient identifiers; log only the fact, never the path.
+      logger.info('Processing request on a sensitive path')
     }
 
     // Continue to next middleware/handler
     return next()
   } catch (error: unknown) {
-    logger.error('Error in PII middleware', { error })
+    // Error objects can carry request data (URL, headers); log only the
+    // error's class name, which carries no request content.
+    logger.error('Error in PII middleware', {
+      kind: error instanceof Error ? error.name : 'unknown',
+    })
     return new Response('Internal Server Error', { status: 500 })
   }
 }
-
-/**
- * PII detection middleware to scan and process requests/responses
- */
-export const onRequest = defineMiddleware(
-  async (context: APIContext, next: MiddlewareNext) => {
-    try {
-      logger.info('onRequest context:', context)
-      // Add PII detection logic here
-      return await next()
-    } catch (error: unknown) {
-      logger.error('Error in PII middleware', { error })
-      return new Response('Internal Server Error', { status: 500 })
-    }
-  },
-)
 
 /**
  * Middleware factory function for easier configuration
@@ -140,6 +126,3 @@ export function createPIIMiddleware(config: Partial<PIIMiddlewareConfig> = {}) {
   return async (request: Request, next: () => Promise<Response>) =>
     piiMiddleware(request, next, config)
 }
-
-// Export default for convenience
-export default createPIIMiddleware

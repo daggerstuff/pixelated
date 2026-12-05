@@ -1,3 +1,7 @@
+import {
+  openFromStorage,
+  sealForStorage,
+} from '../../security/field-encryption'
 import { claimSchema, type Claim } from '../types'
 import { BaseRepository, type RLSContext } from './base-repository'
 
@@ -43,23 +47,23 @@ export class ClaimRepository extends BaseRepository<Claim> {
           validated.status ?? 'active',
           total,
           validated.created ?? null,
-          JSON.stringify(validated),
+          sealForStorage(validated),
         ],
       )
       const row = res.rows[0]
       if (!row) {
         throw new Error('Failed to create claim: no row returned')
       }
-      // Stamp the DB-generated claim_id into the stored fhir_resource JSONB
-      // so subsequent reads return a complete FHIR resource with its id.
+      // Stamp the DB-generated claim_id into the stored FHIR resource.
+      const withId: Claim = { ...validated, id: row.claim_id }
       const updateRes = await client.query<{ fhir_resource: Claim }>(
         `UPDATE ehr_claim
-         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
+         SET fhir_resource = $2
          WHERE claim_id = $1
          RETURNING fhir_resource`,
-        [row.claim_id, row.claim_id],
+        [row.claim_id, sealForStorage(withId)],
       )
-      return updateRes.rows[0]?.fhir_resource ?? row.fhir_resource
+      return openFromStorage(updateRes.rows[0]?.fhir_resource) ?? withId
     })
   }
 
@@ -88,10 +92,10 @@ export class ClaimRepository extends BaseRepository<Claim> {
           patientId,
           merged.status ?? 'active',
           merged.total?.value ?? null,
-          JSON.stringify(merged),
+          sealForStorage(merged),
         ],
       )
-      return res.rows[0]?.fhir_resource ?? null
+      return openFromStorage(res.rows[0]?.fhir_resource) ?? null
     })
   }
 
@@ -107,7 +111,7 @@ export class ClaimRepository extends BaseRepository<Claim> {
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -127,7 +131,7 @@ export class ClaimRepository extends BaseRepository<Claim> {
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 

@@ -54,7 +54,7 @@ build:
     - uses: actions/checkout@v6.0.2
     - uses: pnpm/action-setup@v6.1.1
       with:
-        version: 11.12.0
+        version: 12.25.1
     - uses: actions/setup-node@v6.4.0
       with:
         node-version: 24.16.0
@@ -94,7 +94,7 @@ deploy:
     - uses: actions/checkout@v6.0.2
     - uses: pnpm/action-setup@v6.1.1
       with:
-        version: 11.12.0
+        version: 12.25.1
     - uses: actions/setup-node@v6.4.0
       with:
         node-version: 24.16.0
@@ -170,7 +170,7 @@ rollback:
     - uses: actions/checkout@v6.0.2
 - uses: pnpm/action-setup@v6.1.1
       with:
-        version: 11.12.0
+        version: 12.25.1
     - uses: actions/setup-node@v6.4.0
       with:
         node-version: 24.16.0

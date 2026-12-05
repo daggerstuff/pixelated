@@ -156,6 +156,55 @@ fi
 
 echo ""
 
+# 5. Repository regression guards — fail closed on PHI-control regressions
+echo "Checking PHI-handling regression guards:"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+if [ -f "$REPO_ROOT/apps/web/src/lib/sentry/config.ts" ]; then
+  if grep -q "sendDefaultPii: true" "$REPO_ROOT/apps/web/src/lib/sentry/config.ts"; then
+    fail "Sentry sendDefaultPii is true — Sentry events would carry IPs/cookies/headers. Set it to false."
+  else
+    ok "Sentry sendDefaultPii is not true"
+  fi
+else
+  warn "apps/web/src/lib/sentry/config.ts not found (checkout layout?)"
+fi
+
+if [ -f "$REPO_ROOT/apps/web/src/lib/tracing/middleware.ts" ]; then
+  if grep -qE 'ATTR_URL_(QUERY|FULL)' "$REPO_ROOT/apps/web/src/lib/tracing/middleware.ts"; then
+    fail "tracing middleware records ATTR_URL_QUERY/ATTR_URL_FULL — query strings and full URLs (patient names, IDs) would reach spans."
+  else
+    ok "tracing middleware does not record query strings or full URLs"
+  fi
+else
+  warn "apps/web/src/lib/tracing/middleware.ts not found (checkout layout?)"
+fi
+
+if [ ! -f "$REPO_ROOT/apps/web/src/lib/security/field-encryption.ts" ]; then
+  fail "field-encryption.ts missing — the at-rest encryption control for EHR payloads was removed."
+else
+  ok "field-encryption module present"
+fi
+
+# At-rest verification evidence: provider-side encryption cannot be checked from CI.
+# Set AT_REST_EVIDENCE_REQUIRED=true to make a dated evidence record mandatory
+# at scripts/compliance/at-rest-verification.json
+# ({"verifiedAt": "YYYY-MM-DD", "provider": "...", "verifier": "...", "method": "..."}).
+EVIDENCE_FILE="$REPO_ROOT/scripts/compliance/at-rest-verification.json"
+if [ "${AT_REST_EVIDENCE_REQUIRED:-false}" = "true" ]; then
+  if [ -f "$EVIDENCE_FILE" ] && grep -q '"verifiedAt"' "$EVIDENCE_FILE"; then
+    ok "at-rest encryption evidence present ($EVIDENCE_FILE)"
+  else
+    fail "AT_REST_EVIDENCE_REQUIRED=true but $EVIDENCE_FILE is missing or malformed."
+  fi
+else
+  # Advisory only: CI has no provider-console access, so this is a notice,
+  # not a warning — --strict stays meaningful for the guards above.
+  printf '%sNOTE:%s at-rest encryption cannot be verified from CI — see SECURITY.md for the provider-console checklist. Set AT_REST_EVIDENCE_REQUIRED=true to enforce a dated evidence record.\n' "$YELLOW" "$NC"
+fi
+
+echo ""
+
 # --- Summary ----------------------------------------------------------------
 
 if [ "$failures" -ne 0 ]; then

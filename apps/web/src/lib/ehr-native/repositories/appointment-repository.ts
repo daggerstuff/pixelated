@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
+import {
+  openFromStorage,
+  sealForStorage,
+} from '../../security/field-encryption'
 import { appointmentSchema, type Appointment } from '../types'
 import {
   BaseRepository,
@@ -58,10 +62,10 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
           validated.status ?? 'proposed',
           startTime,
           endTime,
-          JSON.stringify(stamped),
+          sealForStorage(stamped),
         ],
       )
-      return res.rows[0].fhir_resource
+      return openFromStorage(res.rows[0].fhir_resource)
     })
   }
 
@@ -122,7 +126,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -143,7 +147,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
          LIMIT $3 OFFSET $4`,
         [start, end, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -163,7 +167,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
          LIMIT $2 OFFSET $3`,
         [practitionerId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -183,7 +187,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
          LIMIT $2 OFFSET $3`,
         [practitionerId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -205,7 +209,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
          LIMIT $4 OFFSET $5`,
         [practitionerId, start, end, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -225,7 +229,7 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 

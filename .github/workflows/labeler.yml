@@ -2,24 +2,37 @@ name: PR Labeler
 
 # Automatic labeling for pull requests: paths matched by .github/labeler.yml
 # are applied on PR open and resync so triage starts labeled.
+#
+# Triggered by `pull_request`, not `pull_request_target`. The target event
+# stopped scheduling on this repo on 2026-12-03 (14 runs, zero jobs, no logs,
+# not retryable) with no workflow change to explain it, while `pull_request`
+# keeps scheduling normally. `pull_request_target` is left in as a fallback
+# for the day it recovers; the job is idempotent, so a double run is harmless.
+#
+# Fork and Dependabot PRs get a read-only GITHUB_TOKEN under `pull_request`,
+# so the label step is skipped there rather than failing with a 403 —
+# labeling is a same-repo convenience, not a gate.
 
 permissions:
   contents: read
   pull-requests: write
 
 on:
+  pull_request:
+    types: [opened, synchronize, reopened]
   pull_request_target:
     types: [opened, synchronize, reopened]
-  # Manual trigger so the workflow can be exercised (and its registration
-  # re-established) without opening a throwaway PR. The label step is skipped
-  # on dispatch because there is no pull request to label.
   workflow_dispatch:
 
 jobs:
   label:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: github.event_name == 'pull_request_target'
+    if: >-
+      github.event_name != 'workflow_dispatch' &&
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name == 'pull_request_target' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
     steps:
       - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7
         with:

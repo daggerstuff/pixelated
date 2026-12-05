@@ -104,7 +104,10 @@ describe('PortalHomeworkService', () => {
           rows: [{ fhir_resource: mockDocRef }],
           rowCount: 1,
         })
-        .mockResolvedValueOnce({ rows: [{ count: 1 }] })
+        .mockResolvedValueOnce({
+          rows: [{ fhir_resource: mockDocRef }],
+          rowCount: 1,
+        })
 
       const result = await service.listAssignments(VALID_PATIENT_ID, {
         limit: 20,
@@ -117,7 +120,7 @@ describe('PortalHomeworkService', () => {
     it('returns empty when no assignments', async () => {
       mockClientQuery
         .mockResolvedValueOnce({ rows: [], rowCount: 0 })
-        .mockResolvedValueOnce({ rows: [{ count: 0 }] })
+        .mockResolvedValueOnce({ rows: [] })
 
       const result = await service.listAssignments(VALID_PATIENT_ID, {
         limit: 20,
@@ -231,7 +234,13 @@ describe('PortalHomeworkService', () => {
           ],
           rowCount: 2,
         })
-        .mockResolvedValueOnce({ rows: [{ count: 2 }] })
+        .mockResolvedValueOnce({
+          rows: [
+            { fhir_resource: mockCompleted },
+            { fhir_resource: mockAssigned },
+          ],
+          rowCount: 2,
+        })
 
       const result = await service.getSummary(VALID_PATIENT_ID)
       expect(result).toBeTruthy()

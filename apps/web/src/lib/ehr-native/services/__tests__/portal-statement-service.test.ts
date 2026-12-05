@@ -88,7 +88,10 @@ describe('PortalStatementService', () => {
           rows: [{ fhir_resource: mockClaim }],
           rowCount: 1,
         })
-        .mockResolvedValueOnce({ rows: [{ count: 1 }] })
+        .mockResolvedValueOnce({
+          rows: [{ fhir_resource: mockClaim }],
+          rowCount: 1,
+        })
 
       const result = await service.listStatements(VALID_PATIENT_ID, {
         limit: 20,
@@ -101,7 +104,7 @@ describe('PortalStatementService', () => {
     it('returns empty when no statements', async () => {
       mockClientQuery
         .mockResolvedValueOnce({ rows: [], rowCount: 0 })
-        .mockResolvedValueOnce({ rows: [{ count: 0 }] })
+        .mockResolvedValueOnce({ rows: [] })
 
       const result = await service.listStatements(VALID_PATIENT_ID, {
         limit: 20,
@@ -217,7 +220,10 @@ describe('PortalStatementService', () => {
           rows: [{ fhir_resource: mockClaim1 }, { fhir_resource: mockClaim2 }],
           rowCount: 2,
         })
-        .mockResolvedValueOnce({ rows: [{ count: 2 }] })
+        .mockResolvedValueOnce({
+          rows: [{ fhir_resource: mockClaim1 }, { fhir_resource: mockClaim2 }],
+          rowCount: 2,
+        })
 
       const result = await service.getSummary(VALID_PATIENT_ID)
       expect(result).toBeTruthy()

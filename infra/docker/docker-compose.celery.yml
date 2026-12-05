@@ -141,7 +141,7 @@ services:
     volumes:
       - ./apps/web/src/lib/ai/bias-detection/python-service:/app
       - ./bias_detection.log:/app/bias_detection.log
-      - ./ai/dataset_pipeline:/app/dataset_pipeline
+      - ./ai/pipelines/data_processing:/app/dataset_pipeline
     depends_on:
       redis:
         condition: service_healthy

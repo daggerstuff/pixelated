@@ -1,4 +1,8 @@
 import {
+  openFromStorage,
+  sealForStorage,
+} from '../../security/field-encryption'
+import {
   questionnaireSchema,
   questionnaireResponseSchema,
   type Questionnaire,
@@ -48,22 +52,23 @@ export class QuestionnaireRepository extends BaseRepository<Questionnaire> {
           url,
           version,
           status,
-          JSON.stringify(validated),
+          sealForStorage(validated),
         ],
       )
       const row = res.rows[0]
       if (!row) {
         throw new Error('Failed to create questionnaire: no row returned')
       }
-      // Stamp the DB-generated id into the stored fhir_resource JSONB
+      // Stamp the DB-generated id into the stored FHIR resource
+      const withId: Questionnaire = { ...validated, id: row.questionnaire_id }
       const updateRes = await client.query<{ fhir_resource: Questionnaire }>(
         `UPDATE ehr_questionnaire
-         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
+         SET fhir_resource = $2
          WHERE questionnaire_id = $1
          RETURNING fhir_resource`,
-        [row.questionnaire_id, row.questionnaire_id],
+        [row.questionnaire_id, sealForStorage(withId)],
       )
-      return updateRes.rows[0]?.fhir_resource ?? row.fhir_resource
+      return openFromStorage(updateRes.rows[0]?.fhir_resource) ?? withId
     })
   }
 
@@ -79,7 +84,7 @@ export class QuestionnaireRepository extends BaseRepository<Questionnaire> {
          LIMIT 1`,
         [url],
       )
-      return res.rows[0]?.fhir_resource ?? null
+      return openFromStorage(res.rows[0]?.fhir_resource) ?? null
     })
   }
 
@@ -94,7 +99,7 @@ export class QuestionnaireRepository extends BaseRepository<Questionnaire> {
          ORDER BY created_at DESC`,
         [name],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 }
@@ -144,7 +149,7 @@ export class QuestionnaireResponseRepository extends BaseRepository<Questionnair
           questionnaire,
           status,
           authored,
-          JSON.stringify(validated),
+          sealForStorage(validated),
         ],
       )
       const row = res.rows[0]
@@ -153,17 +158,21 @@ export class QuestionnaireResponseRepository extends BaseRepository<Questionnair
           'Failed to create questionnaire response: no row returned',
         )
       }
-      // Stamp the DB-generated id into the stored fhir_resource JSONB
+      // Stamp the DB-generated id into the stored FHIR resource
+      const withId: QuestionnaireResponse = {
+        ...validated,
+        id: row.questionnaire_response_id,
+      }
       const updateRes = await client.query<{
         fhir_resource: QuestionnaireResponse
       }>(
         `UPDATE ehr_questionnaire_response
-         SET fhir_resource = jsonb_set(fhir_resource, '{id}', to_jsonb($2::text))
+         SET fhir_resource = $2
          WHERE questionnaire_response_id = $1
          RETURNING fhir_resource`,
-        [row.questionnaire_response_id, row.questionnaire_response_id],
+        [row.questionnaire_response_id, sealForStorage(withId)],
       )
-      return updateRes.rows[0]?.fhir_resource ?? row.fhir_resource
+      return openFromStorage(updateRes.rows[0]?.fhir_resource) ?? withId
     })
   }
 
@@ -184,7 +193,7 @@ export class QuestionnaireResponseRepository extends BaseRepository<Questionnair
          LIMIT $3 OFFSET $4`,
         [patientId, questionnaireUrl, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -204,7 +213,7 @@ export class QuestionnaireResponseRepository extends BaseRepository<Questionnair
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -223,7 +232,7 @@ export class QuestionnaireResponseRepository extends BaseRepository<Questionnair
          LIMIT 1`,
         [patientId, questionnaireUrl],
       )
-      return res.rows[0]?.fhir_resource ?? null
+      return openFromStorage(res.rows[0]?.fhir_resource) ?? null
     })
   }
 }

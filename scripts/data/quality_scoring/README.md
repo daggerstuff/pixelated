@@ -66,4 +66,4 @@ Related
 
 - KAN-12: https://ratchetaf.atlassian.net/browse/KAN-12
 - Confluence Spec: Ingestion & Quality Scoring child page
-- Production validators: `ai/dataset_pipeline/quality/`
+- Production validators: retired with `ai/dataset_pipeline` (daggerstuff/ai#695); heuristics in `scoring_interface.py` are the implementation

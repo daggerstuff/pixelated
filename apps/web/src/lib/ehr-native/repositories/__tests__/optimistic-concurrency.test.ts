@@ -52,23 +52,20 @@ function queueUpdate(opts: {
   })
   if (!opts.existing) return
 
-  mockQuery.mockResolvedValueOnce({ rows: [] }) // SET LOCAL (second transaction)
-  mockQuery.mockResolvedValueOnce({ rows: [] }) // SET LOCAL
+  // update() opens its own transaction: two RLS SET LOCALs, then the
+  // SELECT ... FOR UPDATE that locks the row and reads its version, then
+  // the guarded UPDATE.
+  mockQuery.mockResolvedValueOnce({ rows: [] }) // SET LOCAL app.tenant_id
+  mockQuery.mockResolvedValueOnce({ rows: [] }) // SET LOCAL request.jwt.claims
   mockQuery.mockResolvedValueOnce({
-    rows: opts.updated ? [opts.updated] : [],
-    rowCount: opts.updated ? 1 : 0,
+    rows: [{ version_id: opts.storedVersion ?? 4 }],
+    rowCount: 1,
   })
-  if (opts.updated) return
-
-  // A guarded UPDATE that matched nothing re-reads the row to decide
-  // 404 (invisible), 403 (visible, write refused) or 412 (stale precondition).
-  mockQuery.mockResolvedValueOnce({
-    rows:
-      opts.storedVersion === undefined
-        ? []
-        : [{ version_id: opts.storedVersion }],
-    rowCount: opts.storedVersion === undefined ? 0 : 1,
-  })
+  if (opts.updated) {
+    mockQuery.mockResolvedValueOnce({ rows: [opts.updated], rowCount: 1 })
+  } else {
+    mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 })
+  }
 }
 
 describe('PatientRepository optimistic concurrency', () => {
@@ -292,7 +289,7 @@ describe('PatientRepository optimistic concurrency', () => {
       const update = mockQuery.mock.calls.find((call) =>
         /^\s*UPDATE\s/i.test(String(call[0])),
       )
-      expect(update?.[1]?.[1]).toEqual([4, 6])
+      expect(update?.[1]?.at(-1)).toBe(4)
     })
 
     it('rejects a list holding an unusable member as 412 without an UPDATE', async () => {

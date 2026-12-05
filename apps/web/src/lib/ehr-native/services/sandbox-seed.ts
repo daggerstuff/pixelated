@@ -11,6 +11,8 @@
  * All data is synthetic. No real PHI is used.
  */
 
+import { sealForStorage } from '@/lib/security/field-encryption'
+
 import { transaction } from '../../db'
 import type { RLSContext } from '../repositories'
 import { encounterSchema } from '../types/encounter'
@@ -412,7 +414,7 @@ export async function seedSandboxTenant(
           validated.name?.[0]?.given?.[0] ?? null,
           validated.birthDate ?? null,
           validated.gender ?? null,
-          JSON.stringify(validated),
+          sealForStorage(validated),
         ],
       )
       const patientId = res.rows[0].patient_id
@@ -444,7 +446,7 @@ export async function seedSandboxTenant(
           validated.class?.code ?? null,
           validated.period?.start ?? null,
           validated.period?.end ?? null,
-          JSON.stringify(validated),
+          sealForStorage(validated),
         ],
       )
       const encounterId = res.rows[0].encounter_id
@@ -474,7 +476,7 @@ export async function seedSandboxTenant(
           validated.status ?? 'final',
           code,
           validated.effectiveDateTime ?? null,
-          JSON.stringify(validated),
+          sealForStorage(validated),
         ],
       )
       const observationId = res.rows[0].observation_id
