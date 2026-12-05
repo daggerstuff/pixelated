@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import tempfile
 from unittest.mock import MagicMock
+
 from tools.agent_runner.execution_harness import HarnessRunReport
 from tools.agent_runner.models import AgentConfig, ExecutionResult, LinearIssue
 from tools.agent_runner.speculative_pool import ParallelSpeculativeExecutor
@@ -24,8 +25,16 @@ def test_parallel_speculative_executor_batch():
         executor = ParallelSpeculativeExecutor(base_repo=tmpdir, harness=mock_harness, max_concurrency=2)
 
         batch = [
-            (LinearIssue(id="1", identifier="PIX-10", title="Task 1"), AgentConfig(name="dev1", label="agent:dev1", cmd=["echo"]), "Prompt 1"),
-            (LinearIssue(id="2", identifier="PIX-20", title="Task 2"), AgentConfig(name="dev2", label="agent:dev2", cmd=["echo"]), "Prompt 2"),
+            (
+                LinearIssue(id="1", identifier="PIX-10", title="Task 1"),
+                AgentConfig(name="dev1", label="agent:dev1", cmd=["echo"]),
+                "Prompt 1",
+            ),
+            (
+                LinearIssue(id="2", identifier="PIX-20", title="Task 2"),
+                AgentConfig(name="dev2", label="agent:dev2", cmd=["echo"]),
+                "Prompt 2",
+            ),
         ]
 
         executions = executor.execute_parallel_batch(batch)

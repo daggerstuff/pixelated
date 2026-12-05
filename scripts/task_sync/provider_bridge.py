@@ -215,7 +215,7 @@ def _load_internal_config(config_path: Path | None = None) -> dict[str, Any]:
 
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except OSError, json.JSONDecodeError:
         return {}
     return payload if isinstance(payload, dict) else {}
 
@@ -275,7 +275,7 @@ def _load_runtime_state(state_path: Path | None = None) -> dict[str, Any]:
 
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except OSError, json.JSONDecodeError:
         return {}
     return payload if isinstance(payload, dict) else {}
 

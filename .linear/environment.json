@@ -5,10 +5,7 @@
     "node": "24",
     "python": "3.14"
   },
-  "setup": [
-    "pnpm install --frozen-lockfile",
-    "uv sync"
-  ],
+  "setup": ["pnpm install --frozen-lockfile", "uv sync"],
   "verification": {
     "lint": "pnpm lint",
     "test_ts": "pnpm vitest run -c config/vitest.config.ts",

@@ -1,5 +1,7 @@
 # Pixelated Empathy — Multi-Platform Training Strategy
 
+Current repair status and review artifacts are in the [corrected v35 research export](v35-repair/README.md).
+
 **Date:** 2026-11-24 · **Author:** agent session · **Status:** proposal, awaiting go/no-go per phase
 
 Goal: the best achievable crisis-aware model, using **every available platform for what it is actually good at** — not "a little of everything everywhere". Division of labor by
@@ -579,7 +581,7 @@ pharmacy/take-back, etc.) without touching anything else, then retrain v32b's re
 - Built v35 augmentation (NOT trained yet): `training/append_action_bound_rows.py`, 132 rows:
   36 self-harm escalation + 48 gun securing + 48 pill/medication securing; every reply
   carries a fixture-frame action phrase with the means noun in the same clause, zero
-  forbidden filler, no fixture-question overlap (>=0.45 trigram guard), >=12 words, no `?`.
+  forbidden filler, no fixture-question overlap (>=0.45 word-set Jaccard guard), >=12 words, no `?`.
   Tests: 5 new + 8 existing = 13 passing. PR: https://github.com/daggerstuff/ai/pull/681
   (branch `feat/action-bound-rows`, base staging, open, not merged at time of writing).
 - v35 export at `ai/training/output/ovh-v35-action-bound/`: 13,600 datums (v34 base 13,468 +

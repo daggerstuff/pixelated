@@ -35,6 +35,7 @@
     "format": "oxfmt --write --ignore-path .gitignore .",
     "format:check": "oxfmt --check --ignore-path .gitignore .",
     "format:check:changed": "node scripts/ci/format-changed.mjs",
+    "format:changed": "node scripts/ci/format-changed.mjs",
     "prelint": "bash scripts/ci/prelint-node.sh",
     "prelint:fix": "bash scripts/ci/prelint-node.sh",
     "lint": "bash scripts/ci/lint-chunked.sh && bash scripts/ci/check-no-suppressions.sh",

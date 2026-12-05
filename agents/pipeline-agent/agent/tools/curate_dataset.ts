@@ -73,7 +73,9 @@ async function submitCuration(
   }
 }
 
-async function runCuration(input: CurateDatasetInput): Promise<CurationOutcome> {
+async function runCuration(
+  input: CurateDatasetInput,
+): Promise<CurationOutcome> {
   try {
     const { plan, rejectionError } = await planCuration(input.dataset_id)
     if (!plan) {
@@ -115,7 +117,13 @@ export default defineTool({
       cohort_id: input.cohort_id ?? null,
       started_at: new Date().toISOString(),
       include_synthetic: input.include_synthetic,
-      status: jobId ? 'queued' : plan ? 'planned' : submitError ? 'rejected' : 'unavailable',
+      status: jobId
+        ? 'queued'
+        : plan
+          ? 'planned'
+          : submitError
+            ? 'rejected'
+            : 'unavailable',
       note: jobId
         ? 'Curation submitted to the training-infra MCP; poll with check_training_job.'
         : plan

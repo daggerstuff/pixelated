@@ -93,5 +93,10 @@
     // exclusion list in the CI script) means the hook and CI cannot disagree
     // about who owns a file.
     "packages/sdk-typescript/src",
+
+    // Training run records, written by the trainer and kept as immutable
+    // evidence of what ran. Reformatting them would churn reviewed run
+    // history for no gain.
+    "training/output",
   ],
 }

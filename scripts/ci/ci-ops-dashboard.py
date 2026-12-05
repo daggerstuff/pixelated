@@ -392,7 +392,7 @@ def compute_pr_feedback_time(runs: list[WorkflowRun]) -> dict[str, Any]:
             minutes = (completed - started).total_seconds() / 60.0
             durations.append(minutes)
             by_workflow[run.name].append(minutes)
-        except (ValueError, AttributeError):
+        except ValueError, AttributeError:
             continue
 
     if not durations:

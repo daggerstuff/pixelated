@@ -93,8 +93,15 @@ def test_aggregate_readiness_dry_run(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_devops_aggregate_readiness_dry_run(tmp_path):
-    """Verify devops aggregator dry-run produces valid output."""
+def test_devops_aggregate_readiness_dry_run(tmp_path, monkeypatch):
+    """Verify devops aggregator dry-run produces valid output.
+
+    --dry-run stubs the local validation lanes but still queries the CI
+    providers, so an ambient GITHUB_TOKEN would make this a live API call
+    whose result depends on the branch's real workflow history. Stub the
+    provider fetch: a unit test must not depend on the network.
+    """
+    monkeypatch.setattr(devops_aggregator, "fetch_provider_pipelines", lambda **_: {})
     output_file = tmp_path / "devops-readiness.json"
     exit_code = aggregate_readiness_fn(dry_run=True, output_path=str(output_file))
     assert exit_code == 0

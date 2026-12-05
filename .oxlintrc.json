@@ -280,7 +280,8 @@
           "_auditLog",
           "_patterns",
           "_userTriggers",
-          "_reset"
+          "_reset",
+          "_meta"
         ]
       }
     ]

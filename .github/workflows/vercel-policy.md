@@ -21,12 +21,12 @@ retired. Vercel provides:
 
 ## Trigger Rules
 
-| Event                    | Vercel Build?                          | Notes                                       |
-| ------------------------ | -------------------------------------- | ------------------------------------------- |
-| Push to `staging`        | Yes, **only on frontend path changes** | Image publishes cover backend/agent changes |
+| Event                    | Vercel Build?                          | Notes                                                                                  |
+| ------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| Push to `staging`        | Yes, **only on frontend path changes** | Image publishes cover backend/agent changes                                            |
 | PR to `staging`          | Yes (preview)                          | Only with the `vercel-preview` label, only on frontend paths, never for Dependabot PRs |
-| Push to feature branches | No                                     | Use `staging` for previews                  |
-| Manual dispatch          | Only from `staging`                     | The preview job is gated on `pull_request`; a dispatch elsewhere runs no job |
+| Push to feature branches | No                                     | Use `staging` for previews                                                             |
+| Manual dispatch          | Only from `staging`                    | The preview job is gated on `pull_request`; a dispatch elsewhere runs no job           |
 
 ## One Deployer Only
 

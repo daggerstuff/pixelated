@@ -508,6 +508,10 @@ ai/PAL_MEDDIES_IMPLEMENTATION_PLAN.md
 /moe_ep_trial_output/
 /.worktrees/
 /worktrees/
+# Scratch checkout of the upstream repo used by the qfix tooling. It is a
+# nested git worktree, not source of record, and its files otherwise show up
+# in formatter and lint sweeps over the tree.
+/.qfixwt/
 /config/agent_runner_config.json
 !/config/agent_runner_config.example.json
 

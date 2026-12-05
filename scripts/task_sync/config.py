@@ -21,7 +21,7 @@ def _load_internal_config(config_path: Path | None = None) -> dict[str, Any]:
         return {}
     try:
         payload: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
+    except json.JSONDecodeError, OSError:
         return {}
     return payload
 

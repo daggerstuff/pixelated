@@ -5,11 +5,11 @@ AI PR reviews via the Greptile GitHub App, configured by this folder.
 
 ## Files
 
-| File | Purpose |
-| --- | --- |
+| File                       | Purpose                                                                                                                                                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [config.json](config.json) | Strictness 2, `logic`+`syntax` only (no style nitpicks), auto-review on open+push, no drafts, `staging` base, skips `dependencies`/`automated` PRs and `dependabot[bot]`, structured rules with severity |
-| [rules.md](rules.md) | Prose rules: HIPAA/PHI, anti-suppression, tenant isolation/RLS, async/error handling, secrets |
-| [files.json](files.json) | Context files the reviewer reads (`AGENTS.md`, `SECURITY.md`, `THREAT_MODEL.md`, `.coderabbit.yaml`) |
+| [rules.md](rules.md)       | Prose rules: HIPAA/PHI, anti-suppression, tenant isolation/RLS, async/error handling, secrets                                                                                                            |
+| [files.json](files.json)   | Context files the reviewer reads (`AGENTS.md`, `SECURITY.md`, `THREAT_MODEL.md`, `.coderabbit.yaml`)                                                                                                     |
 
 Aligned with the sibling reviewers already in this repo: [.coderabbit.yaml](../.coderabbit.yaml), [cubic.yaml](../cubic.yaml), [.pr_agent.toml](../.pr_agent.toml).
 

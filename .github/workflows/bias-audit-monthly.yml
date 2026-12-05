@@ -128,4 +128,3 @@ jobs:
           path: ${{ steps.bias-audit.outputs.report-path }}
           if-no-files-found: error
           retention-days: 7
-
