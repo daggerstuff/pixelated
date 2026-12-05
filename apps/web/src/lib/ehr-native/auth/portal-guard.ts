@@ -22,23 +22,23 @@ const PORTAL_ALLOWED_ROLES: ReadonlySet<UserRole> = new Set<UserRole>([
   'admin',
 ])
 
-export interface PortalGuardResult {
+interface PortalGuardResult {
   allowed: true
   rlsContext: RLSContext
 }
 
-export interface PortalGuardDenied {
+interface PortalGuardDenied {
   allowed: false
   response: Response
 }
 
 export type PortalGuardOutcome = PortalGuardResult | PortalGuardDenied
 
-export interface PortalConsentGate {
+interface PortalConsentGate {
   allowed: true
 }
 
-export interface PortalConsentDenied {
+interface PortalConsentDenied {
   allowed: false
   response: Response
 }
