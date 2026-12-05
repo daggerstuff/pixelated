@@ -1,6 +1,8 @@
 import type { PoolClient } from 'pg'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { storedResource } from './stored-resource'
+
 vi.mock('@/lib/db', () => ({
   query: vi.fn(),
   transaction: vi.fn(),
@@ -78,7 +80,7 @@ describe('BaseRepository soft delete version handling', () => {
           return {
             rows: [
               {
-                fhir_resource: JSON.parse(sealedPayload),
+                fhir_resource: storedResource(sealedPayload),
                 version_id: 5,
                 active: false,
               },
@@ -93,9 +95,9 @@ describe('BaseRepository soft delete version handling', () => {
     const result = await repo.deactivateVersioned('e1')
 
     expect(sealedPayload).toBeDefined()
-    const stored = JSON.parse(sealedPayload as string) as {
-      meta?: { versionId?: string }
-    }
+    const stored = storedResource<{ meta?: { versionId?: string } }>(
+      sealedPayload,
+    )
     expect(stored.meta?.versionId).toBe('5')
     expect(result?.active).toBe(false)
     expect(result?.versionId).toBe('5')

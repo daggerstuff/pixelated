@@ -279,5 +279,5 @@ export {
 // Export PII detection functionality
 export * from './pii'
 export { default as piiDetection } from './pii'
-export { default as piiMiddleware } from './pii/middleware'
+export { createPIIMiddleware as piiMiddleware } from './pii/middleware'
 export { default as piiRegister } from './pii/register'

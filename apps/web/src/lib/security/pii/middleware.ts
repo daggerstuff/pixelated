@@ -9,9 +9,6 @@
  * - Redirect to secure endpoints for sensitive operations
  */
 
-import type { APIContext, MiddlewareNext } from 'astro'
-import { defineMiddleware } from 'astro/middleware'
-
 import type { PIIType } from '.'
 import { createBuildSafeLogger } from '../../logging/build-safe-logger'
 
@@ -123,29 +120,9 @@ async function piiMiddleware(
 }
 
 /**
- * PII detection middleware to scan and process requests/responses
- */
-export const onRequest = defineMiddleware(
-  async (context: APIContext, next: MiddlewareNext) => {
-    try {
-      // Do not log the request context: it carries headers, cookies and URL,
-      // any of which can hold PHI.
-      return await next()
-    } catch (error: unknown) {
-      // Do not log the error object: it can carry request data (URL, headers).
-      logger.error('Error in PII middleware')
-      return new Response('Internal Server Error', { status: 500 })
-    }
-  },
-)
-
-/**
  * Middleware factory function for easier configuration
  */
 export function createPIIMiddleware(config: Partial<PIIMiddlewareConfig> = {}) {
   return async (request: Request, next: () => Promise<Response>) =>
     piiMiddleware(request, next, config)
 }
-
-// Export default for convenience
-export default createPIIMiddleware

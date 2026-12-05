@@ -22,6 +22,7 @@ vi.mock('@/lib/db', () => ({
   transaction: mockTransaction,
 }))
 
+import { storedResource } from '../repositories/__tests__/stored-resource'
 import type { Consent } from '../types/consent'
 // Import after mocks are set up
 import {
@@ -128,7 +129,7 @@ describe('ConsentRepository', () => {
       expect(params[5]).toBe('minimal')
       expect(params[6]).toBeNull() // default periodStart
       expect(params[7]).toBeNull() // default periodEnd
-      expect(params[8]).toBe(JSON.stringify(input.fhirResource))
+      expect(storedResource(params[8])).toEqual(input.fhirResource)
     })
 
     it('passes provided values instead of defaults', async () => {
@@ -157,7 +158,7 @@ describe('ConsentRepository', () => {
       expect(params[5]).toBe('full')
       expect(params[6]).toBe('2025-06-01')
       expect(params[7]).toBe('2026-06-01')
-      expect(params[8]).toBe(JSON.stringify(fhir))
+      expect(storedResource(params[8])).toEqual(fhir)
     })
   })
 
@@ -334,7 +335,7 @@ describe('ConsentRepository', () => {
       await repo.update('c1', 't1', { fhirResource: fhir })
 
       const params = mockQuery.mock.calls[0][1]
-      expect(params[0]).toBe(JSON.stringify(fhir))
+      expect(storedResource(params[0])).toEqual(fhir)
     })
 
     it('returns null when row not found', async () => {

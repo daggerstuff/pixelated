@@ -5,6 +5,8 @@
 import type { PoolClient } from 'pg'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { storedResource } from './stored-resource'
+
 vi.mock('@/lib/db', () => ({
   query: vi.fn(),
   transaction: vi.fn(),
@@ -79,7 +81,7 @@ describe('EncounterRepository period columns', () => {
   it('keeps the authored period precision in the stored resource', async () => {
     await repo.create(reducedPrecisionEncounter)
 
-    const stored = JSON.parse(String(insertParams()[8]))
+    const stored = storedResource(insertParams()[8])
     expect(stored.period).toEqual({ start: '2024', end: '2024-03' })
   })
 })

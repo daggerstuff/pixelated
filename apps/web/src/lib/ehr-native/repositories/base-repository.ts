@@ -391,7 +391,9 @@ export abstract class BaseRepository<TResource extends { id?: string }> {
       const nextVersion = stored.version_id + 1
       const stamped = {
         ...merged,
-        id: (merged as { id?: string }).id ?? id,
+        // id always comes from the row being updated; a client-supplied id
+        // in the payload must not rewrite the resource's identity.
+        id,
         meta: {
           ...((merged as { meta?: Record<string, unknown> }).meta ?? {}),
           versionId: String(nextVersion),

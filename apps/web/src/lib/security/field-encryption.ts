@@ -10,9 +10,10 @@ interface SealedValue {
 
 let warnedMissingKey = false
 
-export function phiEncryptionKey(): Buffer | null {
-  const raw = process.env['ENCRYPTION_KEY']
+function phiEncryptionKey(): Buffer | null {
+  const raw = process.env['ENCRYPTION_KEY']?.trim()
   if (!raw) return null
+  if (/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw, 'hex')
   const asBase64 = Buffer.from(raw, 'base64')
   if (asBase64.length === 32) return asBase64
   const asUtf8 = Buffer.from(raw, 'utf8')

@@ -5,7 +5,7 @@
  * ENCRYPTION_KEY).
  *
  * Usage:
- *   ENCRYPTION_KEY=<32-byte utf8 or base64> DATABASE_URL=... \
+ *   ENCRYPTION_KEY=<32-byte utf8/base64/hex-64> DATABASE_URL=... \
  *     node scripts/compliance/encrypt-ehr-at-rest.mjs          # dry run
  *   ... node scripts/compliance/encrypt-ehr-at-rest.mjs --apply
  *
@@ -21,13 +21,14 @@ const SEAL_MARKER = '__enc_v1'
 const APPLY = process.argv.includes('--apply')
 
 function loadKey() {
-  const raw = process.env.ENCRYPTION_KEY
-  if (!raw) throw new Error('ENCRYPTION_KEY is required (32 bytes, utf8 or base64)')
+  const raw = process.env.ENCRYPTION_KEY?.trim()
+  if (!raw) throw new Error('ENCRYPTION_KEY is required (32 bytes: utf8, base64, or 64 hex chars)')
+  if (/^[0-9a-fA-F]{64}$/.test(raw)) return Buffer.from(raw, 'hex')
   const asBase64 = Buffer.from(raw, 'base64')
   if (asBase64.length === 32) return asBase64
   const asUtf8 = Buffer.from(raw, 'utf8')
   if (asUtf8.length === 32) return asUtf8
-  throw new Error('ENCRYPTION_KEY must decode to exactly 32 bytes')
+  throw new Error('ENCRYPTION_KEY must decode to exactly 32 bytes (utf8, base64, or 64 hex chars)')
 }
 
 function seal(value) {
@@ -61,31 +62,55 @@ const main = async () => {
     let totalSealed = 0
     let totalSkipped = 0
     for (const { table_name: table } of tables) {
-      const { rows } = await client.query(
-        `SELECT ctid::text AS ctid, fhir_resource FROM ${pg.escapeIdentifier(table)}`,
-      )
-      let sealed = 0
-      let skipped = 0
-      for (const row of rows) {
-        const value = row.fhir_resource
-        const alreadySealed =
-          value && typeof value === 'object' && !Array.isArray(value) &&
-          typeof value[SEAL_MARKER] === 'string'
-        if (alreadySealed) {
-          skipped += 1
-          continue
-        }
-        if (APPLY) {
+      // fhir_resource UPDATEs would otherwise bump updated_at on every row via
+      // the per-table trigger; suppress it for the rewrite, in one transaction.
+      await client.query('BEGIN')
+      try {
+        const { rows: triggers } = await client.query(
+          `SELECT tgname FROM pg_trigger
+            WHERE tgrelid = $1::regclass AND tgname LIKE '%updated_at%' AND NOT tgisinternal`,
+          [table],
+        )
+        for (const { tgname } of triggers) {
           await client.query(
-            `UPDATE ${pg.escapeIdentifier(table)} SET fhir_resource = $1 WHERE ctid = $2::tid`,
-            [JSON.stringify(seal(value)), row.ctid],
+            'ALTER TABLE ' + pg.escapeIdentifier(table) + ' DISABLE TRIGGER ' + pg.escapeIdentifier(tgname),
           )
         }
-        sealed += 1
+        const { rows } = await client.query(
+          'SELECT ctid::text AS ctid, fhir_resource FROM ' + pg.escapeIdentifier(table),
+        )
+        let sealed = 0
+        let skipped = 0
+        for (const row of rows) {
+          const value = row.fhir_resource
+          const alreadySealed =
+            value && typeof value === 'object' && !Array.isArray(value) &&
+            typeof value[SEAL_MARKER] === 'string'
+          if (alreadySealed) {
+            skipped += 1
+            continue
+          }
+          if (APPLY) {
+            await client.query(
+              'UPDATE ' + pg.escapeIdentifier(table) + ' SET fhir_resource = $1 WHERE ctid = $2::tid',
+              [JSON.stringify(seal(value)), row.ctid],
+            )
+          }
+          sealed += 1
+        }
+        // DDL is transactional in Postgres: rolling back re-enables the triggers.
+        if (APPLY) {
+          await client.query('COMMIT')
+        } else {
+          await client.query('ROLLBACK')
+        }
+        totalSealed += sealed
+        totalSkipped += skipped
+        console.log(`${APPLY ? 'sealed' : 'would seal'} ${sealed} row(s) in ${table} (already sealed: ${skipped})`)
+      } catch (error) {
+        await client.query('ROLLBACK')
+        throw error
       }
-      totalSealed += sealed
-      totalSkipped += skipped
-      console.log(`${APPLY ? 'sealed' : 'would seal'} ${sealed} row(s) in ${table} (already sealed: ${skipped})`)
     }
     console.log(APPLY
       ? `Done. Sealed ${totalSealed} row(s); ${totalSkipped} already sealed.`
