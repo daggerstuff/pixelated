@@ -27,8 +27,8 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 
 const dsn = process.env['TEST_ROUTE_DATABASE_URL'] ?? ''
 const adminDsn = process.env['TEST_ADMIN_DATABASE_URL'] ?? ''
-const TENANT = 'aaaaaaa1-0000-0000-0000-000000000001'
-const PATIENT = '22222222-2222-2222-2222-222222222222'
+const TENANT = 'c0dec0de-0000-0000-0000-000000000001'
+const PATIENT = 'c0dec0de-0000-0000-0000-000000000002'
 
 const runIfDb = dsn && adminDsn ? describe : describe.skip
 
@@ -76,6 +76,13 @@ runIfDb('portal consent gate + provisioning (live PostgreSQL)', () => {
       adminPool.query(text, params)) as unknown as typeof adminQuery
     ;(globalThis as Record<string, unknown>)['portalConsentAdminPool'] =
       adminPool
+
+    await adminQuery(
+      `INSERT INTO ehr_patient (patient_id, tenant_id, fhir_resource)
+       VALUES ($1, $2, jsonb_set('{"resourceType":"Patient"}', '{id}', to_jsonb($1::text)))
+       ON CONFLICT (patient_id) DO NOTHING`,
+      [PATIENT, TENANT],
+    )
   })
 
   afterAll(async () => {

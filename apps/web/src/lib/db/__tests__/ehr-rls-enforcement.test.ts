@@ -390,6 +390,16 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
       'folders',
       'file_permissions',
       'schema_migrations',
+      'session_analytics',
+      'skill_development',
+      'session_milestones',
+      'session_comparisons',
+      'audit_log',
+      'verification_tokens',
+      'ehr_questionnaire',
+      'ehr_questionnaire_response',
+      'ehr_measure_config',
+      'ehr_measure_config_audit',
     ] as const
 
     it('the app role holds full DML on every serving table', async () => {

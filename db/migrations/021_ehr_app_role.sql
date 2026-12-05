@@ -96,11 +96,14 @@ GRANT SELECT, INSERT, UPDATE, DELETE
 
 -- The remaining serving tables exist at 021 time only in some deployments:
 -- the migration ledger is created by the runner before its first apply, and
--- the evaluations/workspace/file tables come from the non-numbered bootstrap
--- files (db/session.sql, create_*.sql) that the migration runner never
--- applies and CI applies after the numbered migrations. Grant each where it
--- already exists; the default-privilege grant below covers the same tables
--- wherever this role creates them later.
+-- the evaluations/workspace/file, session-progress, and outcome-measures
+-- tables come from the non-numbered bootstrap and schema files (db/session.sql,
+-- db/session-progress.sql, create_*.sql,
+-- apps/web/src/lib/db/schema/outcome-measures.sql) that the migration runner
+-- never applies and CI applies after the numbered migrations; the
+-- verification_tokens table is created outside the tracked schema files.
+-- Grant each where it already exists; the default-privilege grant below
+-- covers the same tables wherever this role creates them later.
 DO $$
 DECLARE
     t text;
@@ -116,7 +119,17 @@ BEGIN
         'files',
         'file_versions',
         'folders',
-        'file_permissions'
+        'file_permissions',
+        'session_analytics',
+        'skill_development',
+        'session_milestones',
+        'session_comparisons',
+        'audit_log',
+        'verification_tokens',
+        'ehr_questionnaire',
+        'ehr_questionnaire_response',
+        'ehr_measure_config',
+        'ehr_measure_config_audit'
     ]
     LOOP
         IF EXISTS (
