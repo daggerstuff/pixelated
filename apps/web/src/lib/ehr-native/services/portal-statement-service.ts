@@ -108,7 +108,7 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
         [patientId],
       )
       const all = (result.rows as Array<{ fhir_resource: Claim }>).map((r) =>
-        openFromStorage(r.fhir_resource),
+        openFromStorage(r.fhir_resource, 'portal-statement'),
       )
       const filtered = statusFilter
         ? all.filter((c) => c.status === statusFilter)
@@ -128,7 +128,7 @@ class StatementRepository extends BaseRepository<Claim & { id?: string }> {
         [patientId],
       )
       const all = (result.rows as Array<{ fhir_resource: Claim }>).map((r) =>
-        openFromStorage(r.fhir_resource),
+        openFromStorage(r.fhir_resource, 'portal-statement'),
       )
       return statusFilter
         ? all.filter((c) => c.status === statusFilter).length

@@ -65,7 +65,7 @@ export function sealForStorage(value: unknown): string {
   return JSON.stringify(sealed)
 }
 
-export function openFromStorage<T>(raw: T): T {
+export function openFromStorage<T>(raw: T, context?: string): T {
   let value: unknown = raw
   if (typeof value === 'string') {
     const trimmed = value.trim()
@@ -79,19 +79,30 @@ export function openFromStorage<T>(raw: T): T {
   }
   if (!isSealedValue(value)) return value as T
   const key = phiEncryptionKey()
-  if (!key) throw missingKey()
+  if (!key)
+    throw new Error(
+      `[field-encryption][${context ?? 'open'}] ${missingKey().message}`,
+    )
   const blob = Buffer.from(value[SEAL_MARKER], 'base64')
   if (blob.length <= IV_BYTES + TAG_BYTES) {
-    throw new Error('Ciphertext payload too short')
+    throw new Error(
+      `[field-encryption][${context ?? 'open'}] Ciphertext payload too short`,
+    )
   }
   const iv = blob.subarray(0, IV_BYTES)
   const tag = blob.subarray(IV_BYTES, IV_BYTES + TAG_BYTES)
   const ciphertext = blob.subarray(IV_BYTES + TAG_BYTES)
   const decipher = createDecipheriv('aes-256-gcm', key, iv)
   decipher.setAuthTag(tag)
-  const plaintext = Buffer.concat([
-    decipher.update(ciphertext),
-    decipher.final(),
-  ])
-  return JSON.parse(plaintext.toString('utf8')) as T
+  try {
+    const plaintext = Buffer.concat([
+      decipher.update(ciphertext),
+      decipher.final(),
+    ])
+    return JSON.parse(plaintext.toString('utf8')) as T
+  } catch (error) {
+    throw new Error(
+      `[field-encryption][${context ?? 'open'}] Failed to decrypt stored FHIR resource (${(error as Error).message})`,
+    )
+  }
 }

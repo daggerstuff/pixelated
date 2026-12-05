@@ -261,7 +261,7 @@ class HomeworkRepository extends BaseRepository<
       )
       const all = (
         result.rows as Array<{ fhir_resource: DocumentReference }>
-      ).map((r) => openFromStorage(r.fhir_resource))
+      ).map((r) => openFromStorage(r.fhir_resource, 'portal-homework'))
       const filtered = all.filter(
         (doc) => isHomework(doc) && matchesStatus(doc, statusFilter),
       )
@@ -281,7 +281,7 @@ class HomeworkRepository extends BaseRepository<
         [patientId],
       )
       return (result.rows as Array<{ fhir_resource: DocumentReference }>)
-        .map((r) => openFromStorage(r.fhir_resource))
+        .map((r) => openFromStorage(r.fhir_resource, 'portal-homework'))
         .filter((doc) => isHomework(doc) && matchesStatus(doc, statusFilter))
         .length
     })

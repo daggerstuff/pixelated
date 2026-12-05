@@ -253,7 +253,7 @@ class CommunicationRepository extends BaseRepository<
         [patientId],
       )
       const all = (result.rows as Array<{ fhir_resource: DocumentReference }>)
-        .map((r) => openFromStorage(r.fhir_resource))
+        .map((r) => openFromStorage(r.fhir_resource, 'portal-messaging'))
         .filter(isCommunication)
       return all.slice(offset, offset + limit)
     })
@@ -286,7 +286,7 @@ class CommunicationRepository extends BaseRepository<
         [patientId],
       )
       return (result.rows as Array<{ fhir_resource: DocumentReference }>)
-        .map((r) => openFromStorage(r.fhir_resource))
+        .map((r) => openFromStorage(r.fhir_resource, 'portal-messaging'))
         .filter(isCommunication).length
     })
   }
