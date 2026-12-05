@@ -11,6 +11,7 @@ import wandb
 
 
 async def compare_best_vs_final(
+    *,
     entity: str,
     project: str,
     model_name: str,
@@ -112,6 +113,7 @@ async def compare_best_vs_final(
 
 
 async def compare_experiment_5_endpoints(
+    *,
     entity: str = "default-entity",
     project: str = "serverless-ab",
     model_name: str = "Qwen/Qwen3-30B-A3B-Instruct-2507",

@@ -1,20 +1,17 @@
-def test_ears_gate_class_exists():
-    from ai.tools.utilities.pipelines.ears_compliance_gate import EarsComplianceGate
+from ai.tools.utilities.pipelines.ears_compliance_gate import EarsComplianceGate
 
+
+def test_ears_gate_class_exists():
     assert EarsComplianceGate is not None
 
 
 def test_ears_gate_methods_exist():
-    from ai.tools.utilities.pipelines.ears_compliance_gate import EarsComplianceGate
-
     assert hasattr(EarsComplianceGate, "validate_dataset")
     assert hasattr(EarsComplianceGate, "validate_compliance")
     assert hasattr(EarsComplianceGate, "check_pipeline_sensitivity")
 
 
 def test_ears_gate_validates_empty_dataset():
-    from ai.tools.utilities.pipelines.ears_compliance_gate import EarsComplianceGate
-
     gate = EarsComplianceGate()
     result = gate.validate_dataset(dataset_data=[])
 
@@ -23,8 +20,6 @@ def test_ears_gate_validates_empty_dataset():
 
 
 def test_ears_gate_validates_sample_dataset():
-    from ai.tools.utilities.pipelines.ears_compliance_gate import EarsComplianceGate
-
     gate = EarsComplianceGate()
 
     sample_data = [

@@ -294,6 +294,14 @@ ignore = ["E501", "UP017", "PLR2004"]
 # from parameter names, so grouping them into an object would hide the flags.
 "infra/modal/apps/train.py" = ["PLR0913", "PLR0917"]
 "tests/python/test_*.py" = ["ARG005"]
+# Experiment drivers are linear narratives over network/LLM side effects that
+# cannot be executed in tests, so extracting helpers adds churn without a
+# regression net. print() is their stdout interface as __main__ tools.
+# compare_endpoints' two entrypoints are a flat flag surface (entity, project,
+# model, steps, prompt); grouping them into an object would hide the call shape
+# the endpoint comparison is defined by.
+"experiments/compare_endpoints.py" = ["PLR0913", "T201"]
+"experiments/experiment_runner.py" = ["T201"]
 "Stage1_Training_Notebook.ipynb" = ["E402", "PLC0415", "Q000", "I001", "T201"]
 "foresight-mcp/foresight_mcp/server.py" = [
   "PLR0911",
