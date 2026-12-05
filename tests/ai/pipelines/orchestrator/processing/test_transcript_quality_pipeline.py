@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import cast
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -51,8 +52,6 @@ def test_pipeline_initialization(mock_dependencies):
 def test_process_audio_flow(mock_dependencies):
     pipeline = TranscriptQualityPipeline()
     audio_path = Path("test.wav")
-
-    from typing import cast
 
     mock_result = MagicMock()
     mock_result.success = True
