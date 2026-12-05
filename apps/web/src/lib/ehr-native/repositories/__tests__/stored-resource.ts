@@ -8,7 +8,11 @@ import {
 // decode to the same resource.
 export interface StoredResource {
   id?: string
-  meta?: { versionId?: string } & Record<string, unknown>
+  status?: string
+  resourceType?: string
+  active?: boolean
+  period?: { start?: string; end?: string } & Record<string, unknown>
+  meta?: { versionId?: string; lastUpdated?: string } & Record<string, unknown>
   [key: string]: unknown
 }
 
@@ -17,7 +21,7 @@ export function storedResource(raw: unknown): StoredResource {
     try {
       const parsed: unknown = JSON.parse(raw)
       if (isSealedValue(parsed)) {
-        return openFromStorage(parsed) as StoredResource
+        return openFromStorage(parsed as unknown) as StoredResource
       }
       return parsed as StoredResource
     } catch {

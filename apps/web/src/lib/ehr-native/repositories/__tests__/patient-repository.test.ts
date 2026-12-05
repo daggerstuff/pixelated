@@ -66,8 +66,8 @@ describe('PatientRepository', () => {
       const rowId = insertCall[1][0] as string
       const stored = storedResource(insertCall[1][8])
       expect(stored.id).toBe(rowId)
-      expect(stored.meta.versionId).toBe('1')
-      expect(stored.meta.lastUpdated).toEqual(expect.any(String))
+      expect(stored.meta?.versionId).toBe('1')
+      expect(stored.meta?.lastUpdated).toEqual(expect.any(String))
       expect(result.id).toBe(rowId)
       expect(result.meta?.versionId).toBe('1')
     })

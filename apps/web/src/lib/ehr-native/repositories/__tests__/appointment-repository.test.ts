@@ -71,7 +71,7 @@ describe('AppointmentRepository', () => {
       const rowId = insertCall[1][0] as string
       const stored = storedResource(insertCall[1][7])
       expect(stored.id).toBe(rowId)
-      expect(stored.meta.versionId).toBe('1')
+      expect(stored.meta?.versionId).toBe('1')
       expect(insertCall[1]).toContain('p-1')
       expect(insertCall[1]).toContain('pr-1')
       expect(insertCall[1]).toContain('booked')
