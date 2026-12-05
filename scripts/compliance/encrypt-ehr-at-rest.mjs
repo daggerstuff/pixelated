@@ -98,6 +98,14 @@ const main = async () => {
           }
           sealed += 1
         }
+        // Re-enable the triggers before leaving the transaction: they must
+        // not stay disabled. (On the failure path, ROLLBACK reverts the
+        // DISABLE entirely, since DDL is transactional.)
+        for (const { tgname } of triggers) {
+          await client.query(
+            'ALTER TABLE ' + pg.escapeIdentifier(table) + ' ENABLE TRIGGER ' + pg.escapeIdentifier(tgname),
+          )
+        }
         // DDL is transactional in Postgres: rolling back re-enables the triggers.
         if (APPLY) {
           await client.query('COMMIT')
