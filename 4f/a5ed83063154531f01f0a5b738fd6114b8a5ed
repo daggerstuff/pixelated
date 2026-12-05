@@ -1,0 +1,19 @@
+ai
+  s_05fa2bd8913398::t_656f8f63c2649b 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4fa5ed83063154531f01f0a5b738fd6114b8a5ed",
+  "prompts": {},
+  "sessions": {
+    "s_05fa2bd8913398": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "0c15d9de-7565-4875-a8ef-d6503d979a5d",
+        "model": "custom:9Router-nvidia-step-5-preview"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
