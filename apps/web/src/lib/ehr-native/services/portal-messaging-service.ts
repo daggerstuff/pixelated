@@ -14,6 +14,10 @@ import {
   documentReferenceSchema,
   type DocumentReference,
 } from '@/lib/ehr-native/types'
+import {
+  openFromStorage,
+  sealForStorage,
+} from '@/lib/security/field-encryption'
 
 // ── Validation helpers (local, matching pattern in scheduling-service.ts) ──
 
@@ -93,6 +97,13 @@ export interface ThreadSummary {
  * Lightweight repository for communication threads stored as DocumentReference
  * resources with category "communication". Uses the existing ehr_document_reference table.
  */
+
+function isCommunication(docRef: DocumentReference): boolean {
+  return (docRef.category ?? []).some((c) =>
+    (c.coding ?? []).some((cod) => cod.code === 'communication'),
+  )
+}
+
 class CommunicationRepository extends BaseRepository<
   DocumentReference & { id?: string }
 > {
@@ -162,19 +173,21 @@ class CommunicationRepository extends BaseRepository<
     return this.withRLS(async (client) => {
       const result = await client.query(
         `INSERT INTO ${this.tableName}
-          (tenant_id, patient_id, status, date, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5)
+          (tenant_id, patient_id, status, type, created_date, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING fhir_resource`,
         [
           this.rlsContext.tenantId,
           patientId,
           'current',
+          'communication',
           now,
-          JSON.stringify(parsed),
+          sealForStorage(parsed),
         ],
       )
-      return (result.rows[0] as { fhir_resource: DocumentReference })
-        .fhir_resource
+      return openFromStorage(
+        (result.rows[0] as { fhir_resource: DocumentReference }).fhir_resource,
+      )
     })
   }
 
@@ -219,10 +232,11 @@ class CommunicationRepository extends BaseRepository<
          SET fhir_resource = $2, updated_at = NOW()
          WHERE ${this.idColumn} = $1
          RETURNING fhir_resource`,
-        [threadId, JSON.stringify(parsed)],
+        [threadId, sealForStorage(parsed)],
       )
-      return (result.rows[0] as { fhir_resource: DocumentReference })
-        .fhir_resource
+      return openFromStorage(
+        (result.rows[0] as { fhir_resource: DocumentReference }).fhir_resource,
+      )
     })
   }
 
@@ -232,17 +246,17 @@ class CommunicationRepository extends BaseRepository<
     offset: number,
   ): Promise<DocumentReference[]> {
     return this.withRLS(async (client) => {
+      // The stored fhir_resource may be sealed; filter in application code.
       const result = await client.query(
         `SELECT fhir_resource FROM ${this.tableName}
-         WHERE patient_id = $1 AND active = true
-           AND fhir_resource->'category' @> '[{"coding":[{"code":"communication"}]}]'
-         ORDER BY updated_at DESC
-         LIMIT $2 OFFSET $3`,
-        [patientId, limit, offset],
+         WHERE patient_id = $1 AND active = true AND type = 'communication'
+         ORDER BY updated_at DESC`,
+        [patientId],
       )
-      return (result.rows as Array<{ fhir_resource: DocumentReference }>).map(
-        (r) => r.fhir_resource,
-      )
+      const all = (result.rows as Array<{ fhir_resource: DocumentReference }>)
+        .map((r) => openFromStorage(r.fhir_resource, 'portal-messaging'))
+        .filter(isCommunication)
+      return all.slice(offset, offset + limit)
     })
   }
 
@@ -255,23 +269,26 @@ class CommunicationRepository extends BaseRepository<
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: DocumentReference }>(
         `SELECT fhir_resource FROM ${this.tableName}
-         WHERE ${this.idColumn} = $1 AND active = true
-           AND fhir_resource->'category' @> '[{"coding":[{"code":"communication"}]}]'`,
+         WHERE ${this.idColumn} = $1 AND active = true AND type = 'communication'`,
         [id],
       )
-      return res.rows[0]?.fhir_resource ?? null
+      const row = res.rows[0]
+      if (!row) return null
+      const doc = openFromStorage(row.fhir_resource)
+      return isCommunication(doc) ? doc : null
     })
   }
 
   override async countByPatient(patientId: string): Promise<number> {
     return this.withRLS(async (client) => {
       const result = await client.query(
-        `SELECT COUNT(*)::int as count FROM ${this.tableName}
-         WHERE patient_id = $1 AND active = true
-           AND fhir_resource->'category' @> '[{"coding":[{"code":"communication"}]}]'`,
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE patient_id = $1 AND active = true AND type = 'communication'`,
         [patientId],
       )
-      return (result.rows[0] as { count?: number } | undefined)?.count ?? 0
+      return (result.rows as Array<{ fhir_resource: DocumentReference }>)
+        .map((r) => openFromStorage(r.fhir_resource, 'portal-messaging'))
+        .filter(isCommunication).length
     })
   }
 }
@@ -459,8 +476,7 @@ export class PortalMessagingService {
         id: `${docRefId}-msg-${i}`,
         senderReference:
           senderReference ??
-          (docRef.author?.[0] as { reference?: string } | undefined)
-            ?.reference ??
+          docRef.author?.[0]?.reference ??
           `Patient/${patientId}`,
         recipientReference:
           recipientReference ??

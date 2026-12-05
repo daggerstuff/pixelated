@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import type { RLSContext } from '../base-repository'
+import { storedResource } from './stored-resource'
 
 vi.mock('@/lib/db', () => ({
   query: vi.fn(),
@@ -50,7 +51,7 @@ describe('PatientRepository', () => {
         .mockResolvedValueOnce({ rows: [] }) // set_config app.tenant_id
         .mockResolvedValueOnce({ rows: [] }) // set_config request.jwt.claims
         .mockImplementationOnce(async (_text: unknown, params: unknown[]) => {
-          const stored = JSON.parse(String(params[8]))
+          const stored = storedResource(params[8])
           return {
             rows: [{ fhir_resource: stored }],
             rowCount: 1,
@@ -63,10 +64,10 @@ describe('PatientRepository', () => {
       const insertCall = mockQuery.mock.calls[2]
       expect(insertCall[0]).toContain('INSERT INTO ehr_patient')
       const rowId = insertCall[1][0] as string
-      const stored = JSON.parse(insertCall[1][8] as string)
+      const stored = storedResource(insertCall[1][8])
       expect(stored.id).toBe(rowId)
-      expect(stored.meta.versionId).toBe('1')
-      expect(stored.meta.lastUpdated).toEqual(expect.any(String))
+      expect(stored.meta?.versionId).toBe('1')
+      expect(stored.meta?.lastUpdated).toEqual(expect.any(String))
       expect(result.id).toBe(rowId)
       expect(result.meta?.versionId).toBe('1')
     })
@@ -121,6 +122,10 @@ describe('PatientRepository', () => {
         })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({
+          rows: [{ version_id: 1 }],
+          rowCount: 1,
+        })
         .mockResolvedValueOnce({
           rows: [
             { fhir_resource: { ...existing, active: false }, version_id: 2 },

@@ -1,6 +1,8 @@
 import type { PoolClient } from 'pg'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { storedResource } from './stored-resource'
+
 vi.mock('@/lib/db', () => ({
   query: vi.fn(),
   transaction: vi.fn(),
@@ -57,7 +59,7 @@ describe('AppointmentRepository', () => {
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
         .mockImplementationOnce(async (_text: unknown, params: unknown[]) => {
-          const stored = JSON.parse(String(params[7]))
+          const stored = storedResource(params[7])
           return { rows: [{ fhir_resource: stored }], rowCount: 1 }
         })
 
@@ -67,9 +69,9 @@ describe('AppointmentRepository', () => {
       const insertCall = mockQuery.mock.calls[2]
       expect(insertCall[0]).toContain('INSERT INTO ehr_appointment')
       const rowId = insertCall[1][0] as string
-      const stored = JSON.parse(insertCall[1][7] as string)
+      const stored = storedResource(insertCall[1][7])
       expect(stored.id).toBe(rowId)
-      expect(stored.meta.versionId).toBe('1')
+      expect(stored.meta?.versionId).toBe('1')
       expect(insertCall[1]).toContain('p-1')
       expect(insertCall[1]).toContain('pr-1')
       expect(insertCall[1]).toContain('booked')
@@ -125,6 +127,10 @@ describe('AppointmentRepository', () => {
         })
         .mockResolvedValueOnce({ rows: [] })
         .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({
+          rows: [{ version_id: 1 }],
+          rowCount: 1,
+        })
         .mockResolvedValueOnce({
           rows: [
             {

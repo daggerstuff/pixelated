@@ -13,10 +13,8 @@ import {
 } from '@opentelemetry/api'
 import {
   ATTR_HTTP_REQUEST_METHOD,
-  ATTR_URL_FULL,
   ATTR_URL_SCHEME,
   ATTR_URL_PATH,
-  ATTR_URL_QUERY,
   ATTR_HTTP_ROUTE,
   ATTR_HTTP_RESPONSE_STATUS_CODE,
 } from '@opentelemetry/semantic-conventions'
@@ -24,6 +22,7 @@ import { ATTR_HTTP_RESPONSE_SIZE } from '@opentelemetry/semantic-conventions/inc
 import type { MiddlewareHandler } from 'astro'
 
 import { createBuildSafeLogger } from '../logging/build-safe-logger'
+import { sanitizeRoutePath } from './sanitize-route'
 
 const logger = createBuildSafeLogger('tracing-middleware')
 const tracer = trace.getTracer('pixelated-empathy-http')
@@ -50,16 +49,26 @@ export const tracingMiddleware: MiddlewareHandler = async (context, next) => {
 
   // Resolve a robust URL object; some runtimes may not provide `context.url` as a URL
   const req = context.request
-  const url = (() => {
-    try {
-      const ctxUrl = (context as { url?: string }).url
-      if (ctxUrl && ctxUrl instanceof URL) return ctxUrl
-      // Fallback to constructing from request.url when available
-      if (typeof req?.url === 'string') return new URL(req.url)
-    } catch {
-      // ignore and use final fallback below
+  const url = ((): URL => {
+    // context.url is typed in Astro as a URL but tests and some runtimes
+    // hand us a string or nothing; normalize defensively without casts that
+    // assert an impossible type.
+    const ctxUrl: unknown = (context as unknown as { url?: unknown }).url
+    if (ctxUrl instanceof URL) return ctxUrl
+    if (typeof ctxUrl === 'string') {
+      try {
+        return new URL(ctxUrl)
+      } catch {
+        // fall through to the request URL
+      }
     }
-    // Final safe fallback to avoid crashing spans; minimal default
+    if (typeof req?.url === 'string') {
+      try {
+        return new URL(req.url)
+      } catch {
+        // fall through to the safe default
+      }
+    }
     return new URL('http://localhost/')
   })()
 
@@ -78,16 +87,19 @@ export const tracingMiddleware: MiddlewareHandler = async (context, next) => {
   const traceParent = canAccessHeaders ? req.headers.get('traceparent') : null
   const traceState = canAccessHeaders ? req.headers.get('tracestate') : null
 
+  // Never record the query string or the raw path: both can carry PHI
+  // (e.g. `/api/ehr/v1/patients?q=<name>` or `/patients/<uuid>`). Only a
+  // sanitized route template may appear in spans.
+  const safeRoute = sanitizeRoutePath(url.pathname)
+
   // Create span for this request
-  const span = tracer.startSpan(`${method} ${url.pathname}`, {
+  const span = tracer.startSpan(`${method} ${safeRoute}`, {
     kind: SpanKind.SERVER,
     attributes: {
       [ATTR_HTTP_REQUEST_METHOD]: method,
-      [ATTR_URL_FULL]: url.toString(),
       [ATTR_URL_SCHEME]: url.protocol.replace(':', ''),
-      [ATTR_URL_PATH]: url.pathname,
-      [ATTR_URL_QUERY]: url.search,
-      [ATTR_HTTP_ROUTE]: url.pathname,
+      [ATTR_URL_PATH]: safeRoute,
+      [ATTR_HTTP_ROUTE]: safeRoute,
       'http.user_agent': canAccessHeaders
         ? (req.headers.get('user-agent') ?? '')
         : '',

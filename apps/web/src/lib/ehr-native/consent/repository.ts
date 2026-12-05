@@ -10,7 +10,15 @@
 import type { QueryResultRow } from '@/lib/db'
 import { query, transaction } from '@/lib/db'
 
+import {
+  openFromStorage,
+  sealForStorage,
+} from '../../security/field-encryption'
 import type { Consent } from '../types/consent'
+
+function openConsentRow<T extends ConsentRow>(row: T): T {
+  return { ...row, fhir_resource: openFromStorage(row.fhir_resource) }
+}
 
 // ---------------------------------------------------------------------------
 // Row type (maps to ehr_consent table columns)
@@ -78,10 +86,10 @@ export class ConsentRepository {
         input.consentLevel,
         input.periodStart ?? null,
         input.periodEnd ?? null,
-        JSON.stringify(input.fhirResource),
+        sealForStorage(input.fhirResource),
       ],
     )
-    return result.rows[0] as ConsentRow
+    return openConsentRow(result.rows[0])
   }
 
   /**
@@ -96,7 +104,7 @@ export class ConsentRepository {
        WHERE consent_id = $1 AND tenant_id = $2`,
       [consentId, tenantId],
     )
-    return result.rows[0] ?? null
+    return result.rows[0] ? openConsentRow(result.rows[0]) : null
   }
 
   /**
@@ -112,7 +120,7 @@ export class ConsentRepository {
        ORDER BY created_at DESC`,
       [patientId, tenantId],
     )
-    return result.rows
+    return result.rows.map(openConsentRow)
   }
 
   /**
@@ -129,7 +137,7 @@ export class ConsentRepository {
        LIMIT 1`,
       [patientId, tenantId],
     )
-    return result.rows[0] ?? null
+    return result.rows[0] ? openConsentRow(result.rows[0]) : null
   }
 
   /**
@@ -147,7 +155,7 @@ export class ConsentRepository {
        LIMIT $2 OFFSET $3`,
       [tenantId, limit, offset],
     )
-    return result.rows
+    return result.rows.map(openConsentRow)
   }
 
   /**
@@ -176,7 +184,7 @@ export class ConsentRepository {
     }
     if (input.fhirResource !== undefined) {
       sets.push(`fhir_resource = $${paramIdx++}`)
-      params.push(JSON.stringify(input.fhirResource))
+      params.push(sealForStorage(input.fhirResource))
     }
 
     if (sets.length === 0) {
@@ -193,7 +201,7 @@ export class ConsentRepository {
        RETURNING *`,
       params,
     )
-    return result.rows[0] ?? null
+    return result.rows[0] ? openConsentRow(result.rows[0]) : null
   }
 
   /**
@@ -212,7 +220,7 @@ export class ConsentRepository {
          RETURNING *`,
         [consentId, tenantId],
       )
-      return (result.rows[0] as ConsentRow) ?? null
+      return result.rows[0] ? openConsentRow(result.rows[0]) : null
     })
   }
 

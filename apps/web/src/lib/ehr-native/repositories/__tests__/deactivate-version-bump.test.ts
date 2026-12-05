@@ -1,6 +1,8 @@
 import type { PoolClient } from 'pg'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import { storedResource } from './stored-resource'
+
 vi.mock('@/lib/db', () => ({
   query: vi.fn(),
   transaction: vi.fn(),
@@ -51,23 +53,54 @@ describe('BaseRepository soft delete version handling', () => {
     repo = new EncounterRepository(rlsContext)
   })
 
-  it('advances version_id and meta.versionId in the same UPDATE as active=false', async () => {
-    answerDeactivate()
+  it('advances version_id and meta.versionId while deactivating', async () => {
+    // The version bump and meta.versionId are computed in the app layer
+    // because the stored fhir_resource is sealed and cannot be merged in SQL.
+    let sealedPayload: string | undefined
+    mockQuery.mockImplementation(
+      async (statement: unknown, params?: unknown[]) => {
+        const text = String(statement)
+        if (text.includes('FOR UPDATE')) {
+          return {
+            rows: [
+              {
+                fhir_resource: {
+                  resourceType: 'Encounter',
+                  id: 'e1',
+                  meta: { versionId: '3' },
+                },
+                version_id: 4,
+              },
+            ],
+            rowCount: 1,
+          }
+        }
+        if (text.includes('UPDATE ehr_encounter')) {
+          sealedPayload = params?.[1] as string
+          return {
+            rows: [
+              {
+                fhir_resource: storedResource(sealedPayload),
+                version_id: 5,
+                active: false,
+              },
+            ],
+            rowCount: 1,
+          }
+        }
+        return { rows: [] }
+      },
+    )
 
     const result = await repo.deactivateVersioned('e1')
-    const sql = mockQuery.mock.calls
-      .map((call) => String(call[0]))
-      .find((statement) => statement.includes('UPDATE ehr_encounter'))
 
-    expect(sql).toBeTruthy()
-    expect(sql).toMatch(/SET active = false/)
-    expect(sql).toMatch(/version_id = version_id \+ 1/)
-    expect(sql).toMatch(/'versionId', \(version_id \+ 1\)::text/)
-
+    expect(sealedPayload).toBeDefined()
+    const stored = storedResource(sealedPayload)
+    expect(stored.meta?.versionId).toBe('5')
     expect(result?.active).toBe(false)
-    expect(result?.versionId).toBe('4')
-    expect(result?.etag).toBe('W/"4"')
-    expect(result?.resource.meta?.versionId).toBe('4')
+    expect(result?.versionId).toBe('5')
+    expect(result?.etag).toBe('W/"5"')
+    expect(result?.resource.meta?.versionId).toBe('5')
   })
 
   it('returns null when no row is deactivated', async () => {
