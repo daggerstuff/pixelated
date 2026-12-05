@@ -5,9 +5,8 @@
 import os
 from typing import Any
 
-from openai import AsyncOpenAI
-
 import wandb
+from openai import AsyncOpenAI
 
 
 async def compare_best_vs_final(
