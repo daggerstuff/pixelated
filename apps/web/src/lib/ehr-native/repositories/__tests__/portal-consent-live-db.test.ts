@@ -79,9 +79,9 @@ runIfDb('portal consent gate + provisioning (live PostgreSQL)', () => {
 
     await adminQuery(
       `INSERT INTO ehr_patient (patient_id, tenant_id, fhir_resource)
-       VALUES ($1, $2, jsonb_set('{"resourceType":"Patient"}', '{id}', to_jsonb($1::text)))
+       VALUES ($1::uuid, $2::uuid, jsonb_set('{"resourceType":"Patient"}', '{id}', to_jsonb($3::text)))
        ON CONFLICT (patient_id) DO NOTHING`,
-      [PATIENT, TENANT],
+      [PATIENT, TENANT, PATIENT],
     )
   })
 

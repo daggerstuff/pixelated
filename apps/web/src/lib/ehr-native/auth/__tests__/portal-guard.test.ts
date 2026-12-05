@@ -151,7 +151,7 @@ describe('portal-guard', () => {
   describe('requirePortalConsent', () => {
     it('admits when the consent service verifies', async () => {
       const { consentService } = await import('@/lib/ehr-native/consent')
-      vi.mocked(consentService.verifyConsent).mockResolvedValue({
+      vi.spyOn(consentService, 'verifyConsent').mockResolvedValue({
         verified: true,
         consentLevel: 'full',
         expired: false,
@@ -169,7 +169,7 @@ describe('portal-guard', () => {
 
     it('answers 403 with a consent message when consent is missing', async () => {
       const { consentService } = await import('@/lib/ehr-native/consent')
-      vi.mocked(consentService.verifyConsent).mockResolvedValue({
+      vi.spyOn(consentService, 'verifyConsent').mockResolvedValue({
         verified: false,
         consentLevel: 'none',
         expired: false,
