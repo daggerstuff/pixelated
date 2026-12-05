@@ -75,10 +75,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE
 
 -- The shared application DSN also serves the non-EHR tables the app reads
 -- and writes on serving paths (migration 001 core tables, the consent and
--- audit surfaces of 011/013/014/017, and the developer-API keys of 008),
--- plus the schema_migrations ledger the db:status report reads. These grants
--- let one role serve the whole application, so the deployment can point the
--- shared DSN at pixelated_ehr_app instead of the table owner.
+-- audit surfaces of 011/013/014/017, and the developer-API keys of 008).
+-- These grants let one role serve the whole application, so the deployment
+-- can point the shared DSN at pixelated_ehr_app instead of the table owner.
 GRANT SELECT, INSERT, UPDATE, DELETE
     ON users,
        user_profiles,
@@ -92,9 +91,48 @@ GRANT SELECT, INSERT, UPDATE, DELETE
        defense_readings,
        training_session_messages,
        developer_api_keys,
-       api_key_rate_limits,
-       schema_migrations
+       api_key_rate_limits
     TO pixelated_ehr_app;
+
+-- The remaining serving tables exist at 021 time only in some deployments:
+-- the migration ledger is created by the runner before its first apply, and
+-- the evaluations/workspace/file tables come from the non-numbered bootstrap
+-- files (db/session.sql, create_*.sql) that the migration runner never
+-- applies and CI applies after the numbered migrations. Grant each where it
+-- already exists; the default-privilege grant below covers the same tables
+-- wherever this role creates them later.
+DO $$
+DECLARE
+    t text;
+BEGIN
+    FOREACH t IN ARRAY ARRAY[
+        'schema_migrations',
+        'evaluations',
+        'calendar_events',
+        'contacts',
+        'documents',
+        'document_changes',
+        'inbox_messages',
+        'files',
+        'file_versions',
+        'folders',
+        'file_permissions'
+    ]
+    LOOP
+        IF EXISTS (
+            SELECT 1 FROM information_schema.tables
+             WHERE table_schema = 'public' AND table_name = t
+        ) THEN
+            EXECUTE format(
+                'GRANT SELECT, INSERT, UPDATE, DELETE ON %I TO pixelated_ehr_app',
+                t
+            );
+        END IF;
+    END LOOP;
+END $$;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO pixelated_ehr_app;
 
 -- ============================================================================
 -- 4. Sequences

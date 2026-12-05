@@ -10,9 +10,10 @@
  *   3. The policies themselves actually decide visibility: a connection with
  *      the caller claims of a non-privileged role sees only its tenant's
  *      rows, and a wrong-tenant claim sees none.
- *   4. The widened non-EHR grants hold: the app role can read users/sessions
- *      (and write a session row) and read the schema_migrations ledger, so
- *      the shared application DSN can serve as pixelated_ehr_app.
+ *   4. The widened non-EHR grants hold: the app role holds full DML on every
+ *      table the serving app queries, exercised live on users/sessions and
+ *      the schema_migrations ledger, so the shared application DSN can serve
+ *      as pixelated_ehr_app.
  *
  * Oracle: PostgreSQL's pg_class.relforcerowsecurity / pg_roles columns and
  * information_schema grants — the database's own catalog, not the migration
@@ -364,6 +365,64 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
   })
 
   describe('widened non-EHR grants', () => {
+    const SERVING_TABLES = [
+      'users',
+      'user_profiles',
+      'sessions',
+      'bias_analyses',
+      'auth_accounts',
+      'workspaces',
+      'audit_logs',
+      'consent_records',
+      'consent_audit_trail',
+      'defense_readings',
+      'training_session_messages',
+      'developer_api_keys',
+      'api_key_rate_limits',
+      'evaluations',
+      'calendar_events',
+      'contacts',
+      'documents',
+      'document_changes',
+      'inbox_messages',
+      'files',
+      'file_versions',
+      'folders',
+      'file_permissions',
+      'schema_migrations',
+    ] as const
+
+    it('the app role holds full DML on every serving table', async () => {
+      const result = await adminQuery(
+        `WITH wanted AS (
+           SELECT t.table_name
+             FROM unnest($2::text[]) AS t(table_name)
+            WHERE to_regclass(t.table_name) IS NOT NULL
+         )
+         SELECT w.table_name,
+                has_table_privilege($1, w.table_name, 'SELECT') AS can_select,
+                has_table_privilege($1, w.table_name, 'INSERT') AS can_insert,
+                has_table_privilege($1, w.table_name, 'UPDATE') AS can_update,
+                has_table_privilege($1, w.table_name, 'DELETE') AS can_delete
+           FROM wanted w`,
+        [APP_ROLE, [...SERVING_TABLES]],
+      )
+      expect(result.rows.length).toBeGreaterThan(0)
+      for (const row of result.rows) {
+        for (const priv of [
+          'can_select',
+          'can_insert',
+          'can_update',
+          'can_delete',
+        ]) {
+          expect(
+            row[priv],
+            `${row['table_name']} must grant ${priv} to ${APP_ROLE}`,
+          ).toBe(true)
+        }
+      }
+    })
+
     it('the app role reads and writes the non-EHR serving tables', async () => {
       const users = await queryAsApp(`SELECT COUNT(*)::int AS n FROM users`)
       expect(Number(users.rows[0]?.['n'])).toBeGreaterThanOrEqual(1)

@@ -2407,25 +2407,6 @@ components:
         meta:
           $ref: '#/components/schemas/Meta'
 
-    ConsentVerificationRequest:
-      type: object
-      required: [patientId, minimumLevel]
-      properties:
-        patientId:
-          type: string
-          description: Patient ID to verify consent for
-        minimumLevel:
-          type: string
-          description:
-            Minimum consent level required (e.g. general, mental_health,
-            substance_abuse)
-        stateCode:
-          type: string
-          description: Optional state code for jurisdiction-specific consent rules
-        treatmentCategory:
-          type: string
-          description: Optional treatment category filter
-
     ConsentVerificationResult:
       type: object
       properties:
