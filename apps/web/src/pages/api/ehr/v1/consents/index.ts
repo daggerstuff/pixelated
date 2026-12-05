@@ -3,8 +3,11 @@ import {
   requireEHRPermission,
   ehrSuccess,
   ehrValidationError,
+  ehrCreated,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import { consentService } from '@/lib/ehr-native/consent'
+import type { Consent } from '@/lib/ehr-native/types'
 /** EHR Native — Consents Collection API (F1.6) */
 import { withV1Contract } from '@/lib/middleware/with-v1-contract'
 
@@ -47,11 +50,11 @@ export const GET = withV1Contract('verifyConsent', async (ctx, caller) => {
 
 /**
  * POST /api/ehr/v1/consents
- * Verify consent for a specific patient and minimum consent level.
- * Body: { patientId, minimumLevel, [stateCode], [treatmentCategory] }
- * @returns 200 with verification result, or 403/400
+ * Record (provision) a consent for a patient.
+ * Body: { patientId, consentLevel, [scope], [category], [periodStart], [periodEnd] }
+ * @returns 201 with the created consent, or 403/400
  */
-export const POST = withV1Contract('checkConsent', async (ctx, caller) => {
+export const POST = withV1Contract('createConsent', async (ctx, caller) => {
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
     return ehrValidationError('Tenant association required for EHR access.')
@@ -69,19 +72,61 @@ export const POST = withV1Contract('checkConsent', async (ctx, caller) => {
 
   const body = raw as Record<string, unknown>
   const patientId = body['patientId'] as string | undefined
-  const minimumLevel = body['minimumLevel'] as string | undefined
-  const stateCode = body['stateCode'] as string | undefined
-  const treatmentCategory = body['treatmentCategory'] as string | undefined
-  if (!patientId || !minimumLevel)
-    return ehrValidationError('patientId and minimumLevel are required.')
+  const consentLevel = body['consentLevel'] as string | undefined
+  const scope = body['scope'] as string | undefined
+  const category = body['category'] as string | undefined
+  const periodStart = body['periodStart'] as string | undefined
+  const periodEnd = body['periodEnd'] as string | undefined
+  if (!patientId || !consentLevel)
+    return ehrValidationError('patientId and consentLevel are required.')
+  if (!isFhirUuid(patientId))
+    return ehrValidationError('patientId must be a UUID.')
+  if (!['none', 'minimal', 'limited', 'full'].includes(consentLevel))
+    return ehrValidationError(
+      'consentLevel must be one of: none, minimal, limited, full.',
+    )
 
-  const result = await consentService.verifyConsent(
-    patientId,
-    tenantId,
-    minimumLevel as never,
+  const consent: Consent = {
+    resourceType: 'Consent',
+    status: 'active',
+    scope: {
+      coding: [
+        {
+          system: 'http://terminology.hl7.org/CodeSystem/consentscope',
+          code: 'patient-privacy',
+          display: 'Patient Privacy',
+        },
+      ],
+      text: 'Treatment consent recorded through the EHR consents API',
+    },
+    category: [
+      {
+        coding: [
+          {
+            system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode',
+            code: 'ACID',
+            display: 'Accident',
+          },
+        ],
+        text: category ?? 'General treatment consent',
+      },
+    ],
+    patient: { reference: `Patient/${patientId}` },
+    dateTime: new Date().toISOString(),
+  }
+
+  const created = await consentService.createConsent(
+    {
+      tenantId,
+      patientId,
+      consentLevel: consentLevel as never,
+      ...(scope ? { scope } : {}),
+      ...(category ? { category } : {}),
+      ...(periodStart ? { periodStart } : {}),
+      ...(periodEnd ? { periodEnd } : {}),
+      fhirResource: consent,
+    },
     { userId: caller.user.id, role: caller.user.role },
-    stateCode,
-    treatmentCategory,
   )
-  return ehrSuccess(result)
+  return ehrCreated(created)
 })

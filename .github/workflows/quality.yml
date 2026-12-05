@@ -398,6 +398,7 @@ jobs:
         run: >
           NODE_ENV=test pnpm exec vitest run -c config/vitest.config.ts
           apps/web/src/lib/ehr-native/repositories/__tests__/soft-delete-live-db.test.ts
+          apps/web/src/lib/ehr-native/repositories/__tests__/portal-consent-live-db.test.ts
           apps/web/src/lib/ehr-native/repositories/__tests__/soft-delete-routes-live-db.test.ts
           apps/web/src/lib/db/__tests__/ehr-rls-enforcement.test.ts
           --coverage.enabled=false

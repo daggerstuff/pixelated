@@ -73,6 +73,29 @@ GRANT SELECT, INSERT, UPDATE, DELETE
        ehr_state_consent_rules_audit
     TO pixelated_ehr_app;
 
+-- The shared application DSN also serves the non-EHR tables the app reads
+-- and writes on serving paths (migration 001 core tables, the consent and
+-- audit surfaces of 011/013/014/017, and the developer-API keys of 008),
+-- plus the schema_migrations ledger the db:status report reads. These grants
+-- let one role serve the whole application, so the deployment can point the
+-- shared DSN at pixelated_ehr_app instead of the table owner.
+GRANT SELECT, INSERT, UPDATE, DELETE
+    ON users,
+       user_profiles,
+       sessions,
+       bias_analyses,
+       auth_accounts,
+       workspaces,
+       audit_logs,
+       consent_records,
+       consent_audit_trail,
+       defense_readings,
+       training_session_messages,
+       developer_api_keys,
+       api_key_rate_limits,
+       schema_migrations
+    TO pixelated_ehr_app;
+
 -- ============================================================================
 -- 4. Sequences
 -- ============================================================================
@@ -100,33 +123,22 @@ GRANT EXECUTE ON FUNCTION ehr_patient_has_consent(uuid, uuid, text)
 --
 --   1. Set a password out of band:
 --        ALTER ROLE pixelated_ehr_app LOGIN PASSWORD '<from secret manager>';
---   2. Use the role for an EHR-scoped connection pool, exporting it as
---      EHR_APP_DATABASE_URL (commented template in .env.example and
---      infra/docker/docker-compose.production.yml):
---        postgresql://pixelated_ehr_app:<secret>@<host>:5432/<database>
---
--- Step 2 is narrower than it looks: this role is scoped to the EHR surface.
--- Its grants cover the twelve EHR tables, schema USAGE, sequences, and the
--- consent helper, nothing else. The shared application DATABASE_URL also
--- serves users, sessions, and the migration runner's schema_migrations
--- ledger, none of which this role can touch, so pointing the shared DSN at
--- pixelated_ehr_app breaks every non-EHR query and `pnpm db:migrate` itself.
--- Do not replace the shared application DSN with this role until its grants
--- are widened or a dedicated EHR-scoped pool exists. The app service does
--- not read EHR_APP_DATABASE_URL today; wiring that pool is a follow-up, so
--- for now the variable only documents the DSN shape this role will serve
--- once it is wired.
+--   2. Point the application's shared DSN at the role. docker-compose
+--      production binds the app service's DB_USER to APP_DB_USER (default
+--      pixelated_ehr_app) with its own secret, separate from POSTGRES_USER,
+--      which stays the migration owner, so the serving pool connects as
+--      pixelated_ehr_app while `pnpm db:migrate` still runs as the owner
+--      through its allowOwnerRole exemption.
 --
 -- Both steps are environment configuration, not schema, and are out of scope
 -- for a SQL migration. In production the application refuses to serve when
 -- the connection is still the table owner: `assertEhrApplicationRole` in
 -- lib/db fails closed if the connected role is a superuser, holds BYPASSRLS,
 -- or owns any forced EHR table, naming the role it found. The role's grants
--- must therefore cover everything the shared application DSN serves before
--- the rollover: widen them beyond the EHR surface (users, sessions, and the
--- migration runner's schema_migrations ledger) or point the application at
--- a dedicated EHR-scoped pool and keep the shared DSN on a widened
--- non-owner role. Either way, production must not serve as the owner.
+-- cover everything the shared application DSN serves (the EHR surface above,
+-- the non-EHR serving tables, the schema_migrations ledger, sequences, and
+-- the consent helper), so the rollover needs no coordinated downtime: apply
+-- the migrations as the owner, then repoint the app DSN and restart.
 --
 -- Rollback: 021_ehr_app_role.rollback.sql drops the role. Roll it back only
 -- after rolling back 022, because 022's FORCE policies depend on a non-owner

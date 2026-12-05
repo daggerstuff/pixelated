@@ -20,7 +20,9 @@ this README.
   `meta.versionId` / ETag validator and If-Match guard
 - `021_ehr_app_role.sql` — creates the non-owner application role
   `pixelated_ehr_app` so PostgreSQL enforces the EHR row-level security
-  policies on the application's queries
+  policies on the application's queries; its grants cover the whole serving
+  surface (EHR tables, the non-EHR application tables, and the migration
+  ledger), so the production app DSN points at this role
 - `022_ehr_force_rls.sql` — sets FORCE ROW LEVEL SECURITY on the EHR tables so
   the 015 policies also apply to the table owner
 - `023_ehr_rls_role_allowlists.sql` — widens the 015 role allowlists to the

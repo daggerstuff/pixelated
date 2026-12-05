@@ -10,6 +10,9 @@
  *   3. The policies themselves actually decide visibility: a connection with
  *      the caller claims of a non-privileged role sees only its tenant's
  *      rows, and a wrong-tenant claim sees none.
+ *   4. The widened non-EHR grants hold: the app role can read users/sessions
+ *      (and write a session row) and read the schema_migrations ledger, so
+ *      the shared application DSN can serve as pixelated_ehr_app.
  *
  * Oracle: PostgreSQL's pg_class.relforcerowsecurity / pg_roles columns and
  * information_schema grants — the database's own catalog, not the migration
@@ -357,6 +360,45 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
         `DELETE FROM ehr_state_consent_rules WHERE rule_id = $1`,
         [ruleId],
       )
+    })
+  })
+
+  describe('widened non-EHR grants', () => {
+    it('the app role reads and writes the non-EHR serving tables', async () => {
+      const users = await queryAsApp(`SELECT COUNT(*)::int AS n FROM users`)
+      expect(Number(users.rows[0]?.['n'])).toBeGreaterThanOrEqual(1)
+
+      const therapist = await adminQuery(
+        `SELECT id FROM users ORDER BY created_at LIMIT 1`,
+      )
+      const therapistId = therapist.rows[0]?.['id']
+      const inserted = await queryAsApp(
+        `INSERT INTO sessions (therapist_id) VALUES ($1) RETURNING id`,
+        [therapistId],
+      )
+      const sessionId = inserted.rows[0]?.['id']
+      expect(sessionId).toBeTruthy()
+      const removed = await queryAsApp(`DELETE FROM sessions WHERE id = $1`, [
+        sessionId,
+      ])
+      expect(removed.rowCount).toBe(1)
+    })
+
+    it('the app role reads the migration ledger', async () => {
+      await adminQuery(`
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+          id SERIAL PRIMARY KEY,
+          name VARCHAR(255) UNIQUE NOT NULL,
+          executed_at TIMESTAMP DEFAULT NOW()
+        )`)
+      await adminQuery(
+        `INSERT INTO schema_migrations (name) VALUES ('021_ehr_app_role.sql')
+         ON CONFLICT (name) DO NOTHING`,
+      )
+      const ledger = await queryAsApp(
+        `SELECT name FROM schema_migrations WHERE name = '021_ehr_app_role.sql'`,
+      )
+      expect(ledger.rows[0]?.['name']).toBe('021_ehr_app_role.sql')
     })
   })
 })

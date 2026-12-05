@@ -9,8 +9,9 @@
  */
 
 import type { UserRole } from '@/lib/auth/roles'
-import { createEHRRLSContext } from '@/lib/ehr-native/api'
+import { createEHRRLSContext, ehrForbidden } from '@/lib/ehr-native/api'
 import type { RLSContext } from '@/lib/ehr-native/repositories/base-repository'
+import { consentService } from '@/lib/ehr-native/consent'
 
 /** Auth0 role name for client portal access. */
 export const PORTAL_CLIENT_ROLE = 'ehr:client' as const
@@ -32,6 +33,54 @@ export interface PortalGuardDenied {
 }
 
 export type PortalGuardOutcome = PortalGuardResult | PortalGuardDenied
+
+export interface PortalConsentGate {
+  allowed: true
+}
+
+export interface PortalConsentDenied {
+  allowed: false
+  response: Response
+}
+
+export type PortalConsentOutcome = PortalConsentGate | PortalConsentDenied
+
+/**
+ * The consent level the portal's document surfaces (homework, messaging)
+ * require; ehr_claim reads (statements) need one level lower.
+ */
+export const PORTAL_DOCUMENT_CONSENT_LEVEL = 'limited' as const
+export const PORTAL_STATEMENT_CONSENT_LEVEL = 'minimal' as const
+
+/**
+ * Verify the portal patient has active consent, so a route can tell a
+ * consented-but-empty list apart from a consent-gated one. The database's
+ * consent clauses stay the enforced boundary; this makes the denial visible
+ * instead of an empty response.
+ */
+export async function requirePortalConsent(
+  patientId: string,
+  tenantId: string,
+  minimumLevel: string,
+  role: UserRole,
+  userId: string,
+): Promise<PortalConsentOutcome> {
+  const result = await consentService.verifyConsent(
+    patientId,
+    tenantId,
+    minimumLevel as never,
+    { userId, role },
+  )
+  if (!result.verified) {
+    return {
+      allowed: false,
+      response: ehrForbidden(
+        'Patient consent is required to access portal data. Ask your care team to record consent before using the portal.',
+      ),
+    }
+  }
+  return { allowed: true }
+}
 
 /**
  * Require the Auth0 `ehr:client` role (mapped to platform `patient` UserRole).
