@@ -30,9 +30,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          # Submodules own their own formatting, and oxfmt/ruff skip them
-          # anyway; checking them out would only cost time.
           submodules: false
+
+      # Submodules own their own formatting, so they are never rewritten here.
+      # They still have to be present before `pnpm install`, though: pnpm
+      # resolves the workspace from disk, and `foresight/cli` is a declared
+      # workspace member. Without it pnpm prunes that importer from the
+      # lockfile, which made every autofix run commit a 414-line lockfile
+      # deletion that the next real commit had to restore.
+      - name: Init submodules
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/devops/init-submodules.sh
 
       # Same pnpm/node/uv setup the other workflows use, so the formatter
       # versions autofix.ci runs match what `pnpm format` runs locally.
