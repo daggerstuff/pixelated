@@ -13,8 +13,13 @@
 import type { PoolClient } from 'pg'
 
 import type { QueryResultRow } from '@/lib/db'
-import { query, transaction } from '@/lib/db'
+import { transaction } from '@/lib/db'
 
+import {
+  insertAuditLog,
+  selectAuditLog,
+  selectAuditLogByState,
+} from './audit-log'
 import type {
   AuditAction,
   CreateStateRuleInput,
@@ -53,22 +58,6 @@ export interface StateConsentRuleRow extends QueryResultRow {
   updated_at: string
 }
 
-export interface StateRuleAuditRow extends QueryResultRow {
-  audit_id: string
-  rule_id: string | null
-  tenant_id: string | null
-  state_code: string
-  version: number
-  action: AuditAction
-  actor_id: string
-  actor_role: string
-  old_status: RuleStatus | null
-  new_status: RuleStatus | null
-  changes: Record<string, unknown> | null
-  timestamp: string
-  created_at: string
-}
-
 // ---------------------------------------------------------------------------
 // Row → Record mappers (snake_case → camelCase)
 // ---------------------------------------------------------------------------
@@ -99,24 +88,6 @@ function mapRuleRow(row: StateConsentRuleRow): StateConsentRuleRecord {
   }
 }
 
-function mapAuditRow(row: StateRuleAuditRow): StateRuleAuditRecord {
-  return {
-    auditId: row.audit_id,
-    ruleId: row.rule_id,
-    tenantId: row.tenant_id,
-    stateCode: row.state_code,
-    version: row.version,
-    action: row.action,
-    actorId: row.actor_id,
-    actorRole: row.actor_role,
-    oldStatus: row.old_status,
-    newStatus: row.new_status,
-    changes: row.changes,
-    timestamp: row.timestamp,
-    createdAt: row.created_at,
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Actor context — who is performing the operation
 // ---------------------------------------------------------------------------
@@ -138,11 +109,45 @@ export function mapAdminRoleToEhrRole(role: string): string {
   return ADMIN_ROLE_TO_EHR_ROLE[role] ?? role
 }
 
+export type RuleDeleteOutcome = 'deleted' | 'refused' | 'not_found'
+
 // ---------------------------------------------------------------------------
 // Repository
 // ---------------------------------------------------------------------------
 
 export class StateConsentRulesRepository {
+  /**
+   * Run `work` in a transaction with the RLS session variables set, so the
+   * `ehr_state_consent_rules` policies execute. Migration 022 forces RLS on
+   * these tables; a bare pooled `query()` carries no claims and is refused.
+   *
+   * The policies gate by JWT role, not tenant. Reads of active rules are open
+   * to any role; reads of inactive rules require compliance/HIM/systemAdmin.
+   * `actor` is the caller's claims; the claims carry exactly the actor given,
+   * so a null role only reaches rows the 016 policies admit to every role (the
+   * status='active' branch).
+   */
+  private async withRuleRLS<TResult>(
+    actor:
+      | { tenantId?: string | null; userId?: string; role?: string | null }
+      | undefined,
+    work: (client: PoolClient) => Promise<TResult>,
+  ): Promise<TResult> {
+    return transaction(async (client) => {
+      const claims = JSON.stringify({
+        sub: actor?.userId ?? null,
+        role: actor?.role ?? null,
+        break_glass: false,
+      })
+      await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [
+        actor?.tenantId ?? '00000000-0000-0000-0000-000000000000',
+      ])
+      await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+        claims,
+      ])
+      return work(client)
+    })
+  }
   // -------------------------------------------------------------------------
   // Create
   // -------------------------------------------------------------------------
@@ -155,7 +160,7 @@ export class StateConsentRulesRepository {
     input: CreateStateRuleInput,
     actor: ActorContext,
   ): Promise<StateConsentRuleRecord> {
-    return await transaction(async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       // Get next version number for this state_code + tenant
       const versionResult = await client.query<{ next_version: number }>(
         `SELECT ehr_get_next_rule_version($1, $2) AS next_version`,
@@ -186,7 +191,7 @@ export class StateConsentRulesRepository {
       const record = mapRuleRow(row)
 
       // Audit log
-      await this.insertAuditLog(client, {
+      await insertAuditLog(client, {
         ruleId: row.rule_id,
         tenantId: row.tenant_id,
         stateCode: row.state_code,
@@ -210,12 +215,17 @@ export class StateConsentRulesRepository {
   /**
    * Get a rule by its ID.
    */
-  async getById(ruleId: string): Promise<StateConsentRuleRecord | null> {
-    const result = await query<StateConsentRuleRow>(
-      `SELECT * FROM ehr_state_consent_rules WHERE rule_id = $1`,
-      [ruleId],
-    )
-    return result.rows[0] ? mapRuleRow(result.rows[0]) : null
+  async getById(
+    ruleId: string,
+    actor?: ActorContext,
+  ): Promise<StateConsentRuleRecord | null> {
+    return this.withRuleRLS(actor, async (client) => {
+      const result = await client.query<StateConsentRuleRow>(
+        `SELECT * FROM ehr_state_consent_rules WHERE rule_id = $1`,
+        [ruleId],
+      )
+      return result.rows[0] ? mapRuleRow(result.rows[0]) : null
+    })
   }
 
   /**
@@ -229,6 +239,7 @@ export class StateConsentRulesRepository {
       page?: number
       limit?: number
     } = {},
+    actor?: ActorContext,
   ): Promise<StateConsentRuleRecord[]> {
     const conditions: string[] = []
     const params: unknown[] = []
@@ -258,14 +269,16 @@ export class StateConsentRulesRepository {
 
     params.push(limit, offset)
 
-    const result = await query<StateConsentRuleRow>(
-      `SELECT * FROM ehr_state_consent_rules
-       ${where}
-       ORDER BY state_code ASC, version DESC
-       LIMIT $${paramIdx++} OFFSET $${paramIdx++}`,
-      params,
-    )
-    return result.rows.map((row) => mapRuleRow(row))
+    return this.withRuleRLS(actor, async (client) => {
+      const result = await client.query<StateConsentRuleRow>(
+        `SELECT * FROM ehr_state_consent_rules
+         ${where}
+         ORDER BY state_code ASC, version DESC
+         LIMIT $${paramIdx++} OFFSET $${paramIdx++}`,
+        params,
+      )
+      return result.rows.map((row) => mapRuleRow(row))
+    })
   }
 
   /**
@@ -275,42 +288,50 @@ export class StateConsentRulesRepository {
   async getActiveRule(
     stateCode: string,
     tenantId?: string | null,
+    callerRole?: string | null,
   ): Promise<StateConsentRuleRecord | null> {
     const upperStateCode = stateCode.toUpperCase()
-    if (tenantId) {
-      const tenantResult = await query<StateConsentRuleRow>(
-        `SELECT * FROM ehr_state_consent_rules
-         WHERE state_code = $1 AND status = 'active' AND tenant_id = $2
-           AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)
-         ORDER BY version DESC LIMIT 1`,
-        [upperStateCode, tenantId],
-      )
-      if (tenantResult.rows[0]) {
-        return mapRuleRow(tenantResult.rows[0])
-      }
-    }
+    return this.withRuleRLS(
+      { tenantId: tenantId ?? null, role: callerRole ?? null },
+      async (client) => {
+        if (tenantId) {
+          const tenantResult = await client.query<StateConsentRuleRow>(
+            `SELECT * FROM ehr_state_consent_rules
+               WHERE state_code = $1 AND status = 'active' AND tenant_id = $2
+                 AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)
+               ORDER BY version DESC LIMIT 1`,
+            [upperStateCode, tenantId],
+          )
+          if (tenantResult.rows[0]) {
+            return mapRuleRow(tenantResult.rows[0])
+          }
+        }
 
-    const result = await query<StateConsentRuleRow>(
-      `SELECT * FROM ehr_state_consent_rules
-       WHERE state_code = $1 AND status = 'active' AND tenant_id IS NULL
-         AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)
-       ORDER BY version DESC LIMIT 1`,
-      [upperStateCode],
+        const result = await client.query<StateConsentRuleRow>(
+          `SELECT * FROM ehr_state_consent_rules
+             WHERE state_code = $1 AND status = 'active' AND tenant_id IS NULL
+               AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)
+             ORDER BY version DESC LIMIT 1`,
+          [upperStateCode],
+        )
+        return result.rows[0] ? mapRuleRow(result.rows[0]) : null
+      },
     )
-    return result.rows[0] ? mapRuleRow(result.rows[0]) : null
   }
 
   /**
    * Get all active rules (for cache warming).
    */
   async getAllActiveRules(): Promise<StateConsentRuleRecord[]> {
-    const result = await query<StateConsentRuleRow>(
-      `SELECT * FROM ehr_state_consent_rules
-       WHERE status = 'active'
-         AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)
-       ORDER BY state_code ASC`,
-    )
-    return result.rows.map((row) => mapRuleRow(row))
+    return this.withRuleRLS(undefined, async (client) => {
+      const result = await client.query<StateConsentRuleRow>(
+        `SELECT * FROM ehr_state_consent_rules
+         WHERE status = 'active'
+           AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)
+         ORDER BY state_code ASC`,
+      )
+      return result.rows.map((row) => mapRuleRow(row))
+    })
   }
 
   /**
@@ -319,16 +340,22 @@ export class StateConsentRulesRepository {
   async getLatestVersion(
     stateCode: string,
     tenantId?: string | null,
+    callerRole?: string | null,
   ): Promise<number> {
-    const result = await query<{ max_version: number }>(
-      `SELECT COALESCE(MAX(version), 0) AS max_version
-       FROM ehr_state_consent_rules
-       WHERE state_code = $1
-         AND COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid)
-           = COALESCE($2, '00000000-0000-0000-0000-000000000000'::uuid)`,
-      [stateCode, tenantId ?? null],
+    return this.withRuleRLS(
+      { tenantId: tenantId ?? null, role: callerRole ?? null },
+      async (client) => {
+        const result = await client.query<{ max_version: number }>(
+          `SELECT COALESCE(MAX(version), 0) AS max_version
+             FROM ehr_state_consent_rules
+             WHERE state_code = $1
+               AND COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid)
+                 = COALESCE($2, '00000000-0000-0000-0000-000000000000'::uuid)`,
+          [stateCode, tenantId ?? null],
+        )
+        return result.rows[0]?.max_version ?? 0
+      },
     )
-    return result.rows[0]?.max_version ?? 0
   }
 
   // -------------------------------------------------------------------------
@@ -344,7 +371,7 @@ export class StateConsentRulesRepository {
     input: UpdateStateRuleInput,
     actor: ActorContext,
   ): Promise<StateConsentRuleRecord | null> {
-    return await transaction(async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       const sets: string[] = []
       const params: unknown[] = []
       let paramIdx = 1
@@ -389,7 +416,7 @@ export class StateConsentRulesRepository {
       const record = mapRuleRow(row)
 
       // Audit log
-      await this.insertAuditLog(client, {
+      await insertAuditLog(client, {
         ruleId: row.rule_id,
         tenantId: row.tenant_id,
         stateCode: row.state_code,
@@ -473,7 +500,7 @@ export class StateConsentRulesRepository {
     actor: ActorContext,
     notes?: string,
   ): Promise<StateConsentRuleRecord | null> {
-    return await transaction(async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       // Get the rule to activate
       const ruleResult = await client.query<StateConsentRuleRow>(
         `SELECT * FROM ehr_state_consent_rules
@@ -495,16 +522,18 @@ export class StateConsentRulesRepository {
 
       const supersededRules: string[] = []
       for (const activeRow of activeResult.rows) {
-        await client.query(
+        const superseded = await client.query(
           `UPDATE ehr_state_consent_rules
            SET status = 'superseded', superseded_by = $1, updated_at = NOW()
-           WHERE rule_id = $2`,
+           WHERE rule_id = $2
+           RETURNING rule_id`,
           [ruleId, activeRow.rule_id],
         )
+        if ((superseded.rowCount ?? 0) === 0) continue
         supersededRules.push(activeRow.rule_id)
 
         // Audit log for supersede
-        await this.insertAuditLog(client, {
+        await insertAuditLog(client, {
           ruleId: activeRow.rule_id,
           tenantId: activeRow.tenant_id,
           stateCode: activeRow.state_code,
@@ -543,7 +572,7 @@ export class StateConsentRulesRepository {
       const record = mapRuleRow(row)
 
       // Audit log for activation
-      await this.insertAuditLog(client, {
+      await insertAuditLog(client, {
         ruleId: row.rule_id,
         tenantId: row.tenant_id,
         stateCode: row.state_code,
@@ -569,7 +598,7 @@ export class StateConsentRulesRepository {
     actor: ActorContext,
     notes?: string,
   ): Promise<StateConsentRuleRecord | null> {
-    const rule = await this.getById(ruleId)
+    const rule = await this.getById(ruleId, actor)
     if (!rule || rule.status === 'active') return null
 
     return await this.transitionStatus(
@@ -588,20 +617,30 @@ export class StateConsentRulesRepository {
 
   /**
    * Permanently delete a draft rule.
-   * Only draft rules can be deleted. Uses audit log.
+   * Only draft rules can be deleted. Audits only after the DELETE matched,
+   * so a policy refusal can never commit a false 'delete' audit record.
    */
-  async delete(ruleId: string, actor: ActorContext): Promise<boolean> {
-    return await transaction(async (client) => {
-      // Get the rule first for audit logging
+  async delete(
+    ruleId: string,
+    actor: ActorContext,
+  ): Promise<RuleDeleteOutcome> {
+    return this.withRuleRLS(actor, async (client) => {
       const ruleResult = await client.query<StateConsentRuleRow>(
         `SELECT * FROM ehr_state_consent_rules
          WHERE rule_id = $1 AND status = 'draft'`,
         [ruleId],
       )
-      if (!ruleResult.rows[0]) return false
+      if (!ruleResult.rows[0]) return 'not_found'
       const row = ruleResult.rows[0]
 
-      await this.insertAuditLog(client, {
+      const result = await client.query(
+        `DELETE FROM ehr_state_consent_rules
+         WHERE rule_id = $1 AND status = 'draft'`,
+        [ruleId],
+      )
+      if ((result.rowCount ?? 0) === 0) return 'refused'
+
+      await insertAuditLog(client, {
         ruleId: row.rule_id,
         tenantId: row.tenant_id,
         stateCode: row.state_code,
@@ -614,13 +653,7 @@ export class StateConsentRulesRepository {
         changes: { deleted: true },
       })
 
-      const result = await client.query(
-        `DELETE FROM ehr_state_consent_rules
-         WHERE rule_id = $1 AND status = 'draft'`,
-        [ruleId],
-      )
-
-      return (result.rowCount ?? 0) > 0
+      return 'deleted'
     })
   }
 
@@ -634,15 +667,11 @@ export class StateConsentRulesRepository {
   async getAuditLog(
     ruleId: string,
     limit = 50,
+    actor?: ActorContext,
   ): Promise<StateRuleAuditRecord[]> {
-    const result = await query<StateRuleAuditRow>(
-      `SELECT * FROM ehr_state_consent_rules_audit
-       WHERE rule_id = $1
-       ORDER BY timestamp DESC
-       LIMIT $2`,
-      [ruleId, limit],
+    return this.withRuleRLS(actor, (client) =>
+      selectAuditLog(client, ruleId, limit),
     )
-    return result.rows.map((row) => mapAuditRow(row))
   }
 
   /**
@@ -651,15 +680,11 @@ export class StateConsentRulesRepository {
   async getAuditLogByState(
     stateCode: string,
     limit = 100,
+    actor?: ActorContext,
   ): Promise<StateRuleAuditRecord[]> {
-    const result = await query<StateRuleAuditRow>(
-      `SELECT * FROM ehr_state_consent_rules_audit
-       WHERE state_code = $1
-       ORDER BY timestamp DESC
-       LIMIT $2`,
-      [stateCode.toUpperCase(), limit],
+    return this.withRuleRLS(actor, (client) =>
+      selectAuditLogByState(client, stateCode, limit),
     )
-    return result.rows.map((row) => mapAuditRow(row))
   }
 
   // -------------------------------------------------------------------------
@@ -677,7 +702,7 @@ export class StateConsentRulesRepository {
     actor: ActorContext,
     extraSets: Record<string, unknown> = {},
   ): Promise<StateConsentRuleRecord | null> {
-    return await transaction(async (client) => {
+    return this.withRuleRLS(actor, async (client) => {
       const sets: string[] = ['status = $1', 'updated_at = NOW()']
       const params: unknown[] = [toStatus]
       let paramIdx = 2
@@ -726,7 +751,7 @@ export class StateConsentRulesRepository {
       const record = mapRuleRow(row)
 
       // Audit log
-      await this.insertAuditLog(client, {
+      await insertAuditLog(client, {
         ruleId: row.rule_id,
         tenantId: row.tenant_id,
         stateCode: row.state_code,
@@ -741,45 +766,6 @@ export class StateConsentRulesRepository {
 
       return record
     })
-  }
-
-  /**
-   * Insert an audit log entry.
-   * Must be called within a transaction.
-   */
-  private async insertAuditLog(
-    client: PoolClient,
-    entry: {
-      ruleId: string
-      tenantId: string | null
-      stateCode: string
-      version: number
-      action: AuditAction
-      actorId: string
-      actorRole: string
-      oldStatus: RuleStatus | null
-      newStatus: RuleStatus | null
-      changes: Record<string, unknown>
-    },
-  ): Promise<void> {
-    await client.query(
-      `INSERT INTO ehr_state_consent_rules_audit
-         (rule_id, tenant_id, state_code, version, action,
-          actor_id, actor_role, old_status, new_status, changes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [
-        entry.ruleId,
-        entry.tenantId,
-        entry.stateCode,
-        entry.version,
-        entry.action,
-        entry.actorId,
-        entry.actorRole,
-        entry.oldStatus,
-        entry.newStatus,
-        JSON.stringify(entry.changes),
-      ],
-    )
   }
 }
 

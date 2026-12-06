@@ -17,7 +17,9 @@ import {
 } from '@/lib/ehr-native/api'
 import {
   requirePortalClient,
+  requirePortalConsent,
   resolvePortalPatientId,
+  PORTAL_DOCUMENT_CONSENT_LEVEL,
 } from '@/lib/ehr-native/auth/portal-guard'
 import {
   PortalHomeworkService,
@@ -47,6 +49,14 @@ export const GET = withV1Contract('portalGetHomework', async (ctx, caller) => {
   if (!guard.allowed) return guard.response
 
   const patientId = resolvePortalPatientId(caller.user.id)
+  const consent = await requirePortalConsent(
+    patientId,
+    tenantId,
+    PORTAL_DOCUMENT_CONSENT_LEVEL,
+    caller.user.role as UserRole,
+    caller.user.id,
+  )
+  if (!consent.allowed) return consent.response
   const service = new PortalHomeworkService(guard.rlsContext)
   const assignment = await service.getAssignment(assignmentId, patientId)
   if (!assignment) return ehrNotFound('Homework', assignmentId)
@@ -84,6 +94,14 @@ export const PATCH = withV1Contract(
       return ehrValidationError('Request body must be a JSON object.')
 
     const patientId = resolvePortalPatientId(caller.user.id)
+    const consent = await requirePortalConsent(
+      patientId,
+      tenantId,
+      PORTAL_DOCUMENT_CONSENT_LEVEL,
+      caller.user.role as UserRole,
+      caller.user.id,
+    )
+    if (!consent.allowed) return consent.response
     const updates: UpdateHomeworkInput = {}
 
     const status = (raw as Record<string, unknown>)['status']
@@ -145,6 +163,14 @@ export const POST = withV1Contract(
         : undefined
 
     const patientId = resolvePortalPatientId(caller.user.id)
+    const consent = await requirePortalConsent(
+      patientId,
+      tenantId,
+      PORTAL_DOCUMENT_CONSENT_LEVEL,
+      caller.user.role as UserRole,
+      caller.user.id,
+    )
+    if (!consent.allowed) return consent.response
     const service = new PortalHomeworkService(guard.rlsContext)
 
     try {
@@ -189,6 +215,14 @@ export const DELETE = withV1Contract(
     if (!guard.allowed) return guard.response
 
     const patientId = resolvePortalPatientId(caller.user.id)
+    const consent = await requirePortalConsent(
+      patientId,
+      tenantId,
+      PORTAL_DOCUMENT_CONSENT_LEVEL,
+      caller.user.role as UserRole,
+      caller.user.id,
+    )
+    if (!consent.allowed) return consent.response
     const service = new PortalHomeworkService(guard.rlsContext)
 
     const deleted = await service.deleteAssignment(assignmentId, patientId)

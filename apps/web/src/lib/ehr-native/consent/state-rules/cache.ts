@@ -48,6 +48,7 @@ export class StateConsentRulesCache {
   async getActiveRule(
     stateCode: string,
     tenantId?: string | null,
+    callerRole?: string | null,
   ): Promise<StateConsentRuleRecord | null> {
     const cacheKey = buildCacheKey(stateCode, tenantId)
 
@@ -61,6 +62,7 @@ export class StateConsentRulesCache {
     const rule = await stateConsentRulesRepository.getActiveRule(
       stateCode,
       tenantId,
+      callerRole,
     )
 
     if (rule) {
@@ -78,8 +80,9 @@ export class StateConsentRulesCache {
   async getRuleConfig(
     stateCode: string,
     tenantId?: string | null,
+    callerRole?: string | null,
   ): Promise<StateRuleConfig | null> {
-    const rule = await this.getActiveRule(stateCode, tenantId)
+    const rule = await this.getActiveRule(stateCode, tenantId, callerRole)
     return rule?.ruleConfig ?? null
   }
 

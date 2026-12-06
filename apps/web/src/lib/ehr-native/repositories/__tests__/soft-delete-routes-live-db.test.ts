@@ -4,10 +4,11 @@
  * Drives the REAL Astro route handlers (withV1Contract wrappers replaced by a
  * direct handler invocation with a synthetic authenticated caller — the
  * production `requireAuthenticatedMemoryCaller` needs Auth0, which no local
- * harness can satisfy) against the real PostgreSQL. The DB connection uses
- * the table-owner role so RLS session-variable lookups on `ehr_consent`
- * (bare `query()` paths like `ConsentRepository.getActiveByPatient`) behave
- * exactly as they do in production, where the app user owns the tables.
+ * harness can satisfy) against the real PostgreSQL. The app pool connects as
+ * the non-owner role `pixelated_ehr_app` so forced RLS executes for every
+ * handler query; seeding and row-state assertions run on a separate
+ * BYPASSRLS admin connection (`TEST_ADMIN_DATABASE_URL`) so they never
+ * depend on RLS session variables.
  *
  * What this proves that the repository-level file cannot: the full route
  * wiring — resolve tenant → resolve patient context via findPatientIdById →
@@ -29,9 +30,11 @@
  * @vitest-environment node
  */
 
+import type { Pool } from 'pg'
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 
 const dsn = process.env['TEST_ROUTE_DATABASE_URL'] ?? ''
+const adminDsn = process.env['TEST_ADMIN_DATABASE_URL'] ?? ''
 const TENANT = 'aaaaaaa1-0000-0000-0000-000000000001'
 const PATIENT = '22222222-2222-2222-2222-222222222222'
 const CONSENT_ID = '33333333-3333-3333-3333-333333333333'
@@ -43,7 +46,7 @@ const APPOINTMENT_A = '66666666-6666-6666-6666-666666666661'
 const CLAIM_A = '77777777-7777-7777-7777-777777777771'
 const SERVICE_REQUEST_A = '88888888-8888-8888-8888-888888888881'
 
-const runIfDb = dsn ? describe : describe.skip
+const runIfDb = dsn && adminDsn ? describe : describe.skip
 
 // The route modules import withV1Contract, which resolves the caller via
 // Auth0 session validation (unreachable from any local harness). Replace only
@@ -106,10 +109,18 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
   } as const
 
   beforeAll(async () => {
+    const pgModule = (await import('pg')) as typeof import('pg')
     const db = await import('@/lib/db')
     const { parseDatabaseUrl } = await import('@/lib/db/parse-database-url')
     db.initializeDatabase({ ...parseDatabaseUrl(dsn), max: 5 })
-    adminQuery = db.query
+
+    const adminPool: Pool = new pgModule.Pool({
+      ...parseDatabaseUrl(adminDsn),
+      max: 2,
+    })
+    adminQuery = ((text: string, params?: unknown[]) =>
+      adminPool.query(text, params)) as unknown as typeof adminQuery
+    ;(globalThis as Record<string, unknown>)['ehrRouteAdminPool'] = adminPool
 
     const encounters = await import('@/pages/api/ehr/v1/encounters/[id].ts')
     const observations = await import('@/pages/api/ehr/v1/observations/[id].ts')
@@ -133,6 +144,10 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     vi.restoreAllMocks()
     const { closeDatabase } = await import('@/lib/db')
     await closeDatabase()
+    const pool = (globalThis as Record<string, unknown>)[
+      'ehrRouteAdminPool'
+    ] as { end: () => Promise<unknown> } | undefined
+    await pool?.end()
   })
 
   function ctxFor(id: string): {
@@ -212,9 +227,10 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
       await new EncounterRepository({ ...ctx }).findPatientIdById(ENCOUNTER_A),
     ).toBe(PATIENT)
 
-    vi.spyOn(EncounterRepository.prototype, 'deactivate').mockResolvedValue(
-      null,
-    )
+    vi.spyOn(
+      EncounterRepository.prototype,
+      'deactivateVersioned',
+    ).mockResolvedValue(null)
     try {
       const res = await routeDelete['encounter'](ctxFor(ENCOUNTER_A), PHYSICIAN)
       expect(res.status).toBe(403)
@@ -315,7 +331,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     expect(res.status).toBe(404)
   })
 
-  it('DELETE claim with revoked consent answers 403 and leaves the row active (consent gate enforced)', async () => {
+  it('DELETE claim with revoked consent answers 404 and leaves the row active (RLS consent gate enforced)', async () => {
     await reactivate('ehr_claim', 'claim_id', CLAIM_A)
     await adminQuery(
       `UPDATE ehr_consent SET status = 'inactive' WHERE consent_id = $1`,
@@ -326,7 +342,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
         { ...ctxFor(CLAIM_A), params: { id: CLAIM_A } },
         BILLING,
       )
-      expect(res.status).toBe(403)
+      expect(res.status).toBe(404)
       expect(await isActive('ehr_claim', 'claim_id', CLAIM_A)).toBe(true)
     } finally {
       await adminQuery(
@@ -370,8 +386,8 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     }
     const inserted = await adminQuery(
       `INSERT INTO ehr_document_reference
-         (tenant_id, patient_id, status, fhir_resource)
-       VALUES ($1, $2, 'current', $3)
+         (tenant_id, patient_id, status, type, fhir_resource)
+       VALUES ($1, $2, 'current', 'homework', $3)
        RETURNING document_id`,
       [TENANT, PATIENT, JSON.stringify(seeded)],
     )
@@ -424,16 +440,23 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     user: { id: PATIENT, role: 'patient', accountId: TENANT },
   }
 
-  /** Seed a DocumentReference row and stamp its generated id into the resource. */
+  /**
+   * Seed a DocumentReference row and stamp its generated id into the resource.
+   * The `type` column mirrors the FHIR category coding, which is what migration
+   * 021 backfills and what the portal services filter on.
+   */
   async function seedDocumentReference(
     resource: Record<string, unknown>,
   ): Promise<string> {
+    const category = (
+      resource['category'] as { coding?: { code?: string }[] }[] | undefined
+    )?.[0]?.coding?.[0]?.code
     const inserted = await adminQuery(
       `INSERT INTO ehr_document_reference
-         (tenant_id, patient_id, status, fhir_resource)
-       VALUES ($1, $2, 'current', $3)
+         (tenant_id, patient_id, status, type, fhir_resource)
+       VALUES ($1, $2, 'current', $3, $4)
        RETURNING document_id`,
-      [TENANT, PATIENT, JSON.stringify(resource)],
+      [TENANT, PATIENT, category ?? null, JSON.stringify(resource)],
     )
     const id = (inserted.rows[0] as { document_id: string })['document_id']
     await adminQuery(
@@ -544,7 +567,7 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
       resourceType: 'DocumentReference',
       status: 'current',
       type: { coding: [{ system: 'http://loinc.org', code: '77826-2' }] },
-      category: [{ coding: [{ code: 'messaging' }] }],
+      category: [{ coding: [{ code: 'communication' }] }],
       subject: { reference: `Patient/${PATIENT}` },
       date: new Date().toISOString(),
       author: [{ reference: `Patient/${PATIENT}` }],
@@ -659,5 +682,74 @@ runIfDb('EHR soft-delete routes (live PostgreSQL, real handlers)', () => {
     expect(body.data).toBeUndefined()
 
     await adminQuery(`DELETE FROM ehr_claim WHERE claim_id = $1`, [claimId])
+  })
+
+  // ── Cross-tenant refusal on the consent-bypass permission path ──────────
+  // The reported exposure: a tenant A front-desk user holding `manage_schedule`
+  // (a consent-bypass permission) retracting tenant B's appointment. With RLS
+  // actually enforced, the pre-read cannot see the row, so the route answers
+  // 404 and the tenant B record is untouched — a refusal, not a deletion.
+  it("a tenant A front-desk user with manage_schedule cannot delete tenant B's appointment", async () => {
+    const OTHER_TENANT = 'bbbbbbb1-0000-0000-0000-000000000002'
+    const APPOINTMENT_B = '66666666-6666-6666-6666-666666666663'
+
+    // Seed the victim row on the BYPASSRLS admin connection so the test does
+    // not depend on RLS session variables.
+    await adminQuery(
+      `INSERT INTO ehr_appointment
+         (appointment_id, tenant_id, patient_id, start_time, active, fhir_resource)
+       VALUES ($1, $2, $3, NOW(), true, '{"resourceType":"Appointment"}')
+       ON CONFLICT (appointment_id) DO UPDATE
+         SET tenant_id = EXCLUDED.tenant_id, active = true`,
+      [APPOINTMENT_B, OTHER_TENANT, PATIENT],
+    )
+
+    const frontDeskOfTenantA = {
+      user: { id: 'user-front-a', role: 'frontDesk', accountId: TENANT },
+    }
+    const res = await routeDelete['appointment'](
+      { ...ctxFor(APPOINTMENT_B), params: { id: APPOINTMENT_B } },
+      frontDeskOfTenantA,
+    )
+
+    expect(res.status).toBe(404)
+    const body = (await res.json()) as {
+      data?: unknown
+      error?: { code?: string }
+    }
+    expect(body.error?.code).toBe('not_found')
+    expect(body.data).toBeUndefined()
+
+    // The victim row survives, still active and still owned by tenant B.
+    const row = await adminQuery(
+      `SELECT tenant_id, active FROM ehr_appointment WHERE appointment_id = $1`,
+      [APPOINTMENT_B],
+    )
+    expect(row.rows[0]?.['tenant_id']).toBe(OTHER_TENANT)
+    expect(row.rows[0]?.['active']).toBe(true)
+
+    await adminQuery(`DELETE FROM ehr_appointment WHERE appointment_id = $1`, [
+      APPOINTMENT_B,
+    ])
+  })
+
+  it("a tenant A front-desk user can still delete its own tenant's appointment", async () => {
+    const APPOINTMENT_A = '66666666-6666-6666-6666-666666666661'
+    await reactivate('ehr_appointment', 'appointment_id', APPOINTMENT_A)
+
+    const frontDeskOfTenantA = {
+      user: { id: 'user-front-a', role: 'frontDesk', accountId: TENANT },
+    }
+    const res = await routeDelete['appointment'](
+      { ...ctxFor(APPOINTMENT_A), params: { id: APPOINTMENT_A } },
+      frontDeskOfTenantA,
+    )
+
+    expect(res.status).toBe(200)
+    expect(
+      await isActive('ehr_appointment', 'appointment_id', APPOINTMENT_A),
+    ).toBe(false)
+
+    await reactivate('ehr_appointment', 'appointment_id', APPOINTMENT_A)
   })
 })

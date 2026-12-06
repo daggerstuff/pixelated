@@ -18,7 +18,9 @@ import {
 } from '@/lib/ehr-native/api'
 import {
   requirePortalClient,
+  requirePortalConsent,
   resolvePortalPatientId,
+  PORTAL_DOCUMENT_CONSENT_LEVEL,
 } from '@/lib/ehr-native/auth/portal-guard'
 import {
   PortalMessagingService,
@@ -44,6 +46,14 @@ export const GET = withV1Contract('portalListThreads', async (ctx, caller) => {
   if (!guard.allowed) return guard.response
 
   const patientId = resolvePortalPatientId(caller.user.id)
+  const consent = await requirePortalConsent(
+    patientId,
+    tenantId,
+    PORTAL_DOCUMENT_CONSENT_LEVEL,
+    caller.user.role as UserRole,
+    caller.user.id,
+  )
+  if (!consent.allowed) return consent.response
   const url = new URL(ctx.request.url)
   const limit = sanitizeLimitParam(
     Number(url.searchParams.get('limit') ?? '50'),
@@ -90,6 +100,14 @@ export const POST = withV1Contract(
 
     const body = raw as Record<string, unknown>
     const patientId = resolvePortalPatientId(caller.user.id)
+    const consent = await requirePortalConsent(
+      patientId,
+      tenantId,
+      PORTAL_DOCUMENT_CONSENT_LEVEL,
+      caller.user.role as UserRole,
+      caller.user.id,
+    )
+    if (!consent.allowed) return consent.response
 
     const subject = body['subject'] as string | undefined
     if (!subject) return ehrValidationError('subject is required.')
