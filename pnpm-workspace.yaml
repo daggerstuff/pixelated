@@ -409,11 +409,11 @@ overrides:
   socket.io-parser: '>=4.2.6'
   systeminformation: ^5.33.16
   # tar 8 drops the callback and Node stream API. The root devDependency moved
-  # to ^8.0.2 (major-updates group), and @mapbox/node-pre-gyp (pulled in by
+  # to ^8.1.2 (development-dependencies group), and @mapbox/node-pre-gyp (pulled in by
   # @vercel/nft) declares ^7.4.0, so one override carries both to a single 8.x
   # copy: its extract() is promise-based and its onentry option survives as an
   # alias, and the duplicate-version ratchet forbids two tar copies anyway.
-  tar: ^8.0.2
+  tar: ^8.1.2
   tmp: '>=0.2.4'
   undici: ^7.30.1
   unocss: ^66.7.0
