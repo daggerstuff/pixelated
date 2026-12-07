@@ -277,7 +277,7 @@
     "path-key": 2,
     "proxy-from-env": 2,
     "quansync": 2,
-    "re2js": 2,
+    "re2js": 3,
     "react-is": 2,
     "readable-stream": 3,
     "readdirp": 2,
