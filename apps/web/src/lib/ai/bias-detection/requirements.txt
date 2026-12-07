@@ -169,7 +169,7 @@ executing==2.2.1
     #   stack-data
 fairlearn==0.14.0
     # via -r requirements.txt
-filelock==4.2.10
+filelock==4.3.0
     # via
     #   -r requirements.txt
     #   datasets
