@@ -37,7 +37,7 @@ jobs:
 
       - name: Run PR Agent
         if: steps.gateway.outputs.configured == 'true'
-        uses: Codium-ai/pr-agent@fe67e4b09738cbe2aff942e8ea709dfe3b220b62 # main (pinned)
+        uses: Codium-ai/pr-agent@c5af43a14fc9830574e37edce3b7a85a31d68555 # main (pinned)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Cloudflare Workers AI via LiteLLM's cloudflare/ provider prefix —

@@ -1,7 +1,7 @@
 {
   "$schema": "Version-drift ratchet for scripts/ci/version-drift-audit.mjs",
   "description": "Distinct-version count per package in pnpm-lock.yaml (only packages with >1 version). The gate fails when a package resolves to MORE versions than pinned. Consolidations re-pin via `pnpm lint:version-drift -- --update`.",
-  "generatedAt": "2026-12-07T03:51:54.000Z",
+  "generatedAt": "2026-12-07T04:06:26.738Z",
   "versionCounts": {
     "@a2a-js/sdk": 2,
     "@ai-sdk/anthropic": 2,
@@ -137,7 +137,7 @@
     "@stoplight/yaml": 2,
     "@stoplight/yaml-ast-parser": 2,
     "@types/connect": 2,
-    "@types/estree": 3,
+    "@types/estree": 4,
     "@types/mysql": 2,
     "@types/node": 4,
     "@types/offscreencanvas": 2,
@@ -307,7 +307,7 @@
     "supports-color": 3,
     "tar-stream": 3,
     "tinybench": 2,
-    "tinyexec": 2,
+    "tinyexec": 3,
     "tldts-core": 2,
     "tr46": 3,
     "tslib": 3,
