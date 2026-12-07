@@ -1,0 +1,25 @@
+.github/workflows/devops-bridge.yml
+  s_489abfc3bb66fa::t_01c91c9b5cb82b 45
+.github/workflows/modal.yml
+  s_489abfc3bb66fa::t_0ea2e8047e5cce 49,86
+infra/docker/docker-compose.nemo-curator.yml
+  s_489abfc3bb66fa::t_4831ec0328a122 28
+scripts/devops/modal.sh
+  s_489abfc3bb66fa::t_2494bb320a467a 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "576a7303bb52b9020d462797b60a994eae243c53",
+  "prompts": {},
+  "sessions": {
+    "s_489abfc3bb66fa": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "solid-game",
+        "model": "unknown"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
