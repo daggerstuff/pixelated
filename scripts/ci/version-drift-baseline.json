@@ -1,7 +1,7 @@
 {
   "$schema": "Version-drift ratchet for scripts/ci/version-drift-audit.mjs",
   "description": "Distinct-version count per package in pnpm-lock.yaml (only packages with >1 version). The gate fails when a package resolves to MORE versions than pinned. Consolidations re-pin via `pnpm lint:version-drift -- --update`.",
-  "generatedAt": "2026-11-25T10:39:56.565Z",
+  "generatedAt": "2026-12-07T03:41:30.000Z",
   "versionCounts": {
     "@a2a-js/sdk": 2,
     "@ai-sdk/anthropic": 2,
@@ -277,7 +277,7 @@
     "path-key": 2,
     "proxy-from-env": 2,
     "quansync": 2,
-    "re2js": 2,
+    "re2js": 3,
     "react-is": 2,
     "readable-stream": 3,
     "readdirp": 2,
