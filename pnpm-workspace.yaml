@@ -270,7 +270,7 @@ overrides:
   html-entities: 2.6.0
   lighthouse-stack-packs: 1.12.3
   mime-db: 1.54.0
-  mongodb: 7.9.1
+  mongodb: 7.10.0
   oxc-parser: 0.160.0
   webdriver-bidi-protocol: 0.4.3
   '@cloudflare/workers-types': 4.20260611.1
@@ -322,6 +322,9 @@ overrides:
 
   '@vercel/routing-utils@5.3.3>path-to-regexp': npm:path-to-regexp@6.3.0
   '@vercel/routing-utils@5.3.3>path-to-regexp@6.1.0': npm:path-to-regexp@6.3.0
+  # @vercel/connect peers eve; the root now requires eve 1.8.0. Pin the peer so
+  # it does not hold a second copy at 1.6.0.
+  eve: 1.8.0
   astro>devalue: ^5.9.4
   axios: '>=1.15.1'
   adm-zip: 0.6.0
