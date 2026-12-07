@@ -137,7 +137,7 @@
     "@stoplight/yaml": 2,
     "@stoplight/yaml-ast-parser": 2,
     "@types/connect": 2,
-    "@types/estree": 3,
+    "@types/estree": 4,
     "@types/mysql": 2,
     "@types/node": 4,
     "@types/offscreencanvas": 2,
