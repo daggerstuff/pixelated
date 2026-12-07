@@ -23,7 +23,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 
-PYTHON_VERSION="${PIXELATED_MODAL_PYTHON:-3.12}"
+PYTHON_VERSION="${PIXELATED_MODAL_PYTHON:-3.14}"
 
 command="${1:-status}"
 shift || true
