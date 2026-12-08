@@ -391,8 +391,8 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@10.2.2)(zod@4.6.7))(ai@7.0.141(zod@4.6.7))(zod@4.6.7)
       '@cloudflare/think':
-        specifier: ^0.24.0
-        version: 0.24.0(6279349d75dc500122cfe93a33ef3435)
+        specifier: ^0.25.0
+        version: 0.25.0(6279349d75dc500122cfe93a33ef3435)
       '@composio/core':
         specifier: ^0.33.0
         version: 0.33.0(effect@4.0.3)(ws@8.23.1(utf-8-validate@6.1.0))(zod@4.6.7)
@@ -649,8 +649,8 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@10.2.2)
       isomorphic-dompurify:
-        specifier: ^4.9.0
-        version: 4.9.0(@noble/hashes@2.4.0)
+        specifier: ^4.10.0
+        version: 4.10.0(@noble/hashes@2.4.0)
       jigsawstack:
         specifier: ^0.4.6
         version: 0.4.6
@@ -665,7 +665,7 @@ importers:
         version: 0.14.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.223.2(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.1(@opentelemetry/api@1.9.1))(openai@6.37.0(ws@8.23.1(utf-8-validate@6.1.0))(zod@4.6.7))(ws@8.23.1(utf-8-validate@6.1.0))
       lucide-react:
         specifier: ^1.87.0
-        version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
+        version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
       markdown-table-prettify:
         specifier: ^4.1.0
         version: 4.1.0
@@ -766,8 +766,8 @@ importers:
         specifier: ^11.1.2
         version: 11.1.2
       resend:
-        specifier: ^6.41.0
-        version: 6.41.0
+        specifier: ^6.42.0
+        version: 6.42.0
       sharp:
         specifier: ^0.35.3
         version: 0.35.6(@types/node@26.6.11)
@@ -787,8 +787,8 @@ importers:
         specifier: ^7.2.5
         version: 7.2.5
       twilio:
-        specifier: ^6.3.1
-        version: 6.3.1(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+        specifier: ^6.4.0
+        version: 6.4.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -1083,7 +1083,7 @@ importers:
         version: 31.0.1(@noble/hashes@2.4.0)
       knip:
         specifier: ^6.51.0
-        version: 6.52.0(@clack/prompts@1.9.0)
+        version: 6.51.1(@clack/prompts@1.9.0)
       lighthouse:
         specifier: ^13.7.0
         version: 13.7.0(proxy-agent@8.0.2(supports-color@10.2.2))(supports-color@10.2.2)(utf-8-validate@6.1.0)(yauzl@3.4.0)
@@ -2666,8 +2666,8 @@ packages:
       zod:
         optional: true
 
-  '@cloudflare/codemode@0.5.6':
-    resolution: {integrity: sha512-86CoZvDrXWpcmieDoFqHvt1NWt3F75LnsxlUteIzftbU2GZCoLn3yB4n7Jd+7OcMfsA4lNxDBrNcOYcBuINv7A==}
+  '@cloudflare/codemode@0.5.7':
+    resolution: {integrity: sha512-wRjpLP0f7AmHmBf62+KpfN3E2kRr9UV+xEw0qj6qbXbe9S/mRBAkkzlpYHsDT0zma21EfFVnWbLH2EBwMjse7g==}
     peerDependencies:
       '@modelcontextprotocol/sdk': ^1.29.0
       '@tanstack/ai': '>=0.8.0 <2.0.0'
@@ -2714,13 +2714,13 @@ packages:
     resolution: {integrity: sha512-ZJcOizqhAhBfDDoSFlHzybwiPmV8+fGr40VY++9wM20Q3OMr3Jp+isxfIIoQWso6tQFeLXJZ/43bs1TOrAdJ6g==}
     deprecated: 'Deprecated: use @cloudflare/computer. Migration guide: https://github.com/cloudflare/agents/blob/main/docs/shell/migrating-to-computer.md'
 
-  '@cloudflare/think@0.24.0':
-    resolution: {integrity: sha512-Zz+WbAhjvutcWrFk7mgG1pGhhq2KHGSK2ak3t4mlk5E4P3bIx2CbJkXtQgXf3OolQ2rBAA4uKz7IB5HgB+BehA==}
+  '@cloudflare/think@0.25.0':
+    resolution: {integrity: sha512-KL11/1oOsZGUn/rXHNvrsSx82r+2J6K9cxtsgf0E12rpogSUoiYB0oKPQL3GHf+4GNb2UPSTYk58ZAoWKQRidw==}
     peerDependencies:
       '@ai-sdk/react': ^4.0.0
       '@chat-adapter/telegram': ^4.29.0
       '@cloudflare/computer': ^0.10.0
-      agents: '>=0.34.0 <1.0.0'
+      agents: '>=0.35.0 <1.0.0'
       ai: ^7.0.0
       react: ^19.2.4
       zod: ^4.3.2
@@ -10868,8 +10868,8 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
-  isomorphic-dompurify@4.9.0:
-    resolution: {integrity: sha512-gTO8ioZ3RBtX8PBPHkJdwe01tmNP/BGZpyIO5MC6Uf/R6lPOwYanX62JjabQIv2d2QyTTaOWdGx2GvQ9/eKNAw==}
+  isomorphic-dompurify@4.10.0:
+    resolution: {integrity: sha512-MBjPsm6nXPjhsKevHmS4f4QewSrplcjJbBEXG96rb//NSMSGoBqKcFAaC3E66BL86qMIppLwA9evMCE3Dw+CCA==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
   isomorphic-fetch@3.0.0:
@@ -11117,8 +11117,8 @@ packages:
     resolution: {integrity: sha512-o+NO+8WrRiQEE4/7nwRJhN1HWpVmJm511pBHUxPLtp0BUISzlBplORYSmTclCnJvQq2tKu/sgl3xVpkc7ZWuQQ==}
     engines: {node: '>=6'}
 
-  knip@6.52.0:
-    resolution: {integrity: sha512-GAYxjBb/id8DnnXigY3sPDdl+933Gf3urGPcrH6eHWEVThtHDSl6MrrOfn8lnnmJ+0a8903FqTDbZQsKwskKYg==}
+  knip@6.51.1:
+    resolution: {integrity: sha512-708u8ARC50tYA/dwMrLFWwD7LeD/FQOX7uO8p2Ms9pY0xHSUtpinClv5laFTPj9dig1uHOrHKNAexOA6bADl0w==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
@@ -11384,8 +11384,8 @@ packages:
     resolution: {integrity: sha512-jumlc0BIUrS3qJGgIkWZsyfAM7NCWiBcCDhnd+3NNM5KbBmLTgHVfWBcg6W+rLUsIpzpERPsvwUP7CckAQSOoA==}
     engines: {node: '>=12'}
 
-  lucide-react@1.88.0:
-    resolution: {integrity: sha512-kXYtoW6WrOopqyMdqOogyUb1LgTQp2RkXtvq3OyQz2owX895fkxaVwQO/eS63ToBCqrUa/BXyd4XM47dzLVs5Q==}
+  lucide-react@1.87.0:
+    resolution: {integrity: sha512-SknCZh7z3kMrElgPqccejETuS8GQwm69UoISu9XyeyXZIXdVUmrBukvbfAsy81JwrrojoiyZmnYRo/uzABIpFw==}
     peerDependencies:
       '@types/react': '*'
       react: ^19.2.4
@@ -12962,8 +12962,8 @@ packages:
   reselect@5.2.0:
     resolution: {integrity: sha512-AgZ3UOZm3YndfrJ4OYjgrT7bmCm/1iqkjvEfH/oYjzh6PD2qw4QuT3jjnXIrpdt4MTpMXclMT3lXbmRY+XRakw==}
 
-  resend@6.41.0:
-    resolution: {integrity: sha512-9IjKh49JeICVsb3gd2YstwtBsfLHmWgmNh0uIRPJdT+qyGwyfbF/TiR8ce1w4ucPwh3iEeAUD29zjGr5tdJ0TQ==}
+  resend@6.42.0:
+    resolution: {integrity: sha512-MYvFgBHSIIyRcPzHGGenvSsGlwmhU24bYwgipz/SKeOBLIiTWeTojxtFWxev83rKE6x5Zj+TDbk/cZLJDmRrzQ==}
     engines: {node: '>=20'}
     peerDependencies:
       '@react-email/render': '*'
@@ -13889,8 +13889,8 @@ packages:
   tweetnacl@1.0.3:
     resolution: {integrity: sha512-6rt+RN7aOi1nGMyC4Xa5DdYiukl2UWCbcJft7YhxReBGQD7OAM8Pbxw6YMo4r2diNEA8FEmu32YOn9rhaiE5yw==}
 
-  twilio@6.3.1:
-    resolution: {integrity: sha512-2LmXuZmgqgHUwK+CT6U2p6MAWxk+A8M9MVVv1ZcuOoapm51Go+1u/JNNd1mjOzKg8WRS9+NIDv2NWbLe0ENPUA==}
+  twilio@6.4.0:
+    resolution: {integrity: sha512-FytpilQepq+CXV1ZTT256IuFHLLy36ZydplCbzncSNy5lyBgCuItDbYNN/BPJELEQBxYq/cJVTD2AuVhD8UU3g==}
     engines: {node: '>=20.0.0'}
 
   type-check@0.4.0:
@@ -16084,7 +16084,7 @@ snapshots:
       ai: 7.0.141(zod@4.6.7)
       zod: 4.6.7
 
-  '@cloudflare/codemode@0.5.6(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@10.2.2)(zod@4.6.7))(ai@7.0.141(zod@4.6.7))(zod@4.6.7)':
+  '@cloudflare/codemode@0.5.7(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@10.2.2)(zod@4.6.7))(ai@7.0.141(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@types/json-schema': 7.0.15
       acorn: 8.19.0
@@ -16115,11 +16115,11 @@ snapshots:
       - ai
       - zod
 
-  '@cloudflare/think@0.24.0(6279349d75dc500122cfe93a33ef3435)':
+  '@cloudflare/think@0.25.0(6279349d75dc500122cfe93a33ef3435)':
     dependencies:
       '@ai-sdk/anthropic': 4.0.81(zod@4.6.7)
       '@ai-sdk/openai': 4.0.95(zod@4.6.7)
-      '@cloudflare/codemode': 0.5.6(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@10.2.2)(zod@4.6.7))(ai@7.0.141(zod@4.6.7))(zod@4.6.7)
+      '@cloudflare/codemode': 0.5.7(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@10.2.2)(zod@4.6.7))(ai@7.0.141(zod@4.6.7))(zod@4.6.7)
       '@cloudflare/computer': 0.10.0(@cloudflare/workers-types@4.20260611.1)(ai@7.0.141(zod@4.6.7))(just-bash@3.6.2(supports-color@10.2.2))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.8.4))(zod@4.6.7)
       agents: 0.34.1(@ai-sdk/provider@4.0.37)(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@8.0.7)(@cloudflare/codemode@0.5.5(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@10.2.2)(zod@4.6.7))(ai@7.0.141(zod@4.6.7))(zod@4.6.7))(@modelcontextprotocol/client@2.3.1)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.6)(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.3.1)(ai@7.0.141(zod@4.6.7))(chat@4.44.0(ai@7.0.141(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.2(supports-color@10.2.2))(react@19.3.1)(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.8.4))(zod@4.6.7)
       ai: 7.0.141(zod@4.6.7)
@@ -24582,7 +24582,7 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  isomorphic-dompurify@4.9.0(@noble/hashes@2.4.0):
+  isomorphic-dompurify@4.10.0(@noble/hashes@2.4.0):
     dependencies:
       dompurify: 3.5.1
       jsdom: 31.0.1(@noble/hashes@2.4.0)
@@ -24840,7 +24840,7 @@ snapshots:
 
   kleur@4.1.5: {}
 
-  knip@6.52.0(@clack/prompts@1.9.0):
+  knip@6.51.1(@clack/prompts@1.9.0):
     dependencies:
       formatly: 0.12.3(@clack/prompts@1.9.0)
       get-tsconfig: 4.14.3
@@ -25153,7 +25153,7 @@ snapshots:
 
   lru-cache@7.18.3: {}
 
-  lucide-react@1.88.0(@types/react@19.3.3)(react@19.3.1):
+  lucide-react@1.87.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
@@ -27074,7 +27074,7 @@ snapshots:
 
   reselect@5.2.0: {}
 
-  resend@6.41.0:
+  resend@6.42.0:
     dependencies:
       postal-mime: 2.7.6
       standardwebhooks: 1.1.1
@@ -28171,7 +28171,7 @@ snapshots:
 
   tweetnacl@1.0.3: {}
 
-  twilio@6.3.1(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2):
+  twilio@6.4.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2):
     dependencies:
       axios: 1.22.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       dayjs: 1.11.23
