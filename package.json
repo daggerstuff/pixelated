@@ -305,7 +305,7 @@
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
     "flexsearch": "^0.8.212",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.1",
     "geoip-lite": "^2.0.3",
     "graphql": "^17.1.0",
     "graphql-depth-limit": "^1.1.0",
