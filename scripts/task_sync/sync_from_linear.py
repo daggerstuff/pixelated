@@ -42,12 +42,22 @@ LINEAR_API = "https://api.linear.app/graphql"
 LINEAR_TOKEN = os.environ.get("LINEAR_API_KEY") or os.environ.get("LINEAR_TOKEN")
 REPO = "daggerstuff/pixelated"
 
-if REPO and "/" in REPO:
+# Scope controls. Defaults preserve the historical behaviour (every team,
+# every provider), so an unset env means "sync everything".
+SYNC_LINEAR_TEAM = os.environ.get("SYNC_LINEAR_TEAM", "").strip()
+SYNC_PROVIDERS = {
+    p.strip().lower() for p in os.environ.get("SYNC_PROVIDERS", "github,jira,asana,gitlab").split(",") if p.strip()
+}
+
+
+def apply_github_repo_defaults() -> None:
+    if not REPO or "/" not in REPO:
+        return
     owner, repo_name = REPO.split("/", 1)
-    if "GITHUB_OWNER" not in os.environ:
-        os.environ["GITHUB_OWNER"] = owner
-    if "GITHUB_REPO" not in os.environ:
-        os.environ["GITHUB_REPO"] = repo_name
+    os.environ.setdefault("GITHUB_OWNER", owner)
+    os.environ.setdefault("GITHUB_REPO", repo_name)
+
+
 SYNC_BLOCK_START = "<!-- pixelated-sync"
 SYNC_BLOCK_END = "-->"
 
@@ -127,6 +137,13 @@ def get_linear_labels(issue: dict[str, Any]) -> list[str]:
     return [str(n.get("name") or "").strip() for n in label_nodes if n.get("name")]
 
 
+def linear_team_key(identifier: str | None) -> str:
+    """Team key of a Linear identifier such as ``PIX-5314`` (empty if unknown)."""
+    if not identifier or "-" not in identifier:
+        return ""
+    return identifier.split("-", 1)[0].strip().upper()
+
+
 # ---------------------------------------------------------------------------
 # Linear Client
 # ---------------------------------------------------------------------------
@@ -145,14 +162,17 @@ def _gql(query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
 
 
 def fetch_all_linear_issues() -> list[dict[str, Any]]:
-    print("Fetching all live Linear issues (unfiltered)...")
+    if SYNC_LINEAR_TEAM:
+        print(f"Fetching live Linear issues for team {SYNC_LINEAR_TEAM}...")
+    else:
+        print("Fetching all live Linear issues (unfiltered)...")
     issues: list[dict[str, Any]] = []
     after = None
     while True:
         data = _gql(
             """
-query($after: String) {
-  issues(first: 250, after: $after) {
+query($after: String, $teamKey: String) {
+  issues(first: 250, after: $after, filter: { team: { key: { eq: $teamKey } } }) {
     pageInfo { hasNextPage endCursor }
     nodes {
       id
@@ -166,7 +186,7 @@ query($after: String) {
     }
   }
 }""",
-            {"after": after},
+            {"after": after, "teamKey": SYNC_LINEAR_TEAM or None},
         )
         nodes = data["data"]["issues"]["nodes"]
         page_info = data["data"]["issues"]["pageInfo"]
@@ -275,7 +295,36 @@ def build_sync_metadata_block(
     return "\n".join(lines)
 
 
+def is_orphan_target(
+    prov: str,
+    target: dict[str, Any],
+    *,
+    linear_by_id: dict[str, dict[str, Any]],
+    reclaimed_targets: set[tuple[str, str]],
+    team_scope: str = "",
+) -> bool:
+    """Whether a target points at a Linear issue that no longer exists.
+
+    A team-scoped Linear fetch only proves that the selected team's issues
+    exist, so a target attributed to another team (by the team key in its
+    ``linear-id`` marker) is never closed from a scoped run. A target
+    reclaimed by title matching in this run has already been re-linked, and
+    its update repairs the stale marker, so it is not an orphan either.
+    """
+    mapped_lid = target["metadata"].get("linear")
+    if not mapped_lid or mapped_lid in linear_by_id:
+        return False
+    if target["state"].lower() in ("closed", "done", "canceled"):
+        return False
+    if (prov, target["target_id"]) in reclaimed_targets:
+        return False
+    if team_scope:
+        return linear_team_key(target["metadata"].get("linear-id")) == team_scope.upper()
+    return True
+
+
 def main() -> None:  # noqa: PLR0912, PLR0915
+    apply_github_repo_defaults()
     apply_mode = "--apply" in sys.argv
     print("=== Syncing from Linear (Source of Truth) ===")
     print(f"Mode: {'APPLY' if apply_mode else 'DRY RUN'}\n")
@@ -293,28 +342,32 @@ def main() -> None:  # noqa: PLR0912, PLR0915
     providers_data = {}
 
     # GitHub
-    try:
-        providers_data["github"] = export_github_issues()
-    except Exception as e:
-        print(f"Warning: GitHub export failed: {e}")
-        providers_data["github"] = []
+    if "github" in SYNC_PROVIDERS:
+        try:
+            providers_data["github"] = export_github_issues()
+        except Exception as e:
+            print(f"Warning: GitHub export failed: {e}")
+            providers_data["github"] = []
 
     # Jira
-    try:
-        providers_data["jira"] = export_jira_issues()
-    except Exception as e:
-        print(f"Warning: Jira export failed: {e}")
-        providers_data["jira"] = []
+    if "jira" in SYNC_PROVIDERS:
+        try:
+            providers_data["jira"] = export_jira_issues()
+        except Exception as e:
+            print(f"Warning: Jira export failed: {e}")
+            providers_data["jira"] = []
 
     # Asana
-    try:
-        providers_data["asana"] = export_asana_tasks()
-    except Exception as e:
-        print(f"Warning: Asana export failed: {e}")
-        providers_data["asana"] = []
+    if "asana" in SYNC_PROVIDERS:
+        try:
+            providers_data["asana"] = export_asana_tasks()
+        except Exception as e:
+            print(f"Warning: Asana export failed: {e}")
+            providers_data["asana"] = []
 
     # GitLab
-    providers_data["gitlab"] = fetch_gitlab_issues()
+    if "gitlab" in SYNC_PROVIDERS:
+        providers_data["gitlab"] = fetch_gitlab_issues()
 
     # -----------------------------------------------------------------------
     # 2. Reconcile and match
@@ -391,6 +444,7 @@ def main() -> None:  # noqa: PLR0912, PLR0915
 
     # Match each Linear issue to target issues
     actions = []
+    reclaimed_targets: set[tuple[str, str]] = set()
 
     for li in linear_issues:
         lid = li["id"]
@@ -412,12 +466,17 @@ def main() -> None:  # noqa: PLR0912, PLR0915
                 if t["metadata"].get("linear") == lid:
                     match = t
                     break
-            # B. Match by title similarity if no metadata ID mapping exists
+            # B. Match by title similarity if no metadata ID mapping exists, or
+            #    if the stored Linear UUID is stale (Linear reshuffles identifiers
+            #    after re-imports, leaving markers pointing at vanished issues).
             if not match:
                 for t in normalized_list:
-                    # Only match by title if it doesn't already point to another Linear ID
-                    if not t["metadata"].get("linear") and clean_title(t["title"]) == li_clean and len(li_clean) > 5:
+                    target_lid = t["metadata"].get("linear")
+                    stale = bool(target_lid) and target_lid not in linear_by_id
+                    if (not target_lid or stale) and clean_title(t["title"]) == li_clean and len(li_clean) > 5:
                         match = t
+                        if stale:
+                            reclaimed_targets.add((prov, t["target_id"]))
                         break
             if match:
                 provider_matches[prov] = match
@@ -479,6 +538,11 @@ def main() -> None:  # noqa: PLR0912, PLR0915
                 if not match["metadata"].get("linear") or match["metadata"].get("key") != sync_key:
                     needs_update = True
 
+                # A reclaimed title match carries a stale Linear UUID; rewrite
+                # its marker even when every visible field already matches.
+                if (prov, match["target_id"]) in reclaimed_targets:
+                    needs_update = True
+
                 if needs_update:
                     action = {
                         "provider": prov,
@@ -507,27 +571,29 @@ def main() -> None:  # noqa: PLR0912, PLR0915
             continue
 
         for t in normalized_list:
-            mapped_lid = t["metadata"].get("linear")
-            if (
-                mapped_lid
-                and mapped_lid not in linear_by_id
-                and t["state"].lower() not in ("closed", "done", "canceled")
+            if not is_orphan_target(
+                prov,
+                t,
+                linear_by_id=linear_by_id,
+                reclaimed_targets=reclaimed_targets,
+                team_scope=SYNC_LINEAR_TEAM,
             ):
-                actions.append(
-                    {
-                        "provider": prov,
-                        "action": "update",
-                        "target_id": t["target_id"],
-                        "sync_key": t["metadata"].get("key", slugify(t["title"])),
-                        "title": t["title"],
-                        "body": t["body"],
-                        "status": "closed",
-                        "priority_label": "none",
-                        "labels": [],
-                        "linear_id": mapped_lid,
-                        "is_orphan": True,
-                    }
-                )
+                continue
+            actions.append(
+                {
+                    "provider": prov,
+                    "action": "update",
+                    "target_id": t["target_id"],
+                    "sync_key": t["metadata"].get("key", slugify(t["title"])),
+                    "title": t["title"],
+                    "body": t["body"],
+                    "status": "closed",
+                    "priority_label": "none",
+                    "labels": [],
+                    "linear_id": t["metadata"]["linear"],
+                    "is_orphan": True,
+                }
+            )
 
     # Summary
     print("\nSync plan summary:")
@@ -538,6 +604,12 @@ def main() -> None:  # noqa: PLR0912, PLR0915
     print(f"  To CREATE: {len(creates)}")
     print(f"  To UPDATE: {len(updates)}")
     print(f"  To CLOSE (stale orphans): {len(orphans)}")
+
+    if "--dump-plan" in sys.argv:
+        dump_path = os.environ.get("SYNC_PLAN_DUMP", "sync-plan.json")
+        with open(dump_path, "w", encoding="utf-8") as fh:
+            json.dump(actions, fh, indent=2, ensure_ascii=False)
+        print(f"  Plan written to {dump_path}")
 
     # Detail by provider
     for prov in target_issues:
