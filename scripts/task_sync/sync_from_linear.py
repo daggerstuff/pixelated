@@ -144,6 +144,18 @@ def linear_team_key(identifier: str | None) -> str:
     return identifier.split("-", 1)[0].strip().upper()
 
 
+def can_reclaim_target(target: dict[str, Any], *, team_scope: str = "") -> bool:
+    """Whether a title match may adopt this target.
+
+    A team-scoped run only fetched the selected team's issues, so a target
+    attributed to another team is not evidence of a stale mapping; adopting
+    it would overwrite that team's issue.
+    """
+    if not team_scope:
+        return True
+    return linear_team_key(target["metadata"].get("linear-id")) == team_scope.upper()
+
+
 # ---------------------------------------------------------------------------
 # Linear Client
 # ---------------------------------------------------------------------------
@@ -445,6 +457,15 @@ def main() -> None:  # noqa: PLR0912, PLR0915
     # Match each Linear issue to target issues
     actions = []
     reclaimed_targets: set[tuple[str, str]] = set()
+    title_matched_targets: set[tuple[str, str]] = set()
+    # A live stored UUID is authoritative: reserve those targets before any
+    # title matching so an earlier issue cannot adopt one by title.
+    metadata_owner: dict[tuple[str, str], str] = {}
+    for prov, normalized_list in target_issues.items():
+        for t in normalized_list:
+            owner_lid = t["metadata"].get("linear")
+            if owner_lid and owner_lid in linear_by_id:
+                metadata_owner[(prov, t["target_id"])] = owner_lid
 
     for li in linear_issues:
         lid = li["id"]
@@ -471,12 +492,24 @@ def main() -> None:  # noqa: PLR0912, PLR0915
             #    after re-imports, leaving markers pointing at vanished issues).
             if not match:
                 for t in normalized_list:
+                    key = (prov, t["target_id"])
+                    if key in title_matched_targets:
+                        continue
+                    owner = metadata_owner.get(key)
+                    if owner is not None and owner != lid:
+                        continue
                     target_lid = t["metadata"].get("linear")
                     stale = bool(target_lid) and target_lid not in linear_by_id
-                    if (not target_lid or stale) and clean_title(t["title"]) == li_clean and len(li_clean) > 5:
+                    if (
+                        (not target_lid or stale)
+                        and can_reclaim_target(t, team_scope=SYNC_LINEAR_TEAM)
+                        and clean_title(t["title"]) == li_clean
+                        and len(li_clean) > 5
+                    ):
                         match = t
+                        title_matched_targets.add(key)
                         if stale:
-                            reclaimed_targets.add((prov, t["target_id"]))
+                            reclaimed_targets.add(key)
                         break
             if match:
                 provider_matches[prov] = match
