@@ -49,12 +49,15 @@ SYNC_PROVIDERS = {
     p.strip().lower() for p in os.environ.get("SYNC_PROVIDERS", "github,jira,asana,gitlab").split(",") if p.strip()
 }
 
-if REPO and "/" in REPO:
+
+def apply_github_repo_defaults() -> None:
+    if not REPO or "/" not in REPO:
+        return
     owner, repo_name = REPO.split("/", 1)
-    if "GITHUB_OWNER" not in os.environ:
-        os.environ["GITHUB_OWNER"] = owner
-    if "GITHUB_REPO" not in os.environ:
-        os.environ["GITHUB_REPO"] = repo_name
+    os.environ.setdefault("GITHUB_OWNER", owner)
+    os.environ.setdefault("GITHUB_REPO", repo_name)
+
+
 SYNC_BLOCK_START = "<!-- pixelated-sync"
 SYNC_BLOCK_END = "-->"
 
@@ -132,6 +135,13 @@ def get_linear_labels(issue: dict[str, Any]) -> list[str]:
     """Extract label names from a Linear issue node."""
     label_nodes = issue.get("labels", {}).get("nodes") or []
     return [str(n.get("name") or "").strip() for n in label_nodes if n.get("name")]
+
+
+def linear_team_key(identifier: str | None) -> str:
+    """Team key of a Linear identifier such as ``PIX-5314`` (empty if unknown)."""
+    if not identifier or "-" not in identifier:
+        return ""
+    return identifier.split("-", 1)[0].strip().upper()
 
 
 # ---------------------------------------------------------------------------
@@ -285,7 +295,36 @@ def build_sync_metadata_block(
     return "\n".join(lines)
 
 
+def is_orphan_target(
+    prov: str,
+    target: dict[str, Any],
+    *,
+    linear_by_id: dict[str, dict[str, Any]],
+    reclaimed_targets: set[tuple[str, str]],
+    team_scope: str = "",
+) -> bool:
+    """Whether a target points at a Linear issue that no longer exists.
+
+    A team-scoped Linear fetch only proves that the selected team's issues
+    exist, so a target attributed to another team (by the team key in its
+    ``linear-id`` marker) is never closed from a scoped run. A target
+    reclaimed by title matching in this run has already been re-linked, and
+    its update repairs the stale marker, so it is not an orphan either.
+    """
+    mapped_lid = target["metadata"].get("linear")
+    if not mapped_lid or mapped_lid in linear_by_id:
+        return False
+    if target["state"].lower() in ("closed", "done", "canceled"):
+        return False
+    if (prov, target["target_id"]) in reclaimed_targets:
+        return False
+    if team_scope:
+        return linear_team_key(target["metadata"].get("linear-id")) == team_scope.upper()
+    return True
+
+
 def main() -> None:  # noqa: PLR0912, PLR0915
+    apply_github_repo_defaults()
     apply_mode = "--apply" in sys.argv
     print("=== Syncing from Linear (Source of Truth) ===")
     print(f"Mode: {'APPLY' if apply_mode else 'DRY RUN'}\n")
@@ -405,6 +444,7 @@ def main() -> None:  # noqa: PLR0912, PLR0915
 
     # Match each Linear issue to target issues
     actions = []
+    reclaimed_targets: set[tuple[str, str]] = set()
 
     for li in linear_issues:
         lid = li["id"]
@@ -435,6 +475,8 @@ def main() -> None:  # noqa: PLR0912, PLR0915
                     stale = bool(target_lid) and target_lid not in linear_by_id
                     if (not target_lid or stale) and clean_title(t["title"]) == li_clean and len(li_clean) > 5:
                         match = t
+                        if stale:
+                            reclaimed_targets.add((prov, t["target_id"]))
                         break
             if match:
                 provider_matches[prov] = match
@@ -496,6 +538,11 @@ def main() -> None:  # noqa: PLR0912, PLR0915
                 if not match["metadata"].get("linear") or match["metadata"].get("key") != sync_key:
                     needs_update = True
 
+                # A reclaimed title match carries a stale Linear UUID; rewrite
+                # its marker even when every visible field already matches.
+                if (prov, match["target_id"]) in reclaimed_targets:
+                    needs_update = True
+
                 if needs_update:
                     action = {
                         "provider": prov,
@@ -524,27 +571,29 @@ def main() -> None:  # noqa: PLR0912, PLR0915
             continue
 
         for t in normalized_list:
-            mapped_lid = t["metadata"].get("linear")
-            if (
-                mapped_lid
-                and mapped_lid not in linear_by_id
-                and t["state"].lower() not in ("closed", "done", "canceled")
+            if not is_orphan_target(
+                prov,
+                t,
+                linear_by_id=linear_by_id,
+                reclaimed_targets=reclaimed_targets,
+                team_scope=SYNC_LINEAR_TEAM,
             ):
-                actions.append(
-                    {
-                        "provider": prov,
-                        "action": "update",
-                        "target_id": t["target_id"],
-                        "sync_key": t["metadata"].get("key", slugify(t["title"])),
-                        "title": t["title"],
-                        "body": t["body"],
-                        "status": "closed",
-                        "priority_label": "none",
-                        "labels": [],
-                        "linear_id": mapped_lid,
-                        "is_orphan": True,
-                    }
-                )
+                continue
+            actions.append(
+                {
+                    "provider": prov,
+                    "action": "update",
+                    "target_id": t["target_id"],
+                    "sync_key": t["metadata"].get("key", slugify(t["title"])),
+                    "title": t["title"],
+                    "body": t["body"],
+                    "status": "closed",
+                    "priority_label": "none",
+                    "labels": [],
+                    "linear_id": t["metadata"]["linear"],
+                    "is_orphan": True,
+                }
+            )
 
     # Summary
     print("\nSync plan summary:")
