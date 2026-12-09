@@ -1,0 +1,19 @@
+.gitignore
+  s_66dfac7ff7d382::t_41ef2e025d8c9b 89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "751dced3bd2d07ace215a2a5922c77c91ce91aad",
+  "prompts": {},
+  "sessions": {
+    "s_66dfac7ff7d382": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "158d1e05-1d4b-4687-bd59-78a51407a886",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
