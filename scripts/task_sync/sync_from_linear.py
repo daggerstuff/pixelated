@@ -42,6 +42,13 @@ LINEAR_API = "https://api.linear.app/graphql"
 LINEAR_TOKEN = os.environ.get("LINEAR_API_KEY") or os.environ.get("LINEAR_TOKEN")
 REPO = "daggerstuff/pixelated"
 
+# Scope controls. Defaults preserve the historical behaviour (every team,
+# every provider), so an unset env means "sync everything".
+SYNC_LINEAR_TEAM = os.environ.get("SYNC_LINEAR_TEAM", "").strip()
+SYNC_PROVIDERS = {
+    p.strip().lower() for p in os.environ.get("SYNC_PROVIDERS", "github,jira,asana,gitlab").split(",") if p.strip()
+}
+
 if REPO and "/" in REPO:
     owner, repo_name = REPO.split("/", 1)
     if "GITHUB_OWNER" not in os.environ:
@@ -145,14 +152,17 @@ def _gql(query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
 
 
 def fetch_all_linear_issues() -> list[dict[str, Any]]:
-    print("Fetching all live Linear issues (unfiltered)...")
+    if SYNC_LINEAR_TEAM:
+        print(f"Fetching live Linear issues for team {SYNC_LINEAR_TEAM}...")
+    else:
+        print("Fetching all live Linear issues (unfiltered)...")
     issues: list[dict[str, Any]] = []
     after = None
     while True:
         data = _gql(
             """
-query($after: String) {
-  issues(first: 250, after: $after) {
+query($after: String, $teamKey: String) {
+  issues(first: 250, after: $after, filter: { team: { key: { eq: $teamKey } } }) {
     pageInfo { hasNextPage endCursor }
     nodes {
       id
@@ -166,7 +176,7 @@ query($after: String) {
     }
   }
 }""",
-            {"after": after},
+            {"after": after, "teamKey": SYNC_LINEAR_TEAM or None},
         )
         nodes = data["data"]["issues"]["nodes"]
         page_info = data["data"]["issues"]["pageInfo"]
@@ -293,28 +303,32 @@ def main() -> None:  # noqa: PLR0912, PLR0915
     providers_data = {}
 
     # GitHub
-    try:
-        providers_data["github"] = export_github_issues()
-    except Exception as e:
-        print(f"Warning: GitHub export failed: {e}")
-        providers_data["github"] = []
+    if "github" in SYNC_PROVIDERS:
+        try:
+            providers_data["github"] = export_github_issues()
+        except Exception as e:
+            print(f"Warning: GitHub export failed: {e}")
+            providers_data["github"] = []
 
     # Jira
-    try:
-        providers_data["jira"] = export_jira_issues()
-    except Exception as e:
-        print(f"Warning: Jira export failed: {e}")
-        providers_data["jira"] = []
+    if "jira" in SYNC_PROVIDERS:
+        try:
+            providers_data["jira"] = export_jira_issues()
+        except Exception as e:
+            print(f"Warning: Jira export failed: {e}")
+            providers_data["jira"] = []
 
     # Asana
-    try:
-        providers_data["asana"] = export_asana_tasks()
-    except Exception as e:
-        print(f"Warning: Asana export failed: {e}")
-        providers_data["asana"] = []
+    if "asana" in SYNC_PROVIDERS:
+        try:
+            providers_data["asana"] = export_asana_tasks()
+        except Exception as e:
+            print(f"Warning: Asana export failed: {e}")
+            providers_data["asana"] = []
 
     # GitLab
-    providers_data["gitlab"] = fetch_gitlab_issues()
+    if "gitlab" in SYNC_PROVIDERS:
+        providers_data["gitlab"] = fetch_gitlab_issues()
 
     # -----------------------------------------------------------------------
     # 2. Reconcile and match
@@ -412,11 +426,14 @@ def main() -> None:  # noqa: PLR0912, PLR0915
                 if t["metadata"].get("linear") == lid:
                     match = t
                     break
-            # B. Match by title similarity if no metadata ID mapping exists
+            # B. Match by title similarity if no metadata ID mapping exists, or
+            #    if the stored Linear UUID is stale (Linear reshuffles identifiers
+            #    after re-imports, leaving markers pointing at vanished issues).
             if not match:
                 for t in normalized_list:
-                    # Only match by title if it doesn't already point to another Linear ID
-                    if not t["metadata"].get("linear") and clean_title(t["title"]) == li_clean and len(li_clean) > 5:
+                    target_lid = t["metadata"].get("linear")
+                    stale = bool(target_lid) and target_lid not in linear_by_id
+                    if (not target_lid or stale) and clean_title(t["title"]) == li_clean and len(li_clean) > 5:
                         match = t
                         break
             if match:
@@ -538,6 +555,12 @@ def main() -> None:  # noqa: PLR0912, PLR0915
     print(f"  To CREATE: {len(creates)}")
     print(f"  To UPDATE: {len(updates)}")
     print(f"  To CLOSE (stale orphans): {len(orphans)}")
+
+    if "--dump-plan" in sys.argv:
+        dump_path = os.environ.get("SYNC_PLAN_DUMP", "sync-plan.json")
+        with open(dump_path, "w", encoding="utf-8") as fh:
+            json.dump(actions, fh, indent=2, ensure_ascii=False)
+        print(f"  Plan written to {dump_path}")
 
     # Detail by provider
     for prov in target_issues:
