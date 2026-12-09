@@ -1,0 +1,19 @@
+scripts/ci/ai-strict-baseline.json
+  s_368e2944f7eecb::t_5a85a35980d83d 4,472-474,484-485,658,766-767,996,999-1002,1046,1090-1091,1113-1116,1120-1126,1146-1149,1234-1239,1333,1353,1389-1418,1434-1439,1446,1460-1462,1537-1564,1567-1568,1575-1576,1603-1606,1616-1618,1661,1679,1686,1706-1707,1752-1756,1774-1775,1953-1954,1957-1960,1962-1963,1969
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "32dd83b527be5d0589d5d6301fdd6379cf1d0d2e",
+  "prompts": {},
+  "sessions": {
+    "s_368e2944f7eecb": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "c8cb9347-5b64-45f0-bf9b-24a9e9b0b6d8",
+        "model": "custom:9Router-nvidia-step-5-preview"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
