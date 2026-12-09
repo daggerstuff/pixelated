@@ -86,6 +86,7 @@ openhands/
 .autobots-state/
 autobots.toml
 agents.toml
+tom-jerry-agents/
 CLAUDE.md
 !DESIGN.md
 hackathon/
