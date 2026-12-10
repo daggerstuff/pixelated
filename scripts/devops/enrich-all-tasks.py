@@ -17,6 +17,7 @@ from scripts.task_sync.provider_bridge import (
     apply_linear_action,
     export_linear_issues,
 )
+
 from scripts.task_sync.tri_sync import (
     SyncMetadata,
     merge_body_with_sync_metadata,
