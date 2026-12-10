@@ -50,6 +50,9 @@ BEGIN
       INTO existing
       FROM pg_roles
      WHERE rolname = 'pixelated_ehr_app';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'pixelated_ehr_app was not created above';
+    END IF;
     IF existing.rolsuper OR existing.rolbypassrls THEN
         RAISE EXCEPTION
             'pixelated_ehr_app must not be a superuser or hold BYPASSRLS';
