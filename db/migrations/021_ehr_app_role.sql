@@ -39,7 +39,28 @@ END $$;
 
 -- Belt and braces: an existing role must never be a superuser or hold
 -- BYPASSRLS, because either would silently defeat the FORCE policies.
-ALTER ROLE pixelated_ehr_app NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+-- Only a superuser may set the SUPERUSER and BYPASSRLS attributes, so a
+-- CREATEROLE migration role cannot clear them: assert the invariant instead
+-- of altering it, and fail closed if an existing role violates it.
+DO $$
+DECLARE
+    existing record;
+BEGIN
+    SELECT rolsuper, rolbypassrls, rolcreatedb, rolcreaterole
+      INTO existing
+      FROM pg_roles
+     WHERE rolname = 'pixelated_ehr_app';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'pixelated_ehr_app was not created above';
+    END IF;
+    IF existing.rolsuper OR existing.rolbypassrls THEN
+        RAISE EXCEPTION
+            'pixelated_ehr_app must not be a superuser or hold BYPASSRLS';
+    END IF;
+    IF existing.rolcreatedb OR existing.rolcreaterole THEN
+        ALTER ROLE pixelated_ehr_app NOCREATEDB NOCREATEROLE;
+    END IF;
+END $$;
 
 -- ============================================================================
 -- 2. Schema and sequence usage
