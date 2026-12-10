@@ -28,6 +28,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
 from typing import Any
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
@@ -53,7 +54,10 @@ def gql(query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
         headers={"Authorization": TOKEN or "", "Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read())
+        payload = json.loads(resp.read())
+    if not isinstance(payload, dict):
+        raise RuntimeError("Linear GraphQL returned a non-object payload")
+    return payload
 
 
 def fetch_linear() -> list[dict[str, Any]]:
@@ -138,8 +142,10 @@ def ensure_epic(site: str, headers: dict[str, str], name: str, cache: dict[str, 
     found = pb._json_request("GET", url, headers=headers).get("issues", [])
     for issue in found:
         if issue["fields"].get("summary", "").strip().lower() == name.strip().lower():
-            cache[name] = issue["key"]
-            return issue["key"]
+            key = issue.get("key")
+            if isinstance(key, str):
+                cache[name] = key
+                return key
     if not APPLY:
         cache[name] = "<new>"
         return None
@@ -156,8 +162,11 @@ def ensure_epic(site: str, headers: dict[str, str], name: str, cache: dict[str, 
             }
         },
     )
-    cache[name] = created["key"]
-    return created["key"]
+    key = created.get("key")
+    if not isinstance(key, str):
+        raise RuntimeError(f"Jira returned no key for the new epic {name!r}")
+    cache[name] = key
+    return key
 
 
 def ensure_sprints(site: str, headers: dict[str, str], board_id: int) -> dict[str, int]:
@@ -229,14 +238,18 @@ def create_sprint(ctx: Ctx, name: str, start_date: str, end_date: str) -> int | 
         payload = pb._json_request(
             "POST", f"{ctx.site}/rest/agile/1.0/board/{ctx.board_id}/sprint", headers=ctx.headers, payload=body
         )
-        return payload.get("id")
+        sprint_id = payload.get("id")
+        return sprint_id if isinstance(sprint_id, int) else None
     except Exception as exc:
         print(f"  ! sprint create failed for {name}: {exc}")
         return None
 
 
 def adf_text(issue: dict[str, Any]) -> dict[str, Any]:
-    return pb.jira_adf_document(issue.get("description") or "")
+    document = pb.jira_adf_document(issue.get("description") or "")
+    if not isinstance(document, dict):
+        raise RuntimeError("jira_adf_document returned a non-object document")
+    return document
 
 
 def build_fields(ctx: Ctx, li: dict[str, Any], jira_key: str) -> dict[str, Any]:
@@ -278,7 +291,7 @@ def build_fields(ctx: Ctx, li: dict[str, Any], jira_key: str) -> dict[str, Any]:
     return fields
 
 
-def iter_relations(li: dict[str, Any]):
+def iter_relations(li: dict[str, Any]) -> Iterator[tuple[str, str]]:
     """Yield (relation_type, other_linear_uuid) for both directions.
 
     Linear stores "X blocks Y" on X.relations and Y.inverseRelations, so the
@@ -288,12 +301,14 @@ def iter_relations(li: dict[str, Any]):
     inverse = {"blocks": "blocked_by", "blocked_by": "blocks"}
     for rel in (li.get("relations") or {}).get("nodes", []):
         other = (rel.get("relatedIssue") or {}).get("id")
-        if other:
-            yield rel.get("type"), other
+        rel_type = rel.get("type")
+        if isinstance(other, str) and isinstance(rel_type, str):
+            yield rel_type, other
     for rel in (li.get("inverseRelations") or {}).get("nodes", []):
         other = (rel.get("issue") or {}).get("id")
-        if other:
-            yield inverse.get(rel.get("type"), rel.get("type")), other
+        rel_type = inverse.get(rel.get("type"), rel.get("type"))
+        if isinstance(other, str) and isinstance(rel_type, str):
+            yield rel_type, other
 
 
 def apply_links(ctx: Ctx, li: dict[str, Any], key: str, mirror: dict[str, str]) -> None:
