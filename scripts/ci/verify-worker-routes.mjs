@@ -29,6 +29,10 @@ if (!configPath) {
 
 const config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
 const scriptName = config.name
+if (config.routes !== undefined && !Array.isArray(config.routes)) {
+  console.error('config declares routes that are not an array; refusing to deploy')
+  process.exit(1)
+}
 const routes = (config.routes ?? []).filter(
   (route) => typeof route === 'object' && typeof route.pattern === 'string',
 )
