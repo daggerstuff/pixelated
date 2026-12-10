@@ -211,6 +211,17 @@ jobs:
           tar --extract --gzip --file artifact/cf-deploy-*.tar.gz
           test -f server/wrangler.json || { echo "::error::server/wrangler.json missing from artifact"; exit 1; }
 
+      # The deploy token carries Workers Scripts:Edit but not Workers
+      # Routes:Edit, so `wrangler deploy` uploads the script and then fails the
+      # trigger sync with 403 "No access to the specified resource". The routes
+      # are static and already live, so assert them read-only and drop them
+      # from the upload config: wrangler only calls the routes API when the
+      # config carries routes, and it never deletes one that is absent.
+      - name: Verify Worker routes (read-only)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/ci/verify-worker-routes.mjs server/wrangler.json
+
       # Mirror the web app's runtime env (the same values Vercel
       # production runs with) onto the Worker. Repository secrets are
       # namespaced CF_WORKER_* so the un-prefixed names stay free for
