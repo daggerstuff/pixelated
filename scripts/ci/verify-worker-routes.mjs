@@ -21,80 +21,89 @@ import fs from 'node:fs'
 
 const API = 'https://api.cloudflare.com/client/v4'
 
-const configPath = process.argv[2]
-if (!configPath) {
-  console.error('usage: verify-worker-routes.mjs <config-path>')
-  process.exit(2)
-}
-
-const config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
-const scriptName = config.name
-if (config.routes !== undefined && !Array.isArray(config.routes)) {
-  console.error('config declares routes that are not an array; refusing to deploy')
-  process.exit(1)
-}
-const routes = (config.routes ?? []).filter(
-  (route) => typeof route === 'object' && typeof route.pattern === 'string',
-)
-
-if (!scriptName) {
-  console.error('config declares no worker name')
-  process.exit(1)
-}
-if (routes.length === 0) {
-  console.error('config declares no routes; refusing to deploy without them')
+function fail(message) {
+  console.error(message)
   process.exit(1)
 }
 
-const token = process.env.CLOUDFLARE_API_TOKEN
-if (!token) {
-  console.error('CLOUDFLARE_API_TOKEN is required')
-  process.exit(1)
-}
-
-async function api(path) {
-  const response = await fetch(`${API}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  const body = await response.json()
-  if (!body.success) {
-    const reason = (body.errors ?? []).map((error) => error.message).join('; ')
-    throw new Error(`${path}: ${response.status} ${reason || 'request failed'}`)
+async function api(token, path) {
+  let response
+  try {
+    response = await fetch(`${API}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  } catch (error) {
+    fail(
+      `Cloudflare API request failed for ${path}: ${error instanceof Error ? error.message : String(error)}`,
+    )
+  }
+  const body = await response.json().catch(() => null)
+  if (!response.ok || !body?.success) {
+    const reason = (body?.errors ?? [])
+      .map((error) => error.message)
+      .join('; ')
+    fail(
+      `Cloudflare API rejected ${path} (HTTP ${response.status}): ${
+        reason || 'no reason returned'
+      }${response.status === 403 ? ' - check CLOUDFLARE_API_TOKEN' : ''}`,
+    )
   }
   return body.result
 }
 
-const zoneIds = new Map()
-for (const route of routes) {
-  const zoneName = route.zone_name
-  if (!zoneName) {
-    console.error(`route ${route.pattern} declares no zone_name`)
-    process.exit(1)
-  }
-  if (!zoneIds.has(zoneName)) {
-    const zones = await api(`/zones?name=${encodeURIComponent(zoneName)}`)
-    const zone = zones.find((candidate) => candidate.name === zoneName)
-    if (!zone) {
-      console.error(`zone ${zoneName} is not visible to this token`)
-      process.exit(1)
-    }
-    zoneIds.set(zoneName, zone.id)
-  }
-  const live = await api(`/zones/${zoneIds.get(zoneName)}/workers/routes`)
-  const match = live.find((candidate) => candidate.pattern === route.pattern)
-  if (!match) {
-    console.error(`route ${route.pattern} is not configured in zone ${zoneName}`)
-    process.exit(1)
-  }
-  if (match.script !== scriptName) {
-    console.error(
-      `route ${route.pattern} points at ${match.script}, not ${scriptName}`,
+async function main() {
+  const configPath = process.argv[2]
+  if (!configPath) fail('usage: verify-worker-routes.mjs <config-path>')
+
+  let config
+  try {
+    config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
+  } catch (error) {
+    fail(
+      `cannot read ${configPath}: ${error instanceof Error ? error.message : String(error)}`,
     )
-    process.exit(1)
   }
-  console.log(`route ok: ${route.pattern} -> ${scriptName}`)
+
+  const scriptName = config.name
+  if (!scriptName) fail('config declares no worker name; refusing to deploy')
+
+  if (config.routes !== undefined && !Array.isArray(config.routes)) {
+    fail('config declares routes that are not an array; refusing to deploy')
+  }
+  const routes = (config.routes ?? []).filter(
+    (route) => typeof route === 'object' && route !== null && typeof route.pattern === 'string',
+  )
+  if (routes.length === 0) {
+    fail('config declares no routes; refusing to deploy without them')
+  }
+
+  const token = process.env.CLOUDFLARE_API_TOKEN
+  if (!token) fail('CLOUDFLARE_API_TOKEN is required')
+
+  const zoneIds = new Map()
+  for (const route of routes) {
+    const zoneName = route.zone_name
+    if (!zoneName) fail(`route ${route.pattern} declares no zone_name`)
+    if (!zoneIds.has(zoneName)) {
+      const zones = await api(token, `/zones?name=${encodeURIComponent(zoneName)}`)
+      const zone = zones.find((candidate) => candidate.name === zoneName)
+      if (!zone) fail(`zone ${zoneName} is not visible to this token`)
+      zoneIds.set(zoneName, zone.id)
+    }
+    const live = await api(token, `/zones/${zoneIds.get(zoneName)}/workers/routes`)
+    const match = live.find((candidate) => candidate.pattern === route.pattern)
+    if (!match) fail(`route ${route.pattern} is not configured in zone ${zoneName}`)
+    if (match.script !== scriptName) {
+      fail(`route ${route.pattern} points at ${match.script}, not ${scriptName}`)
+    }
+    console.log(`route ok: ${route.pattern} -> ${scriptName}`)
+  }
+
+  delete config.routes
+  fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`)
+  console.log(`routes verified read-only; removed from ${configPath} for upload`)
 }
 
-delete config.routes
-fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`)
-console.log(`routes verified read-only; removed from ${configPath} for upload`)
+main().catch((error) => {
+  fail(error instanceof Error ? error.message : String(error))
+})
