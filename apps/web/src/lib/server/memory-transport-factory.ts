@@ -6,6 +6,8 @@ import type {
 import {
   EmotionalContextSchema,
   EmpathyMetricsSchema,
+  isMemoryScope,
+  isRetentionPolicy,
   MEMORY_SCHEMA_VERSION,
 } from '@pixelated/memory-schema'
 
@@ -97,14 +99,16 @@ function toUnifiedMemory(
   userId: string,
 ): UnifiedMemory {
   const metadata = record.metadata
+  const rawScope = metadata?.['scope']
+  const rawRetention = metadata?.['retention']
   return {
     id: record.id,
     tenantId: 'default',
     userId,
     bankId: 'default',
     content: record.content ?? record.memory ?? '',
-    scope: 'session',
-    retention: 'short_term',
+    scope: isMemoryScope(rawScope) ? rawScope : 'session',
+    retention: isRetentionPolicy(rawRetention) ? rawRetention : 'short_term',
     category: readString(metadata?.['category'], DEFAULT_CATEGORY),
     tags: readStringArray(metadata?.['tags']),
     version: 1,
