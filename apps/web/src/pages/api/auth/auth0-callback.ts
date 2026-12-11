@@ -5,6 +5,10 @@
 
 import mongodb from '@/config/mongodb.config'
 import { AuditEventType, createAuditLog } from '@/lib/audit'
+import {
+  resolveAuth0CallbackUri,
+  sanitizeAuthRedirectPath,
+} from '@/lib/auth/auth0-redirect'
 import { auth0SocialAuth } from '@/lib/auth/auth0-social-auth-service'
 import { auth0UserService } from '@/lib/services/auth0.service'
 import type { AuthenticatedUser } from '@/lib/services/auth0.service'
@@ -31,22 +35,6 @@ export const GET = async ({
   const error = url.searchParams.get('error')
   const errorDescription = url.searchParams.get('error_description')
 
-  const sanitizeStateRedirect = (rawState: string | null): string => {
-    if (!rawState) {
-      return '/dashboard'
-    }
-
-    try {
-      const decodedState = decodeURIComponent(rawState)
-      if (!decodedState.startsWith('/')) {
-        return '/dashboard'
-      }
-      return decodedState
-    } catch (decodeError) {
-      return '/dashboard'
-    }
-  }
-
   // Handle OAuth errors
   if (error) {
     return new Response(
@@ -60,10 +48,8 @@ export const GET = async ({
   }
 
   try {
-    // Determine redirect URI based on environment
-    const redirectUri = import.meta.env.DEV
-      ? 'http://localhost:4321/api/auth/auth0-callback'
-      : `${import.meta.env.SITE}/api/auth/auth0-callback`
+    // Determine redirect URI from request origin (or explicit AUTH0_CALLBACK_URL)
+    const redirectUri = resolveAuth0CallbackUri(url)
 
     // Complete authentication flow with Auth0
     const { user: socialUser, tokens } = await auth0SocialAuth.authenticate(
@@ -154,7 +140,7 @@ export const GET = async ({
     )
 
     // Redirect to dashboard or original destination
-    const destination = sanitizeStateRedirect(state)
+    const destination = sanitizeAuthRedirectPath(state, url.origin)
     return redirect(destination)
   } catch (error: unknown) {
     return new Response(

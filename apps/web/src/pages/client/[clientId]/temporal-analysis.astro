@@ -7,7 +7,8 @@ import { DynamicEmotionTemporalAnalysisChart } from '@/lib/utils/dynamic-compone
 import ClientHeader from '../../../components/client/ClientHeader.astro'
 import SessionList from '../../../components/session/SessionList.astro'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
-import { requirePageAuth } from '../../../lib/auth/serverAuth'
+import { providerUnavailableResponse } from '../../../lib/auth/provider-unavailable'
+import { resolvePageSession } from '../../../lib/auth/session'
 import { createLogger } from '../../../utils/logger'
 
 // Create logger with context instead of prefix
@@ -22,20 +23,21 @@ const { clientId } = astro.params
 // Ensure clientId is not undefined for type safety
 const safeClientId = clientId || 'unknown'
 
-// Check authentication
-const authResult = await requirePageAuth(astro)
-if (authResult) {
-  return authResult
+// Check authentication via middleware verdict
+const { session, providerUnavailable } = await resolvePageSession(
+  astro.request,
+  astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(astro.url.pathname)
 }
-
-// Get user from locals
-const user = astro.locals?.user
-
-if (!user) {
+if (!session) {
   return astro.redirect(
     `/login?redirect=${encodeURIComponent(`/client/${safeClientId}/temporal-analysis`)}`,
   )
 }
+
+const user = session.user
 
 // Fetch client info
 // In a real implementation, this would call your API

@@ -77,6 +77,22 @@ function loadEnvFile() {
   }
 }
 
+function decodeJwtPayload(token) {
+  const parts = token.split(".");
+  if (parts.length < 2 || !parts[1]) return null;
+  try {
+    const normalized = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized.padEnd(
+      normalized.length + ((4 - (normalized.length % 4)) % 4),
+      "=",
+    );
+    const parsed = JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchGrantedScopes({ domain, clientId, clientSecret }) {
   const response = await fetch(`https://${domain}/oauth/token`, {
     method: "POST",
@@ -94,11 +110,22 @@ async function fetchGrantedScopes({ domain, clientId, clientSecret }) {
     const detail = body.error_description ?? body.error ?? `HTTP ${response.status}`;
     throw new Error(String(detail));
   }
-  if (typeof body.scope !== "string") {
-    if (typeof body.access_token === "string") return null;
-    throw new Error("token response carried no scope claim");
+  if (typeof body.scope === "string") {
+    return body.scope.split(/\s+/).filter(Boolean);
   }
-  return body.scope.split(/\s+/).filter(Boolean);
+  if (typeof body.access_token === "string") {
+    const payload = decodeJwtPayload(body.access_token);
+    if (payload) {
+      if (typeof payload.scope === "string") {
+        return payload.scope.split(/\s+/).filter(Boolean);
+      }
+      if (Array.isArray(payload.scp)) {
+        return payload.scp.filter((item) => typeof item === "string" && item.length > 0);
+      }
+    }
+    return null;
+  }
+  throw new Error("token response carried no scope claim");
 }
 
 async function main() {

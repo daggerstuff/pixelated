@@ -8,8 +8,8 @@ interface ResetPasswordFormProps {
 }
 
 export function ResetPasswordForm({
-  token,
-  email: _email,
+  token: _token,
+  email,
 }: ResetPasswordFormProps) {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -34,9 +34,9 @@ export function ResetPasswordForm({
     setIsLoading(true)
 
     try {
-      // Call auth service to verify token and set new password
+      // Call auth service to initiate password reset / verification
       const response = await authClient.forgetPassword({
-        email: 'placeholder', // forgetPassword expects an email, maybe token needs a different method but using this signature for now
+        email,
         redirectTo: window.location.href,
       })
 

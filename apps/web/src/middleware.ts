@@ -96,9 +96,10 @@ const wwwRedirect: MiddlewareHandler = defineMiddleware((context, next) => {
 // Sits before auth so an excluded route never spends the provider validation
 // budget; inert unless PILOT_EXCLUDED_SURFACE opts a release in.
 function excludedSurfaceEnabledFor(locals: unknown): boolean {
+  const buildEnv: Record<string, unknown> = { ...import.meta.env }
   return resolveExcludedSurfaceFlag({
     processEnv: typeof process === 'undefined' ? undefined : process.env,
-    buildEnv: import.meta.env as unknown as Record<string, unknown>,
+    buildEnv,
     runtimeEnv: readRuntimeEnv(locals),
   })
 }
@@ -192,7 +193,12 @@ function isSessionRequiredPage(pathname: string): boolean {
     pathname === '/dashboard' ||
     pathname.startsWith('/dashboard/') ||
     pathname === '/sessions' ||
-    pathname.startsWith('/sessions/')
+    pathname.startsWith('/sessions/') ||
+    pathname === '/profile' ||
+    pathname.startsWith('/profile/') ||
+    pathname.startsWith('/client/') ||
+    pathname === '/analytics' ||
+    pathname.startsWith('/analytics/')
   )
 }
 

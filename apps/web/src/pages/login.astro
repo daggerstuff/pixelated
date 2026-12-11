@@ -3,17 +3,29 @@ import { ClientRouter } from 'astro:transitions'
 
 import { LoginForm } from '../components/auth/LoginForm.tsx'
 import BaseLayout from '../layouts/BaseLayout.astro'
+import { sanitizeAuthRedirectPath } from '../lib/auth/auth0-redirect'
+import { resolvePageSession } from '../lib/auth/session'
 
 import '@/styles/auth-forms.css'
 
-// Get the redirect URL from the query parameters
-const redirectUrl = Astro.url.searchParams.get('redirect') || '/dashboard'
+// Set to server-rendered mode since we need access to request data
+export const prerender = false
+
+// Sanitize redirect URL to prevent open redirects
+const redirectUrl = sanitizeAuthRedirectPath(
+  Astro.url.searchParams.get('redirect'),
+  Astro.url.origin,
+  '/dashboard',
+)
+
+// Redirect already-authenticated sessions without re-validating middleware's verdict
+const { session } = await resolvePageSession(Astro.request, Astro.locals)
+if (session) {
+  return Astro.redirect(redirectUrl)
+}
 
 // Check if the redirection is coming from the dashboard
 const isFromDashboard = redirectUrl.includes('/dashboard')
-
-// Set to server-rendered mode since we need access to request data
-export const prerender = false
 ---
 
 <BaseLayout

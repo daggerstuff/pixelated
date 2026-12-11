@@ -1,13 +1,9 @@
 ---
-export const prerender = false // Ensure server-rendering for this page
+export const prerender = false // Ensure server-rendering; AdminLayout enforces admin auth
 import { Icon } from 'astro-icon/components'
 
 import ConsentDashboard from '@/components/admin/consent/ConsentDashboard.astro'
 import AdminLayout from '@/layouts/AdminLayout.astro'
-import { requirePageAuth } from '@/lib/auth/serverAuth'
-
-// Ensure only admins can access this page
-await requirePageAuth(Astro, 'admin')
 ---
 
 <AdminLayout

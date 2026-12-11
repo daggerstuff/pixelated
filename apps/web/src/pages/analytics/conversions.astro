@@ -1,15 +1,23 @@
 ---
 export const prerender = false
 
-import type { AstroGlobal } from 'astro'
-
 import AnalyticsConversionDashboard from '@/components/analytics/AnalyticsConversionDashboard.astro'
 import { PrivacyDashboard } from '@/components/analytics/PrivacyDashboard'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { requirePageAuth } from '@/lib/auth/serverAuth'
+import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
+import { resolvePageSession } from '@/lib/auth/session'
 
 // Protect this route - only authenticated users can access analytics
-await requirePageAuth(Astro as AstroGlobal)
+const { session, providerUnavailable } = await resolvePageSession(
+  Astro.request,
+  Astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(Astro.url.pathname)
+}
+if (!session) {
+  return Astro.redirect('/login?redirect=/analytics/conversions')
+}
 ---
 
 <BaseLayout

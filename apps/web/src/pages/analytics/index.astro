@@ -1,18 +1,23 @@
 ---
 export const prerender = false
-import type { AstroGlobal } from 'astro'
-
 import { ConversionDashboard } from '@/components/analytics/ConversionDashboard'
 import { PrivacyDashboard } from '@/components/analytics/PrivacyDashboard'
 import AnalyticsDashboard from '@/components/chat/AnalyticsDashboardReact'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import { requirePageAuth } from '@/lib/auth/serverAuth'
+import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
+import { resolvePageSession } from '@/lib/auth/session'
 import { PolicyEngine } from '@/lib/governance/policy-engine'
 
 // Protect this route - only authenticated users can access analytics
-const authResponse = await requirePageAuth(Astro as AstroGlobal)
-if (authResponse) {
-  return authResponse
+const { session, providerUnavailable } = await resolvePageSession(
+  Astro.request,
+  Astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(Astro.url.pathname)
+}
+if (!session) {
+  return Astro.redirect('/login?redirect=/analytics')
 }
 
 // Enforce Data Governance policies
@@ -20,7 +25,7 @@ const policyEngine = new PolicyEngine()
 const evalResult = await policyEngine.evaluate({
   action: 'view_analytics',
   context: {
-    userId: Astro.locals.user?.id,
+    userId: session.user.id,
     auditEnabled: true,
     consentVerified: true,
   },

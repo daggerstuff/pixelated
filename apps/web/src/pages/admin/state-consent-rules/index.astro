@@ -1,11 +1,8 @@
 ---
-export const prerender = false
+export const prerender = false // AdminLayout enforces admin auth via resolvePageSession
 import { Icon } from 'astro-icon/components'
 
 import AdminLayout from '@/layouts/AdminLayout.astro'
-import { requirePageAuth } from '@/lib/auth/serverAuth'
-
-await requirePageAuth(Astro, 'admin')
 ---
 
 <AdminLayout

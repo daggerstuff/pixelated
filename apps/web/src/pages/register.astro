@@ -4,15 +4,24 @@ import { ClientRouter } from 'astro:transitions'
 
 import { RegisterForm } from '../components/auth/RegisterForm.tsx'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import { isAuthenticated } from '../lib/auth'
+import { providerUnavailableResponse } from '../lib/auth/provider-unavailable'
+import { resolvePageSession } from '../lib/auth/session'
 
 import '@/styles/auth-forms.css'
 
 // Cast Astro to proper type to fix TypeScript errors
 const astro = Astro as AstroGlobal
 
+const { session, providerUnavailable } = await resolvePageSession(
+  astro.request,
+  astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(astro.url.pathname)
+}
+
 // Check if user is already authenticated
-if (await isAuthenticated(astro.cookies)) {
+if (session) {
   return astro.redirect('/dashboard')
 }
 
