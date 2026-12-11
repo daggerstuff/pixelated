@@ -4,54 +4,6 @@ import { AuditLogger } from './logger'
 
 const logger = createBuildSafeLogger('audit-log')
 
-// Define the structure for the audit log entry
-// (Keeping for backward compatibility with existing imports)
-export interface AuditLogEntry {
-  id: string
-  userId: string
-  action: string
-  resource: {
-    id: string
-    type: string | undefined
-  }
-  metadata: Record<string, unknown>
-  timestamp: Date
-}
-
-/**
- * Get user audit logs (Forwarding to new system)
- */
-export async function getUserAuditLogs(
-  userId: string,
-  limit = 100,
-  offset = 0,
-): Promise<AuditLogEntry[]> {
-  try {
-    logger.info('Getting user audit logs', { userId, limit, offset })
-
-    const events = await AuditLogger.getInstance().getUserEvents(
-      userId,
-      limit,
-      offset,
-    )
-
-    return events.map((event) => ({
-      id: event.id,
-      userId: event.userId,
-      action: event.action,
-      resource: {
-        id: event.resourceId ?? '',
-        type: event.resourceType,
-      },
-      metadata: event.metadata ?? {},
-      timestamp: event.timestamp,
-    }))
-  } catch (error: unknown) {
-    logger.error('Error getting user audit logs:', error)
-    return []
-  }
-}
-
 /**
  * Log an audit event (Integrated with AuditLogger)
  *
@@ -75,32 +27,6 @@ export async function logAuditEvent(
   await AuditLogger.getInstance().logEvent(
     toLegacyAuditEvent(userId, action, resourceId, resourceType, metadata),
   )
-}
-
-/**
- * Create an audit log entry (alias for logAuditEvent)
- */
-export async function createAuditLog(
-  userId: string,
-  action: string,
-  resourceId: string,
-  resourceType?: string,
-  metadata?: Record<string, unknown>,
-): Promise<void> {
-  return logAuditEvent(userId, action, resourceId, resourceType, metadata)
-}
-
-/**
- * Create a resource audit log entry
- */
-export async function createResourceAuditLog(
-  userId: string,
-  action: string,
-  resourceId: string,
-  resourceType: string,
-  metadata?: Record<string, unknown>,
-): Promise<void> {
-  return logAuditEvent(userId, action, resourceId, resourceType, metadata)
 }
 
 /**
