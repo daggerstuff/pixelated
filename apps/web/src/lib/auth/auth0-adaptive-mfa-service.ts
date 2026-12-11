@@ -19,6 +19,7 @@ import { logSecurityEvent, SecurityEventType } from '../security/index'
 import { auth0UserService } from '../services/auth0.service'
 // Auth0 Configuration
 import { auth0Config } from './auth0-config'
+import { throwIfInsufficientScope } from './auth0-management-scopes'
 import { retry } from './utils'
 const logger = createBuildSafeLogger('auth0-adaptive-mfa-service')
 
@@ -259,6 +260,7 @@ export class Auth0AdaptiveMFAService {
         recommendedAction,
       }
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'calculateRiskScore')
       logger.error('Failed to calculate risk score:', error)
 
       // In case of error, default to medium risk requiring MFA
@@ -320,6 +322,7 @@ export class Auth0AdaptiveMFAService {
         // log check above is the only IP signal we can honestly report.
       }
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'logs.list (analyzeIPAddress)')
       logger.warn('Failed to analyze IP address:', error)
     }
 
@@ -494,6 +497,7 @@ export class Auth0AdaptiveMFAService {
         }
       }
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'logs.list (analyzeUserBehavior)')
       logger.warn('Failed to analyze user behavior:', error)
     }
 

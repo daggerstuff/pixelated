@@ -11,6 +11,7 @@ import { createBuildSafeLogger } from '../logging/build-safe-logger'
 import { updatePhase6AuthenticationProgress } from '../mcp/phase6-integration'
 import { logSecurityEvent, SecurityEventType } from '../security/index'
 import { auth0Config } from './auth0-config'
+import { throwIfInsufficientScope } from './auth0-management-scopes'
 const logger = createBuildSafeLogger('auth0-social-auth-service')
 
 const shouldWarnAuth0Configuration = process.env['NODE_ENV'] !== 'test'
@@ -368,7 +369,7 @@ export class Auth0SocialAuthService {
     try {
       // Link the social account to the user
       await this.auth0Management.users.identities.link(userId, {
-        provider: connection,
+        provider: connection as Management.UserIdentityProviderEnum,
         connection_id: connection,
         user_id: accessToken,
       })
@@ -386,6 +387,7 @@ export class Auth0SocialAuthService {
         `social_account_linked_${connection}`,
       )
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, `users.identities.link(${connection})`)
       logger.error(
         `Failed to link social account ${connection} to user ${userId}:`,
         error,
@@ -429,6 +431,7 @@ export class Auth0SocialAuthService {
         `social_account_unlinked_${connection}`,
       )
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, `users.identities.delete(${connection})`)
       logger.error(
         `Failed to unlink social account ${connection} from user ${userId}:`,
         error,
@@ -449,16 +452,18 @@ export class Auth0SocialAuthService {
 
     try {
       const response = await this.auth0Management.users.get(userId)
-      const user = response.data
+      const user: unknown = response['data']
       if (
+        user !== null &&
         typeof user === 'object' &&
         'identities' in user &&
         Array.isArray(user.identities)
       ) {
-        return user.identities
+        return user.identities as unknown[]
       }
       return []
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'users.get (getUserSocialConnections)')
       logger.error(
         `Failed to get social connections for user ${userId}:`,
         error,

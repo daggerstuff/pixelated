@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
+import { REQUIRED_AUTH0_MANAGEMENT_SCOPES } from '../../../apps/web/src/lib/auth/auth0-management-scopes'
 import {
   findMissingScopes,
   REQUIRED_SCOPES,
@@ -21,10 +22,13 @@ const CONTRACT_SCOPES = [
 ]
 
 describe('findMissingScopes', () => {
-  it('keeps the required list in sync with the reviewed contract', () => {
+  it('keeps the required list in sync with the reviewed contract and runtime scope module', () => {
     expect(REQUIRED_SCOPES.map((entry) => entry.scope).sort()).toEqual(
       [...CONTRACT_SCOPES].sort(),
     )
+    expect(
+      REQUIRED_AUTH0_MANAGEMENT_SCOPES.map((entry) => entry.scope).sort(),
+    ).toEqual([...CONTRACT_SCOPES].sort())
   })
 
   it('reports nothing when every required scope is granted', () => {

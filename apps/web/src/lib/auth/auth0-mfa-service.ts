@@ -39,6 +39,7 @@ import { createBuildSafeLogger } from '../logging/build-safe-logger'
 import { updatePhase6AuthenticationProgress } from '../mcp/phase6-integration'
 import { logSecurityEvent, SecurityEventType } from '../security/index'
 import { auth0Config } from './auth0-config'
+import { throwIfInsufficientScope } from './auth0-management-scopes'
 const logger = createBuildSafeLogger('auth0-mfa-service')
 
 const shouldWarnAuth0Configuration = process.env['NODE_ENV'] !== 'test'
@@ -362,6 +363,7 @@ class Auth0MFAService {
 
       return factors
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'users.enrollments.get')
       logger.error('Failed to get user MFA factors:', error)
       return []
     }

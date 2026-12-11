@@ -405,6 +405,23 @@ describe('Auth0 RBAC Service', () => {
 
       expect(permissions).toEqual([])
     })
+
+    it('should fail loudly on 403 insufficient_scope instead of returning empty roles or permissions', async () => {
+      const mockManagementClient = getMockManagementClient()
+      mockManagementClient.users.roles.list.mockRejectedValue(
+        Object.assign(new Error('Forbidden'), {
+          statusCode: 403,
+          body: { error: 'insufficient_scope', message: 'Insufficient scope' },
+        }),
+      )
+
+      await expect(
+        auth0RbacService.getUserRoles('auth0|user123'),
+      ).rejects.toThrow('Forbidden')
+      await expect(
+        auth0RbacService.getUserPermissions('auth0|user123'),
+      ).rejects.toThrow('Forbidden')
+    })
   })
 
   describe('roleHasPermission', () => {
