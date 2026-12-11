@@ -4,7 +4,7 @@ import { getLogger } from '../logging'
 import type { PolicyEvaluationResult } from './types'
 import type { UnifiedMonitor } from './unified-monitor'
 
-const logger = getLogger('compliance-validator')
+const logger = getLogger({ prefix: 'compliance-validator' })
 
 interface ComplianceEvidence {
   operation: string
@@ -115,7 +115,9 @@ export class ComplianceValidator {
           },
         })
       } catch (err) {
-        logger.warn('Failed to emit governance audit event', { error: err })
+        logger.warn('Failed to emit governance audit event', {
+          error: err instanceof Error ? err.message : String(err),
+        })
       }
     }
 
@@ -130,7 +132,7 @@ export class ComplianceValidator {
         })
       } catch (err) {
         logger.warn('Failed to record governance event to monitor', {
-          error: err,
+          error: err instanceof Error ? err.message : String(err),
         })
       }
     }

@@ -25,7 +25,7 @@ interface FHEComplianceContext {
   [key: string]: unknown
 }
 
-const logger = getLogger('governance-bridge')
+const logger = getLogger({ prefix: 'governance-bridge' })
 
 /**
  * GovernanceBridge — composition root for governance event aggregation.
@@ -135,7 +135,7 @@ export class GovernanceBridge {
    * Run pre-flight HIPAA++ compliance validation before decrypting with FHE.
    */
   async decryptWithCompliance<T = unknown>(
-    encryptedData: EncryptedData,
+    encryptedData: EncryptedData<T>,
     context: FHEComplianceContext,
   ): Promise<T> {
     const fheService = await this.validateFheOperation('decrypt_phi', context)
