@@ -49,9 +49,10 @@ export const POST = async ({
       request,
       forgotPasswordSchema,
     )
-    if (validationError) {
-      const firstError =
-        Object.values(validationError.details)[0] ?? 'Email is required'
+    if (validationError || !body) {
+      const firstError = validationError
+        ? (Object.values(validationError.details)[0] ?? 'Email is required')
+        : 'Email is required'
       return new Response(JSON.stringify({ error: firstError }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
