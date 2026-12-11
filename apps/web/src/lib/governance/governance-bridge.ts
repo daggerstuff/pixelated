@@ -135,11 +135,13 @@ export class GovernanceBridge {
    * Run pre-flight HIPAA++ compliance validation before decrypting with FHE.
    */
   async decryptWithCompliance<T = unknown>(
-    encryptedData: EncryptedData<T>,
+    encryptedData: EncryptedData,
     context: FHEComplianceContext,
   ): Promise<T> {
     const fheService = await this.validateFheOperation('decrypt_phi', context)
-    return fheService.decrypt<T>(encryptedData)
+    // FHE's encrypt is untyped (EncryptedData), so the payload type is the
+    // caller's claim, asserted once here at the decrypt boundary.
+    return fheService.decrypt<T>(encryptedData as EncryptedData<T>)
   }
 
   async recordFHEEncryption(details?: Record<string, unknown>): Promise<void> {
