@@ -377,7 +377,7 @@
     "@ai-sdk/mcp": "^2.0.29",
     "@ai-sdk/provider": "^4.0.8",
     "@ai-sdk/sandbox-vercel": "^1.0.87",
-    "@astrojs/compiler-rs": "^0.6.0",
+    "@astrojs/compiler-rs": "^0.5.3",
     "@astrojs/markdoc": "^2.1.6",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/ts-plugin": "^1.11.0",
