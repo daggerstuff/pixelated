@@ -1,0 +1,36 @@
+apps/web/src/lib/auth/__tests__/auth-consolidation.test.ts
+  s_05fa2bd8913398::t_f0573483614624 194-199,282-287
+  s_05fa2bd8913398::t_10f54ea37f7a69 191-193
+  s_05fa2bd8913398::t_cc397d09376f55 200-202,279-281
+  s_05fa2bd8913398::t_84b2f58594bd77 288-290
+apps/web/src/pages/analytics/comparative-progress.astro
+  s_6b38ecc91f1fae::t_824d30bc25846c 5-6,8-18,21
+apps/web/src/pages/api/auth/auth0-callback.ts
+  s_6b38ecc91f1fae::t_81c5576aa73c34 8-11,51-52,143
+apps/web/src/pages/api/auth/forgot-password.ts
+  s_05fa2bd8913398::t_2d22b4789e7e5a 1-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5fdeed8906c2b296a21497891692495cb903af09",
+  "prompts": {},
+  "sessions": {
+    "s_05fa2bd8913398": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "0c15d9de-7565-4875-a8ef-d6503d979a5d",
+        "model": "custom:9Router-nvidia-step-5-preview"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_6b38ecc91f1fae": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "9b6f8e57-2ca7-4103-9f9d-08e525c35685",
+        "model": "custom:9Router-nvidia-step-5-preview"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
