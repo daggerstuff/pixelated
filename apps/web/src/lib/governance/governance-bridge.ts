@@ -1,7 +1,29 @@
+import {
+  fheService as defaultFheService,
+  type EncryptedData,
+  type FHEService,
+} from '../fhe'
 import { getLogger } from '../logging'
-import { ComplianceValidator } from './compliance-validator'
+import {
+  ComplianceValidator,
+  type ComplianceContext,
+  type ComplianceResult,
+} from './compliance-validator'
+import type { PolicyEngine } from './policy-engine'
 import { SlackAlerter } from './slack-alert'
+import type { PolicyEvaluationContext } from './types'
 import { UnifiedMonitor, type MonitorEvent } from './unified-monitor'
+
+interface FHEComplianceContext {
+  operation?: string
+  fheActive?: boolean
+  auditEnabled: boolean
+  consentVerified: boolean
+  userId?: string
+  resourceId?: string
+  fheService?: Pick<FHEService, 'isInitialized' | 'encrypt' | 'decrypt'>
+  [key: string]: unknown
+}
 
 const logger = getLogger('governance-bridge')
 
@@ -60,6 +82,66 @@ export class GovernanceBridge {
 
   // ── FHE integration ──────────────────────────────────────────────
 
+  private async validateFheOperation(
+    defaultOperation: string,
+    context: FHEComplianceContext,
+  ): Promise<Pick<FHEService, 'isInitialized' | 'encrypt' | 'decrypt'>> {
+    const {
+      operation = defaultOperation,
+      fheActive,
+      auditEnabled,
+      consentVerified,
+      userId,
+      resourceId,
+      fheService = defaultFheService,
+      ...rest
+    } = context
+
+    const effectiveFheActive = (fheActive ?? true) && fheService.isInitialized()
+    const validationCtx: ComplianceContext = {
+      ...rest,
+      operation,
+      fheActive: effectiveFheActive,
+      auditEnabled,
+      consentVerified,
+      userId,
+      resourceId,
+    }
+
+    const compliance = await this.createValidator().validate(validationCtx)
+    if (!compliance.compliant) {
+      throw new Error(
+        `Compliance check failed: ${compliance.reasons.join(', ')}`,
+      )
+    }
+
+    return fheService
+  }
+
+  /**
+   * Run pre-flight HIPAA++ compliance validation before encrypting with FHE.
+   * Blocks and records compliance failure if FHE is uninitialized/inactive,
+   * audit logging is disabled, or consent is unverified.
+   */
+  async encryptWithCompliance(
+    plaintext: unknown,
+    context: FHEComplianceContext,
+  ): Promise<EncryptedData> {
+    const fheService = await this.validateFheOperation('encrypt_phi', context)
+    return fheService.encrypt(plaintext)
+  }
+
+  /**
+   * Run pre-flight HIPAA++ compliance validation before decrypting with FHE.
+   */
+  async decryptWithCompliance<T = unknown>(
+    encryptedData: EncryptedData,
+    context: FHEComplianceContext,
+  ): Promise<T> {
+    const fheService = await this.validateFheOperation('decrypt_phi', context)
+    return fheService.decrypt<T>(encryptedData)
+  }
+
   async recordFHEEncryption(details?: Record<string, unknown>): Promise<void> {
     await this.record({
       source: 'fhe',
@@ -109,7 +191,40 @@ export class GovernanceBridge {
     })
   }
 
-  // ── Compliance integration ───────────────────────────────────────
+  // ── Compliance & Policy integration ──────────────────────────────
+
+  /**
+   * Evaluate a PolicyEngine rule set and run HIPAA++ compliance validation in
+   * one step, recording both the governance decision and structured audit
+   * evidence.
+   */
+  async evaluatePolicyWithCompliance(
+    policyEngine: PolicyEngine,
+    evaluationContext: PolicyEvaluationContext & {
+      userId?: string
+      resourceId?: string
+    },
+  ): Promise<ComplianceResult> {
+    const policyResult = await policyEngine.evaluate(evaluationContext)
+    const ctx = evaluationContext.context
+    const fheActive = Boolean(ctx['fheEncryptionActive'] ?? ctx['fheActive'])
+    const auditEnabled = Boolean(ctx['auditEnabled'])
+    const consentVerified = Boolean(ctx['consentVerified'])
+
+    return this.createValidator().validate({
+      operation: evaluationContext.action,
+      fheActive,
+      auditEnabled,
+      consentVerified,
+      userId: evaluationContext.userId,
+      resourceId: evaluationContext.resourceId,
+      policyResult,
+      evidence: {
+        policyReason: policyResult.reason,
+        userRole: ctx['userRole'],
+      },
+    })
+  }
 
   async recordComplianceDecision(
     operation: string,

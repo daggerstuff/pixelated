@@ -119,6 +119,9 @@ export async function logGovernanceDecision(
     operation?: string
     reasons?: string[]
     resourceType?: string
+    policyId?: string
+    ruleId?: string
+    evidence?: Record<string, unknown>
   },
 ): Promise<void> {
   await AuditLogger.getInstance().logEvent({
@@ -134,6 +137,13 @@ export async function logGovernanceDecision(
     metadata: {
       operation: options?.operation,
       reasons: options?.reasons ?? [],
+      ...(options?.policyId !== undefined
+        ? { policyId: options.policyId }
+        : {}),
+      ...(options?.ruleId !== undefined ? { ruleId: options.ruleId } : {}),
+      ...(options?.evidence !== undefined
+        ? { evidence: options.evidence }
+        : {}),
     },
   })
 }

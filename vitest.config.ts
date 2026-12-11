@@ -40,6 +40,7 @@ const baseNodeTestGlobs = [
   'apps/web/src/lib/graphql/__tests__/client.test.ts',
   'apps/web/src/lib/utils/image-optimizer.test.ts',
   'apps/web/src/lib/admin/__tests__/**/*.test.ts',
+  'apps/web/src/lib/governance/__tests__/**/*.test.ts',
 ] as const
 
 const ciNodeTestGlobs = process.env['CI']

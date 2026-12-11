@@ -151,6 +151,34 @@ describe('memory-transport-factory', () => {
       ])
     })
 
+    it('preserves valid scope and retention metadata on mapped records', async () => {
+      vi.spyOn(
+        InternalMemoryServiceClient.prototype,
+        'searchMemories',
+      ).mockResolvedValue({
+        memories: [
+          record({
+            metadata: {
+              scope: 'arc',
+              retention: 'long_term',
+              category: 'fact',
+            },
+          }),
+        ],
+        count: 1,
+      })
+
+      const transport = httpTransport()
+      const result = await transport.searchMemories({
+        userId: 'u1',
+        query: 'note',
+        limit: 10,
+      })
+
+      expect(result.memories[0]?.scope).toBe('arc')
+      expect(result.memories[0]?.retention).toBe('long_term')
+    })
+
     it('falls back to the memory field and metadata defaults', async () => {
       vi.spyOn(
         InternalMemoryServiceClient.prototype,
