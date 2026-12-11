@@ -254,7 +254,7 @@ overrides:
   # typed-document-node (^8.0.0) stayed below it, so codegen resolved three
   # copies. Pin the newest; every range above accepts it.
   '@graphql-codegen/visitor-plugin-common': 8.0.3
-  '@oxc-project/types': 0.160.0
+  '@oxc-project/types': 0.162.0
   aria-query: 5.3.2
   cluster-key-slot: 1.1.2
   cookie-signature: 1.2.2
@@ -271,7 +271,7 @@ overrides:
   lighthouse-stack-packs: 1.12.3
   mime-db: 1.54.0
   mongodb: 7.10.0
-  oxc-parser: 0.160.0
+  oxc-parser: 0.162.0
   webdriver-bidi-protocol: 0.4.3
   '@cloudflare/workers-types': 4.20260611.1
   # Drift consolidation: wrangler 4.171.1 moved to miniflare 5.20261203.0-beta
@@ -318,7 +318,7 @@ overrides:
   # (astro-eslint-parser 3.1.0) still requests ^0.4.0. Override to a single
   # 0.5.x copy — parse API ({ast, diagnostics}) is compatible; verified via
   # live oxfmt format. Drop when the tooling publishes ^0.5 ranges.
-  '@astrojs/compiler-rs': ^0.5.1
+  '@astrojs/compiler-rs': ^0.5.3
   # astro 7.3.5 depends on obug ^3.0.0 while @babel/traverse 8.0.6 requests
   # ^2.1.1. Both expose createDebug with the same signature; pin the newer.
   obug: ^3.0.0
