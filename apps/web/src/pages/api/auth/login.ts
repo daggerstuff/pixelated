@@ -1,19 +1,24 @@
 import type { APIRoute } from 'astro'
 
+import {
+  resolveAuth0CallbackUri,
+  sanitizeAuthRedirectPath,
+} from '@/lib/auth/auth0-redirect'
 import { auth0SocialAuth } from '@/lib/auth/auth0-social-auth-service'
 
 export const prerender = false
 
 export const GET: APIRoute = async ({ url, redirect }) => {
   try {
-    const returnTo = url.searchParams.get('returnTo') ?? '/dashboard'
+    const returnTo = sanitizeAuthRedirectPath(
+      url.searchParams.get('returnTo'),
+      url.origin,
+      '/dashboard',
+    )
     const connection = url.searchParams.get('connection')
 
-    // Determine redirect URI based on environment
-    // Must match what is in Auth0 Dashboard Allowed Callback URLs
-    const callbackUri = import.meta.env.DEV
-      ? 'http://localhost:4321/api/auth/auth0-callback'
-      : `${import.meta.env.SITE}/api/auth/auth0-callback`
+    // Determine redirect URI from request origin (or explicit AUTH0_CALLBACK_URL)
+    const callbackUri = resolveAuth0CallbackUri(url)
 
     // Generate Auth0 Authorization URL
     const authorizationUrl = auth0SocialAuth.getAuthorizationUrl({

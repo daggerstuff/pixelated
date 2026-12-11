@@ -5,8 +5,7 @@ import { ClientRouter } from 'astro:transitions'
 import { ADMIN_NAV_ITEMS } from '@/components/admin/admin-nav'
 import AdminSidebarNav from '@/components/admin/AdminSidebarNav.astro'
 import UmamiAnalytics from '@/components/analytics/UmamiAnalytics.astro'
-import { isAuthenticated, hasAdminRole } from '@/lib/auth/authUtils'
-import { getUser } from '@/lib/auth/sessionUtils'
+import { resolvePageSession } from '@/lib/auth/session'
 
 import { SITE } from '../config'
 
@@ -30,20 +29,25 @@ const {
 const { cspNonce } = Astro.locals
 const isVercelDeploy = !!process.env['VERCEL']
 
-// Verify authentication and admin role
-// Note: Unauthenticated /admin requests are already redirected in middleware
-// (projectAuthMiddleware) to avoid ResponseSentError. This is a defense-in-depth
-// check for authenticated non-admin users or edge cases where middleware was bypassed.
-// projectAuthMiddleware has already resolved (or rejected) the session into
-// Astro.locals before the page renders; honor it before re-authenticating.
+// Verify authentication and admin role using the middleware's published
+// verdict via resolvePageSession (never re-validates a token middleware already
+// checked).
 const middlewareUser = Astro.locals.user
-const isLoggedIn = middlewareUser ? true : await isAuthenticated(Astro.cookies)
-const user =
-  middlewareUser ?? (isLoggedIn ? await getUser(Astro.request) : null)
-const isAdmin = isLoggedIn && user && (await hasAdminRole(user))
-const isAuthorized = Boolean(isAdmin)
+const { session, providerUnavailable } = middlewareUser
+  ? { session: null, providerUnavailable: false }
+  : await resolvePageSession(Astro.request, Astro.locals)
+const user = middlewareUser ?? session?.user ?? null
+const userRoles = session?.user.roles ?? (user?.role ? [user.role] : [])
+const isAdmin = Boolean(
+  user && (user.role === 'admin' || userRoles.includes('admin')),
+)
+const isAuthorized = !providerUnavailable && isAdmin
 
-if (!isAuthorized) {
+if (providerUnavailable) {
+  Astro.response.status = 503
+  Astro.response.headers.set('Retry-After', '30')
+  Astro.response.headers.set('Cache-Control', 'no-store')
+} else if (!isAuthorized) {
   // Layouts cannot safely `return Astro.redirect()` — it causes
   // "Response has already been sent" (PIXEL-ASTRO-S) because the parent page
   // has already started streaming. Set redirect headers and render no admin
@@ -245,6 +249,16 @@ if (!isAuthorized) {
         document.addEventListener('astro:page-load', initSidebar)
       </script>
       {isVercelDeploy && <SpeedInsights />}
+    </body>
+  </html>
+) : providerUnavailable ? (
+  <html lang={SITE.lang}>
+    <head>
+      <meta charset="utf-8" />
+      <title>Service Unavailable</title>
+    </head>
+    <body>
+      <p>Authentication is temporarily unavailable. Please retry shortly.</p>
     </body>
   </html>
 ) : (

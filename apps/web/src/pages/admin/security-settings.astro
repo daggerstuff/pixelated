@@ -1,16 +1,9 @@
 ---
 import SecuritySettingsPanel from '@/components/admin/SecuritySettingsPanel.astro'
 import AdminLayout from '@/layouts/AdminLayout.astro'
-import { requirePageAuth } from '@/lib/auth/serverAuth'
 
-// Mark this page for server-side rendering
+// Mark this page for server-side rendering; AdminLayout enforces admin auth via resolvePageSession
 export const prerender = false
-
-// Check permissions before rendering
-const authResponse = await requirePageAuth(Astro, 'admin')
-if (authResponse) {
-  return authResponse
-}
 ---
 
 <AdminLayout title="Security Settings | Admin Dashboard">

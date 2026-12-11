@@ -2,13 +2,23 @@
 import { ComparativeProgressDisplay } from '../../components/analytics/ComparativeProgressDisplay'
 import Alert from '../../components/ui/Alert.astro'
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import { providerUnavailableResponse } from '../../lib/auth/provider-unavailable'
+import { resolvePageSession } from '../../lib/auth/session'
 
-// Authentication check (replace with your actual auth logic)
-const isAuthenticated = Astro.cookies.get('auth-token') !== undefined
-const userId = isAuthenticated ? 'user-123' : undefined // Replace with actual user ID from session
+export const prerender = false
+
+const { session, providerUnavailable } = await resolvePageSession(
+  Astro.request,
+  Astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(Astro.url.pathname)
+}
+
+const userId = session?.user.id
 
 // Redirect if not authenticated
-if (!isAuthenticated || !userId) {
+if (!session || !userId) {
   return Astro.redirect('/login?redirect=/analytics/comparative-progress')
 }
 

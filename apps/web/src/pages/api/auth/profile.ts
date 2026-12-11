@@ -4,10 +4,11 @@ import {
   csrfProtection,
   rateLimitMiddleware,
 } from '../../../lib/auth/middleware'
+import { getSession } from '../../../lib/auth/session'
 import { logSecurityEvent, SecurityEventType } from '../../../lib/security'
+import { resolveCsrfStore } from '../../../lib/security/csrf-store'
 import { detectAndRedactPHI } from '../../../lib/security/phiDetection'
 import { auth0UserService } from '../../../lib/services/auth0.service'
-import { verifyAuthToken, getSessionFromRequest } from '../../../utils/auth'
 
 /**
  * User profile endpoint using Auth0
@@ -41,34 +42,9 @@ export const GET = async ({
     )
     if (!rateLimitResult.success) return rateLimitResult.response!
 
-    // Try to get session first (cookie or header)
-    const session = await getSessionFromRequest(request)
-    let userId: string | null = null
-
-    if (session?.user) {
-      userId =
-        (session.user.id ||
-          (session.user as { _id?: { toString(): string } })._id?.toString()) ??
-        null
-    } else {
-      const authHeader = request.headers.get('Authorization') ?? null
-      if (!authHeader) {
-        // Fallback to cookie
-        const cookieToken = request.headers
-          .get('cookie')
-          ?.split(';')
-          .find((c) => c.trim().startsWith('auth-token='))
-          ?.split('=')[1]
-
-        if (cookieToken) {
-          const v = await verifyAuthToken(cookieToken)
-          userId = v.userId ?? null
-        }
-      } else {
-        const v = await verifyAuthToken(authHeader)
-        userId = v.userId ?? null
-      }
-    }
+    // Resolve session canonically (Bearer header, query token, or auth-token/auth_token cookie)
+    const session = await getSession(request)
+    const userId = session?.user.id ?? null
 
     if (!userId) {
       logSecurityEvent(SecurityEventType.AUTHORIZATION_FAILED, null, {
@@ -145,9 +121,11 @@ export const GET = async ({
 export const PUT = async ({
   request,
   clientAddress,
+  locals,
 }: {
   request: Request
   clientAddress: string
+  locals?: unknown
 }) => {
   let clientInfo:
     | { ip: string; userAgent: string; deviceId: string }
@@ -160,7 +138,8 @@ export const PUT = async ({
     }
 
     // Apply CSRF protection for updates
-    const csrfResult = await csrfProtection(request)
+    const csrfStore = await resolveCsrfStore(locals)
+    const csrfResult = await csrfProtection(request, { csrfStore })
     if (!csrfResult.success) {
       return csrfResult.response!
     }
@@ -174,21 +153,8 @@ export const PUT = async ({
     )
     if (!rateLimitResult.success) return rateLimitResult.response!
 
-    const session = await getSessionFromRequest(request)
-    let userId: string | null = null
-
-    if (session?.user) {
-      userId =
-        (session.user.id ||
-          (session.user as { _id?: { toString(): string } })._id?.toString()) ??
-        null
-    } else {
-      const authHeader = request.headers.get('Authorization')
-      if (authHeader) {
-        const v = await verifyAuthToken(authHeader)
-        userId = v.userId ?? null
-      }
-    }
+    const session = await getSession(request)
+    const userId = session?.user.id ?? null
 
     if (!userId) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {

@@ -8,7 +8,7 @@ import { getUserById, updateUser } from '@/lib/services/auth0.service'
  * GET /api/auth/auth0-profile - Get user profile
  * PATCH /api/auth/auth0-profile - Update user profile
  */
-export const GET = async ({ request }) => {
+export const GET = async ({ request }: { request: Request }) => {
   try {
     // Extract token from request
     const token = extractTokenFromRequest(request)
@@ -52,6 +52,7 @@ export const GET = async ({ request }) => {
           id: user.id,
           email: user.email,
           role: user.role,
+          fullName: user.fullName,
           emailVerified: user['email_verified'],
           profile: user['user_metadata'],
         },
@@ -79,7 +80,7 @@ export const GET = async ({ request }) => {
   }
 }
 
-export const PATCH = async ({ request }) => {
+export const PATCH = async ({ request }: { request: Request }) => {
   try {
     // Extract token from request
     const token = extractTokenFromRequest(request)
@@ -108,7 +109,7 @@ export const PATCH = async ({ request }) => {
     }
 
     // Get update data from request body
-    const updates = await request.json()
+    const updates = (await request.json()) as Record<string, unknown>
 
     // Update user in Auth0
     const updatedUser = await updateUser(validation.userId!, updates)
@@ -126,6 +127,7 @@ export const PATCH = async ({ request }) => {
           id: updatedUser.id,
           email: updatedUser.email,
           role: updatedUser.role,
+          fullName: updatedUser.fullName,
           emailVerified: updatedUser['email_verified'],
           profile: updatedUser['user_metadata'],
         },

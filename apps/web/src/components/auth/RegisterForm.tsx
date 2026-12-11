@@ -1,6 +1,7 @@
 import React, { useState, SyntheticEvent } from 'react'
 
 import { authClient } from '@/lib/auth-client'
+import { sanitizeAuthRedirectPath } from '@/lib/auth/auth0-redirect'
 
 import { AccessibilityAnnouncer } from '../ui/AccessibilityAnnouncer'
 import {
@@ -91,13 +92,16 @@ export function RegisterForm({
       const response = await authClient.signUp.email({
         email,
         password,
+        fullName,
       })
 
       if (response.error) {
         setErrorMessage(
-          typeof response.error === 'string'
-            ? response.error
-            : 'Registration failed',
+          response.error instanceof Error
+            ? response.error.message
+            : typeof response.error === 'string'
+              ? response.error
+              : 'Registration failed',
         )
         return
       }
@@ -122,9 +126,17 @@ export function RegisterForm({
       setErrorMessage('')
       setGoogleAnnouncement('Initiating Google sign in...')
 
+      const safeRedirect = sanitizeAuthRedirectPath(
+        redirectTo,
+        typeof window !== 'undefined'
+          ? window.location.origin
+          : 'https://pixelatedempathy.com',
+        '/dashboard',
+      )
+
       await authClient.signIn.social({
         provider: 'google',
-        callbackURL: redirectTo ?? '/dashboard',
+        callbackURL: safeRedirect,
       })
       // OAuth redirects automatically, so no need to handle redirect here
     } catch (error: unknown) {

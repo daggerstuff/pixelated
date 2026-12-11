@@ -5,24 +5,25 @@
 import Button from '@/components/ui/Button.astro'
 import Card from '@/components/ui/Card.astro'
 import Layout from '@/layouts/Layout.astro'
-import { getCurrentUser, isAuthenticated } from '@/lib/auth'
+import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
+import { resolvePageSession } from '@/lib/auth/session'
 
 // SSR mode (prerender=false) as specified in feature description
 export const prerender = false
 
-// Check if user is authenticated using the same pattern as training/index.astro
-const isUserAuthenticated = await isAuthenticated(Astro.request)
-if (!isUserAuthenticated) {
+// Single page-level read through the helper that consumes middleware's verdict.
+const { session, providerUnavailable } = await resolvePageSession(
+  Astro.request,
+  Astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(Astro.url.pathname)
+}
+if (!session) {
   return Astro.redirect('/login?redirect=/training/annotation')
 }
 
-const userSession = await getCurrentUser(Astro.request)
-if (!userSession) {
-  return Astro.redirect('/login?redirect=/training/annotation')
-}
-
-const reviewerId =
-  userSession.id || (userSession as { email?: string }).email || 'anonymous'
+const reviewerId = session.user.id || session.user.email || 'anonymous'
 
 // Define the type for pending items
 interface QueueItem {

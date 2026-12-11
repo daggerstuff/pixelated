@@ -22,7 +22,7 @@ export function ProtectedRoute({
 }: ProtectedRouteProps) {
   const { data: session, isPending: loading } = authClient.useSession()
 
-  // Simple role check function
+  // Check role against primary role and roles array
   const hasRole = (
     role: AuthRole | AuthRole[] | UserRole | UserRole[],
   ): boolean => {
@@ -30,18 +30,21 @@ export function ProtectedRoute({
       return false
     }
 
-    const userRole = session.user.role
+    const userRoles = new Set<string>([
+      session.user.role,
+      ...((session.user as { roles?: string[] }).roles ?? []),
+    ])
 
     if (Array.isArray(role)) {
-      return (role as string[]).includes(userRole)
+      return (role as string[]).some((r) => userRoles.has(r))
     }
 
-    return userRole === role
+    return userRoles.has(role)
   }
 
   useEffect(() => {
     if (!loading && !session) {
-      const currentPath = window.location.pathname
+      const currentPath = `${window.location.pathname}${window.location.search}`
       window.location.href = `${redirectTo}?redirect=${encodeURIComponent(currentPath)}`
     }
   }, [session, loading, redirectTo])
