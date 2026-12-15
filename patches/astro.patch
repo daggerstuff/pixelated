@@ -1,8 +1,8 @@
 diff --git a/dist/core/build/plugins/plugin-manifest.js b/dist/core/build/plugins/plugin-manifest.js
-index be963e8..11878f4 100644
+index be006b4..139d8e0 100644
 --- a/dist/core/build/plugins/plugin-manifest.js
 +++ b/dist/core/build/plugins/plugin-manifest.js
-@@ -150,7 +150,8 @@ async function buildManifest(opts, internals, staticFiles, encodedKey) {
+@@ -243,7 +243,8 @@ async function buildManifest(opts, internals, staticFiles, encodedKey, clientFil
  	const appendAssetQuery = (pth) => assetQueryString ? `${pth}?${assetQueryString}` : pth;
  	const entryModules = Object.fromEntries(Object.entries(rawEntryModules).map(([key, value]) => [key, value ? appendAssetQuery(value) : value]));
  	if (settings.scripts.some((script) => script.stage === "page")) {
@@ -12,7 +12,7 @@ index be963e8..11878f4 100644
  	}
  	const prefixAssetPath = (pth) => {
  		let result = "";
-@@ -186,10 +187,12 @@ async function buildManifest(opts, internals, staticFiles, encodedKey) {
+@@ -279,10 +280,12 @@ async function buildManifest(opts, internals, staticFiles, encodedKey, clientFil
  		const scripts = [];
  		if (settings.scripts.some((script) => script.stage === "page")) {
  			const src = rawEntryModules[PAGE_SCRIPT_ID];
