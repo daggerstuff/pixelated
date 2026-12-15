@@ -254,6 +254,9 @@ overrides:
   # typed-document-node (^8.0.0) stayed below it, so codegen resolved three
   # copies. Pin the newest; every range above accepts it.
   '@graphql-codegen/visitor-plugin-common': 8.0.3
+  # Drift consolidation: vite 8.4.2 pulls rolldown 1.4.0 next to the
+  # 1.3.x copies vite 8.4.1 and its plugins resolved; pin the newest.
+  rolldown: 1.4.0
   # Drift consolidation: ts-loader/webpack consumers resolve enhanced-resolve
   # 5.27.0 and 5.27.2 after the dev security-patches group; pin the newest.
   enhanced-resolve: 5.27.2
