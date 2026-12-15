@@ -254,6 +254,15 @@ overrides:
   # typed-document-node (^8.0.0) stayed below it, so codegen resolved three
   # copies. Pin the newest; every range above accepts it.
   '@graphql-codegen/visitor-plugin-common': 8.0.3
+  # Drift consolidation for the production-minor group: astro 7.5.0 and
+  # vite 8.4.2 pull rolldown 1.4.0, internal-helpers 0.14.0 and
+  # package-manager-detector 1.10.0 next to the older copies.
+  rolldown: 1.4.0
+  package-manager-detector: 1.10.0
+  '@rolldown/pluginutils': 1.1.2
+  '@astrojs/node>@astrojs/internal-helpers': 0.13.3
+  '@astrojs/react>@astrojs/internal-helpers': 0.13.3
+  '@astrojs/react-renderer>@astrojs/internal-helpers': 0.13.3
   '@oxc-project/types': 0.162.0
   aria-query: 5.3.2
   cluster-key-slot: 1.1.2
