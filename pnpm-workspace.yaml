@@ -263,6 +263,11 @@ overrides:
   '@astrojs/node>@astrojs/internal-helpers': 0.13.3
   '@astrojs/react>@astrojs/internal-helpers': 0.13.3
   '@astrojs/react-renderer>@astrojs/internal-helpers': 0.13.3
+  # Drift consolidation: @vitejs/plugin-react 6.3.1 (via @astrojs/react 7.1.10)
+  # wants @rolldown/pluginutils 1.1.2 while rolldown 1.3.x still resolves 1.0.1;
+  # every range above accepts 1.1.2.
+  # Drift consolidation: @astrojs/node still resolved internal-helpers
+  # 0.13.2 while its range (^0.13.3) and the rest of the tree use 0.13.3.
   '@oxc-project/types': 0.162.0
   aria-query: 5.3.2
   cluster-key-slot: 1.1.2
