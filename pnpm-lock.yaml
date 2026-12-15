@@ -185,6 +185,7 @@ overrides:
   '@ai-sdk/provider': 4.0.37
   '@opentelemetry/instrumentation-mongodb': 0.76.0
   '@graphql-codegen/visitor-plugin-common': 8.0.3
+  '@composio/json-schema-to-zod': 0.5.0
   '@oxc-project/types': 0.162.0
   aria-query: 5.3.2
   cluster-key-slot: 1.1.2
@@ -2787,12 +2788,6 @@ packages:
 
   '@composio/core@0.33.0':
     resolution: {integrity: sha512-XlUQ1vVDx0wCQgHDH3EH0FUwZso0pADAtUb2ge0ffcakqyoKIfeHpWVVguHQ6h88nDWXnFs+MOKEWI3GiDcCVA==}
-    engines: {node: '>=22.22.3'}
-    peerDependencies:
-      zod: ^4.3.2
-
-  '@composio/json-schema-to-zod@0.4.3':
-    resolution: {integrity: sha512-Eb2gKNPqK8+xr2IbEoHLZ3oIlQZn9BT6m/pfN+Z0yBhsWKIn8f6icG2yUbvE/dwnA++SAiW8Y/3nXlLnYCTqOQ==}
     engines: {node: '>=22.22.3'}
     peerDependencies:
       zod: ^4.3.2
@@ -15956,7 +15951,7 @@ snapshots:
   '@composio/core@0.33.0(effect@4.0.3)(ws@8.23.1(utf-8-validate@6.1.0))(zod@4.6.7)':
     dependencies:
       '@composio/client': 2.1.36(effect@4.0.3)
-      '@composio/json-schema-to-zod': 0.4.3(zod@4.6.7)
+      '@composio/json-schema-to-zod': 0.5.0(zod@4.6.7)
       '@types/json-schema': 7.0.15
       is-fs-case-sensitive: 2.0.0
       openai: 6.37.0(ws@8.23.1(utf-8-validate@6.1.0))(zod@4.6.7)
@@ -15969,13 +15964,6 @@ snapshots:
     transitivePeerDependencies:
       - effect
       - ws
-
-  '@composio/json-schema-to-zod@0.4.3(zod@4.6.7)':
-    dependencies:
-      '@cfworker/json-schema': 4.1.8
-      dequal: 2.0.3
-      re2js: 2.10.0
-      zod: 4.6.7
 
   '@composio/json-schema-to-zod@0.5.0(zod@4.6.7)':
     dependencies:
