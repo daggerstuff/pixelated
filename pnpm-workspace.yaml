@@ -254,13 +254,41 @@ overrides:
   # typed-document-node (^8.0.0) stayed below it, so codegen resolved three
   # copies. Pin the newest; every range above accepts it.
   '@graphql-codegen/visitor-plugin-common': 8.0.3
+  # Drift consolidation for the dev security group: move the older
+  # consumers onto dependency-cruiser/knip's enhanced-resolve 5.27.2,
+  # get-tsconfig 4.14.7 and ignore 7.0.17.
+  'eslint-plugin-n>enhanced-resolve': 5.27.2
+  'eslint-plugin-n>get-tsconfig': 4.14.7
+  '@typescript-eslint/eslint-plugin>ignore': 7.0.17
+  'globby>ignore': 7.0.17
+  'markdownlint-cli>ignore': 7.0.17
+  # Drift consolidation for the production-minor group: astro 7.5.0 and
+  # vite 8.4.2 pull rolldown 1.4.0, internal-helpers 0.14.0 and
+  # package-manager-detector 1.10.0 next to the older copies.
+  rolldown: 1.4.0
+  # The production-minor group pins astro 7.5.0 (the patch target) and
+  # vite 8.4.2; keep the resolver from drifting the pair on a rebase.
+  astro: 7.5.0
+  vite: 8.4.2
+  package-manager-detector: 1.10.0
+  '@rolldown/pluginutils': 1.1.2
+  '@astrojs/node>@astrojs/internal-helpers': 0.13.3
+  '@astrojs/react>@astrojs/internal-helpers': 0.13.3
+  '@astrojs/react-renderer>@astrojs/internal-helpers': 0.13.3
+  # Drift consolidation: @composio/core 0.33.0 pins 0.4.3 while
+  # @composio/vercel 0.14.0 pins 0.5.0; both have identical dependencies.
+  '@composio/json-schema-to-zod': 0.5.0
+  # Drift consolidation: knip pins get-tsconfig 4.14.6 and jsdom 31.2.0
+  # needs lru-cache ^11.6.0; move the older 4.14.3/11.5.3 consumers
+  # onto the same versions instead of adding a copy of each.
+  '@mastra/core>lru-cache': 11.6.0
+  '@unocss/autocomplete>lru-cache': 11.6.0
+  'unstorage>lru-cache': 11.6.0
   # Drift consolidation: @vitejs/plugin-react 6.3.1 (via @astrojs/react 7.1.10)
   # wants @rolldown/pluginutils 1.1.2 while rolldown 1.3.x still resolves 1.0.1;
   # every range above accepts 1.1.2.
-  '@rolldown/pluginutils': 1.1.2
   # Drift consolidation: @astrojs/node still resolved internal-helpers
   # 0.13.2 while its range (^0.13.3) and the rest of the tree use 0.13.3.
-  '@astrojs/node>@astrojs/internal-helpers': 0.13.3
   '@oxc-project/types': 0.162.0
   aria-query: 5.3.2
   cluster-key-slot: 1.1.2
