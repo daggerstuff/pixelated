@@ -1,0 +1,19 @@
+pnpm-workspace.yaml
+  s_72479793f3c10d::t_70a45326ee7e6b 208-213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8654052a269e54a2a6aa8fd8e5990709f9a0ef19",
+  "prompts": {},
+  "sessions": {
+    "s_72479793f3c10d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04e763a7-70d8-4326-acbd-91aceb29cd63",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
