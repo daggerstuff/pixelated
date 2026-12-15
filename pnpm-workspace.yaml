@@ -260,6 +260,16 @@ overrides:
   # Drift consolidation: vite 8.4.2 pulls rolldown 1.4.0 next to the
   # 1.3.x copies vite 8.4.1 and its plugins resolved; pin the newest.
   rolldown: 1.4.0
+  # Drift consolidation after the staging rebase: @astrojs/node still
+  # resolved internal-helpers 0.13.2, and four tools still resolved
+  # ignore 7.0.12/7.0.16 next to dependency-cruiser's 7.0.17.
+  '@astrojs/node>@astrojs/internal-helpers': 0.13.3
+  '@astrojs/react>@astrojs/internal-helpers': 0.13.3
+  '@astrojs/react-renderer>@astrojs/internal-helpers': 0.13.3
+  '@mastra/core>ignore': 7.0.17
+  '@typescript-eslint/eslint-plugin>ignore': 7.0.17
+  'globby>ignore': 7.0.17
+  'markdownlint-cli>ignore': 7.0.17
   '@oxc-project/types': 0.162.0
   aria-query: 5.3.2
   cluster-key-slot: 1.1.2
