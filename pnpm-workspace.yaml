@@ -254,6 +254,9 @@ overrides:
   # typed-document-node (^8.0.0) stayed below it, so codegen resolved three
   # copies. Pin the newest; every range above accepts it.
   '@graphql-codegen/visitor-plugin-common': 8.0.3
+  # Drift consolidation: eslint 10.17.0 resolves eslint-scope 9.1.3 while
+  # astro-eslint-parser still resolved 9.1.2; move it to the same patch.
+  'astro-eslint-parser>eslint-scope': 9.1.3
   # Drift consolidation for the production-minor group: astro 7.5.0 and
   # vite 8.4.2 pull rolldown 1.4.0, internal-helpers 0.14.0 and
   # package-manager-detector 1.10.0 next to the older copies.
