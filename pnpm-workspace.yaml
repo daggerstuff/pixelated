@@ -205,6 +205,10 @@ minimumReleaseAgeExclude:
   - vue@3.5.38
   - yaml@2.8.3
 
+# Kept on pnpm 12: the recommended ":peer" overrides are not a
+# behavior-preserving replacement. They rewrite peer ranges (and "-" removes
+# declarations), which strips peer suffixes from the lockfile and changes
+# resolution. Revisit as a deliberate resolution change when moving to pnpm 13.
 peerDependencyRules:
   ignoreMissing:
     - '@capacitor/core'

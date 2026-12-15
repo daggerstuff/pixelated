@@ -52,7 +52,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
 
       - name: Apply pending migrations
         run: pnpm db:migrate

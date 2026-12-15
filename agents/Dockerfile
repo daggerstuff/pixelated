@@ -1,7 +1,7 @@
-FROM node:24.16.0-bookworm-slim AS builder
+FROM node:26.13.1-bookworm-slim AS builder
 
 ARG AGENT_DIR
-ARG PNPM_VERSION=12.25.1
+ARG PNPM_VERSION=12.29.0
 
 ENV CI=true
 
@@ -33,7 +33,7 @@ COPY ${AGENT_DIR}/ ./
  COPY apps/web/src/lib/context/ /src/lib/context/
  RUN pnpm build
 
-FROM node:24.16.0-bookworm-slim AS runtime
+FROM node:26.13.1-bookworm-slim AS runtime
 
 WORKDIR /agent
 
