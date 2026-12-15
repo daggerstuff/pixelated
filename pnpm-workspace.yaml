@@ -254,6 +254,9 @@ overrides:
   # typed-document-node (^8.0.0) stayed below it, so codegen resolved three
   # copies. Pin the newest; every range above accepts it.
   '@graphql-codegen/visitor-plugin-common': 8.0.3
+  # Drift consolidation: @composio/core 0.33.0 pins 0.4.3 while
+  # @composio/vercel 0.14.0 pins 0.5.0; both have identical dependencies.
+  '@composio/json-schema-to-zod': 0.5.0
   # Drift consolidation: knip pins get-tsconfig 4.14.6 and jsdom 31.2.0
   # needs lru-cache ^11.6.0; move the older 4.14.3/11.5.3 consumers
   # onto the same versions instead of adding a copy of each.
@@ -261,9 +264,6 @@ overrides:
   '@mastra/core>lru-cache': 11.6.0
   '@unocss/autocomplete>lru-cache': 11.6.0
   'unstorage>lru-cache': 11.6.0
-  # Drift consolidation: @composio/core 0.33.0 pins 0.4.3 while
-  # @composio/vercel 0.14.0 pins 0.5.0; both have identical dependencies.
-  '@composio/json-schema-to-zod': 0.5.0
   '@oxc-project/types': 0.162.0
   aria-query: 5.3.2
   cluster-key-slot: 1.1.2
