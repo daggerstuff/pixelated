@@ -254,6 +254,12 @@ overrides:
   # typed-document-node (^8.0.0) stayed below it, so codegen resolved three
   # copies. Pin the newest; every range above accepts it.
   '@graphql-codegen/visitor-plugin-common': 8.0.3
+  # Drift consolidation: move the older consumers onto dependency-cruiser's
+  # enhanced-resolve 5.27.2 and ignore 7.0.17.
+  'eslint-plugin-n>enhanced-resolve': 5.27.2
+  '@typescript-eslint/eslint-plugin>ignore': 7.0.17
+  'globby>ignore': 7.0.17
+  'markdownlint-cli>ignore': 7.0.17
   # Drift consolidation for the production-minor group: astro 7.5.0 and
   # vite 8.4.2 pull rolldown 1.4.0, internal-helpers 0.14.0 and
   # package-manager-detector 1.10.0 next to the older copies.
