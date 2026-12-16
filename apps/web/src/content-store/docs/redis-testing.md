@@ -210,7 +210,7 @@ jobs:
       - uses: actions/checkout@v6.0.2
       - uses: pnpm/action-setup@v6.1.1
         with:
-          version: 12.25.1
+          version: 12.29.0
       - uses: actions/setup-node@v6.4.0
         with:
           node-version: '20'

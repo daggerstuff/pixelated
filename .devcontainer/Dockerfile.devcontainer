@@ -1,5 +1,5 @@
 # Devcontainer image: matches the documented toolchain exactly.
-# - Node 24 (repo runs Node v24) with the pinned pnpm 12.25.1 from
+# - Node 26 (repo runs Node v26) with the pinned pnpm 12.29.0 from
 #   package.json `packageManager`, installed via corepack so the pin is
 #   the only source of truth.
 # - uv for Python 3.14 (apps/web requires >= 3.14; ai/ requires >= 3.13); the actual
@@ -8,7 +8,7 @@
 # - Standard tooling: git, bash, curl, docker CLI (the docker feature in
 #   devcontainer.json wires the socket).
 
-FROM node:24-bookworm
+FROM node:26-bookworm
 
 # Minimal system deps; no build of app containers here (local Docker
 # builds are banned by the repo policy — pull only).
@@ -24,7 +24,7 @@ RUN apt-get update \
     procps \
   && rm -rf /var/lib/apt/lists/*
 
-# pnpm via corepack honors the packageManager pin (pnpm@12.25.1).
+# pnpm via corepack honors the packageManager pin (pnpm@12.29.0).
 RUN corepack enable
 
 # uv (official installer) for Python 3.14 management.

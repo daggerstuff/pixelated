@@ -415,7 +415,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: node:24-bookworm-slim
+          - image: node:26-bookworm-slim
             dockerfile: infra/Dockerfile
           - image: python:3.14-slim
             dockerfile: infra/docker/backend.Dockerfile
