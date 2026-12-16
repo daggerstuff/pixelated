@@ -57,7 +57,10 @@ export const agentDiscoveryMiddleware: MiddlewareHandler = async (
 ) => {
   const { pathname } = context.url
 
-  if (isExcludedPath(pathname)) {
+  // Prerendered routes carry no request headers: Astro builds them with a
+  // synthetic request whose headers are empty. Reading them there logs a
+  // warning and can never yield a markdown variant, so skip the work.
+  if (context.isPrerendered || isExcludedPath(pathname)) {
     return next()
   }
 

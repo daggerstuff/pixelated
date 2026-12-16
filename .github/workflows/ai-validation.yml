@@ -38,7 +38,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24.16.0
+          node-version: 26.13.1
 
       - name: Generate validation token
         id: generate-token
@@ -69,7 +69,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           clean-node-modules: 'true'
 
       - name: Install system tools (jq, bc)

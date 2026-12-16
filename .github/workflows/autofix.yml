@@ -51,7 +51,7 @@ jobs:
       # PR, which took the whole check run down.
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           cache-key-prefix: 'autofix-v1'
           install-native-deps: 'false'
 
