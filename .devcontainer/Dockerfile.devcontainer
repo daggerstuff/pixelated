@@ -24,8 +24,10 @@ RUN apt-get update \
     procps \
   && rm -rf /var/lib/apt/lists/*
 
-# pnpm via corepack honors the packageManager pin (pnpm@12.29.0).
-RUN corepack enable
+# Corepack ships with Node only up to 24.x; Node 26 images no longer include
+# it, so install it before enabling. Enabling then makes pnpm honor the
+# packageManager pin (pnpm@12.29.0).
+RUN npm install -g corepack@latest && corepack enable
 
 # uv (official installer) for Python 3.14 management.
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
