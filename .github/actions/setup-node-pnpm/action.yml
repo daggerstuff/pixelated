@@ -8,7 +8,7 @@ description: |
 
 inputs:
   node-version:
-    description: Node.js version to install (e.g. '24.16.0')
+    description: Node.js version to install (e.g. '26.13.1')
     required: true
   pnpm-version:
     description: |
