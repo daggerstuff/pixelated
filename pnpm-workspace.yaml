@@ -414,7 +414,7 @@ overrides:
   # semver-compatible with their requesters.
   '@sentry/core@^10': 10.75.3
   dotenv: 18.0.1
-  tsx: 4.23.15
+  tsx: 4.23.16
   jsonwebtoken: ^9.0.0
   jws: '>=4.0.1'
   kerberos: ^7.0.0
