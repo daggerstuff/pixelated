@@ -239,9 +239,9 @@ overrides:
   # vite 8.4.2 pull rolldown 1.4.0, internal-helpers 0.14.0 and
   # package-manager-detector 1.10.0 next to the older copies.
   rolldown: 1.4.0
-  # The production-minor group pins astro 7.5.0 (the patch target) and
+  # The production-minor group pins astro 7.5.1 (the patch target) and
   # vite 8.4.2; keep the resolver from drifting the pair on a rebase.
-  astro: 7.5.0
+  astro: 7.5.1
   vite: 8.4.2
   package-manager-detector: 1.10.0
   '@rolldown/pluginutils': 1.1.2
