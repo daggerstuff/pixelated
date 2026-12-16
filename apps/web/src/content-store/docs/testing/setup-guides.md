@@ -149,7 +149,7 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v6.1.1
         with:
-          version: 12.25.1
+          version: 12.29.0
 
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile

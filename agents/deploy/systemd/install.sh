@@ -6,7 +6,7 @@
 # Each agent runs as a dedicated systemd service with auto-restart.
 #
 # Prerequisites:
-#   - Node.js 24.x installed (nvm use 24 or system package)
+#   - Node.js 26.x installed (nvm use 26 or system package)
 #   - pnpm installed globally
 #   - Each agent built (pnpm exec eve build in agent directory)
 #   - Environment file at /opt/pixelated/agents.env with required secrets
@@ -41,7 +41,7 @@ if [ -z "$NODE_BIN" ]; then
   fi
 fi
 if [ -z "$NODE_BIN" ]; then
-  echo "ERROR: Node.js not found. Install Node 24.x first."
+  echo "ERROR: Node.js not found. Install Node 26.x first."
   exit 1
 fi
 
