@@ -54,7 +54,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           cache-key-prefix: 'quality-v1'
 
       - name: Module boundaries (dependency-cruiser)
@@ -253,7 +253,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           cache-key-prefix: 'quality-v1'
 
       - name: Run N+1 detection tests
@@ -290,7 +290,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           cache-key-prefix: 'quality-v1'
 
       - name: Wait for PostgreSQL
@@ -421,7 +421,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           cache-key-prefix: 'quality-v1'
 
       - name: Measure test durations and enforce budget
@@ -462,7 +462,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           cache-key-prefix: 'quality-v1'
 
       - name: Flaky test detection (3 repeat runs)
@@ -512,7 +512,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           cache-key-prefix: 'quality-v1'
 
       - name: Time the production build and enforce budget
@@ -551,7 +551,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           cache-key-prefix: 'quality-v1'
 
       - name: Heavy dependencies (install weight)

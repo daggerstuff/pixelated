@@ -74,11 +74,12 @@ export const tracingMiddleware: MiddlewareHandler = async (context, next) => {
 
   const method = req?.method ?? 'GET'
 
-  // Determine if it's safe to access request headers
-  // In Astro, accessing headers on a prerendered page during build triggers a warning
-  const isBuild = import.meta.env['COMMAND'] === 'build'
+  // Determine if it's safe to access request headers. Astro builds prerendered
+  // routes with a synthetic request whose headers getter logs a warning when
+  // read, so gate on the context flag rather than a build-time env var: the
+  // previous `import.meta.env['COMMAND']` check is never set and never fired.
   const canAccessHeaders =
-    !isBuild &&
+    !context.isPrerendered &&
     !!req &&
     'headers' in req &&
     typeof req.headers?.get === 'function'

@@ -43,7 +43,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           cache-key-prefix: 'dast-v1'
 
       - name: Build production bundle

@@ -46,7 +46,7 @@ jobs:
         run: bash scripts/devops/init-submodules.sh
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: 24.16.0
+          node-version: 26.13.1
       - name: Run advisory (${{ matrix.bucket }})
         id: test-run
         # Blocking: advisory buckets now fail CI. They were silently
