@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import { Buffer } from 'node:buffer'
 
-import { initializeSecurityDatabase } from '../../db/security/initialize'
+import { initializeSecurityDatabase } from '../db/security/initialize'
 import { createBuildSafeLogger } from '../logging/build-safe-logger'
 import type { SecurityEventType } from './monitoring'
 import { SecurityEventSeverity, SecurityMonitoringService } from './monitoring'
