@@ -364,11 +364,13 @@ export default defineConfig({
           if (id === 'virtual:dummy-ssr-entry') {
             return '\0virtual:dummy-ssr-entry'
           }
+          return undefined
         },
         load(id) {
           if (id === '\0virtual:dummy-ssr-entry') {
             return 'export default {}'
           }
+          return undefined
         },
         config(config) {
           if (config.environments) {
