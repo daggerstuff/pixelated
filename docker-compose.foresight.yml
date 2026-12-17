@@ -1,0 +1,53 @@
+# ============================================================================
+# Foresight Memory Service - Hybrid Infrastructure Compose Stack (local copy)
+# ============================================================================
+# Database (PostgreSQL 17 + pgvector) and Cache (Redis) run in Docker, while
+# the Foresight Python service runs on host via uv/systemd for instant hot-reloading.
+# ---------------------------------------------------------------------------
+# This file lives at the repo root, where the default compose env file is the
+# production .env, so pass the credentials file explicitly:
+#   docker compose --env-file infra/.env -f docker-compose.foresight.yml up -d
+# infra/.env is gitignored; the `${VAR:?}` guards abort rather than deploy a default.
+# ============================================================================
+
+services:
+  foresight-postgres:
+    image: pgvector/pgvector:pg17
+    container_name: foresight-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: foresight_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?pass --env-file infra/.env}
+      POSTGRES_DB: foresight
+    ports:
+      # Loopback only: this port has no non-local consumers, and a published
+      # 5432 on a machine with no inbound firewall is reachable from the WAN.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - foresight_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foresight_user -d foresight"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pixelated-redis:
+    image: redis:latest
+    container_name: pixelated-redis
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?pass --env-file infra/.env}"]
+    restart: always
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?pass --env-file infra/.env}", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  foresight_pgdata:
+    external: true
+  redis_data:
+    external: true
