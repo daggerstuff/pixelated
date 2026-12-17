@@ -1,0 +1,21 @@
+apps/web/src/scripts/rollback.ts
+  s_a84ab1dcc73091::t_d8e8b06a82304e 2
+apps/web/src/scripts/verify-deployment.ts
+  s_a84ab1dcc73091::t_bd8e8d832cd6f3 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "547aa053efd3a41c72a81315b8bd922c21972132",
+  "prompts": {},
+  "sessions": {
+    "s_a84ab1dcc73091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7681ce72-420b-4459-b93a-e874008d6632",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
