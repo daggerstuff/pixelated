@@ -4,8 +4,10 @@ FROM mcr.microsoft.com/playwright:v1.57.0-jammy
 # The repository pins Node 26; this image is built on Node 24 (Playwright's own
 # Dockerfile sets NODE_VERSION=24). NodeSource replaces the bundled node/npm in
 # place; the baked browsers and their system dependencies stay untouched.
-RUN curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
+RUN curl -fsSL https://deb.nodesource.com/setup_26.x -o /tmp/nodesource_setup.sh \
+  && bash /tmp/nodesource_setup.sh \
   && apt-get install -y --no-install-recommends nodejs \
+  && rm -f /tmp/nodesource_setup.sh \
   && rm -rf /var/lib/apt/lists/*
 
 # Set working directory

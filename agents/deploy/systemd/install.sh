@@ -35,9 +35,24 @@ UNIT_DIR="/etc/systemd/system"
 ENV_FILE="/opt/pixelated/agents.env"
 
 NODE_MAJOR_REQUIRED=26
+
+if [ "${1:-}" = "--uninstall" ]; then
+  for entry in "${AGENTS[@]}"; do
+    agent="${entry%%:*}"
+    unit="pixelated-${agent}-agent.service"
+    echo "Stopping and removing $unit..."
+    systemctl stop "$unit" 2>/dev/null || true
+    systemctl disable "$unit" 2>/dev/null || true
+    rm -f "$UNIT_DIR/$unit"
+  done
+  systemctl daemon-reload
+  echo "All agent services uninstalled."
+  exit 0
+fi
+
 NODE_BIN="$(which node 2>/dev/null || true)"
 if [ -z "$NODE_BIN" ] && [ -d "$HOME/.nvm/versions/node" ]; then
-  NODE_BIN="$(ls -d "$HOME"/.nvm/versions/node/v"$NODE_MAJOR_REQUIRED"*/bin/node 2>/dev/null | sort -V | tail -1)"
+  NODE_BIN="$(ls -d "$HOME"/.nvm/versions/node/v"$NODE_MAJOR_REQUIRED"*/bin/node 2>/dev/null | sort -V | tail -1 || true)"
 fi
 if [ -z "$NODE_BIN" ]; then
   echo "ERROR: Node.js not found. Install Node ${NODE_MAJOR_REQUIRED}.x first."
@@ -53,20 +68,6 @@ echo "Using Node binary: $NODE_BIN"
 echo "Agents directory:  $AGENTS_DIR"
 echo "Env file:           $ENV_FILE"
 echo ""
-
-if [ "${1:-}" = "--uninstall" ]; then
-  for entry in "${AGENTS[@]}"; do
-    agent="${entry%%:*}"
-    unit="pixelated-${agent}-agent.service"
-    echo "Stopping and removing $unit..."
-    systemctl stop "$unit" 2>/dev/null || true
-    systemctl disable "$unit" 2>/dev/null || true
-    rm -f "$UNIT_DIR/$unit"
-  done
-  systemctl daemon-reload
-  echo "All agent services uninstalled."
-  exit 0
-fi
 
 # Create env file if it doesn't exist
 if [ ! -f "$ENV_FILE" ]; then
