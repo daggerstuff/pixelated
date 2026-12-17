@@ -23,7 +23,7 @@ function countFindings(rule) {
   try {
     stdout = execFileSync(
       'uv',
-      ['run', 'ruff', 'check', '.', '--select', rule, '--output-format', 'json'],
+      ['run', 'ruff', 'check', '--config', 'pyproject.toml', '.', '--select', rule, '--output-format', 'json'],
       { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
     ).toString()
   } catch (err) {
