@@ -1,0 +1,157 @@
+.devcontainer/Dockerfile.devcontainer
+  s_f2335979425d81::t_4a759e55ee2719 2,27
+.devcontainer/devcontainer.json
+  s_f2335979425d81::t_d726071239ee9a 2
+.env.example
+  s_f2335979425d81::t_d8214a0accfbdc 113-116,118
+.github/workflows/baa-compliance-gate.yml
+  s_f2335979425d81::t_2046b845f09b98 85-87
+.github/workflows/devcontainer.yml
+  s_f2335979425d81::t_57a2efd92f8b27 6
+.github/workflows/labeler.yml
+  s_f2335979425d81::t_5ce254b0c874f5 5-14,21-22,31-35
+.github/workflows/security-deep.yml
+  s_f2335979425d81::t_e012656742cc16 280
+SECURITY.md
+  s_f2335979425d81::t_bdc0af03a736d1 61-90
+ai
+  s_f2335979425d81::t_67d442740c4d2d 1
+apps/web/src/content-store/docs/deployment/ci-cd.md
+  s_f2335979425d81::t_cfdba49b8ed549 57,97,173
+apps/web/src/content-store/docs/redis-testing.md
+  s_f2335979425d81::t_271fa63faed685 213
+apps/web/src/content-store/docs/testing/setup-guides.md
+  s_f2335979425d81::t_6dee180f1622cc 152
+apps/web/src/lib/ai/multimodal-bias-detection/python-service/uv.lock
+  s_f2335979425d81::t_982054725c9c22 2756,2764-2822
+apps/web/src/lib/ehr-native/auth/ehr-rbac.ts
+  s_f2335979425d81::t_d519a1fe8c4651 205,375-377
+apps/web/src/lib/ehr-native/consent/consent-repository.test.ts
+  s_f2335979425d81::t_a6fc7463535b27 25,63,85,132,161,331,338
+apps/web/src/lib/ehr-native/consent/repository.ts
+  s_f2335979425d81::t_3ccea9e9b52a4d 13-16,19-22,89,92,107,123,140,158,187,204,223
+apps/web/src/lib/ehr-native/repositories/__tests__/appointment-repository.test.ts
+  s_f2335979425d81::t_c5c4eca40232e6 4-5,62,72,74,130-133
+apps/web/src/lib/ehr-native/repositories/__tests__/deactivate-version-bump.test.ts
+  s_f2335979425d81::t_3c6122deb19f70 4-5,56-93,97-99,101-103
+apps/web/src/lib/ehr-native/repositories/__tests__/encounter-period-precision.test.ts
+  s_f2335979425d81::t_68e7614d4d2b13 8-9,84
+apps/web/src/lib/ehr-native/repositories/__tests__/encounter-repository.test.ts
+  s_f2335979425d81::t_5ead79dd684408 4-5,61,71,73,129-132
+apps/web/src/lib/ehr-native/repositories/__tests__/observation-repository.test.ts
+  s_f2335979425d81::t_adbee01ce1451e 4-5,63,73,75,100,151-154
+apps/web/src/lib/ehr-native/repositories/__tests__/optimistic-concurrency.test.ts
+  s_f2335979425d81::t_ccbe18a66e747c 55-59,61-62,64-68,292
+apps/web/src/lib/ehr-native/repositories/__tests__/patient-repository.test.ts
+  s_f2335979425d81::t_550c62665952e6 5,54,67,69-70,125-128
+apps/web/src/lib/ehr-native/repositories/__tests__/stored-resource.ts
+  s_f2335979425d81::t_beb3a4fa472bcf 1-32
+apps/web/src/lib/ehr-native/repositories/appointment-repository.ts
+  s_f2335979425d81::t_bcbc9af2223ec6 3-6,65,68,129,150,170,190,212,232
+apps/web/src/lib/ehr-native/repositories/base-repository.ts
+  s_f2335979425d81::t_14c919717f0c8a 4-7,147,213,253-255,274-296,304-305,308,310-313,374-403,407-408,411,419,422,429-432,490
+apps/web/src/lib/ehr-native/repositories/claim-repository.ts
+  s_f2335979425d81::t_13ba0ed204c347 1-4,50,57-58,61,64,66,95,98,114,134
+apps/web/src/lib/ehr-native/repositories/encounter-repository.ts
+  s_f2335979425d81::t_f1e8722a0682e7 3-6,63,66,131,152,172,192
+apps/web/src/lib/ehr-native/repositories/measure-config-repository.ts
+  s_f2335979425d81::t_e155ebfb411217 1-4,15-17,45,47-49,66-67,86-88,117,119-121
+apps/web/src/lib/ehr-native/repositories/observation-repository.ts
+  s_f2335979425d81::t_7e264a92c0f3bb 3-6,62,65,123,143,165,187,207,227
+apps/web/src/lib/ehr-native/repositories/patient-repository.ts
+  s_f2335979425d81::t_347b3cfcb68c9a 3-6,54,57,106,121,143
+apps/web/src/lib/ehr-native/repositories/questionnaire-repository.ts
+  s_f2335979425d81::t_6df8194b1d8fe1 1-4,55,62-63,66,69,71,87,102,152,161-165,170,173,175,196,216,235
+apps/web/src/lib/ehr-native/repositories/service-request-repository.ts
+  s_f2335979425d81::t_bd641ed4b68773 1,38
+apps/web/src/lib/ehr-native/services/__tests__/portal-homework-service.test.ts
+  s_f2335979425d81::t_bd9e9c246ecc62 107-110,123,237-243
+apps/web/src/lib/ehr-native/services/__tests__/portal-messaging-service.test.ts
+  s_f2335979425d81::t_4fb749a8e6c01f 109-112,125
+apps/web/src/lib/ehr-native/services/__tests__/portal-statement-service.test.ts
+  s_f2335979425d81::t_03faa0611e3d2b 91-94,107,223-226
+apps/web/src/lib/ehr-native/services/portal-homework-service.ts
+  s_f2335979425d81::t_445a9edc9c8b8c 17-20,44-70,178-179,185,187,190-192,240,242-245,256-261,263-269,278-287,301,304-307,315-317,494-496
+apps/web/src/lib/ehr-native/services/portal-messaging-service.ts
+  s_f2335979425d81::t_9a0e0fb5793454 17-20,100-106,176-177,183,185,188-190,235-238,249,252-254,256-259,272,275-278,285-286,289-291,479
+apps/web/src/lib/ehr-native/services/portal-statement-service.ts
+  s_f2335979425d81::t_0cba9ce6e0baa6 11,103-112,114-117,126-137,152
+apps/web/src/lib/ehr-native/services/sandbox-seed.ts
+  s_f2335979425d81::t_2b45f72bbd64d7 14-15,417,449,479
+apps/web/src/lib/security/field-encryption.test.ts
+  s_f2335979425d81::t_5cb44c17d9803f 1-82
+apps/web/src/lib/security/field-encryption.ts
+  s_f2335979425d81::t_0c9998d454ebc5 1-108
+apps/web/src/lib/security/index.ts
+  s_f2335979425d81::t_bb88b997fe6a57 273
+apps/web/src/lib/security/pii/middleware.ts
+  s_f2335979425d81::t_996559b4923500 106-107,113-117
+apps/web/src/lib/sentry/config.ts
+  s_f2335979425d81::t_232ab29a3524e0 148-150
+apps/web/src/lib/tracing/middleware.ts
+  s_f2335979425d81::t_2cf9b119eaf16a 25,52-70,90-94,96,101-102
+apps/web/src/lib/tracing/sanitize-route.test.ts
+  s_f2335979425d81::t_b82cf7423fc3de 1-55
+apps/web/src/lib/tracing/sanitize-route.ts
+  s_f2335979425d81::t_eada717097d8b7 1-59
+apps/web/src/pages/api/ehr/v1/patients/search.ts
+  s_f2335979425d81::t_38e26fb695fdfd 1-61
+db/migrations/021_ehr_document_type_backfill.sql
+  s_f2335979425d81::t_9fa31be139eab4 1-21
+infra/docker/docker-compose.celery.yml
+  s_f2335979425d81::t_7bb5b0b5dbb788 144
+infra/docker/docker-compose.nemo-data-designer.yml
+  s_f2335979425d81::t_200725b8a65f37 27
+infra/docker/docker-compose.training.yml
+  s_f2335979425d81::t_01315cd9084d0c 147
+infra/docker/docker-test.sh
+  s_f2335979425d81::t_2e3efe0dab20b6 4
+package.json
+  s_f2335979425d81::t_e6e6fdaf3e2161 241-242,274,325-326,338,345,348,353,365,400,460,465,484,486-487,501,503,528
+pnpm-lock.yaml
+  s_f2335979425d81::t_f196fde0ff4f0d 346,349,408-409,411-412,481,484,496,507-508,526,589,631,666-667,702-703,723-724,732-733,747-748,783-784,827,836,866,881,890,896,1058,1072-1073,1088,1132-1133,1135-1136,1174-1175,1178,1180-1181,1226,1256,2806-2807,3560-3561,3655-3656,5384-5385,5390-5391,5396-5397,5402-5403,5408-5409,5414-5415,5420-5421,5426-5427,5433-5434,5440-5441,5447-5448,5454-5455,5461-5462,5468-5469,5475-5476,5482-5483,5488-5489,5494-5495,5500-5501,5536-5537,5542-5543,5548-5549,5554-5555,5560-5561,5566-5567,5572-5573,5578-5579,5585-5586,5592-5593,5599-5600,5606-5607,5613-5614,5620-5621,5627-5628,5634-5635,5640-5641,5646-5647,5652-5653,6305-6306,6310-6311,6315-6316,6320-6321,6325-6326,6330-6331,6335-6336,6340-6341,6346-6347,6352-6353,6358-6359,6364-6365,6370-6371,6376-6377,6382-6383,6388-6389,6394-6395,6400-6401,6406-6407,6412-6413,6418-6419,6423-6424,6428-6429,6433-6434,6438-6439,6443-6444,7556-7557,10038-10039,10466-10468,10471,11263-11264,11579-11580,11883-11884,12058-12059,12078-12079,12423-12424,12599-12600,12703-12704,12942-12943,13018-13019,13487-13488,14428-14429,14826,14830-14831,14835,14927,14932,14947,14950,15024,15029,15031,16002,16008,16049,16430,16569,16856,16860,16905,16936,17326,17328,17335,17354,17359,18842,18845,18848,18851,18854,18857,18860,18863,18866,18869,18872,18875,18878,18881,18884,18887,18890,18893,18896,18917,18920,18923,18926,18929,18932,18935,18938,18941,18944,18947,18950,18953,18956,18959,18962,18965,18968,18971,19406,19419,19425,19427,19430,19433,19436,19439,19442,19445,19448,19451,19454,19457,19460,19463,19466,19469,19472,19475,19478,19481,19484,19487,19490,19493,19496,19499,19502,19511,19517-19518,19541,19548,19551,19556,19560,19566,19612,19621,19677,19680,19797,19799,19905,19907,19909,20915,20927,20979,21031,21034,21040,21598,21646,21769,22665,22673,23345,23586,23687,23691,24081,24084,24089,24681,24684,24879,25401,25716,25951,25956-25974,25985,25987-26005,26316,26489,26577,26823,26827,26896,26904,26910,26914-26939,27016,27578,27802,27830,28081,28095,28120,28529,28533,28539
+scripts/compliance/check_baa_compliance.sh
+  s_f2335979425d81::t_f67a3cf1d324f7 159-207
+scripts/compliance/encrypt-ehr-at-rest.mjs
+  s_f2335979425d81::t_fa5c2c7c8fa401 1-153
+scripts/data/expand_to_large_budget.py
+  s_f2335979425d81::t_e7c240c28d786e 33-34
+scripts/data/generate_100k_edge_case_llm_sessions.py
+  s_f2335979425d81::t_dce09aa5f5a5b5 34-35
+scripts/data/generate_edge_case_sessions.py
+  s_f2335979425d81::t_95781108d875c8 26-27
+scripts/data/ingest_kaggle_and_deep_niches.py
+  s_f2335979425d81::t_e83029ed6c3e15 32-33
+scripts/data/ingest_new_hf_datasets.py
+  s_f2335979425d81::t_4cd7770f21f1ef 37-38
+scripts/data/quality_scoring/README.md
+  s_f2335979425d81::t_9c69888a3d924d 69
+scripts/data/quality_scoring/scoring_interface.py
+  s_f2335979425d81::t_96d0b845ea3dd0 38-39
+scripts/data/reapply_strict_quality_filter.py
+  s_f2335979425d81::t_5e68632ebcbec8 21-22
+scripts/deploy/run-training-stack.sh
+  s_f2335979425d81::t_cb919f68d253a8 47
+scripts/deploy/run_nemo_designer.sh
+  s_f2335979425d81::t_caf0a2d69d5f9f 48
+scripts/vps/vps-dev-setup.sh
+  s_f2335979425d81::t_b57364adc087ee 500,593,726,732,750,864,900,957,974,991,1008,1025,1042,1059,1076,1097
+uv.lock
+  s_f2335979425d81::t_5a0faf86c4d642 215,227,229,663,670,672,677,684,686,1092-1130,1217-1233,1580,1584-1585,1591,1593,1703,1716,1718-1719,2471,2476-2528,3085,3096,3098-3101,3393,3414,4260,4270,4272,4317,4322-4334,4336-4353,4358,4363,4365,4370,4375-4376,4383,4385,4390,4398,4400,4405,4414,4416,4421,4430-4444,4446,4451,4459,4461,4466,4473,4475,4480,4485,4487,4492,4499,4501,4506,4512,4514,4519,4521,4523,5376,5378,5380-5386,6574,6589,6607,6609-6614,6667,6673,6675,7803,7807-7810,7818,7820,7822-7829
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb2681ff44c2cc72906253e9a51e479b1c86300b",
+  "prompts": {},
+  "sessions": {
+    "s_f2335979425d81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "143b1e48-bce7-4547-acd6-6ceb4955b7f1",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

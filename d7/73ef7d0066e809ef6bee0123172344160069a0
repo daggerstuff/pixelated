@@ -1,0 +1,28 @@
+apps/web/src/lib/audit/log.ts
+  h_07d84030f79d30 122-124,140-146
+apps/web/src/lib/governance/__tests__/audit-trail-e2e.test.ts
+  h_07d84030f79d30 1-180
+apps/web/src/lib/governance/__tests__/fhe-integration.test.ts
+  h_07d84030f79d30 1-2,4-8,10-12,14-20,22-24,27-28,30-38,40-48,50-56,59-65,67-85,87-88,90-97,99-116,118-120,122-123,126-192
+apps/web/src/lib/governance/compliance-validator.ts
+  h_07d84030f79d30 4,9-23,33-36,44,53-56,69-89,103-114,116,142
+apps/web/src/lib/governance/governance-bridge.ts
+  h_07d84030f79d30 1-5,7-12,14,17-27,85-144,194-227
+apps/web/src/lib/server/memory-transport-factory.test.ts
+  h_07d84030f79d30 154-181
+apps/web/src/lib/server/memory-transport-factory.ts
+  h_07d84030f79d30 9-10,102-103,110-111
+vitest.config.ts
+  h_07d84030f79d30 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d773ef7d0066e809ef6bee0123172344160069a0",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+.devcontainer/Dockerfile.devcontainer
+  s_72479793f3c10d::t_74929a61da7054 27-30
+.github/workflows/devcontainer.yml
+  s_72479793f3c10d::t_def8688daaabdd 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "583a757cfbdb27866d558a9e9d2846ebd72fa053",
+  "prompts": {},
+  "sessions": {
+    "s_72479793f3c10d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04e763a7-70d8-4326-acbd-91aceb29cd63",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+tests/ai/pipelines/orchestrator/processing/test_transcript_quality_pipeline.py
+  s_f2335979425d81::t_0c65dda71cfade 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bf73395e998b5c871fd6de186a37a2a24ce7db5c",
+  "prompts": {},
+  "sessions": {
+    "s_f2335979425d81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "143b1e48-bce7-4547-acd6-6ceb4955b7f1",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

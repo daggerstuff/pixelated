@@ -1,0 +1,104 @@
+.github/workflows/autofix.yml
+  s_b79cc778e335f9::t_7b8858f7857e30 54
+.github/workflows/usability-tests.yml
+  s_b79cc778e335f9::t_dc7ab73045da5b 31
+.github/workflows/smoke-tests.yml
+  s_b79cc778e335f9::t_6c16fa0f8104ae 33
+.github/workflows/ci.yml
+  s_b79cc778e335f9::t_3708c83ba0991f 59
+.github/workflows/advisory-frontend.yml
+  s_b79cc778e335f9::t_d4cb9d0222cd05 49
+agents/intake-agent/package.json
+  s_b79cc778e335f9::t_00405f5fbaef2e 41
+.github/workflows/browser-tests.yml
+  s_b79cc778e335f9::t_9a184d2e98a774 31
+.nvmrc
+  s_b79cc778e335f9::t_396dba5b41cd8a 1
+.github/workflows/docs-deploy.yml
+  s_b79cc778e335f9::t_5cfa8f2a2a4ac0 35
+.github/workflows/ai-validation.yml
+  s_b79cc778e335f9::t_ab6fc518e5e777 41,72
+.github/workflows/sentry-build.yml
+  s_b79cc778e335f9::t_bc51dbeb05a76f 43
+package.json
+  s_b79cc778e335f9::t_84772a538442dc 549
+agents/Dockerfile
+  s_b79cc778e335f9::t_ca1e69f01c0ce6 4
+  s_b79cc778e335f9::t_6129c7dbbc33cc 1,36
+agents/pipeline-agent/package.json
+  s_b79cc778e335f9::t_9fbba2a8f4f734 44
+agents/content-agent/package.json
+  s_b79cc778e335f9::t_a2f06a81f0942a 38
+.github/workflows/security-deep.yml
+  s_b79cc778e335f9::t_170b0bdde87422 9
+.github/workflows/px-agents.yml
+  s_b79cc778e335f9::t_1693ef8275c8f6 49,229
+.github/workflows/advisory-core-lib.yml
+  s_b79cc778e335f9::t_1069351f00c829 52
+.github/workflows/consent-expiry-check.yml
+  s_b79cc778e335f9::t_de844b66e55b3c 25
+agents/eve-agent/package.json
+  s_b79cc778e335f9::t_0df0d7bdc2a640 40
+.github/workflows/flaky-detection.yml
+  s_b79cc778e335f9::t_a472f790b74690 44
+.github/workflows/bias-audit-monthly.yml
+  s_b79cc778e335f9::t_67019f01e4bc1b 15
+.github/workflows/db-migrate.yml
+  s_b79cc778e335f9::t_8d9858595ee731 55
+agents/qa-agent/package.json
+  s_b79cc778e335f9::t_b400905327e2b0 44
+pnpm-workspace.yaml
+  s_b79cc778e335f9::t_7d07594450c62c 208-211
+.github/workflows/advisory-agents.yml
+  s_b79cc778e335f9::t_72ba9e6fa92f5c 38
+.github/actions/setup-node-pnpm/action.yml
+  s_b79cc778e335f9::t_586228157023ab 11
+agents/advisor-agent/package.json
+  s_b79cc778e335f9::t_b180fde8ffe6c7 35
+.github/workflows/bundle-size.yml
+  s_b79cc778e335f9::t_6b86da405afc79 44
+.github/workflows/monitoring.yml
+  s_b79cc778e335f9::t_aa71710573c1e2 13
+.github/workflows/copilot-setup-steps.yml
+  s_b79cc778e335f9::t_a3f7542a0364e2 30
+agents/session-agent/package.json
+  s_b79cc778e335f9::t_a1a10c70b9f9e5 50
+.github/workflows/lighthouse.yml
+  s_b79cc778e335f9::t_400db67507a969 24
+.github/workflows/quality.yml
+  s_b79cc778e335f9::t_2aa0c1ece1ee1c 57,256,293,424,465,515,554
+.github/workflows/security.yml
+  s_b79cc778e335f9::t_0248cd455cd978 8
+agents/supervisor-agent/package.json
+  s_b79cc778e335f9::t_e12ab48a7397a3 41
+.github/workflows/deploy-cloudflare.yml
+  s_b79cc778e335f9::t_052d8d582fae71 137,200
+.github/workflows/accuracy-gate.yml
+  s_b79cc778e335f9::t_697fcac23a469e 44
+.github/workflows/dast.yml
+  s_b79cc778e335f9::t_668f0cf668614b 46
+.github/workflows/release-notes.yml
+  s_b79cc778e335f9::t_c46b3c2bcd3bbf 35
+.github/workflows/vercel.yml
+  s_b79cc778e335f9::t_dd939b7825b7a5 68,98
+.github/workflows/bias-detection-ci.yml
+  s_b79cc778e335f9::t_7fc70a68c67f66 33
+pnpm-lock.yaml
+  s_b79cc778e335f9::t_5a1be74d5741f9 10-11,15-16,20-21,25-26,30-31,35-36,40-41,46-47,52-53,58-59,64-65,70-71,76-77,82-83,88-89,93-94,98-99,103-104,110,113,116,119,122,125,128,131,134,137,140,143,146,149,152,155,158,160-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf2a6eb6d4e132ed0dfe645711af379dfd2f5127",
+  "prompts": {},
+  "sessions": {
+    "s_b79cc778e335f9": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "99f62a75-5fe0-45c9-8aa8-0824d9511a87",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

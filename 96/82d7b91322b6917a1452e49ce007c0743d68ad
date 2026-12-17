@@ -1,0 +1,21 @@
+apps/web/src/lib/auth/auth0-management-scopes.ts
+  s_05fa2bd8913398::t_f0573483614624 222
+  s_05fa2bd8913398::t_407ab81c5884a0 219-221
+  s_05fa2bd8913398::t_fde5141027548c 223-225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9682d7b91322b6917a1452e49ce007c0743d68ad",
+  "prompts": {},
+  "sessions": {
+    "s_05fa2bd8913398": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "0c15d9de-7565-4875-a8ef-d6503d979a5d",
+        "model": "custom:9Router-nvidia-step-5-preview"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

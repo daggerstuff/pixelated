@@ -1,0 +1,29 @@
+scripts/training/validate_mentalchat16k_origin_binding.py
+  s_4f7e594b3c426b::t_d67149c04edf38 22
+ai
+  s_677b59ffd01611::t_69e4063527f72f 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ee0c3f4bdb94e301a123c4ee5fcd577fab8fb2b6",
+  "prompts": {},
+  "sessions": {
+    "s_4f7e594b3c426b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4751f5eb-b2ba-4b63-a257-7a136d511de7",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_677b59ffd01611": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "9f7a0df7-941e-494a-bd02-9e961914ce03",
+        "model": "custom:9Router-nvidia-step-5-preview"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

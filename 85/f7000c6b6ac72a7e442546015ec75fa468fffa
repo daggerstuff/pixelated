@@ -1,0 +1,39 @@
+pyproject.toml
+  s_f2335979425d81::t_2c226cbe1b313a 297-304
+tests/unit/infrastructure/test_s3_loader.py
+  s_f2335979425d81::t_e86a64b7c5854e 3-7,10
+scripts/setup-dev.sh
+  s_f2335979425d81::t_f28f0ee348f934 83
+experiments/experiment_runner.py
+  s_f2335979425d81::t_51ff4c1fcea140 13-21
+  s_f2335979425d81::t_53e142d59c715e 162-163,171
+experiments/compare_endpoints.py
+  s_f2335979425d81::t_1806bd785a845a 14
+  s_f2335979425d81::t_0e8995b18837a7 116
+tests/unit/safety/test_crisis_detector.py
+  s_f2335979425d81::t_cdf265a9ec503f 1,3-5,7
+  s_f2335979425d81::t_2e520923b0f717 2
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection/routers/bias_analysis.py
+  s_f2335979425d81::t_7eafe1d3f8b161 8
+  s_f2335979425d81::t_4ce195afe5a982 25
+  s_f2335979425d81::t_b509e0964629c9 55
+  s_f2335979425d81::t_c984f8e87cd94d 82
+tests/integration/test_ears_gate.py
+  s_f2335979425d81::t_4aa722384c7637 1-2,4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "85f7000c6b6ac72a7e442546015ec75fa468fffa",
+  "prompts": {},
+  "sessions": {
+    "s_f2335979425d81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "143b1e48-bce7-4547-acd6-6ceb4955b7f1",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
