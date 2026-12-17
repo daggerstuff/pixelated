@@ -24,6 +24,11 @@
     "not_found_handling": "none",
   },
   "workers_dev": true,
+  "ai": {
+    // Workers AI has no local simulation; proxy local dev calls remotely.
+    "binding": "AI",
+    "remote": true,
+  },
   "kv_namespaces": [
     // CSRF token store (one-hour TTL). Redis is unreachable from the Worker,
     // so tokens are written here; see apps/web/src/lib/security/csrf-store.ts.
