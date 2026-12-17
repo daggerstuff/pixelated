@@ -116,7 +116,7 @@ phase:
 
 - **Frontend / SSR**: Astro 6 + React 19 (TypeScript, Tailwind CSS)
 - **Backend / AI Services**: FastAPI / Express / Flask (Python 3.14 via `uv`,
-  Node v24 via `pnpm`)
+  Node v26 via `pnpm`)
 - **Databases**: PostgreSQL 17 + pgvector (`5432`), MongoDB (`27017`), Redis
   (`6379`)
 

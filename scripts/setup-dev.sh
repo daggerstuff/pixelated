@@ -24,9 +24,22 @@ check_command() {
   fi
 }
 
+check_node_major() {
+  local min="$1"
+  local version major
+  version="$(node --version 2>/dev/null || true)"
+  major="${version#v}"
+  major="${major%%.*}"
+  if [ -z "$major" ] || [ "$major" -lt "$min" ]; then
+    echo "  ✗ Node.js: ${version:-NOT FOUND} (need >= $min)"
+    return 1
+  fi
+  echo "  ✓ Node.js: $version ($(command -v node))"
+}
+
 MISSING=0
 
-check_command node "Node.js" || MISSING=1
+check_node_major 26 || MISSING=1
 check_command pnpm "pnpm" || MISSING=1
 check_command python3 "Python" || MISSING=1
 check_command uv "uv" || MISSING=1

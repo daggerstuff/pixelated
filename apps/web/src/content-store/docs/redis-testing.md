@@ -213,7 +213,7 @@ jobs:
           version: 12.29.0
       - uses: actions/setup-node@v6.4.0
         with:
-          node-version: '20'
+          node-version: '26.13.1'
           cache: 'pnpm'
 
       - name: Install dependencies

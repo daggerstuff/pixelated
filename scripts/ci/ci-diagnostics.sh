@@ -109,7 +109,7 @@ git config --list | grep -E "(http|pack|lfs|credential)" | sed -E "s/https:\/\/x
 echo ""
 
 echo "💡 Recommended Actions:"
-echo "  1. Ensure Node $(grep -oP '\"node\": \">=\K[0-9.]+' package.json || echo '24') is installed"
+echo "  1. Ensure Node $(grep -oP '\"node\": \">=\K[0-9.]+' package.json || echo '26') is installed"
 echo "  2. Ensure pnpm $(grep -oP 'pnpm@\K[0-9.]+' package.json || echo '12.29.0') is installed"
 echo "  3. Clear pnpm cache: pnpm store prune"
 echo "  4. Remove node_modules: rm -rf node_modules"

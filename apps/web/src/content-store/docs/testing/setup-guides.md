@@ -14,8 +14,8 @@ consistent testing across development, CI/CD, and production environments.
 
 #### Prerequisites
 
-- Node.js v18.17.0 or higher
-- pnpm v8.6.0 or higher
+- Node.js v26.13.1 or higher
+- pnpm 12.29.0 or higher
 - Docker and Docker Compose (for integration tests)
 - Git
 
@@ -144,7 +144,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6.4.0
         with:
-          node-version: '18'
+          node-version: '26.13.1'
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6.1.1
@@ -221,12 +221,12 @@ volumes:
 2. Create a `Dockerfile.test`:
 
 ```dockerfile
-FROM node:18-alpine
+FROM node:26-alpine
 
 WORKDIR /app
 
 # Install pnpm
-RUN npm install -g pnpm@latest
+RUN npm install -g pnpm@12.29.0
 
 # Copy package files
 COPY package.json pnpm-lock.yaml ./

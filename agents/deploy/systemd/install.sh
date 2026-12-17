@@ -34,14 +34,18 @@ REPO_ROOT="$(cd "$AGENTS_DIR/.." && pwd)"
 UNIT_DIR="/etc/systemd/system"
 ENV_FILE="/opt/pixelated/agents.env"
 
+NODE_MAJOR_REQUIRED=26
 NODE_BIN="$(which node 2>/dev/null || true)"
-if [ -z "$NODE_BIN" ]; then
-  if [ -f "$HOME/.nvm/versions/node" ]; then
-    NODE_BIN="$(ls -d $HOME/.nvm/versions/node/v24*/bin/node 2>/dev/null | head -1)"
-  fi
+if [ -z "$NODE_BIN" ] && [ -d "$HOME/.nvm/versions/node" ]; then
+  NODE_BIN="$(ls -d "$HOME"/.nvm/versions/node/v"$NODE_MAJOR_REQUIRED"*/bin/node 2>/dev/null | sort -V | tail -1)"
 fi
 if [ -z "$NODE_BIN" ]; then
-  echo "ERROR: Node.js not found. Install Node 26.x first."
+  echo "ERROR: Node.js not found. Install Node ${NODE_MAJOR_REQUIRED}.x first."
+  exit 1
+fi
+NODE_MAJOR="$("$NODE_BIN" --version | sed -E 's/^v([0-9]+).*/\1/')"
+if [ "${NODE_MAJOR:-0}" -lt "$NODE_MAJOR_REQUIRED" ]; then
+  echo "ERROR: Node.js ${NODE_MAJOR_REQUIRED}+ required, but $NODE_BIN is $("$NODE_BIN" --version)."
   exit 1
 fi
 

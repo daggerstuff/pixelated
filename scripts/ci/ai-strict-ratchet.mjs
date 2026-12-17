@@ -53,6 +53,13 @@ const TREES = ['research', 'pipelines', 'training']
  * move with every release of an unrelated HTTP client. */
 const TYPE_DEPS = ['pytest==9.1.1', 'pydantic==2.13.4', 'fastmcp-slim==4.1.3']
 
+/** The mypy release the pinned counts were measured with. `--with mypy` floats
+ * to whatever release is newest at run time, and a new release shifts the error
+ * set (2.5.0 added twelve errors and cleaned eight across these trees), which
+ * fails the ratchet on a tree nobody touched. Bump this and re-pin the baseline
+ * together. */
+const MYPY_VERSION = '2.4.1'
+
 const mypyConfig = (typeDepsPath) => `[mypy]
 python_version = 3.14
 strict = True
@@ -172,7 +179,7 @@ function runStrictMypy() {
       '--python',
       '3.14',
       '--with',
-      'mypy',
+      `mypy==${MYPY_VERSION}`,
       '--',
       'mypy',
       '--config-file',
