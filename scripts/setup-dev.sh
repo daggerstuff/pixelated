@@ -24,9 +24,22 @@ check_command() {
   fi
 }
 
+check_node_major() {
+  local min="$1"
+  local version major
+  version="$(node --version 2>/dev/null || true)"
+  major="${version#v}"
+  major="${major%%.*}"
+  if [ -z "$major" ] || [ "$major" -lt "$min" ]; then
+    echo "  ✗ Node.js: ${version:-NOT FOUND} (need >= $min)"
+    return 1
+  fi
+  echo "  ✓ Node.js: $version ($(command -v node))"
+}
+
 MISSING=0
 
-check_command node "Node.js" || MISSING=1
+check_node_major 26 || MISSING=1
 check_command pnpm "pnpm" || MISSING=1
 check_command python3 "Python" || MISSING=1
 check_command uv "uv" || MISSING=1
@@ -35,8 +48,8 @@ check_command git "Git" || MISSING=1
 if [ "$MISSING" -eq 1 ]; then
   echo ""
   echo "❌ Prerequisites missing. Install them before continuing."
-  echo "   Node.js >= 24: https://nodejs.org"
-  echo "   pnpm 12.25.1:  npm install -g pnpm@12.25.1"
+  echo "   Node.js >= 26: https://nodejs.org"
+  echo "   pnpm 12.29.0:  npm install -g pnpm@12.29.0"
   echo "   Python 3.12+:  https://python.org"
   echo "   uv:            curl -LsSf https://astral.sh/uv/install.sh | sh"
   exit 1

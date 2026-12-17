@@ -21,8 +21,8 @@
 #
 # Minimum-major resolution (in priority order):
 #   1. Environment override: PRE_LINT_MIN_MAJOR=N
-#   2. engines.node in package.json (>=24, ^24, ~24, 24.x, 24, …)
-#   3. Built-in default: 24
+#   2. engines.node in package.json (>=26, ^26, ~26, 26.x, 26, …)
+#   3. Built-in default: 26
 #
 # engines.node parsing is intentionally conservative. For OR-style ranges
 # like `"^18 || ^20"` the operator-prefixed regex picks the lowest listed
@@ -40,7 +40,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 NVMRC="$PROJECT_ROOT/.nvmrc"
-DEFAULT_MAJOR=24
+DEFAULT_MAJOR=26
 
 # Fail fast with a clear message when `node` itself is missing — the rest
 # of the script depends on it for both deriving the threshold and reading

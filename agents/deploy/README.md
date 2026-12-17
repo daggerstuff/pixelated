@@ -7,7 +7,7 @@ Kubernetes manifests and their secret template have been removed.
 
 ## Prerequisites
 
-- Docker Engine with Compose v2 for the Compose path, or Node.js 24.x plus
+- Docker Engine with Compose v2 for the Compose path, or Node.js 26.x plus
   systemd for the bare-metal path
 - Cloudflare Workers AI credentials (`CLOUDFLARE_ACCOUNT_ID`,
   `CLOUDFLARE_AI_API_KEY`)

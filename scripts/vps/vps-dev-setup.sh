@@ -497,7 +497,7 @@ setup_nvm_nodejs() {
     
     # Install pnpm
     if ! command_exists pnpm; then
-        curl -fsSL https://get.pnpm.io/install.sh | env PNPM_VERSION=12.25.1 sh -
+        curl -fsSL https://get.pnpm.io/install.sh | env PNPM_VERSION=12.29.0 sh -
     fi
     
     # Add to bashrc

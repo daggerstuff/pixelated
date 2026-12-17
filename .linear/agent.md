@@ -11,7 +11,7 @@ This repository is configured for autonomous agent execution (Linear Code / Clou
 ## Runtime Environment & Setup
 
 - **Python Runtime**: **Python 3.14** exclusively (managed via `uv`).
-- **Node Runtime**: Node v24 (managed via `pnpm`).
+- **Node Runtime**: Node v26 (managed via `pnpm`).
 - **Setup Command**:
   ```bash
   pnpm install --frozen-lockfile && uv sync

@@ -219,7 +219,7 @@ Deliver a production-stable AutoReview workflow: comment resolution, smart filte
 - **Ship criteria**: All Phase 1 sub-tasks (A1-B4) complete and passing on a real PR
 - **Integration test**: End-to-end smoke test running AutoReview against pixelated main repo
 - **LLM failover**: Primary → secondary model → rule-based fallback chain
-- **Runtime**: Node 24 + TypeScript, connecting to GitHub API
+- **Runtime**: Node 26 + TypeScript, connecting to GitHub API
 
 ### Atlassian & Code Linkages
 - **Sub-tasks**: PIX-341, PIX-342, PIX-344, PIX-345, PIX-328

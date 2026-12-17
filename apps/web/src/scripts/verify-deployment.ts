@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/// <reference types="node" />
 
 /**
  * Deployment Verification Scrip
@@ -8,7 +9,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-// Native fetch is available in Node.js 18+ (project requires Node.js 24+)
+// Native fetch is available in Node.js 18+ (project requires Node.js 26+)
 
 interface HealthCheckResponse {
   status: string

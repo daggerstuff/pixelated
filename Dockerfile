@@ -2,7 +2,7 @@
 # Production builds: use infra/Dockerfile (multi-stage, optimized)
 # This file enables quick local development with Docker and docker-compose
 
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Enable pnpm
-ARG PNPM_VERSION=12.25.1
+ARG PNPM_VERSION=12.29.0
 RUN npm install -g pnpm@$PNPM_VERSION
 
 # Copy package manifests for dependency installation
