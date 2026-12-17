@@ -233,13 +233,15 @@ exclude = [
   "**/__pycache__",
   "**/.*",
   # Git submodules own their own lint config; ruff runs inside their repos,
-  # not from here (mirrors .oxfmtrc.jsonc). Glob-anchored (`ai/**`, not a bare
-  # `ai`) because ruff matches a slashless pattern against every directory of
-  # that name at any depth — a bare `ai` also drops authored trees such as
-  # apps/web/src/lib/ai.
-  "ai/**",
-  "docs/**",
-  "foresight/**",
+  # not from here (mirrors .oxfmtrc.jsonc). The `./` directory form prunes the
+  # submodule while traversing, which a `/**` pattern does not: the glob only
+  # matches files inside it, so ruff still loads `ai/pyproject.toml` and its
+  # `required-version` pin fails the whole run. A bare `ai` would prune every
+  # directory of that name at any depth (apps/web/src/lib/ai); `./` prunes the
+  # root one only and leaves the authored trees linted.
+  "./ai/",
+  "./docs/",
+  "./foresight/",
   # Generated OpenAPI output. The generator emits its own suppression headers,
   # so linting it here measures the generator, not authored code.
   "packages/sdk-python/pixelated_empathy_sdk",
