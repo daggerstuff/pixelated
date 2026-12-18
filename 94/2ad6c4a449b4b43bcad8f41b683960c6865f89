@@ -22,6 +22,7 @@ apps/web/src/pages/demo-hub.astro
   s_a3ff4d8556c92e::t_dc5714c3f9b586 113
   s_a3ff4d8556c92e::t_729b017bdcbe8f 303,318,324,330
   s_a3ff4d8556c92e::t_39439880f675cc 310
+  s_a3ff4d8556c92e::t_c776781f6c1c51 100
 apps/web/src/lib/content/footer.ts
   s_a3ff4d8556c92e::t_656522e8aa1471 12
 apps/web/src/pages/404.astro
