@@ -1267,4 +1267,3 @@ class MultiChannelNotificationManager extends NotificationManager {
     logger.info(`Sending SMS notification for response ${response.responseId}`)
   }
 }
-
