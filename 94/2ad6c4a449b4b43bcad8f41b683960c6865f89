@@ -1,0 +1,89 @@
+apps/web/src/pages/contact.astro
+  s_a3ff4d8556c92e::t_9a7d19a6dbeb35 44-45
+  s_a3ff4d8556c92e::t_eacdb2d29f670c 480-483
+apps/web/src/pages/about.astro
+  s_a3ff4d8556c92e::t_5da538885cbf23 67-68
+  s_a3ff4d8556c92e::t_f970a42f4d4cf4 61,70-75
+apps/web/src/pages/company.astro
+  s_a3ff4d8556c92e::t_4cbe7c5ca770bb 109
+  s_a3ff4d8556c92e::t_f157a4f8e0f94f 38-39
+apps/web/src/pages/team.astro
+  s_a3ff4d8556c92e::t_b8d74be9a56ec2 43,110
+apps/web/src/pages/press.astro
+  s_a3ff4d8556c92e::t_2057cda5e5bddf 111
+apps/web/src/components/mizu/Navbar.astro
+  s_a3ff4d8556c92e::t_ed3d919e0bb11f 94,100
+  s_a3ff4d8556c92e::t_8fd85486b6097c 53,56
+apps/web/src/pages/demo-hub.astro
+  s_a3ff4d8556c92e::t_d6753bdd8c496e 141,143,148-150
+  s_a3ff4d8556c92e::t_274c09cc961057 95,110,112
+  s_a3ff4d8556c92e::t_992a3acbf4ef03 118-119
+  s_a3ff4d8556c92e::t_cd7714ac0170bb 230-231
+  s_a3ff4d8556c92e::t_dc5714c3f9b586 113
+  s_a3ff4d8556c92e::t_729b017bdcbe8f 303,318,324,330
+  s_a3ff4d8556c92e::t_39439880f675cc 310
+apps/web/src/lib/content/footer.ts
+  s_a3ff4d8556c92e::t_656522e8aa1471 12
+apps/web/src/pages/404.astro
+  s_a3ff4d8556c92e::t_ab84247ac455a7 20
+apps/web/src/pages/features.astro
+  s_a3ff4d8556c92e::t_8aa44b85facff9 95
+  s_a3ff4d8556c92e::t_995682875981c3 102-103
+  s_a3ff4d8556c92e::t_9555eecd4e5bae 189-204,209,212-214
+apps/web/src/components/mizu/Footer.astro
+  s_a3ff4d8556c92e::t_edafb508338043 27,33
+apps/web/src/pages/api/contact.ts
+  s_a3ff4d8556c92e::t_76ea8ac0420804 48-50,52-56,58-103,106-110,118-119,124,130,132-133,137,142,144-145,149,153-163,166-181,183-185,188-195,203-204,207,209
+apps/web/src/layouts/BaseLayout.astro
+  s_a3ff4d8556c92e::t_e4bea15319c731 318-320
+apps/web/src/components/landing/SimulationWorkstation.astro
+  s_a3ff4d8556c92e::t_eeda62e51373a5 336,392,448
+  s_a3ff4d8556c92e::t_a772dcd6169d29 59,62,64
+  s_a3ff4d8556c92e::t_185dcdbde73b19 172
+  s_a3ff4d8556c92e::t_74d0551eb49533 46,48
+  s_a3ff4d8556c92e::t_9501c399bdb2af 333
+  s_a3ff4d8556c92e::t_69f275bd81adc6 99
+  s_a3ff4d8556c92e::t_85242e9888e825 11
+  s_a3ff4d8556c92e::t_db257613761cdb 5,115,131,169,173-174,181,185,204,206,210-211,238-239,324-326,339,347-348,380-382,389,395,403-404,436-438,445,451,459-460,528
+apps/web/src/pages/api/__tests__/contact.test.ts
+  s_a3ff4d8556c92e::t_6f136b876a4a58 57-60
+  s_a3ff4d8556c92e::t_e0cedc659f2c0d 1-56,61-113
+apps/web/src/pages/index.astro
+  s_a3ff4d8556c92e::t_5422f96c12717f 63,65,69,71,75,77
+  s_a3ff4d8556c92e::t_0c65824998ee8c 170,172,175-176
+  s_a3ff4d8556c92e::t_cbec2ca7bb5ad8 103,107-110
+  s_a3ff4d8556c92e::t_4626f5dbd1e8ca 8,10,15,17,21,23,27,29
+  s_a3ff4d8556c92e::t_db4ab5ae6f4ec6 237,239-241,245,247-249,253,255-257
+  s_a3ff4d8556c92e::t_2355d1cb66e641 142,147-149
+  s_a3ff4d8556c92e::t_496a0415f0501f 94,98,113-115,120,122-123,128-131
+  s_a3ff4d8556c92e::t_6b57a1595a90e9 201,206-207
+  s_a3ff4d8556c92e::t_21ef8a8f4ad861 269,272-273,278
+  s_a3ff4d8556c92e::t_516fb26f247172 225,227,230-232
+  s_a3ff4d8556c92e::t_9b77d80f2bdc7f 111-112
+apps/web/src/pages/trust.astro
+  s_a3ff4d8556c92e::t_11d2b603d3385b 60,62-64,66
+  s_a3ff4d8556c92e::t_b49da14d3d58ab 91-138
+  s_a3ff4d8556c92e::t_2da243efa924b3 57
+  s_a3ff4d8556c92e::t_dbaed1ed2f8200 172-173
+apps/web/public/security-overview.txt
+  s_a3ff4d8556c92e::t_87a7c3ec1d61c3 1-42
+apps/web/src/styles/np-landing.css
+  s_a3ff4d8556c92e::t_546653e04232f4 535
+  s_a3ff4d8556c92e::t_4498dbb29ce914 131-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "942ad6c4a449b4b43bcad8f41b683960c6865f89",
+  "prompts": {},
+  "sessions": {
+    "s_a3ff4d8556c92e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8a7b4ddb-21ae-41db-9fc2-dee6bb9a620b",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
