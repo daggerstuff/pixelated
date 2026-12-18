@@ -128,6 +128,19 @@
   text-wrap: pretty;
 }
 
+.np-who-line {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--np-muted);
+  max-width: 56ch;
+  margin: 0 0 1.75rem 0;
+}
+
+.np-who-line strong {
+  color: var(--np-text);
+  font-weight: 600;
+}
+
 .np-prose {
   font-size: 0.9375rem;
   line-height: 1.6;
@@ -519,7 +532,7 @@
   color: var(--np-muted);
 }
 
-/* Right Pane: Quadit Audit & Telemetry */
+/* Right Pane: Review and session notes */
 .np-quad-summary {
   display: flex;
   justify-content: space-between;

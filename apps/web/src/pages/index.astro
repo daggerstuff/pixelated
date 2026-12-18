@@ -5,29 +5,28 @@ import { withBasePath } from '@/utils/path'
 
 import '@/styles/np-landing.css'
 
-const metaTitle =
-  'A closed-loop system for clinical mastery | Pixelated Empathy'
+const metaTitle = 'AI clinical simulation for therapist training programs'
 const metaDescription =
-  'Deterministic adversarial clinical simulation meets real-time multi-judge auditing. Rehearse high-stakes rupture repairs, crisis screenings, and boundary confrontations with adaptive synthetic personas—supervised turn-by-turn with instant retry loops.'
+  'Therapist trainees practice crisis screening, rupture repair, and boundary conversations with synthetic clients. Supervisors get a saved transcript and turn-by-turn notes to coach from.'
 
 const trainingLoop = [
   {
     num: '01',
-    title: 'Deterministic Adversarial Personas',
+    title: 'Synthetic clients who push back',
     description:
-      'Trainees engage with synthetic clients calibrated across a library of clinical edge-case matrices that push back, test boundaries, and refuse shallow rapport.',
+      'Trainees work through hard sessions — crisis screening, rupture repair, boundary pressure — with synthetic clients that respond like people, not branching scripts.',
   },
   {
     num: '02',
-    title: 'Multi-Judge Real-Time Auditing',
+    title: 'Review on the exact turn',
     description:
-      'Quadit multi-judge evaluation and clinical supervisors flag formulaic parroting, therapy-speak macros, and avoidance on the exact turn.',
+      'Supervisors and the review engine flag formulaic empathy and avoidance on the exact turn it happens, not in a vague recap afterwards.',
   },
   {
     num: '03',
-    title: 'Turn-Level Supervised Retries',
+    title: 'Retry the moment that mattered',
     description:
-      'Trainees execute instant directed retries at the exact point of rupture, building authentic conversational risk tolerance before real patient contact.',
+      'Trainees redo the difficult turn immediately with guidance, so the lesson lands before they sit with a real client.',
   },
 ]
 
@@ -61,21 +60,21 @@ const clinicalScenarios = [
 const clinicalTriad = [
   {
     role: 'For Trainees',
-    title: 'Active Stance & Deliberate Practice',
+    title: 'Deliberate practice on hard moments',
     description:
-      'Break out of canned empathy macros and passive head-nodding. Build real muscle memory through repeated exposure to uncooperative clinical moments.',
+      'Break out of canned empathy and passive listening. Build real skill through repeated practice with uncooperative clinical moments.',
   },
   {
     role: 'For Supervisors',
-    title: 'Turn-by-Turn Telemetry & Exact Auditing',
+    title: 'Review the exact turn',
     description:
-      'Review deterministic transcripts and automated multi-judge evaluations instead of relying on distorted student self-reports.',
+      'Review the saved transcript and turn-by-turn notes instead of relying on a student’s memory of what happened.',
   },
   {
     role: 'For Program Directors',
-    title: 'Standardized Cohort Benchmarking',
+    title: 'Compare a whole cohort',
     description:
-      'Deliver calibrated clinical edge cases to every cohort member with auditable competency metrics you can map to your own program standards.',
+      'Give every trainee the same difficult cases and compare how each one handled the same moment.',
   },
 ]
 ---
@@ -92,39 +91,44 @@ const clinicalTriad = [
         <div class="np-hero-header">
           <div class="np-hero-top-meta">
             <span class="np-eyebrow">
-              System Architecture · Closed-Loop Clinical AI
+              AI clinical simulation for therapist training
             </span>
             <span class="np-status-pill">
               <span class="np-status-dot" aria-hidden="true"></span>
-              Interactive Demo
+              Illustrative demo
             </span>
           </div>
 
           <h1 class="np-display-hero">
-            A closed-loop system for clinical mastery.
+            AI clinical simulation for therapist training programs.
           </h1>
 
           <p class="np-lede">
-            Deterministic adversarial simulation meets real-time multi-judge
-            auditing. Trainees rehearse rupture repairs, crisis screenings, and
-            boundary confrontations against adaptive synthetic clients—audited
-            turn-by-turn to surface canned empathy and formulaic parroting.
+            Trainees practice crisis screening, rupture repair, and boundary
+            conversations with synthetic clients. Supervisors get a saved
+            transcript and turn-by-turn notes, so coaching lands on the exact
+            moment that mattered.
+          </p>
+
+          <p class="np-who-line">
+            <strong>Who it is for:</strong> counselor and clinical psychology
+            training programs, practicum supervisors, and program directors.
           </p>
 
           <div class="np-actions-row">
             <a class="np-btn np-btn-primary" href={withBasePath('/contact')}>
-              Request Institutional Pilot
+              Plan a pilot review
             </a>
-            <a class="np-btn np-btn-ghost" href={withBasePath('/features')}>
-              Inspect Adversarial Matrix
+            <a class="np-btn np-btn-ghost" href={withBasePath('/demo-hub')}>
+              See the product demo
             </a>
           </div>
 
           <div class="np-hero-ticker">
-            <div class="np-ticker-item">Adversarial Scenario Library</div>
-            <div class="np-ticker-item">Multi-Judge Review</div>
-            <div class="np-ticker-item">Synthetic Personas Only</div>
-            <div class="np-ticker-item">Turn-Level Evidence Trail</div>
+            <div class="np-ticker-item">Synthetic clients, no real records</div>
+            <div class="np-ticker-item">Saved transcript per session</div>
+            <div class="np-ticker-item">Feedback on the exact turn</div>
+            <div class="np-ticker-item">Retry the hard moment</div>
           </div>
         </div>
 
@@ -135,14 +139,14 @@ const clinicalTriad = [
     <!-- Training Loop Section -->
     <section class="np-section np-section--surface" aria-label="How It Works">
       <div class="np-container">
-        <span class="np-eyebrow">Closed-Loop Architecture</span>
+        <span class="np-eyebrow">How it works</span>
         <h2 class="np-section-heading">
           How trainees build genuine clinical muscle memory.
         </h2>
         <p class="np-lede">
-          Eliminate vague post-session debriefs. Standardize practice against
-          calibrated adversarial client personas, catch avoidance habits on the
-          spot, and execute immediate supervised retries.
+          Replace vague post-session debriefs with repeatable practice. Trainees
+          work through hard client moments, get feedback on the exact turn, and
+          retry with guidance before real client contact.
         </p>
 
         <div class="np-loop-grid">
@@ -163,13 +167,13 @@ const clinicalTriad = [
     <!-- Scenario Library Section -->
     <section class="np-section" aria-label="Clinical Scenario Curriculum">
       <div class="np-container">
-        <span class="np-eyebrow">Adversarial Curriculum</span>
+        <span class="np-eyebrow">Scenario library</span>
         <h2 class="np-section-heading">
-          High-stakes clinical encounters, calibrated for mastery.
+          High-stakes clinical encounters, ready to rehearse.
         </h2>
         <p class="np-lede">
-          Expose every trainee to rare, high-consequence clinical scenarios they
-          might only encounter once or twice during practicum.
+          Give every trainee practice with the rare, high-consequence scenarios
+          they might only encounter once or twice during practicum.
         </p>
 
         <div class="np-scenario-grid">
@@ -179,7 +183,7 @@ const clinicalTriad = [
                 <div class="np-scenario-badge">{scenario.badge}</div>
                 <h3 class="np-card-title">{scenario.title}</h3>
               </div>
-              <p class="np-prose" style="margin-top: 0.75rem;">
+              <p class="np-prose" style="margin-top: 0.75rem">
                 {scenario.description}
               </p>
             </div>
@@ -194,13 +198,13 @@ const clinicalTriad = [
       aria-label="Built for Clinical Teams"
     >
       <div class="np-container">
-        <span class="np-eyebrow">Institutional Value</span>
+        <span class="np-eyebrow">Who it is for</span>
         <h2 class="np-section-heading">
           Built for trainees, clinical supervisors, and program directors.
         </h2>
         <p class="np-lede">
-          Designed specifically for university counseling departments, clinical
-          psychology doctoral cohorts, and hospital residency programs.
+          Designed for university counseling departments, clinical psychology
+          doctoral cohorts, and hospital residency programs.
         </p>
 
         <div class="np-triad-grid">
@@ -218,38 +222,39 @@ const clinicalTriad = [
     <!-- Security & Institutional Governance Section -->
     <section class="np-section" aria-label="Security and Privacy Posture">
       <div class="np-container">
-        <span class="np-eyebrow">Institutional Privacy & Governance</span>
+        <span class="np-eyebrow">Privacy and data scope</span>
         <h2 class="np-section-heading">
-          Built for privacy and compliance by doctrine.
+          Synthetic clients only. No real patient records.
         </h2>
         <p class="np-lede">
-          Zero real patient records or PHI. All simulation runs and supervisor
-          evaluations execute in isolated, cryptographically partitioned
-          institutional workspaces.
+          Every scenario runs on synthetic personas, so no PHI is needed to
+          train. Sessions and supervisor notes stay inside your program's
+          workspace.
         </p>
 
         <div class="np-security-grid">
           <div class="np-security-item">
-            <h3 class="np-card-title">Zero PHI Ingestion</h3>
+            <h3 class="np-card-title">No PHI needed</h3>
             <p class="np-prose">
-              All interactions utilize calibrated synthetic personas. Real
-              client information, medical records, and identifiers never touch
-              our runtime.
+              Scenarios use synthetic personas. Real client information, medical
+              records, and identifiers are not required and should not be
+              entered.
             </p>
           </div>
           <div class="np-security-item">
-            <h3 class="np-card-title">Encrypted & Partitioned</h3>
+            <h3 class="np-card-title">Workspace-scoped records</h3>
             <p class="np-prose">
-              Transcripts and supervisor evaluations remain strictly within your
-              program's dedicated workspace, encrypted at rest with AES-256-GCM.
+              Transcripts and supervisor notes stay within your program's
+              workspace, with access controls and retention questions reviewed
+              with your team before a pilot.
             </p>
           </div>
           <div class="np-security-item">
-            <h3 class="np-card-title">Transcript Evidence Trail</h3>
+            <h3 class="np-card-title">Reviewable transcript</h3>
             <p class="np-prose">
-              Every turn is captured in a reviewable transcript, so supervisors
-              can ground feedback in what was actually said rather than in a
-              post-session recollection.
+              Every turn is saved in a transcript, so supervisors can ground
+              feedback in what was actually said rather than in a post-session
+              recollection.
             </p>
           </div>
         </div>
@@ -259,18 +264,18 @@ const clinicalTriad = [
           <div class="np-pilot-content">
             <h3
               class="np-card-title"
-              style="font-size: 1.5rem; margin-bottom: 0.5rem;"
+              style="font-size: 1.5rem; margin-bottom: 0.5rem"
             >
-              Deploy closed-loop clinical simulation to your department.
+              Start with one case your team already finds hard to coach.
             </h3>
-            <p class="np-prose" style="margin-bottom: 0;">
-              Partner with Pixelated Empathy to pilot standardized adversarial
-              training cohorts for your upcoming practicum semester.
+            <p class="np-prose" style="margin-bottom: 0">
+              Bring one difficult session and a supervisor. Look at the
+              transcript together, and judge whether the coaching got sharper.
             </p>
           </div>
           <div>
             <a class="np-btn np-btn-primary" href={withBasePath('/contact')}>
-              Request Institutional Pilot
+              Plan a pilot review
             </a>
           </div>
         </div>

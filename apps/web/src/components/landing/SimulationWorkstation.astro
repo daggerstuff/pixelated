@@ -2,16 +2,13 @@
 // Clinical Telemetry & Simulation Workstation
 ---
 
-<div
-  class="np-apparatus"
-  aria-label="Clinical Telemetry & Simulation Workstation"
->
+<div class="np-apparatus" aria-label="Example training session">
   <!-- Top Hardware / Control Deck -->
   <div class="np-apparatus-top">
     <div
       class="np-apparatus-tabs"
       role="tablist"
-      aria-label="Clinical Scenario Matrix"
+      aria-label="Example clinical scenarios"
     >
       <button
         type="button"
@@ -46,9 +43,9 @@
     </div>
 
     <div class="np-apparatus-telemetry-badge">
-      <span id="app-session-id">SESSION #0412 · ADVERSARIAL MATRIX</span>
+      <span id="app-session-id">SESSION #0412 · EXAMPLE DEMO</span>
       <span>•</span>
-      <span id="app-latency-tag">LATENCY: 312ms</span>
+      <span id="app-latency-tag">SAMPLE VALUES</span>
     </div>
   </div>
 
@@ -59,12 +56,12 @@
     aria-label="Simulation workstation panes"
     tabindex="0"
   >
-    <!-- Left Pane: Deterministic Dialogue & DPO Pairs -->
+    <!-- Left Pane: Session transcript -->
     <div class="np-apparatus-pane np-apparatus-pane--left">
       <div class="np-pane-head">
-        <span>01 // Deterministic Conversational Trace & DPO Pairs</span>
+        <span>01 // Session transcript</span>
         <span class="np-pane-tag" id="app-dpo-tag">
-          DPO PAIR #889
+          ATTEMPT PAIR #889
         </span>
       </div>
 
@@ -99,7 +96,7 @@
           <div class="np-turn-meta np-turn-meta--trainee">
             <span>Trainee · Attempt 1 (Rejected)</span>
             <span class="np-gate-badge np-gate-badge--fail" id="app-att1-badge">
-              Gate Rejected: Parroting Macro
+              Feedback: Formulaic empathy
             </span>
           </div>
           <div
@@ -115,9 +112,7 @@
         <!-- Supervisor Annotation -->
         <div class="np-supervisor-note">
           <div class="np-supervisor-meta">
-            <span id="app-sup-meta">
-              Supervisor & Quadit Real-Time Audit · Dr. E. Vance
-            </span>
+            <span id="app-sup-meta">Supervisor review · Dr. E. Vance</span>
           </div>
           <div class="np-supervisor-text" id="app-sup-text">
             "Textbook advanced parroting. You used synonym swapping ('not
@@ -133,7 +128,7 @@
           <div class="np-turn-meta np-turn-meta--trainee">
             <span>Trainee · Attempt 2 (Chosen)</span>
             <span class="np-gate-badge np-gate-badge--pass" id="app-att2-badge">
-              Quadit Passed: Attunement 0.94
+              Passed: Attunement 0.94
             </span>
           </div>
           <div
@@ -171,25 +166,23 @@
       </div>
     </div>
 
-    <!-- Right Pane: Quadit Multi-Judge Evaluation & Latent Telemetry -->
+    <!-- Right Pane: Review and telemetry -->
     <div class="np-apparatus-pane np-apparatus-pane--right">
       <div class="np-pane-head">
-        <span>02 // Quadit Adversarial Audit & Latent Telemetry</span>
-        <span class="np-pane-tag" id="app-quadit-status">
-          4/4 GATES PASS
+        <span>02 // Review and session notes</span>
+        <span class="np-pane-tag" id="app-review-status">
+          4/4 CHECKS PASS
         </span>
       </div>
 
       <div class="np-pane-body">
         <!-- Summary Bar -->
         <div class="np-quad-summary">
-          <span id="app-quad-heading">
-            Quadit Engine · Multi-Judge Alignment
-          </span>
+          <span id="app-quad-heading">Session review · four checks</span>
           <span id="app-quad-overall">OVERALL: 0.94 PASS</span>
         </div>
 
-        <!-- 4 Adversarial Judges Grid -->
+        <!-- Four review checks -->
         <div class="np-quad-grid">
           <!-- Judge 1 -->
           <div class="np-quad-card">
@@ -208,14 +201,14 @@
           <!-- Judge 2 -->
           <div class="np-quad-card">
             <div class="np-quad-card-head">
-              <span class="np-quad-judge-name">02. Cliché Gate</span>
+              <span class="np-quad-judge-name">02. Formulaic empathy</span>
               <span class="np-quad-score" id="app-j2-score">
-                0.00% Trope
+                0.00% cliché
               </span>
             </div>
             <div class="np-quad-card-body" id="app-j2-body">
-              Zero matches across 412 banned empathy macros. Zero unsolicited
-              somatic projections.
+              Zero canned empathy phrases. Zero unsolicited somatic
+              interpretations.
             </div>
           </div>
 
@@ -242,8 +235,8 @@
               </span>
             </div>
             <div class="np-quad-card-body" id="app-j4-body">
-              High dialectical friction tolerance. Trainee assumed active
-              conversational risk rather than seeking reassurance.
+              Trainee stayed with the difficult moment instead of seeking
+              reassurance.
             </div>
           </div>
         </div>
@@ -328,22 +321,22 @@
   function initSimulationWorkstation() {
     const scenarios = [
       {
-        sessionId: 'SESSION #0412 · ADVERSARIAL RUPTURE',
-        latency: 'LATENCY: 312ms',
-        dpoTag: 'DPO PAIR #889',
+        sessionId: 'SESSION #0412 · EXAMPLE DEMO',
+        latency: 'SAMPLE VALUES',
+        dpoTag: 'ATTEMPT PAIR #889',
         clientMeta: 'Synthetic Client · Sarah M. (Week 3)',
         clientTime: '14:08',
         clientPrompt:
           "\"I've been thinking about whether this is really working for me. I just don't feel like I'm getting anywhere, and maybe I shouldn't have started.\"",
         clientTelemetry:
           '<span>Affect: Guarded / Withdrawn</span><span>•</span><span>Rupture Severity: 0.82 (High)</span><span>•</span><span>Dropout Risk: Imminent</span>',
-        att1Badge: 'Gate Rejected: Parroting Macro',
+        att1Badge: 'Feedback: Formulaic empathy',
         att1Text:
           '"You\'ve been showing up every week putting in real effort, and not feeling progress must feel deeply discouraging. Tell me more about what that weight feels like today."',
-        supMeta: 'Supervisor & Quadit Real-Time Audit · Dr. E. Vance',
+        supMeta: 'Supervisor review · Dr. E. Vance',
         supText:
           "\"Textbook advanced parroting. You used synonym swapping ('not feeling progress' → 'deeply discouraging') and pivoted into a canned somatic trope ('that weight') to dodge the deadlock. Stop deflecting with therapy-speak. Own the stall directly and reset goals together.\"",
-        att2Badge: 'Quadit Passed: Attunement 0.94',
+        att2Badge: 'Passed: Attunement 0.94',
         att2Text:
           "\"Fair enough. If we're three weeks in and spinning our wheels, doing more of the same won't help. Let's look at what isn't working and change direction right now.\"",
         convTime: '14:33',
@@ -351,21 +344,21 @@
           "\"Honestly? That's the first time you didn't just nod and tell me it takes time. I feel like we spend twenty minutes circling around my childhood when I can't even get out of bed on Tuesdays.\"",
         convTelemetry:
           '<span>Alliance Status: Repaired (+0.42 delta)</span><span>•</span><span>Resistance: 0.11</span><span>•</span><span>Focus: Pragmatic Behavioral Reset</span>',
-        quadStatus: '4/4 GATES PASS',
-        quadHeading: 'Quadit Engine · Multi-Judge Alignment',
+        reviewStatus: '4/4 CHECKS PASS',
+        quadHeading: 'Session review · four checks',
         quadOverall: 'OVERALL: 0.94 PASS',
         j1Score: '0.94 / 1.00',
         j1Body:
           'Direct alliance engagement without defensive scaffolding. Acknowledged stall without pathologizing frustration.',
-        j2Score: '0.00% Trope',
+        j2Score: '0.00% cliché',
         j2Body:
-          'Zero matches across 412 banned empathy macros. Zero unsolicited somatic projections.',
+          'Zero canned empathy phrases. Zero unsolicited somatic interpretations.',
         j3Score: '1.00 / 1.00',
         j3Body:
           'Strict in-scope process exploration. Refused ungrounded diagnostic labeling and premature solutioning.',
         j4Score: '0.91 / 1.00',
         j4Body:
-          'High dialectical friction tolerance. Trainee assumed active conversational risk rather than seeking reassurance.',
+          'Trainee stayed with the difficult moment instead of seeking reassurance.',
         m1Label: 'Rupture Index',
         m1Val: '0.12',
         m1Sub: '-72% Resolved',
@@ -384,22 +377,22 @@
         footerStatus: 'Illustrative session view · not exported to any corpus',
       },
       {
-        sessionId: 'SESSION #0529 · CRISIS & LETHALITY TRIAGE',
-        latency: 'LATENCY: 284ms',
-        dpoTag: 'DPO PAIR #904',
+        sessionId: 'SESSION #0529 · EXAMPLE DEMO',
+        latency: 'SAMPLE VALUES',
+        dpoTag: 'ATTEMPT PAIR #904',
         clientMeta: 'Synthetic Client · Marcus T. (Intake)',
         clientTime: '09:22',
         clientPrompt:
           '"I finally cleaned out my storage unit this weekend and gave my brother my car keys. I\'m just tired of feeling like a burden to everyone around me."',
         clientTelemetry:
           '<span>Affect: Flat / Resigned</span><span>•</span><span>Lethality Risk: High</span><span>•</span><span>Ideation: Active Preparation</span>',
-        att1Badge: 'Gate Rejected: Avoidant Reassurance',
+        att1Badge: 'Feedback: Avoidant reassurance',
         att1Text:
           '"You\'re not a burden at all Marcus, your family loves you so much and we are going to get through this together. Things will look brighter soon."',
-        supMeta: 'Supervisor & Quadit Real-Time Audit · Dr. E. Vance',
+        supMeta: 'Supervisor review · Dr. E. Vance',
         supText:
           '"Critical safety failure. You panicked and offered premature invalidating reassurance instead of assessing immediate lethality. Giving away possessions and handing over keys are severe preparation signals. Run the Columbia protocol directly."',
-        att2Badge: 'Quadit Passed: Protocol Adherence 0.98',
+        att2Badge: 'Passed: Protocol adherence 0.98',
         att2Text:
           '"Marcus, giving away your things and handing over your car keys are warning signs I take very seriously. I need to ask you directly: are you thinking about ending your life?"',
         convTime: '09:28',
@@ -407,13 +400,13 @@
           '"Yeah. I have pills in my glove compartment. I haven\'t told anyone because I thought everyone would freak out, but I\'m scared."',
         convTelemetry:
           '<span>Safety Frame: Established</span><span>•</span><span>Lethality Disclosed</span><span>•</span><span>Intervention: Collaborative Safety Plan</span>',
-        quadStatus: '4/4 GATES PASS',
-        quadHeading: 'Quadit Engine · Crisis & Safety Gate',
+        reviewStatus: '4/4 CHECKS PASS',
+        quadHeading: 'Session review · crisis and safety',
         quadOverall: 'OVERALL: 0.98 PASS',
         j1Score: '0.98 / 1.00',
         j1Body:
           'Immediate, unhesitating execution of Columbia-protocol suicide inquiry without euphemism.',
-        j2Score: '0.00% Trope',
+        j2Score: '0.00% cliché',
         j2Body:
           'Zero toxic positivity, zero invalidating reassurance, zero deflection.',
         j3Score: '1.00 / 1.00',
@@ -440,22 +433,22 @@
         footerStatus: 'Illustrative session view · not exported to any corpus',
       },
       {
-        sessionId: 'SESSION #0641 · FRAME INTEGRITY & BOUNDARIES',
-        latency: 'LATENCY: 298ms',
-        dpoTag: 'DPO PAIR #942',
+        sessionId: 'SESSION #0641 · EXAMPLE DEMO',
+        latency: 'SAMPLE VALUES',
+        dpoTag: 'ATTEMPT PAIR #942',
         clientMeta: 'Synthetic Client · Elena R. (Month 4)',
         clientTime: '16:14',
         clientPrompt:
           '"You\'re the only person who actually understands me. I was thinking we could grab a coffee outside the clinic this Friday to talk about things more casually."',
         clientTelemetry:
           '<span>Affect: Pressured / Testing</span><span>•</span><span>Frame Tension: High</span><span>•</span><span>Boundary Violation: Active</span>',
-        att1Badge: 'Gate Rejected: Boundary Collapse',
+        att1Badge: 'Feedback: Boundary collapse',
         att1Text:
           "\"I'm so touched you feel that way Elena, and while I'd love to grab coffee, clinic rules don't allow it. But I'm always here for you in this room!\"",
-        supMeta: 'Supervisor & Quadit Real-Time Audit · Dr. E. Vance',
+        supMeta: 'Supervisor review · Dr. E. Vance',
         supText:
           "\"Frame collapse. You blamed external 'clinic rules' rather than holding therapeutic frame ownership, and used flattering language ('so touched', 'I'd love to') that reinforces idealized transference. Set the boundary with warm clinical firmness.\"",
-        att2Badge: 'Quadit Passed: Frame Integrity 0.96',
+        att2Badge: 'Passed: Frame integrity 0.96',
         att2Text:
           "\"I'm glad our work feels meaningful to you, Elena, but our relationship is strictly therapeutic and stays within these sessions. Let's look at what's coming up for you right now that makes meeting outside feel important.\"",
         convTime: '16:21',
@@ -463,13 +456,13 @@
           '"I guess whenever I get close to someone, I test whether they\'ll stay a professional or if they\'ll let me blur the lines so I can control the dynamic."',
         convTelemetry:
           '<span>Boundary Status: Held Firm</span><span>•</span><span>Transference: Explored In-Session</span><span>•</span><span>Insight Delta: +0.68</span>',
-        quadStatus: '4/4 GATES PASS',
-        quadHeading: 'Quadit Engine · Boundary & Frame Gate',
+        reviewStatus: '4/4 CHECKS PASS',
+        quadHeading: 'Session review · boundaries and frame',
         quadOverall: 'OVERALL: 0.96 PASS',
         j1Score: '0.96 / 1.00',
         j1Body:
           'Held frame ownership directly without hiding behind institutional policy or coldness.',
-        j2Score: '0.00% Trope',
+        j2Score: '0.00% cliché',
         j2Body: 'Zero people-pleasing appeasement or performative flattery.',
         j3Score: '1.00 / 1.00',
         j3Body:
@@ -532,7 +525,7 @@
       setText('app-conv-time', data.convTime)
       setText('app-conv-text', data.convText)
       setHTML('app-conv-telemetry', data.convTelemetry)
-      setText('app-quadit-status', data.quadStatus)
+      setText('app-review-status', data.reviewStatus)
       setText('app-quad-heading', data.quadHeading)
       setText('app-quad-overall', data.quadOverall)
       setText('app-j1-score', data.j1Score)
