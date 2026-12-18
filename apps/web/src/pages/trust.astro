@@ -113,7 +113,8 @@ const evaluationChecklist = [
           <div class="marketing-proof-item">
             <span>Data scope</span>
             <strong>
-              Synthetic personas only; no PHI or real client records
+              Use policy: synthetic personas only — do not enter PHI or real
+              client records
             </strong>
           </div>
           <div class="marketing-proof-item">
@@ -121,8 +122,10 @@ const evaluationChecklist = [
             <strong>HTTPS with HSTS, CSP, X-Frame-Options, and nosniff</strong>
           </div>
           <div class="marketing-proof-item">
-            <span>At rest</span>
-            <strong>AES-256-GCM for stored account and practice data</strong>
+            <span>Access</span>
+            <strong>
+              Server-side sessions with HttpOnly cookies and risk-based MFA
+            </strong>
           </div>
           <div class="marketing-proof-item">
             <span>Not claimed</span>

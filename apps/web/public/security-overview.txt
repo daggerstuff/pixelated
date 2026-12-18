@@ -21,9 +21,10 @@ WHAT IS IMPLEMENTED
 - Response headers: Content-Security-Policy, X-Content-Type-Options: nosniff,
   X-Frame-Options: DENY, Referrer-Policy: strict-origin-when-cross-origin,
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=().
-- Stored account and practice data: AES-256-GCM at rest.
-- Session and access control: server-side sessions with HttpOnly cookies;
-  MFA and rate limiting are enforced per the project security baseline.
+- Access control: server-side sessions with HttpOnly cookies; MFA is
+  risk-based step-up (challenged on elevated-risk sign-ins).
+- Rate limiting: per-IP request limits on API routes, including a stricter
+  limit on the public contact form.
 - Vulnerability scanning: dependency audit, container image scan, static
   analysis (Trivy, Semgrep, oxlint) run in CI.
 - Responsible disclosure: report to security@pixelatedempathy.com; the
@@ -32,6 +33,9 @@ WHAT IS IMPLEMENTED
 WHAT IS NOT CLAIMED
 - No SOC 2 report, ISO 27001 certificate, or NIST attestation exists.
 - No GDPR readiness assessment has been performed.
+- No end-to-end or zero-knowledge encryption claim is made for the training
+  product; encryption-at-rest coverage is reviewed per deployment and is not
+  asserted here.
 - No efficacy or clinical outcome claim is made; pilot results are descriptive
   measures only.
 - No 24/7 support commitment.

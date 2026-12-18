@@ -1,6 +1,7 @@
 import type { APIContext } from 'astro'
 
 import { createBuildSafeLogger } from '../../lib/logging/build-safe-logger'
+import { rateLimit } from '../../lib/middleware/rate-limit'
 
 interface ContactFormData {
   name: string
@@ -8,6 +9,17 @@ interface ContactFormData {
   subject: string
   message: string
 }
+
+const FIELD_LIMITS = {
+  name: 100,
+  email: 254,
+  subject: 200,
+  message: 2000,
+} as const
+
+const CONTACT_RATE_LIMIT = { anonymous: 5, user: 5, therapist: 5, admin: 5 }
+const CONTACT_RATE_WINDOW_MS = 60_000
+const RESEND_TIMEOUT_MS = 10_000
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -67,32 +79,41 @@ async function sendContactEmail(
   apiKey: string,
   from: string,
 ): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const response = await fetch(RESEND_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from,
-      to: [CONTACT_INBOX],
-      reply_to: data.email,
-      subject: `[Contact] ${data.subject}`,
-      text: [
-        `Name: ${data.name}`,
-        `Email: ${data.email}`,
-        `Subject: ${data.subject}`,
-        '',
-        data.message,
-      ].join('\n'),
-      html: [
-        `<p><strong>Name:</strong> ${escapeHtml(data.name)}</p>`,
-        `<p><strong>Email:</strong> ${escapeHtml(data.email)}</p>`,
-        `<p><strong>Subject:</strong> ${escapeHtml(data.subject)}</p>`,
-        `<p>${escapeHtml(data.message).replaceAll('\n', '<br />')}</p>`,
-      ].join(''),
-    }),
-  })
+  let response: Response
+  try {
+    response = await fetch(RESEND_ENDPOINT, {
+      method: 'POST',
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [CONTACT_INBOX],
+        reply_to: data.email,
+        subject: `[Contact] ${data.subject}`,
+        text: [
+          `Name: ${data.name}`,
+          `Email: ${data.email}`,
+          `Subject: ${data.subject}`,
+          '',
+          data.message,
+        ].join('\n'),
+        html: [
+          `<p><strong>Name:</strong> ${escapeHtml(data.name)}</p>`,
+          `<p><strong>Email:</strong> ${escapeHtml(data.email)}</p>`,
+          `<p><strong>Subject:</strong> ${escapeHtml(data.subject)}</p>`,
+          `<p>${escapeHtml(data.message).replaceAll('\n', '<br />')}</p>`,
+        ].join(''),
+      }),
+    })
+  } catch (error: unknown) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Network error',
+    }
+  }
 
   const payload: unknown = await response.json().catch(() => null)
   if (!response.ok) {
@@ -112,6 +133,27 @@ async function sendContactEmail(
 
 export const POST = async ({ request }: APIContext) => {
   try {
+    const clientIp =
+      getHeaderValue(request, 'x-forwarded-for').split(',')[0].trim() ||
+      getHeaderValue(request, 'cf-connecting-ip') ||
+      getHeaderValue(request, 'x-real-ip') ||
+      'anonymous'
+    const limit = rateLimit.check(
+      `contact:${clientIp}`,
+      'anonymous',
+      CONTACT_RATE_LIMIT,
+      CONTACT_RATE_WINDOW_MS,
+    )
+    if (!limit.allowed) {
+      return jsonResponse(
+        {
+          success: false,
+          message: 'Too many submissions. Please try again later.',
+        },
+        429,
+      )
+    }
+
     const requestBodyText = await request.text()
     const requestBody = parseJsonBody(requestBodyText)
     if (!isRecord(requestBody)) {
@@ -133,6 +175,15 @@ export const POST = async ({ request }: APIContext) => {
           {
             success: false,
             message: `Missing or invalid field: ${field}`,
+          },
+          400,
+        )
+      }
+      if (value.length > FIELD_LIMITS[field as keyof typeof FIELD_LIMITS]) {
+        return jsonResponse(
+          {
+            success: false,
+            message: `${field} is too long.`,
           },
           400,
         )
@@ -182,7 +233,6 @@ export const POST = async ({ request }: APIContext) => {
 
     logger.info('Contact form delivered', {
       resendId: result.id,
-      subject: contactFormData.subject,
     })
 
     return jsonResponse(
