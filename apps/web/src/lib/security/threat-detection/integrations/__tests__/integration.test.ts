@@ -94,7 +94,9 @@ describe('Threat Detection Integration', () => {
       expect((threatDetectionService as any).orchestrator).toBe(
         mockOrchestrator,
       )
-      expect((threatDetectionService as any).rateLimiter).toBe(mockRateLimiter)
+      expect(
+        (threatDetectionService as any).rateLimitingBridge.rateLimiter,
+      ).toBe(mockRateLimiter)
     })
 
     it('should analyze threat data correctly', async () => {

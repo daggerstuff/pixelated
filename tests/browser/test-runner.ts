@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { writeFileSync, mkdirSync } from 'fs'
 import { join } from 'path'
 

@@ -4,6 +4,7 @@ import {
   ResearchQuery,
   QueryResult,
   QueryApproval,
+  ResearchDataPoint,
 } from '@/lib/research/types/research-types'
 import { getLogger } from '@/lib/utils/logger'
 
@@ -677,7 +678,7 @@ export class ResearchQueryEngine {
     // Apply anonymization based on level
     const anonymizedData =
       await this.anonymizationService.anonymizeResearchData(
-        result.data as Record<string, unknown>,
+        result.data as ResearchDataPoint[],
         consentLevel,
       )
 
