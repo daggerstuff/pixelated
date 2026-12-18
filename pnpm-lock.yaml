@@ -239,7 +239,7 @@ overrides:
   gaxios>uuid: '>=11.1.1'
   retry-request>uuid: '>=11.1.1'
   teeny-request>uuid: '>=11.1.1'
-  '@grpc/proto-loader>protobufjs': '>=8.0.2'
+  '@grpc/proto-loader>protobufjs': '>=8.4.1'
   '@hono/node-server': ^2.0.12
   sharp: ^0.35.3
   '@babel/core': ^7.29.7
@@ -247,7 +247,7 @@ overrides:
   '@opentelemetry/api': ^1.9.0
   '@opentelemetry/otlp-proto-exporter-base': ^0.51.1
   '@opentelemetry/propagator-jaeger': ^2.10.0
-  '@opentelemetry/otlp-transformer>protobufjs': 8.0.2
+  '@opentelemetry/otlp-transformer>protobufjs': '>=8.4.1'
   '@tootallnate/once': ^3.0.1
   '@typescript-eslint/typescript-estree>minimatch': ^9.0.9
   '@unocss/astro': ^66.7.0
@@ -322,7 +322,7 @@ overrides:
   openai: npm:openai@6.37.0
   path-to-regexp: 6.3.0
   picomatch: '>=4.0.4'
-  protobufjs: 8.0.2
+  protobufjs: '>=8.4.1'
   qs: ^6.14.2
   react: ^19.2.4
   react-dom: ^19.2.4
@@ -12327,10 +12327,6 @@ packages:
   property-information@7.2.0:
     resolution: {integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==}
 
-  protobufjs@8.0.2:
-    resolution: {integrity: sha512-TNF0rhMsp+g21us9R2aj3iA7JY9pG7G/3zyRiULl6NS+AurvgQ7iWA203QcykDGSosHxMsV+K6GTR15RBWw1bA==}
-    engines: {node: '>=12.0.0'}
-
   protobufjs@8.8.1:
     resolution: {integrity: sha512-d9e9179bjXSJdpJ3+R9fP8hzXsnKLyxTjHLG1dUzje8a27pPyXCe6PrcRtgx2rjoM3IZzHd2vAs+6J/BsO1k7Q==}
     engines: {node: '>=12.0.0'}
@@ -16310,7 +16306,7 @@ snapshots:
     dependencies:
       google-auth-library: 10.9.1(supports-color@10.2.2)
       p-retry: 4.6.2
-      protobufjs: 8.0.2
+      protobufjs: 8.8.1
       ws: 8.23.2(utf-8-validate@6.1.0)
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7)
@@ -26139,11 +26135,6 @@ snapshots:
       react-is: 16.13.1
 
   property-information@7.2.0: {}
-
-  protobufjs@8.0.2:
-    dependencies:
-      '@types/node': 26.6.12
-      long: 5.3.2
 
   protobufjs@8.8.1:
     dependencies:
