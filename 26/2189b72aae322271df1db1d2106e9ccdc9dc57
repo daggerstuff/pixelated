@@ -1,0 +1,34 @@
+agents/advisor-agent/agent/channels/slack-events.ts
+  h_07d84030f79d30 1-12
+agents/advisor-agent/agent/schedules/weekly-train.ts
+  h_07d84030f79d30 1-12
+agents/advisor-agent/pnpm-workspace.yaml
+  h_07d84030f79d30 1-7
+agents/content-agent/pnpm-workspace.yaml
+  h_07d84030f79d30 1-7
+agents/eve-agent/pnpm-workspace.yaml
+  h_07d84030f79d30 1-7
+agents/intake-agent/pnpm-workspace.yaml
+  h_07d84030f79d30 1-8
+agents/pipeline-agent/agent/channels/slack-events.ts
+  h_07d84030f79d30 1-12
+agents/pipeline-agent/pnpm-workspace.yaml
+  h_07d84030f79d30 1-10
+agents/qa-agent/pnpm-workspace.yaml
+  h_07d84030f79d30 1-8
+agents/session-agent/pnpm-workspace.yaml
+  h_07d84030f79d30 1-8
+agents/supervisor-agent/pnpm-workspace.yaml
+  h_07d84030f79d30 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "262189b72aae322271df1db1d2106e9ccdc9dc57",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

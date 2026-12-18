@@ -1,0 +1,19 @@
+apps/web/src/lib/db/security/initialize.ts
+  s_a84ab1dcc73091::t_3da22a3e90a0f9 1-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2361b3607b59f2a359cadb6b18c860e673b791bc",
+  "prompts": {},
+  "sessions": {
+    "s_a84ab1dcc73091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7681ce72-420b-4459-b93a-e874008d6632",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
