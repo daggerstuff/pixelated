@@ -2,18 +2,11 @@ import type { APIContext } from 'astro'
 
 import { createBuildSafeLogger } from '../../lib/logging/build-safe-logger'
 
-// Mock ContactService
 interface ContactFormData {
   name: string
   email: string
   subject: string
   message: string
-}
-
-interface SubmissionContext {
-  ipAddress: string
-  userAgent: string
-  timestamp: string
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -50,156 +43,174 @@ const toContactFormData = (
 const getHeaderValue = (request: Request, headerName: string): string =>
   request.headers.get(headerName) ?? ''
 
-class MockContactService {
-  async submitContactForm(
-    _contactFormData: ContactFormData,
-    _submissionContext: SubmissionContext,
-  ): Promise<{ success: boolean; submissionId: string }> {
-    return { success: true, submissionId: 'mock-submission-id' }
-  }
-}
-// Create a scoped logger for this endpoint
 const logger = createBuildSafeLogger('api/contact')
 
-// Initialize contact service
-const contactService = new MockContactService()
+const CONTACT_INBOX = 'info@pixelatedempathy.com'
+const DEFAULT_FROM = 'Pixelated Empathy <noreply@pixelatedempathy.com>'
+const RESEND_ENDPOINT = 'https://api.resend.com/emails'
 
-// Helper function to get client IP address
-function getClientIP(request: Request): string {
-  // Check for forwarded headers (common in production with load balancers)
-  const forwardedFor = getHeaderValue(request, 'x-forwarded-for')
-  if (forwardedFor) {
-    const ip = forwardedFor.split(',')[0]?.trim() ?? ''
-    logger.debug('Extracted IP from x-forwarded-for', { forwardedFor, ip })
-    return ip
-  } else {
-    logger.debug('No x-forwarded-for header present', { forwardedFor })
+const jsonResponse = (body: unknown, status: number): Response =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+const escapeHtml = (value: string): string =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+
+async function sendContactEmail(
+  data: ContactFormData,
+  apiKey: string,
+  from: string,
+): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const response = await fetch(RESEND_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from,
+      to: [CONTACT_INBOX],
+      reply_to: data.email,
+      subject: `[Contact] ${data.subject}`,
+      text: [
+        `Name: ${data.name}`,
+        `Email: ${data.email}`,
+        `Subject: ${data.subject}`,
+        '',
+        data.message,
+      ].join('\n'),
+      html: [
+        `<p><strong>Name:</strong> ${escapeHtml(data.name)}</p>`,
+        `<p><strong>Email:</strong> ${escapeHtml(data.email)}</p>`,
+        `<p><strong>Subject:</strong> ${escapeHtml(data.subject)}</p>`,
+        `<p>${escapeHtml(data.message).replaceAll('\n', '<br />')}</p>`,
+      ].join(''),
+    }),
+  })
+
+  const payload: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const detail =
+      isRecord(payload) && typeof payload['message'] === 'string'
+        ? payload['message']
+        : `Resend responded with ${response.status}`
+    return { ok: false, error: detail }
   }
 
-  const realIP = getHeaderValue(request, 'x-real-ip')
-  if (realIP) {
-    logger.debug('Extracted IP from x-real-ip', { realIP })
-    return realIP
-  }
-
-  const remoteAddr = getHeaderValue(request, 'x-remote-addr')
-  if (remoteAddr) {
-    logger.debug('Extracted IP from x-remote-addr', { remoteAddr })
-    return remoteAddr
-  }
-
-  // Fallback to localhost for development
-  logger.debug('Falling back to localhost IP', { fallback: '127.0.0.1' })
-  return '127.0.0.1'
+  const id =
+    isRecord(payload) && typeof payload['id'] === 'string'
+      ? payload['id']
+      : undefined
+  return { ok: true, id }
 }
 
 export const POST = async ({ request }: APIContext) => {
-  const startTime = Date.now()
-
   try {
     const requestBodyText = await request.text()
     const requestBody = parseJsonBody(requestBodyText)
     if (!isRecord(requestBody)) {
-      return new Response(
-        JSON.stringify({
+      return jsonResponse(
+        {
           success: false,
           message:
             'Invalid request format. Please check your data and try again.',
-        }),
-        {
-          status: 400,
-          headers: { 'Content-Type': 'application/json' },
         },
+        400,
       )
     }
 
-    // Validate required fields exist
-    const formData = requestBody
     const requiredFields = ['name', 'email', 'subject', 'message']
     for (const field of requiredFields) {
-      const value = formData[field]
+      const value = requestBody[field]
       if (typeof value !== 'string' || !value.trim()) {
-        return new Response(
-          JSON.stringify({
+        return jsonResponse(
+          {
             success: false,
             message: `Missing or invalid field: ${field}`,
-          }),
-          {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
           },
+          400,
         )
       }
     }
 
-    const contactFormData = toContactFormData(formData)
+    const contactFormData = toContactFormData(requestBody)
     if (!contactFormData) {
-      return new Response(
-        JSON.stringify({
+      return jsonResponse(
+        {
           success: false,
           message: 'Invalid request payload format.',
-        }),
-        {
-          status: 400,
-          headers: { 'Content-Type': 'application/json' },
         },
+        400,
       )
     }
 
-    // Prepare submission context
-    const submissionContext = {
-      ipAddress: getClientIP(request),
-      userAgent: request.headers.get('user-agent') ?? 'Unknown',
-      timestamp: new Date().toISOString(),
+    const apiKey = process.env['RESEND_API_KEY']
+    if (!apiKey) {
+      logger.error('Contact form unavailable: RESEND_API_KEY is not configured')
+      return jsonResponse(
+        {
+          success: false,
+          message:
+            'The contact form is temporarily unavailable. Please email info@pixelatedempathy.com directly.',
+        },
+        503,
+      )
     }
 
-    // Submit contact form through service
-    const result = await contactService.submitContactForm(
-      contactFormData,
-      submissionContext,
+    const from = process.env['EMAIL_FROM'] ?? DEFAULT_FROM
+    const result = await sendContactEmail(contactFormData, apiKey, from)
+    if (!result.ok) {
+      logger.error('Contact form delivery failed', {
+        error: result.error,
+        userAgent: getHeaderValue(request, 'user-agent'),
+      })
+      return jsonResponse(
+        {
+          success: false,
+          message:
+            'Your message could not be sent. Please email info@pixelatedempathy.com directly.',
+        },
+        502,
+      )
+    }
+
+    logger.info('Contact form delivered', {
+      resendId: result.id,
+      subject: contactFormData.subject,
+    })
+
+    return jsonResponse(
+      {
+        success: true,
+        message:
+          'Your message has been sent. We aim to reply within two business days.',
+      },
+      200,
     )
-
-    // Log the submission attempt
-    const duration = Date.now() - startTime
-    logger.info('Contact form submission processed', {
-      success: result.success,
-      submissionId: result.submissionId,
-      email: contactFormData.email,
-      ipAddress: submissionContext.ipAddress,
-      duration: `${duration}ms`,
-    })
-
-    // Return response
-    return new Response(JSON.stringify(result), {
-      status: result.success ? 200 : 400,
-      headers: { 'Content-Type': 'application/json' },
-    })
   } catch (error: unknown) {
-    const duration = Date.now() - startTime
-
     logger.error('Contact form submission failed with unexpected error', {
       error: error instanceof Error ? String(error) : 'Unknown error',
       stack: error instanceof Error ? error.stack : undefined,
       userAgent: getHeaderValue(request, 'user-agent'),
-      ip: getClientIP(request),
-      duration: `${duration}ms`,
     })
 
-    return new Response(
-      JSON.stringify({
+    return jsonResponse(
+      {
         success: false,
         message:
-          'An unexpected error occurred. Please try again later or contact support if the problem persists.',
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
+          'An unexpected error occurred. Please try again later or email info@pixelatedempathy.com directly.',
       },
+      500,
     )
   }
 }
 
-// OPTIONS endpoint for CORS preflight
 export const OPTIONS = async () => {
   return new Response(null, {
     status: 200,

@@ -54,16 +54,16 @@ const evaluationChecklist = [
       'Sensitive-workflow evaluation',
       'Founder-led conversations',
     ]}
-    primaryCTA={{ text: 'Request security information', href: '/contact' }}
+    primaryCTA={{ text: 'Plan a pilot review', href: '/contact' }}
     secondaryCTA={{ text: 'See the product demo', href: '/demo-hub' }}
     proof={{
-      label: 'Common trust review topics',
+      label: 'Concrete trust materials',
       body: `<ul>
-        <li>Transcript retention, export, and deletion expectations</li>
-        <li>Access control for supervisors, trainees, and administrators</li>
-        <li>Documentation needs for internal review or procurement</li>
+        <li><a href="/security-overview.txt"><strong>Security &amp; data scope overview</strong></a> — what is implemented, what is not claimed, and how to ask.</li>
+        <li><a href="/privacy"><strong>Privacy policy</strong></a> — data scope, retention, and deletion.</li>
+        <li><a href="/team"><strong>Who builds it</strong></a> — named founder and company details.</li>
       </ul>`,
-      caption: 'What most teams want answered in writing',
+      caption: 'Written material you can review before a call',
     }}
   />
 
@@ -88,6 +88,54 @@ const evaluationChecklist = [
   </section>
 
   <section class="marketing-section marketing-section--soft">
+    <div class="marketing-shell">
+      <div class="marketing-proof-band">
+        <div>
+          <h2 class="marketing-title marketing-title--medium">
+            What is true today, in writing.
+          </h2>
+          <p class="marketing-section-copy">
+            These are the concrete controls and boundaries a review team can
+            check now. The downloadable overview covers the same points.
+          </p>
+          <p>
+            <a
+              class="marketing-inline-link"
+              href="/security-overview.txt"
+              download
+            >
+              Download the security &amp; data scope overview
+            </a>
+          </p>
+        </div>
+
+        <div class="marketing-proof-band__items">
+          <div class="marketing-proof-item">
+            <span>Data scope</span>
+            <strong>
+              Synthetic personas only; no PHI or real client records
+            </strong>
+          </div>
+          <div class="marketing-proof-item">
+            <span>Transport</span>
+            <strong>HTTPS with HSTS, CSP, X-Frame-Options, and nosniff</strong>
+          </div>
+          <div class="marketing-proof-item">
+            <span>At rest</span>
+            <strong>AES-256-GCM for stored account and practice data</strong>
+          </div>
+          <div class="marketing-proof-item">
+            <span>Not claimed</span>
+            <strong>
+              No BAA, no HIPAA audit, no SOC 2, ISO 27001, or NIST attestation
+            </strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="marketing-section">
     <div class="marketing-shell">
       <div class="marketing-proof-band">
         <div>
@@ -121,8 +169,8 @@ const evaluationChecklist = [
       'Required security documentation or procurement questions',
       'Any deployment, access, or environment constraints',
     ]}
-    primaryCTA={{ text: 'Request security information', href: '/contact' }}
-    secondaryCTA={{ text: 'Talk through a pilot', href: '/contact' }}
+    primaryCTA={{ text: 'Plan a pilot review', href: '/contact' }}
+    secondaryCTA={{ text: 'See the product demo', href: '/demo-hub' }}
     note="A trust review should clarify rollout risk, not introduce more ambiguity."
   />
 </BaseLayout>

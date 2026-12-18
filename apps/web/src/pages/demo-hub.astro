@@ -92,12 +92,12 @@ const demos = [
     difficulty: 'HIGH',
     href: '/demo/psychology-pipeline',
     icon: '🧠',
-    stats: { modules: '3', latency: '<500ms' },
+    stats: { modules: '3', sample: 'illustrative' },
   },
   {
     title: 'Mental Health Chat',
     description:
-      'Production-grade chat with MentalLLaMA analysis (falls back to demo mode locally).',
+      'Chat demo with MentalLLaMA analysis (falls back to demo mode locally).',
     status: 'ACTIVE',
     difficulty: 'MEDIUM',
     href: '/mental-health-demo',
@@ -107,16 +107,16 @@ const demos = [
 ]
 
 const liveDemo = {
-  title: 'Live Chat Simulation',
+  title: 'Interactive Chat Demo',
   description:
-    'Experience our AI training system with a real-time therapy session simulation.',
-  status: 'LIVE',
+    'Try a sample therapy session with a synthetic client. Illustrative only — not a clinical tool.',
+  status: 'INTERACTIVE',
 }
 ---
 
 <BaseLayout
-  title="Demo Hub - Experience AI Therapy Training"
-  description="Try our AI-powered therapy training simulations. Practice crisis interventions, bias detection, and complex client scenarios safely."
+  title="Demo Hub — see the training workflow"
+  description="Focused demos of the therapist training workflow: synthetic client rehearsal, transcript review, and supporting product surfaces."
 >
   <!-- Hero Section -->
   <section class="relative overflow-hidden min-h-screen flex items-center py-24 px-4">
@@ -138,16 +138,16 @@ const liveDemo = {
 
       <!-- Headline -->
       <h1 class="text-5xl md:text-7xl font-bold mb-6 leading-tight np-text">
-        EXPLORE THE
+        SEE THE
         <br />
-        PRODUCT SURFACES
+        TRAINING WORKFLOW
       </h1>
 
       <!-- Description -->
       <p class="text-xl md:text-2xl max-w-3xl mx-auto leading-relaxed np-muted mb-12">
-        Explore the product through focused demos covering simulation,
-        analytics, privacy, and supporting workflow components. This page is
-        meant to show what exists, not make inflated claims about what does not.
+        Walk through the therapist training workflow: a synthetic client
+        session, the saved transcript, and the supporting surfaces around it.
+        This page shows what exists today — no outcome claims.
       </p>
 
       <!-- CTA -->
@@ -227,8 +227,8 @@ const liveDemo = {
           SPECIALIZED TRAINING MODULES
         </h2>
         <p class="text-lg max-w-3xl mx-auto np-muted">
-          Each module targets specific therapeutic competencies with measurable
-          outcomes.
+          Focused product surfaces you can open now. Sample values are labeled
+          as illustrative, not measured.
         </p>
       </div>
 
@@ -284,52 +284,6 @@ const liveDemo = {
     </div>
   </section>
 
-  <!-- Metrics Section -->
-  <section class="py-24 px-4" style="background: var(--np-surface);">
-    <div class="max-w-6xl mx-auto">
-      <div class="text-center mb-12">
-        <h2 class="text-3xl md:text-5xl font-bold mb-6 np-text">
-          MEASURABLE OUTCOMES
-        </h2>
-        <p class="text-lg max-w-3xl mx-auto np-muted">
-          Every training session generates actionable data to track your
-          progress.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div class="p-6 text-center" style="background: var(--np-elevated);">
-          <div class="text-4xl font-bold np-text">85%</div>
-          <div class="mt-2 np-mid uppercase tracking-wide text-sm">
-            Diagnostic Accuracy
-          </div>
-          <div class="text-xs np-muted mt-2">Average improvement</div>
-        </div>
-        <div class="p-6 text-center" style="background: var(--np-elevated);">
-          <div class="text-4xl font-bold np-text">300%</div>
-          <div class="mt-2 np-mid uppercase tracking-wide text-sm">
-            Skill Acquisition
-          </div>
-          <div class="text-xs np-muted mt-2">Faster than traditional</div>
-        </div>
-        <div class="p-6 text-center" style="background: var(--np-elevated);">
-          <div class="text-4xl font-bold np-text">78%</div>
-          <div class="mt-2 np-mid uppercase tracking-wide text-sm">
-            Bias Reduction
-          </div>
-          <div class="text-xs np-muted mt-2">Cultural competency</div>
-        </div>
-        <div class="p-6 text-center" style="background: var(--np-elevated);">
-          <div class="text-4xl font-bold np-text">0</div>
-          <div class="mt-2 np-mid uppercase tracking-wide text-sm">
-            Patient Harm
-          </div>
-          <div class="text-xs np-muted mt-2">Perfect safety record</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- CTA Section -->
   <section class="py-24 px-4">
     <div class="max-w-4xl mx-auto text-center">
@@ -346,14 +300,14 @@ const liveDemo = {
           class="px-8 py-4 text-lg font-bold np-cta"
           style="background: var(--np-elevated);"
         >
-          TALK TO THE TEAM →
+          PLAN A PILOT REVIEW →
         </a>
         <a
           href="/features"
           class="px-8 py-4 text-lg font-bold"
           style="background: var(--np-bg); color: var(--np-text); border: 1px solid var(--np-line);"
         >
-          REVIEW FEATURES
+          EXPLORE THE FEATURES
         </a>
       </div>
       <div class="flex flex-wrap justify-center gap-4 text-sm">
@@ -361,19 +315,19 @@ const liveDemo = {
           class="px-3 py-1 font-semibold"
           style="background: var(--np-elevated); border: 1px solid var(--np-line);"
         >
-          ✓ Product walkthroughs available
+          ✓ Synthetic clients only
         </span>
         <span
           class="px-3 py-1 font-semibold np-muted"
           style="border: 1px solid var(--np-line);"
         >
-          ✓ Full support
+          ✓ No PHI required
         </span>
         <span
           class="px-3 py-1 font-semibold np-muted"
           style="border: 1px solid var(--np-line);"
         >
-          ✓ Custom integration
+          ✓ Security overview available
         </span>
       </div>
     </div>

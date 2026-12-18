@@ -92,15 +92,15 @@ const foundations = [
   <MarketingPageHero
     eyebrow="Features"
     title="Every feature earns its place at the review desk."
-    lede="Pixelated Empathy is built around one goal: keep the conversation believable enough to matter, preserve every turn as a record, and turn next week's supervision from a vague recap into a specific, teachable moment."
+    lede="One goal: keep the conversation believable, save every turn as a record, and turn supervision from a vague recap into a specific, teachable moment."
     note="Start with the demo, not a long feature tour"
     trustLine={[
       'Simulation + review',
       'Cohort comparison',
       'Trust-aware rollout',
     ]}
-    primaryCTA={{ text: 'See the product demo', href: '/demo-hub' }}
-    secondaryCTA={{ text: 'Plan a pilot review', href: '/contact' }}
+    primaryCTA={{ text: 'Plan a pilot review', href: '/contact' }}
+    secondaryCTA={{ text: 'See the product demo', href: '/demo-hub' }}
     proof={{
       label: 'Four capability tracks',
       body: `<p><strong>Track 01 — Believable case rehearsal.</strong> Crisis assessment, trauma disclosure, rupture repair, resistance.</p>
@@ -186,15 +186,32 @@ const foundations = [
     </div>
   </section>
 
+  <section class="marketing-section">
+    <div class="marketing-shell">
+      <div class="marketing-grid marketing-grid--3">
+        {foundations.map((item) => (
+          <article class="marketing-card">
+            <span class="marketing-card__label">{item.label}</span>
+            <h3 class="marketing-title marketing-title--medium">
+              {item.label}
+            </h3>
+            <p>{item.body}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
   <section class="marketing-section marketing-section--soft">
     <div class="marketing-shell">
       <div class="marketing-section-header">
         <h2 class="marketing-title marketing-title--medium">
-          Make audit, safety, and vendor readiness part of the training loop.
+          For governance, quality, and procurement teams.
         </h2>
         <p class="marketing-section-copy">
-          These enhancements extend the training workflow into evidence capture,
-          clinical safety stress testing, and executive-ready reporting.
+          Optional extensions for teams that need audit evidence, clinical
+          safety stress testing, and executive reporting. These sit outside the
+          core trainee-and-supervisor training loop and are scoped separately.
         </p>
       </div>
 
@@ -214,22 +231,6 @@ const foundations = [
                 <li>{outcome}</li>
               ))}
             </ul>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <section class="marketing-section">
-    <div class="marketing-shell">
-      <div class="marketing-grid marketing-grid--3">
-        {foundations.map((item) => (
-          <article class="marketing-card">
-            <span class="marketing-card__label">{item.label}</span>
-            <h3 class="marketing-title marketing-title--medium">
-              {item.label}
-            </h3>
-            <p>{item.body}</p>
           </article>
         ))}
       </div>

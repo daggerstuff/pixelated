@@ -9,5 +9,5 @@ export const footerContent = {
     'Keep it if the transcript gives supervisors something concrete to coach from.',
     'Keep it if the retry gets more specific on the next pass.',
   ],
-  proofCTA: { text: 'Talk to the team behind it', href: '/contact' },
+  proofCTA: { text: 'Plan a pilot review', href: '/contact' },
 } as const
