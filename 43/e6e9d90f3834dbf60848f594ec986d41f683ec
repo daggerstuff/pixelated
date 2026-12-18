@@ -1,0 +1,1843 @@
+.coderabbit.yaml
+  s_a3ff4d8556c92e::t_b20e251388cd95 2-3,6,14,16-19,22-35,43-56
+.devcontainer/Dockerfile.devcontainer
+  s_a3ff4d8556c92e::t_e7b010c00c623c 2,11,27-31
+.devcontainer/devcontainer.json
+  s_a3ff4d8556c92e::t_372bb32d205c2c 2
+.env.example
+  s_a3ff4d8556c92e::t_6ca8d73df6834f 10-14,81-92,117-120,122,222,224,227-228,235-267
+.github/AI_REVIEWERS.md
+  s_a3ff4d8556c92e::t_d7801088acae6e 1-54
+.github/actions/setup-node-pnpm/action.yml
+  s_a3ff4d8556c92e::t_8e1552a15c4a98 11,23,42-44,67-69,73,77-78,89-102,111-127
+.github/codeql/README.md
+  s_a3ff4d8556c92e::t_aad46c52846db3 10-11,13
+.github/dependabot.yml
+  s_a3ff4d8556c92e::t_43fe6987c2819d 75-82,117-123,268-281
+.github/security/vulnerability-suppression.md
+  s_a3ff4d8556c92e::t_b1d21084ad738f 11-14,16-18
+.github/workflows/accuracy-gate.yml
+  s_a3ff4d8556c92e::t_d0cc198c58c97e 44,54
+.github/workflows/advisory-agents.yml
+  s_a3ff4d8556c92e::t_71cca6bece7796 38,54
+.github/workflows/advisory-core-lib.yml
+  s_a3ff4d8556c92e::t_fc9a37402ae4dd 52,71
+.github/workflows/advisory-frontend.yml
+  s_a3ff4d8556c92e::t_c754ab7ce8bbdd 49,68
+.github/workflows/ai-validation.yml
+  s_a3ff4d8556c92e::t_4258152267fdfa 41,72
+.github/workflows/api-docs.yml
+  s_a3ff4d8556c92e::t_0d84adcb5200c0 47,52
+.github/workflows/autofix.yml
+  s_a3ff4d8556c92e::t_70f49f00896b2a 1-122
+.github/workflows/baa-compliance-gate.yml
+  s_a3ff4d8556c92e::t_1106ba22a7caa9 85-87
+.github/workflows/bias-audit-monthly.yml
+  s_a3ff4d8556c92e::t_051840593969a3 15,47,53,56-87,92-110,113-115,121-130
+.github/workflows/bias-detection-ci.yml
+  s_a3ff4d8556c92e::t_2ae0ee3997f84e 33,63,256,628
+.github/workflows/browser-tests.yml
+  s_a3ff4d8556c92e::t_35cd1b1e6ee11f 31,59-65,67-68,70,81-90,196,328
+.github/workflows/build-images.yml
+  s_a3ff4d8556c92e::t_9529a0728ddfcc 8-12,16-17,20,23-24,27-151
+.github/workflows/bundle-size.yml
+  s_a3ff4d8556c92e::t_6fa0e159f8ad46 44
+.github/workflows/ci.yml
+  s_a3ff4d8556c92e::t_96f7e9449083b0 59,81-83,95-97,158
+.github/workflows/consent-expiry-check.yml
+  s_a3ff4d8556c92e::t_7dd147c70e909e 25
+.github/workflows/copilot-setup-steps.yml
+  s_a3ff4d8556c92e::t_202455b9dae292 30,40-41,62
+.github/workflows/dast.yml
+  s_a3ff4d8556c92e::t_4a679dbdb79bc1 46,91
+.github/workflows/db-migrate.yml
+  s_a3ff4d8556c92e::t_575d1f95a52066 55
+.github/workflows/deploy-cloudflare.yml
+  s_a3ff4d8556c92e::t_dc9d679fbc8ff7 10-14,18-19,22-23,26,29-48,50-116,118-132,134-137,139-147,149-165,167-173,175-180,182-193,195-201,203-207,209-212,214-223,225-291,293-308,310-342
+.github/workflows/devcontainer.yml
+  s_a3ff4d8556c92e::t_fbd2992393e38e 6,49-50,52-53
+.github/workflows/devops-bridge.yml
+  s_a3ff4d8556c92e::t_8279e76c2e577d 1-65
+.github/workflows/docs-deploy.yml
+  s_a3ff4d8556c92e::t_33da898782f3fb 35
+.github/workflows/error-insight.yml
+  s_a3ff4d8556c92e::t_94af00368781d4 4-5,13-23,26-46,48-49,51-52,54-57,59-68
+.github/workflows/flaky-detection.yml
+  s_a3ff4d8556c92e::t_24084f0bf063cd 44
+.github/workflows/labeler.yml
+  s_a3ff4d8556c92e::t_fcad4f494bf8ad 5-14,21-22,25,31-35,37
+.github/workflows/lighthouse.yml
+  s_a3ff4d8556c92e::t_777b438187d79b 24,46-49,103-106,118-145,147-201,205-208,214,219,221-222,226-229,234-249
+.github/workflows/migration-validation.yml
+  s_a3ff4d8556c92e::t_7ae5f2407a2e09 163
+.github/workflows/modal.yml
+  s_a3ff4d8556c92e::t_dd7c8edd6eebfb 1-111
+.github/workflows/monitoring.yml
+  s_a3ff4d8556c92e::t_8e62c6f9ae7b0c 13
+.github/workflows/openapi-validation.yml
+  s_a3ff4d8556c92e::t_f181c05806c677 78,143,165
+.github/workflows/pr-agent.yml
+  s_a3ff4d8556c92e::t_ba4284c49aa4e4 17-19,26-37,39-40,43-84
+.github/workflows/px-agents.yml
+  s_a3ff4d8556c92e::t_cd520015ef069f 17-26,29-31,34-45,47-50,52-53,55-64,66-119,121-183,185-213,215-225,227-230,232-233,235-252
+.github/workflows/quality.yml
+  s_a3ff4d8556c92e::t_28aceae461a2d3 57,152-157,256,262-405,424,440,465,493,515,531,554
+.github/workflows/release-notes.yml
+  s_a3ff4d8556c92e::t_b6a1be350c87d6 35
+.github/workflows/sdk-generation.yml
+  s_a3ff4d8556c92e::t_e7cb0604b87733 123
+.github/workflows/security-deep.yml
+  s_a3ff4d8556c92e::t_739630a2dc812a 9,101-102,104,107,109,128-137,220,274,280,288,339,364,388,399,418,482,530
+.github/workflows/security.yml
+  s_a3ff4d8556c92e::t_daedd23c35e9c7 8,92,179
+.github/workflows/sentry-build.yml
+  s_a3ff4d8556c92e::t_1f0e59d4f82242 4-5,8-16,19-22,25-34,36-39,41-43,45-48,50-62,64-69,71-83
+.github/workflows/smoke-tests.yml
+  s_a3ff4d8556c92e::t_63d4bbdf79613e 33,71-77,79-80,82,93-102,191
+.github/workflows/usability-tests.yml
+  s_a3ff4d8556c92e::t_17f5cd0a21adc4 31,65-71,73-74,76,87-96,181
+.github/workflows/vercel-policy.md
+  s_a3ff4d8556c92e::t_9ec03dbc7b76be 11,24-55,66,68,71-73,89
+.github/workflows/vercel.yml
+  s_a3ff4d8556c92e::t_a13f4d6350a674 8-34,37-38,41-42,45,48-64,66-68,70-73,75-83,85-94,96-98,100-103,105-123
+.gitignore
+  s_a3ff4d8556c92e::t_c89cd879392346 28,88,230-234,306-311,369,512-515,663-670
+.linear/agent.md
+  s_a3ff4d8556c92e::t_f73d941fc3c6b0 1-34
+.linear/environment.json
+  s_a3ff4d8556c92e::t_d8ebc8a18a6fd4 1-23
+.lintstagedrc.json
+  s_a3ff4d8556c92e::t_681ecb4ccf0b30 6-8,14
+.nvmrc
+  s_a3ff4d8556c92e::t_f88887a43580dc 1
+.oxfmtrc.jsonc
+  s_a3ff4d8556c92e::t_3404337624afac 13-18,88-100
+.oxlintrc.json
+  s_a3ff4d8556c92e::t_724d5e8adaf327 9,17-19,284-285
+.pr_agent.toml
+  s_a3ff4d8556c92e::t_ae034240cd6683 38
+AGENTS.md
+  s_a3ff4d8556c92e::t_0e4922e9dce052 38-51,118-119,125-159
+CONTRIBUTING.md
+  s_a3ff4d8556c92e::t_19a0bf377e2749 52,55
+DESIGN.md
+  s_a3ff4d8556c92e::t_97d56897cc8f46 122-125,201,307,362,365-367,483-486
+Dockerfile
+  s_a3ff4d8556c92e::t_b9c6671952d905 5,21
+Makefile
+  s_a3ff4d8556c92e::t_195fd14f277064 4,80-85,123-148,161-165
+PROJECT_OUTLINE.md
+  s_a3ff4d8556c92e::t_f63a82148a0f8f 17-24,76,94,155,191-193,195-198
+README.md
+  s_a3ff4d8556c92e::t_983710e00be154 45-46,136,226-227
+SECURITY.md
+  s_a3ff4d8556c92e::t_d47eaec51a156b 61-90
+TASTES.md
+  s_a3ff4d8556c92e::t_4483708b7292fa 89-91,125-129
+agents/Dockerfile
+  s_a3ff4d8556c92e::t_ce745e53c5629f 1,4,17-20,36
+agents/advisor-agent/.env.example
+  s_a3ff4d8556c92e::t_ad560b391e3ae2 1-25
+agents/advisor-agent/.gitignore
+  s_a3ff4d8556c92e::t_1d37d777b993f3 12-14
+agents/advisor-agent/README.md
+  s_a3ff4d8556c92e::t_b2e301af8ae312 15
+agents/advisor-agent/agent/connections/training-infra-mcp.ts
+  s_a3ff4d8556c92e::t_54349369a04426 3-6,11-17
+agents/advisor-agent/agent/connections/workers-ai-mcp.ts
+  s_a3ff4d8556c92e::t_82f8b10848b5c2 10
+agents/advisor-agent/agent/foresight-client.ts
+  s_a3ff4d8556c92e::t_b4dc44c9c0b3ae 15,51-60,88-94,123
+agents/advisor-agent/agent/hooks/loop_guard.ts
+  s_a3ff4d8556c92e::t_3e1c75db697f7f 25-27,31-32
+agents/advisor-agent/agent/instructions.md
+  s_a3ff4d8556c92e::t_e81cfb72358966 52-77
+agents/advisor-agent/agent/lib/training-infra-client.ts
+  s_a3ff4d8556c92e::t_8f3c6677a0f073 1-173
+agents/advisor-agent/agent/lib/workers-ai.ts
+  s_a3ff4d8556c92e::t_30a2a6a37cc1b7 5,28
+agents/advisor-agent/agent/schedules/weekly-recipe-review.ts
+  s_a3ff4d8556c92e::t_2f0b384959e104 1-100
+agents/advisor-agent/package.json
+  s_a3ff4d8556c92e::t_f2d46fb178170f 18,20,25,27-28,35
+agents/advisor-agent/start-local.sh
+  s_a3ff4d8556c92e::t_828268429b55c4 1-10
+agents/advisor-agent/tests/weekly_recipe_review.test.ts
+  s_a3ff4d8556c92e::t_f3933ef799cc48 1-148
+agents/content-agent/.env.example
+  s_a3ff4d8556c92e::t_8f1d84c54bf78c 1-15
+agents/content-agent/.gitignore
+  s_a3ff4d8556c92e::t_d852f156672a50 6-9
+agents/content-agent/agent/connections/workers-ai-mcp.ts
+  s_a3ff4d8556c92e::t_26569d387ef603 9
+agents/content-agent/agent/foresight-client.ts
+  s_a3ff4d8556c92e::t_38d6891ba42af9 15,51-60,88-94,123
+agents/content-agent/agent/hooks/loop_guard.ts
+  s_a3ff4d8556c92e::t_03698a6f5c073b 25-27,31-32
+agents/content-agent/agent/lib/workers-ai.ts
+  s_a3ff4d8556c92e::t_d8dab280c00a76 5,27,42
+agents/content-agent/agent/tools/score_thread.ts
+  s_a3ff4d8556c92e::t_2355d9340cf45c 112
+agents/content-agent/package.json
+  s_a3ff4d8556c92e::t_913b9c7b30cac6 20,22,27,29-31,38
+agents/content-agent/start-local.sh
+  s_a3ff4d8556c92e::t_0fc3af6fb38360 1-10
+agents/deploy/.env.agents.example
+  s_a3ff4d8556c92e::t_4ee75ae3b6ee30 22-44
+agents/deploy/README.md
+  s_a3ff4d8556c92e::t_5a6ec53334a7ce 10,171-185
+agents/deploy/docker-compose.yaml
+  s_a3ff4d8556c92e::t_0eb6e412082b3c 52-55,73-76,93-96,129-132,149-153,170-173,190-193
+agents/deploy/slack-app-manifest.yaml
+  s_a3ff4d8556c92e::t_3d594667ca3b35 1-67
+agents/deploy/slack-oauth-callback.py
+  s_a3ff4d8556c92e::t_03bc2b19fb4d35 1-35
+agents/deploy/systemd/install.sh
+  s_a3ff4d8556c92e::t_30e324e61b6d3d 9,37,53-71
+agents/eve-agent/.env.example
+  s_a3ff4d8556c92e::t_f80cb4844065d4 1-14
+agents/eve-agent/agent/hooks/loop_guard.ts
+  s_a3ff4d8556c92e::t_fbf9f8795396f0 25-27,31-32
+agents/eve-agent/agent/lib/hackathon.ts
+  s_a3ff4d8556c92e::t_ff0e15d3321781 1-52
+agents/eve-agent/agent/tools/clean_corpus.ts
+  s_a3ff4d8556c92e::t_18e4a93017efbb 7-8,39-50,54,68
+agents/eve-agent/agent/tools/evaluate_corpus_gate.ts
+  s_a3ff4d8556c92e::t_a2bc16f34b33d1 7-8,18-27,31,33
+agents/eve-agent/agent/tools/regenerate_record.ts
+  s_a3ff4d8556c92e::t_c59022a724a82a 7-8,34-43,47,49,64
+agents/eve-agent/package.json
+  s_a3ff4d8556c92e::t_f1a0c025a79e89 19,21,27,29-30,40
+agents/eve-agent/start-local.sh
+  s_a3ff4d8556c92e::t_7c4773b70ba9b1 1-19
+agents/eve-agent/tests/tools.test.ts
+  s_a3ff4d8556c92e::t_7f46946ff82de8 16-23,153-166
+agents/intake-agent/.env.example
+  s_a3ff4d8556c92e::t_a72431ef361125 1-15
+agents/intake-agent/agent/foresight-client.ts
+  s_a3ff4d8556c92e::t_80842c82acf8f4 8,44-53,81-87
+agents/intake-agent/agent/hooks/loop_guard.ts
+  s_a3ff4d8556c92e::t_0f87d5faccc97f 25-27,31-32
+agents/intake-agent/agent/lib/workers-ai.ts
+  s_a3ff4d8556c92e::t_eb8ce2de716894 19
+agents/intake-agent/package.json
+  s_a3ff4d8556c92e::t_69cef94e7e96eb 20,22,28,30-31,41
+agents/intake-agent/start-local.sh
+  s_a3ff4d8556c92e::t_8882126c8a1875 1-10
+agents/pipeline-agent/.env.example
+  s_a3ff4d8556c92e::t_bed2486ccdc452 1-24
+agents/pipeline-agent/.gitignore
+  s_a3ff4d8556c92e::t_5343ecc42a5b26 12-14
+agents/pipeline-agent/README.md
+  s_a3ff4d8556c92e::t_97f3210dff1ad9 14,19
+agents/pipeline-agent/agent/connections/training-infra-mcp.ts
+  s_a3ff4d8556c92e::t_a5df559097d65d 4-7,14
+agents/pipeline-agent/agent/connections/workers-ai-mcp.ts
+  s_a3ff4d8556c92e::t_a17502d91a4002 13
+agents/pipeline-agent/agent/foresight-client.ts
+  s_a3ff4d8556c92e::t_c94ee9025bafe5 15,51-60,88-94,123
+agents/pipeline-agent/agent/hooks/loop_guard.ts
+  s_a3ff4d8556c92e::t_dacb062b5a6313 25-27,31-32
+agents/pipeline-agent/agent/instructions.md
+  s_a3ff4d8556c92e::t_06fb90e07a53a3 84,89-104
+agents/pipeline-agent/agent/lib/training-infra-client.ts
+  s_a3ff4d8556c92e::t_6f979b0959b062 1-146
+agents/pipeline-agent/agent/lib/workers-ai.ts
+  s_a3ff4d8556c92e::t_e19008baf9483f 5,28
+agents/pipeline-agent/agent/schedules/weekly-train.ts
+  s_a3ff4d8556c92e::t_dd6536b45ceb52 3-100,104-147
+agents/pipeline-agent/agent/tools/check_pipeline_health.ts
+  s_a3ff4d8556c92e::t_ec5b443381df7a 6-107,111-113,132,139-140,145,147-148
+agents/pipeline-agent/agent/tools/check_training_job.ts
+  s_a3ff4d8556c92e::t_e881b2dd697e34 1-81
+agents/pipeline-agent/agent/tools/curate_dataset.ts
+  s_a3ff4d8556c92e::t_286cf5dd3f349d 2,5-8,14-20,27,30-97,100-103,105,107-108,110-115,120-133
+agents/pipeline-agent/agent/tools/evaluate_pipeline_review.ts
+  s_a3ff4d8556c92e::t_93e47feec14bc6 10,19-23,30-32,39-43,57-71,148-157,213-228,232-233
+agents/pipeline-agent/agent/tools/promote_to_production.ts
+  s_a3ff4d8556c92e::t_035a2e55fbee97 4-6,8-9,15-17,23-26,31-44,47-93,95,98-106,109-110,116
+agents/pipeline-agent/agent/tools/promote_to_staging.ts
+  s_a3ff4d8556c92e::t_4fc4f021035bc0 7,9-14,24-26,31-35,40-53,56-94,149-150,153-160,162-167,174-176
+agents/pipeline-agent/agent/tools/rollback_model.ts
+  s_a3ff4d8556c92e::t_2767ca6da98a73 36
+agents/pipeline-agent/agent/tools/run_evaluation.ts
+  s_a3ff4d8556c92e::t_d3eff4d19ccab5 6,51-85,95,98-104
+agents/pipeline-agent/agent/tools/run_training.ts
+  s_a3ff4d8556c92e::t_6a01c5a6c6f957 2,5-8,19-20,26-28,35-38,43-44,46,48-108,110-115,118-125,127-133
+agents/pipeline-agent/package.json
+  s_a3ff4d8556c92e::t_b73a55f2fe5ea7 21-24,26,28,33,35-37,44
+agents/pipeline-agent/pnpm-workspace.yaml
+  s_a3ff4d8556c92e::t_e6411b1b716d07 9-10
+agents/pipeline-agent/start-local.sh
+  s_a3ff4d8556c92e::t_2c4728408cc21b 1-10
+agents/pipeline-agent/tests/check_pipeline_health.test.ts
+  s_a3ff4d8556c92e::t_d01bc56d07ed71 15-49,52,59,67,70,77,80-89
+agents/pipeline-agent/tests/curate_dataset.test.ts
+  s_a3ff4d8556c92e::t_917c9876a72826 2,6-21,25-41,47-62,65-70,76-100
+agents/pipeline-agent/tests/mcp-connections.test.ts
+  s_a3ff4d8556c92e::t_9c764406b7c6f3 1-63
+agents/pipeline-agent/tests/pipeline-lifecycle.integration.test.ts
+  s_a3ff4d8556c92e::t_699651bf9a7172 19-42,59,62-64,68,72,77,87
+agents/pipeline-agent/tests/promote_production_rollback.test.ts
+  s_a3ff4d8556c92e::t_a3903f3247dbb3 2,4,8-11,15-23,35-57
+agents/pipeline-agent/tests/promote_to_staging.test.ts
+  s_a3ff4d8556c92e::t_d2df99ffbdb9e0 7,16-20,30-37,50,73-96
+agents/pipeline-agent/tests/run_evaluation.test.ts
+  s_a3ff4d8556c92e::t_faeec38014bcc1 10-19,32-87
+agents/pipeline-agent/tests/run_training.test.ts
+  s_a3ff4d8556c92e::t_4efed9df9bbc68 2,6-21,30,33-37,39-44,49-107,117-126
+agents/pipeline-agent/tests/weekly_train_schedule.test.ts
+  s_a3ff4d8556c92e::t_dc3d9783b712e9 1-128
+agents/px.config.json
+  s_a3ff4d8556c92e::t_4f34749745c523 5
+agents/qa-agent/.env.example
+  s_a3ff4d8556c92e::t_2aababb1ce21be 1-19
+agents/qa-agent/.gitignore
+  s_a3ff4d8556c92e::t_3fd12c448c6789 12-14
+agents/qa-agent/README.md
+  s_a3ff4d8556c92e::t_e04527568e5bbe 35
+agents/qa-agent/agent/connections/workers-ai-mcp.ts
+  s_a3ff4d8556c92e::t_8575a2a0fc0a30 10
+agents/qa-agent/agent/foresight-client.ts
+  s_a3ff4d8556c92e::t_e8cb8eec74b8e1 15,51-60,88-94
+agents/qa-agent/agent/hooks/loop_guard.ts
+  s_a3ff4d8556c92e::t_c7d53379aa03de 25-27,31-32
+agents/qa-agent/agent/lib/workers-ai.ts
+  s_a3ff4d8556c92e::t_5fba73244ae2bd 5,27
+agents/qa-agent/agent/tools/detect_emotional_patterns.ts
+  s_a3ff4d8556c92e::t_92bca828c586d2 73
+agents/qa-agent/agent/tools/score_session.ts
+  s_a3ff4d8556c92e::t_6a1bc9c36b7e12 53
+agents/qa-agent/package.json
+  s_a3ff4d8556c92e::t_597b34bb5b7878 21-24,26,28,33,35-37,44
+agents/qa-agent/start-local.sh
+  s_a3ff4d8556c92e::t_ab68d3b815f778 1-10
+agents/session-agent/.env.example
+  s_a3ff4d8556c92e::t_11c8495ef84e71 1-19
+agents/session-agent/.gitignore
+  s_a3ff4d8556c92e::t_ebbac22ea97a7f 12-14
+agents/session-agent/README.md
+  s_a3ff4d8556c92e::t_a1ec00e19fddee 8-20
+agents/session-agent/agent/connections/workers-ai-mcp.ts
+  s_a3ff4d8556c92e::t_5357cd8d116c9a 13
+agents/session-agent/agent/foresight-client.ts
+  s_a3ff4d8556c92e::t_4e6d3fd124586a 16,52-61,89-95
+agents/session-agent/agent/hooks/loop_guard.ts
+  s_a3ff4d8556c92e::t_ee58ff8d3a0244 25-27,31-32
+agents/session-agent/agent/hooks/pii_scrubber.ts
+  s_a3ff4d8556c92e::t_b92a4b7684a4a2 11-13
+agents/session-agent/agent/lib/workers-ai.ts
+  s_a3ff4d8556c92e::t_4bb961a8c03597 8,31
+agents/session-agent/agent/tools/analyze_emotion.ts
+  s_a3ff4d8556c92e::t_9d1544b329d6ef 49,77
+agents/session-agent/agent/tools/analyze_pace.ts
+  s_a3ff4d8556c92e::t_fa296cb69554b0 5,78-80,83,126
+agents/session-agent/agent/tools/check_clinical_boundary.ts
+  s_a3ff4d8556c92e::t_f3e2c5cab1fd05 40,84
+agents/session-agent/package.json
+  s_a3ff4d8556c92e::t_175e533fb94a49 21-24,26,28-29,35,37,39-40,50
+agents/session-agent/start-local.sh
+  s_a3ff4d8556c92e::t_550e096a216779 1-10
+agents/supervisor-agent/.env.example
+  s_a3ff4d8556c92e::t_769b8a443ba6a9 1-30
+agents/supervisor-agent/agent/foresight-client.ts
+  s_a3ff4d8556c92e::t_a30910782e0ae4 8,44-53,81-87
+agents/supervisor-agent/agent/hooks/loop_guard.ts
+  s_a3ff4d8556c92e::t_58a6d3d4aa907d 25-27,31-32
+agents/supervisor-agent/agent/lib/workers-ai.ts
+  s_a3ff4d8556c92e::t_c381dfe849fb93 19
+agents/supervisor-agent/package.json
+  s_a3ff4d8556c92e::t_b5c4ae49bd993f 20,22,28,30-31,41
+agents/supervisor-agent/start-local.sh
+  s_a3ff4d8556c92e::t_605193e885f331 1-10
+apps/web/openapi/ehr-api.yaml
+  s_a3ff4d8556c92e::t_45dc206f7a08ff 35-42,84-85,206,213-217,233-234,238,248-252,261-262,394-396,403-407,419-420,424,434-438,447-472,607-609,616-620,632-633,637,647-651,660-685,1249-1251,1258-1262,1274-1275,1279,1289-1293,1302-1329,1434-1457,1509,1511-1514,1520-1543,1545-1546,1549-1552,1599-1651,1676-1687,1730-1749,1769,2463-2518
+apps/web/public/images/explainers/README.md
+  s_a3ff4d8556c92e::t_b5f3c0abff4d22 147-149,152
+apps/web/public/js/speed-insights-before-send.js
+  s_a3ff4d8556c92e::t_dad6f3ea702c12 1-5
+apps/web/src/components/AIChat.astro
+  s_a3ff4d8556c92e::t_0c881234b84f41 14-15,25,28,47
+apps/web/src/components/BlogPostCard.astro
+  s_a3ff4d8556c92e::t_3e53bcf7258539 3,37,46,55,75,99
+apps/web/src/components/MentalHealthChatDemo.astro
+  s_a3ff4d8556c92e::t_4814cb14b4ded1 31-32
+apps/web/src/components/MentalHealthChatDemoReact.tsx
+  s_a3ff4d8556c92e::t_6886f8b70cf40d 67
+apps/web/src/components/ProfessionalHero.astro
+  s_a3ff4d8556c92e::t_24bdf696624bd3 34
+apps/web/src/components/SearchDemo.astro
+  s_a3ff4d8556c92e::t_fbdc0356b352c2 18
+apps/web/src/components/accessibility/LiveRegionSystem.astro
+  s_a3ff4d8556c92e::t_dba7b0ba7e57bf 28,37,45,53
+apps/web/src/components/admin/AccessRequestsLog.astro
+  s_a3ff4d8556c92e::t_885914278a6192 101,103,105,109,112-113,118,122,125-126,131,133,136-137,146-147,154,162,164,176,180,187,193,199,205,211,217,220,223,226,228,233,249,251,253-254,262,268,280,287,293,300,308,314,325,327,335-336,349,364,379,390,399
+apps/web/src/components/admin/AdminPortalShell.astro
+  s_a3ff4d8556c92e::t_302753f7d4c387 12,14-15,22,26,31,44,51-52
+apps/web/src/components/admin/AdminSidebarNav.astro
+  s_a3ff4d8556c92e::t_63adfc3ddb1b04 57,59
+apps/web/src/components/admin/BackupSecurityManager.astro
+  s_a3ff4d8556c92e::t_a60e98191919c0 20-23,299
+apps/web/src/components/admin/DLPRulesManager.astro
+  s_a3ff4d8556c92e::t_e0e76b30e2a40d 11,13-16,25-26,64,66
+apps/web/src/components/admin/DataDeletionLog.astro
+  s_a3ff4d8556c92e::t_bc6bb99aae3d52 122-123,127-129,134,136-137,142,146-148,153,157-158,169,172,178-180,187,196,210,220,222,229,235,241,247,253,259,265,271,277,280,283,293,296,298,303,305,311,319,326,332,337,344,349,373,376,383,394,398,401,406-407,411
+apps/web/src/components/admin/DataDeletionRequestForm.astro
+  s_a3ff4d8556c92e::t_84fa92d47809d1 79-80,97,110,127,151,170,184,192,195,202,239,262,269,282,291,296,303,320,326,328
+apps/web/src/components/admin/DataRetentionSystem.astro
+  s_a3ff4d8556c92e::t_14c8d659924cf6 104,106,109,115-118,123-125,130-132,139,145,147,153-154,156,159,162,165,168,171,178-179,187-190,192,198,205,212,225,231,233,238,240-241,244,246-247,253,263,266,273,286,290,294,300,318,326,341,347,364,367,373
+apps/web/src/components/admin/PatientRightsSystem.astro
+  s_a3ff4d8556c92e::t_2d5c619228db5f 11-15,359,363,392,396,403,413-414,419,424,432,444,456,467,475-476,484,491,497,503,509,515,521,527,533,540-541,549,551,564,578,586,592,599,602,610,612,624,627,659,663,665,668-669,681,685,695,705,714,722,739-740,743,747,757,760,764,768,773,776,779,782,792,794-795,808,810,823,825,842,845,849,851,860-861,868,871,873,875,886,895-896,904,910,913,915,924,933,940
+apps/web/src/components/admin/RetentionAuditLogs.astro
+  s_a3ff4d8556c92e::t_d0d06464046dfc 130,132,135,142,146,152,164,170,184,191,198,205,210,214,222,224,230,232,241-242,244,247,250,253,256,259,262,265,272-273,283,287,292-293,297-298,301,304,310,312,317,324,334,343,348,353
+apps/web/src/components/admin/RetentionReports.astro
+  s_a3ff4d8556c92e::t_8841d3b9a2dd93 118,120,123,129-132,137-139,144-146,153,157,159,164,166-167,175,178,187,189,199,205,219,224-225,227,230,233,236,239,242,245,252-253,256,261,263,268,271,275,279,286,288,294,301,305,308,321,325-326,328,335,340,345,360,367,372,378,383,393,402,417,432,447,462,476,480,486
+apps/web/src/components/admin/SecuritySubmenu.astro
+  s_a3ff4d8556c92e::t_d9e7502c5e48b2 96-97,109,111,118
+apps/web/src/components/admin/SimpleAdminLayout.astro
+  s_a3ff4d8556c92e::t_e7406de5027cfb 2
+apps/web/src/components/admin/TransferAuditLog.astro
+  s_a3ff4d8556c92e::t_3f3a4b166e6e43 109,111,114,121,127-128,133,139,142,152,162,171-173,175,178,181,184,187,190,193,196,203-204,211-213,221-222,224,229,235,240,246,253,260,270,279,285,291,297
+apps/web/src/components/admin/bias-detection/BiasDashboard.components.tsx
+  s_a3ff4d8556c92e::t_d4f07b2a655c61 1244-1323,1335-1340,1343-1348
+apps/web/src/components/admin/consent/ConsentDashboard.astro
+  s_a3ff4d8556c92e::t_885f50d6b757d5 2,6,9,126-127,129-130,132-133,161,166,173,259,296,313,321,323,334,343,345,357,360,380,386,395
+apps/web/src/components/admin/dlp/DLPActivityLogs.astro
+  s_a3ff4d8556c92e::t_fe284bf3273bcd 5-6,9,79,85,98,101
+apps/web/src/components/admin/dlp/DLPRulesList.astro
+  s_a3ff4d8556c92e::t_d59def8c6a89c6 5-8,10,42,44,65,84
+apps/web/src/components/ai/SyntheticTherapyDemo.tsx
+  s_a3ff4d8556c92e::t_3dde080089da8e 347-349
+apps/web/src/components/analytics/TableWidget.tsx
+  s_a3ff4d8556c92e::t_4372288c977061 19
+apps/web/src/components/auth/Auth0UserProfile.tsx
+  s_a3ff4d8556c92e::t_c1fdad01d1b39f 1,3-5,11,15-17,20,25-26,30,32-33,38-39,45
+apps/web/src/components/auth/LoginForm.tsx
+  s_a3ff4d8556c92e::t_f974ed6f6a68e0 6,58-65,68-69,71,161,233
+apps/web/src/components/auth/ProtectedRoute.tsx
+  s_a3ff4d8556c92e::t_d891acd754d4de 25,33-36,39,42,47
+apps/web/src/components/auth/RegisterForm.tsx
+  s_a3ff4d8556c92e::t_f2b356697cf50f 4,95,100-104,129-136,139
+apps/web/src/components/auth/ResetPasswordForm.tsx
+  s_a3ff4d8556c92e::t_b4f7bf6d04370d 11-12,37,39
+apps/web/src/components/base/Backdrop.astro
+  s_a3ff4d8556c92e::t_3d221ec0a1cd0f 6
+apps/web/src/components/base/Categorizer.astro
+  s_a3ff4d8556c92e::t_5a758d734fe238 3,18,22,27
+apps/web/src/components/base/Divider.astro
+  s_a3ff4d8556c92e::t_ea203fa01d508e 9
+apps/web/src/components/base/Footer.astro
+  s_a3ff4d8556c92e::t_ade8e53c4246bb 9-11
+apps/web/src/components/base/Head.astro
+  s_a3ff4d8556c92e::t_7ddeea09a038bc 2-3
+apps/web/src/components/base/Link.astro
+  s_a3ff4d8556c92e::t_02181455f989f7 4-5,47,58-83
+apps/web/src/components/base/NavItem.astro
+  s_a3ff4d8556c92e::t_597d93f3c220b1 58,88
+apps/web/src/components/base/PostMeta.astro
+  s_a3ff4d8556c92e::t_62cb3d63428953 3,27
+apps/web/src/components/blog/PostCard.astro
+  s_a3ff4d8556c92e::t_5de61c32ced28c 3,32,35,38,47,63,75,81,85,95
+apps/web/src/components/client/ClientHeader.astro
+  s_a3ff4d8556c92e::t_c13137f7208040 12,17,22,25,31,37,53,57
+apps/web/src/components/dashboard/TherapyProgressCharts.astro
+  s_a3ff4d8556c92e::t_c2d88026dfbb60 35,38,44,53-57,130-133,185,189,193,201-203,206-207,210-211
+apps/web/src/components/marketing/HeroTabs.astro
+  s_a3ff4d8556c92e::t_556a6e3ac346a2 8,38
+apps/web/src/components/marketing/MarketingCTA.astro
+  s_a3ff4d8556c92e::t_d6eab46621f703 13,27
+apps/web/src/components/marketing/MarketingPageHero.astro
+  s_a3ff4d8556c92e::t_6424012b3e408d 22,37
+apps/web/src/components/media/BackgroundImage.astro
+  s_a3ff4d8556c92e::t_9c15932c7e9add 3
+apps/web/src/components/media/OptimizedImage.astro
+  s_a3ff4d8556c92e::t_40cc1823179eb8 3
+apps/web/src/components/media/ResponsiveImage.astro
+  s_a3ff4d8556c92e::t_918b8faaaba409 3
+apps/web/src/components/mizu/Footer.astro
+  s_a3ff4d8556c92e::t_2b9ce98b752e05 367-454
+apps/web/src/components/mizu/Navbar.astro
+  s_a3ff4d8556c92e::t_9d90fc2288db54 12,67,344-352
+apps/web/src/components/nav/NavBar.astro
+  s_a3ff4d8556c92e::t_0945e5a8c1d02a 5-8,28,33,58
+apps/web/src/components/nav/NavItem.astro
+  s_a3ff4d8556c92e::t_ffb70296d5f35f 4,38,40,55
+apps/web/src/components/nav/NavSwitch.astro
+  s_a3ff4d8556c92e::t_72163888feef3a 6,18,23
+apps/web/src/components/security/SecurityDashboard.astro
+  s_a3ff4d8556c92e::t_ae9e3c10213177 56-57,77-79,84-85,90-91,96-97,100,104,108,119,127,130,133,136,141,144,147-148,150,152,154,156-157
+apps/web/src/components/session/SessionList.astro
+  s_a3ff4d8556c92e::t_525320190e86f1 31-32,42,46,48,57-65
+apps/web/src/components/toc/Toc.astro
+  s_a3ff4d8556c92e::t_ca3215cc00fe14 2-3,8,54-56
+apps/web/src/components/toc/TocButton.astro
+  s_a3ff4d8556c92e::t_da67aee318e38a 6,14,16
+apps/web/src/components/ui/AccessibleNavigation.astro
+  s_a3ff4d8556c92e::t_b722ea4ad78d54 78,92,94,97,103,121,129,134,162,164,166,178,184,202,216,228,237,241,243,245
+apps/web/src/components/ui/Alert.astro
+  s_a3ff4d8556c92e::t_239dacf1e55c28 3,63,68,76,80
+apps/web/src/components/ui/AlertDescription.astro
+  s_a3ff4d8556c92e::t_969d9c0b8c1f69 3,11
+apps/web/src/components/ui/AlertTitle.astro
+  s_a3ff4d8556c92e::t_0c89da5e0ec072 3
+apps/web/src/components/ui/Badge.astro
+  s_a3ff4d8556c92e::t_6b3a32cc5b8ce4 2
+apps/web/src/components/ui/BrutalistInput.astro
+  s_a3ff4d8556c92e::t_edbc5d59d6ae43 48
+apps/web/src/components/ui/Button.astro
+  s_a3ff4d8556c92e::t_c412d026fd49ae 2,4,76,108
+apps/web/src/components/ui/Card.astro
+  s_a3ff4d8556c92e::t_38232ef8625838 3,14
+apps/web/src/components/ui/CardAction.astro
+  s_a3ff4d8556c92e::t_2855bfb3674339 3
+apps/web/src/components/ui/CardContent.astro
+  s_a3ff4d8556c92e::t_f4e285dd1ad607 3,11
+apps/web/src/components/ui/CardDescription.astro
+  s_a3ff4d8556c92e::t_42f40d78bda6d5 3,13
+apps/web/src/components/ui/CardFooter.astro
+  s_a3ff4d8556c92e::t_530b02b8517efd 3,13
+apps/web/src/components/ui/CardHeader.astro
+  s_a3ff4d8556c92e::t_f85892ab8825cf 3,14
+apps/web/src/components/ui/CardTitle.astro
+  s_a3ff4d8556c92e::t_3c7af0e7c90843 3,13
+apps/web/src/components/ui/DarkThemeToggle.astro
+  s_a3ff4d8556c92e::t_09971799e6baf6 14,21,36,51
+apps/web/src/components/ui/DynamicHero.astro
+  s_a3ff4d8556c92e::t_db7d8ed6bdbe2f 150,169,174,190,206,209,213,223,227,232-233,243,252-253
+apps/web/src/components/ui/Footer.astro
+  s_a3ff4d8556c92e::t_d3b9781c02b7e0 8,10,12-14,16,72,106,146
+apps/web/src/components/ui/GradientCard.astro
+  s_a3ff4d8556c92e::t_ef292c923ea2ab 127,136,140,148,154,163,167,175
+apps/web/src/components/ui/Metric.astro
+  s_a3ff4d8556c92e::t_6a6504523a80ab 14
+apps/web/src/components/ui/Navigation.astro
+  s_a3ff4d8556c92e::t_3d70773a68ea6f 38,41,47,53,65,73,108-109,121
+apps/web/src/components/ui/PageHeader.astro
+  s_a3ff4d8556c92e::t_0fc0ffae680a53 16,18,23
+apps/web/src/components/views/CardItem.astro
+  s_a3ff4d8556c92e::t_baf58b69dd9966 2,4,86,115,130,142-144,147,155,186-187,202,204
+apps/web/src/components/views/CardView.astro
+  s_a3ff4d8556c92e::t_2431bddcc6e80e 4-5,31,38
+apps/web/src/components/views/GithubItem.astro
+  s_a3ff4d8556c92e::t_d566105fb3eb20 3,6,27-28,32-35,42-47,78,80,86,90-91,93,97-107,111-112,114,118-129,132,138,140,144-150,152-153,156
+apps/web/src/components/views/GithubView.astro
+  s_a3ff4d8556c92e::t_060cf26a752bfc 3-4,8-9,182,199,216,223,227
+apps/web/src/components/views/GroupItem.astro
+  s_a3ff4d8556c92e::t_0fc614b54edc95 15,20,25,27
+apps/web/src/components/views/GroupView.astro
+  s_a3ff4d8556c92e::t_a0752cb470b567 3,5,27-43
+apps/web/src/components/views/ListItem.astro
+  s_a3ff4d8556c92e::t_1f334339d0576e 35,44,52,58,64,66
+apps/web/src/components/views/ListView.astro
+  s_a3ff4d8556c92e::t_3305c462c186bb 8-13,15,146,200,232
+apps/web/src/components/vitesse/Footer.astro
+  s_a3ff4d8556c92e::t_b2a73fa83fcfaf 1,6,11,21,29
+apps/web/src/components/widgets/BackLink.astro
+  s_a3ff4d8556c92e::t_e53d066ff55d89 11-12
+apps/web/src/components/widgets/ImageCarousel.astro
+  s_a3ff4d8556c92e::t_641018593fecfc 3,24
+apps/web/src/components/widgets/Loader.astro
+  s_a3ff4d8556c92e::t_34ac6a89bea167 20,26,30,34
+apps/web/src/components/widgets/LogoButton.astro
+  s_a3ff4d8556c92e::t_f3288a1f5e8189 4,8
+apps/web/src/components/widgets/NavSwitch.astro
+  s_a3ff4d8556c92e::t_ae308eab27081d 6,18,23
+apps/web/src/components/widgets/SearchSwitch.astro
+  s_a3ff4d8556c92e::t_c5cca5f824d501 43,65,75-92,94,101,116,124-129,134,137,144,154,263-268,300,307,312,331,343,367-369,371-375,377,385-390,396,399,401,421-423,497-499,766-791,793-795,797-798,800-819,821-822,824-836
+apps/web/src/components/widgets/ShareLink.astro
+  s_a3ff4d8556c92e::t_70149bd73ef251 100
+apps/web/src/components/widgets/ToTopButton.astro
+  s_a3ff4d8556c92e::t_6315095e5de53b 6
+apps/web/src/config/__tests__/env.config.test.ts
+  s_a3ff4d8556c92e::t_06948ba4308f13 221-225,374-379
+apps/web/src/config/env.config.ts
+  s_a3ff4d8556c92e::t_01d0dce719e61f 66,275-277,279,281,283
+apps/web/src/config/schemas/ai.schema.ts
+  s_a3ff4d8556c92e::t_30b02ec275e4e9 30-35,39
+apps/web/src/content-store/docs/behavioral-analysis/nlp-features.md
+  s_a3ff4d8556c92e::t_6f6930bbc12fb6 382
+apps/web/src/content-store/docs/crisis-protocol.md
+  s_a3ff4d8556c92e::t_7772a2376d43d1 19,25,36,65-66,71-72,122,125,149,157
+apps/web/src/content-store/docs/deployment/ci-cd.md
+  s_a3ff4d8556c92e::t_0e32b1dc1ce2dd 57,60,97,100,173,176
+apps/web/src/content-store/docs/development-setup.md
+  s_a3ff4d8556c92e::t_39279740dfb50b 19-20
+apps/web/src/content-store/docs/getting-started/setup.md
+  s_a3ff4d8556c92e::t_a37f8e56b0cccd 19-20
+apps/web/src/content-store/docs/redis-testing.md
+  s_a3ff4d8556c92e::t_768d43de8fde05 213,216
+apps/web/src/content-store/docs/testing/setup-guides.md
+  s_a3ff4d8556c92e::t_414d43c2736a96 17-18,147,152,224,229
+apps/web/src/hooks/useAIService.ts
+  s_a3ff4d8556c92e::t_7b670a8f936f60 56
+apps/web/src/integrations/react/package.json
+  s_a3ff4d8556c92e::t_0057e71a5846f8 62,71
+apps/web/src/layouts/AdminLayout.astro
+  s_a3ff4d8556c92e::t_379f01368b86a2 2,4-5,7-11,32-34,36-44,46-50,96,105,128,134,140,163,183,192,254-263
+apps/web/src/layouts/AuthLayout.astro
+  s_a3ff4d8556c92e::t_e18fb4c393175e 8-13
+apps/web/src/layouts/BaseLayout.astro
+  s_a3ff4d8556c92e::t_6f23d7e8cf7669 2-10,20,188,374
+apps/web/src/layouts/BlogPostLayout.astro
+  s_a3ff4d8556c92e::t_ebdebb0846e573 3-4,6-7,60,65,90,94,111,122,126,135
+apps/web/src/layouts/BrutalistLayout.astro
+  s_a3ff4d8556c92e::t_c1d5177799451f 2-8,33
+apps/web/src/layouts/ChatLayout.astro
+  s_a3ff4d8556c92e::t_ccec9ff1ec3e80 3-5,8-10,37,41
+apps/web/src/layouts/DashboardLayout.astro
+  s_a3ff4d8556c92e::t_dbb69307cb1586 2-3,5,11,13-18,48-52,57-66,68-73,76,81,95,111
+apps/web/src/layouts/DocumentationLayout.astro
+  s_a3ff4d8556c92e::t_f8b0313efbe915 2-4,7,9,12-15,63,66,68,70-71,117,122,134,157,162,166,180,185
+apps/web/src/layouts/ResearchLayout.astro
+  s_a3ff4d8556c92e::t_e3064d6a81093c 3
+apps/web/src/layouts/TabbedLayout.astro
+  s_a3ff4d8556c92e::t_60d346377943ba 5,23
+apps/web/src/lib/ai/__tests__/workers-ai-pi.test.ts
+  s_a3ff4d8556c92e::t_b055e8f6ed593f 1-161
+apps/web/src/lib/ai/bias-detection/__tests__/BiasDetectionEngine.performance.test.ts
+  s_a3ff4d8556c92e::t_4d371840ac19bf 52
+apps/web/src/lib/ai/bias-detection/performance-monitor.ts
+  s_a3ff4d8556c92e::t_e8ce629e70d788 56,64,66
+apps/web/src/lib/ai/bias-detection/python-service/README.md
+  s_a3ff4d8556c92e::t_e04d148c15ffa7 36-37,39-40,43-44
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection/middleware.py
+  s_a3ff4d8556c92e::t_2dd81726f7ed55 31
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection/routers/bias_analysis.py
+  s_a3ff4d8556c92e::t_f3094321a6c03b 8,25,55,64,82
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection/routers/errors.py
+  s_a3ff4d8556c92e::t_2c6cb4f368d281 13
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection/sentry_metrics.py
+  s_a3ff4d8556c92e::t_d215ccc6858166 57-69,96,156-166,168,217-230,244,257,287,323,363
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection/services/linguistic_service.py
+  s_a3ff4d8556c92e::t_7131e9d4e2e852 44,47,53,70,104-106,147
+apps/web/src/lib/ai/bias-detection/python-service/bias_detection_service.py
+  s_a3ff4d8556c92e::t_3907f5be55726d 23,52,149-181,183-187
+apps/web/src/lib/ai/bias-detection/python-service/celery_config.py
+  s_a3ff4d8556c92e::t_976a0bdb13d984 48
+apps/web/src/lib/ai/bias-detection/python-service/requirements.txt
+  s_a3ff4d8556c92e::t_0de4042e1af44f 118
+apps/web/src/lib/ai/bias-detection/python-service/setup.sh
+  s_a3ff4d8556c92e::t_3d6f92b3f74fd3 251-252,278-290,293-298
+apps/web/src/lib/ai/bias-detection/python-service/tests/test_linguistic_analyzer.py
+  s_a3ff4d8556c92e::t_2826ba728944d3 17
+apps/web/src/lib/ai/bias-detection/python-service/tests/test_sentry_metrics.py
+  s_a3ff4d8556c92e::t_6b30b909b2b223 1-70,136-147
+apps/web/src/lib/ai/bias-detection/python-service/uv.lock
+  s_a3ff4d8556c92e::t_435851af9ab21b 884,886,888
+apps/web/src/lib/ai/bias-detection/requirements.txt
+  s_a3ff4d8556c92e::t_52243eb506fe43 172,410,973
+apps/web/src/lib/ai/datasets/training-orchestrator.test.ts
+  s_a3ff4d8556c92e::t_fc5093d5e9f0f5 171
+apps/web/src/lib/ai/explainability/__tests__/explainability-service.test.ts
+  s_a3ff4d8556c92e::t_7dc762b6f4ae27 53-54,190-191
+apps/web/src/lib/ai/mental-health-ai/ClinicalAnalysisHelpers.ts
+  s_a3ff4d8556c92e::t_6dc9153c8232b5 7
+apps/web/src/lib/ai/mental-health-ai/ClinicalKnowledgeBase.ts
+  s_a3ff4d8556c92e::t_764898d64465b5 6
+apps/web/src/lib/ai/mental-health-ai/ExpertGuidanceOrchestrator.ts
+  s_a3ff4d8556c92e::t_f4338371a0dff2 14
+apps/web/src/lib/ai/mental-health-ai/adapter/MentalHealthAIAdapter.test.ts
+  s_a3ff4d8556c92e::t_a8e76c2224c221 12,14-15,70,74-75,183,323,451
+apps/web/src/lib/ai/mental-health-ai/adapter/MentalHealthAIAdapter.ts
+  s_a3ff4d8556c92e::t_8a85a55e3221ef 13,22,24-25,27,34,54,60,64,359,460
+apps/web/src/lib/ai/mental-health-ai/bridge/MentalHealthAIPythonBridge.ts
+  s_a3ff4d8556c92e::t_66abc7a90cf9ac 10,13,27,34,52,54,144,151,160,190,237,239,300
+apps/web/src/lib/ai/mental-health-ai/bridge/server.ts
+  s_a3ff4d8556c92e::t_31436ea06f2d47 14,21,23
+apps/web/src/lib/ai/mental-health-ai/client-adapter.ts
+  s_a3ff4d8556c92e::t_49b6a1369d06c3 2,8,12,14,17,20,31,75,78-79,81,84,96,100-101,106,109,113-114,116,118
+apps/web/src/lib/ai/mental-health-ai/constants/index.ts
+  s_a3ff4d8556c92e::t_4963f0b632810c 1
+apps/web/src/lib/ai/mental-health-ai/createProductionLLMInvoker.ts
+  s_a3ff4d8556c92e::t_24fe819af90f71 9
+apps/web/src/lib/ai/mental-health-ai/docs/README.md
+  s_a3ff4d8556c92e::t_043de7eaad8ae5 1,3,6,8,51-52,54,56,71,73,79,131
+apps/web/src/lib/ai/mental-health-ai/evidence/EvidenceExtractor.test.ts
+  s_a3ff4d8556c92e::t_d2adb6eeaa4978 12
+apps/web/src/lib/ai/mental-health-ai/evidence/EvidenceExtractor.ts
+  s_a3ff4d8556c92e::t_81aace56ae74c4 2,14
+apps/web/src/lib/ai/mental-health-ai/evidence/EvidenceService.ts
+  s_a3ff4d8556c92e::t_04684afe42de8d 5,14
+apps/web/src/lib/ai/mental-health-ai/evidence/__tests__/EvidenceExtractor.test.ts
+  s_a3ff4d8556c92e::t_8a6751ab2e536e 2
+apps/web/src/lib/ai/mental-health-ai/evidence/index.ts
+  s_a3ff4d8556c92e::t_1167038962a30c 5,9
+apps/web/src/lib/ai/mental-health-ai/index.js
+  s_a3ff4d8556c92e::t_37fe2b5f8530fa 4
+apps/web/src/lib/ai/mental-health-ai/index.ts
+  s_a3ff4d8556c92e::t_9a27e186a9c9e7 6-8,13-14,18-19,23,25-26,30,32,39-41,43-44,46,49,53-54,98,104,108,115,119,121,128,131,136,140,144-145,151,154-155,157,177,179-181,183,187-189,192-193,196,200-202,206-208,211,215,217,229
+apps/web/src/lib/ai/mental-health-ai/models/MentalHealthAIModelProvider.test.ts
+  s_a3ff4d8556c92e::t_308f2adf7faecc 2,19,21-23,27-28,40,43-44,51,54-55,63,65,67,72,74,76,78,83,85,87,89,102,113,120,129,137,142,149,154,166,168,170,176,178-179
+apps/web/src/lib/ai/mental-health-ai/models/MentalHealthAIModelProvider.ts
+  s_a3ff4d8556c92e::t_935567da6a44ad 6,11,15,26,45,49,56,60,64,72-74,76-80,84,87,92,99,104,114,130,134,143,156,161,184,249,253,258,281
+apps/web/src/lib/ai/mental-health-ai/prompts/prompt-templates.ts
+  s_a3ff4d8556c92e::t_e202a44b730b3b 1,18,46,50,54
+apps/web/src/lib/ai/mental-health-ai/providers/types.ts
+  s_a3ff4d8556c92e::t_deb752de79f5c8 30,42
+apps/web/src/lib/ai/mental-health-ai/routing/MentalHealthTaskRouter.ts
+  s_a3ff4d8556c92e::t_62e0ec0180dca7 6
+apps/web/src/lib/ai/mental-health-ai/types/index.ts
+  s_a3ff4d8556c92e::t_4187a3c9cda7db 1,23,25,39,51,73,91,100,108,110-111,123,152,154,173
+apps/web/src/lib/ai/mental-health-ai/types/mentalHealthAITypes.ts
+  s_a3ff4d8556c92e::t_445378b726fbe4 1,6,23,135,161,368,370
+apps/web/src/lib/ai/mental-health-ai/utils/testModelIntegration.ts
+  s_a3ff4d8556c92e::t_ef880232161b7b 8,10-11,20,22,24,27,29-31,34-35,43,57,66
+apps/web/src/lib/ai/models/registry.ts
+  s_a3ff4d8556c92e::t_dd870398a4151a 41-43,45-46
+apps/web/src/lib/ai/multimodal-bias-detection/python-service/Dockerfile
+  s_a3ff4d8556c92e::t_bb8a391b77d0e4 37-41
+apps/web/src/lib/ai/multimodal-bias-detection/python-service/uv.lock
+  s_a3ff4d8556c92e::t_0bd1bb1c5285c6 806,810,817,819,824,826,828,833-900,1099,1101,1103,1160,1162,1164-1179,1195-1207,1253,1261-1287,1289,1294,1300-1301,1307,1309,1327,1329,1331,1393,1405,1407-1471,2559,2572,2574,2579,2584,2586-2594,2599,2604,2606,2715,2722,2724,2729,2735,2737,2832,2843,2845,2859,2867-2925,3262,3287,3289,3294,3301,3303,3308,3315,3317,3322,3332,3334,3339,3347,3350,3352,3378,3386,3388,3393,3398-3524,3529,3537,3539,3672,3677,3679,4222,4227-4299,4451,4460,4462,4467,4472-4503,4505,4605,4608-4623,4671,4675,4685,4687,4705-4713
+apps/web/src/lib/ai/providers/EmotionAnalysisProvider.test.ts
+  s_a3ff4d8556c92e::t_9a1f9b6788c6e6 21,23,30,64
+apps/web/src/lib/ai/providers/EmotionAnalysisProvider.ts
+  s_a3ff4d8556c92e::t_82dd13289fcbf7 2,4,21,35,37,41,48,55,90,102,149,210,287,338
+apps/web/src/lib/ai/safety/__tests__/registerGuard.test.ts
+  s_a3ff4d8556c92e::t_d4f13a6a770f32 20-33,118-139,144
+apps/web/src/lib/ai/safety/registerGuard.ts
+  s_a3ff4d8556c92e::t_d357f812d9ea10 41-57
+apps/web/src/lib/ai/services/RecommendationService.ts
+  s_a3ff4d8556c92e::t_c22b8cb51c771f 4,9
+apps/web/src/lib/ai/services/response-generation.test.ts
+  s_a3ff4d8556c92e::t_7e5348d63b1cc5 1,3,7,11,48-53
+apps/web/src/lib/ai/services/response-generation.ts
+  s_a3ff4d8556c92e::t_16ad3f57e37edf 12
+apps/web/src/lib/ai/training/__tests__/backends.test.ts
+  s_a3ff4d8556c92e::t_a582e399b8ecb2 65,80,92,103,217,287,300,312
+apps/web/src/lib/ai/training/backends/HuggingFaceTrainingBackend.ts
+  s_a3ff4d8556c92e::t_2d3eb2043ea94a 227-228
+apps/web/src/lib/ai/training/backends/LocalBackend.ts
+  s_a3ff4d8556c92e::t_5bdfd4d314e60e 16,46
+apps/web/src/lib/ai/workers-ai-pi.ts
+  s_a3ff4d8556c92e::t_697109fb59d57d 1-292
+apps/web/src/lib/audit/log.ts
+  s_a3ff4d8556c92e::t_e2c9a30b332352 48-50,66-72
+apps/web/src/lib/auth-client.ts
+  s_a3ff4d8556c92e::t_40592cac3284d2 3,8,10,13-15,19,24,45,49-106,108-130,133,136-141,144-150,152-153,157,160-164,174,178,181-182,188-190,192-215,217-218,220-221,224-235,243-245,247-250,277,280-283,286-295,298-304,319-324,336,339,344-346,350-356,373-376,378-381,396-410,428-446
+apps/web/src/lib/auth/__tests__/auth-consolidation.test.ts
+  s_a3ff4d8556c92e::t_6447a7f09e1ee2 1-344
+apps/web/src/lib/auth/__tests__/auth0-management-scopes.test.ts
+  s_a3ff4d8556c92e::t_b045f1ba96428d 1-182
+apps/web/src/lib/auth/__tests__/auth0-redirect.test.ts
+  s_a3ff4d8556c92e::t_2f91c02dc955e1 1-57
+apps/web/src/lib/auth/__tests__/session-validation.test.ts
+  s_a3ff4d8556c92e::t_a2eaca71f745a9 171-189
+apps/web/src/lib/auth/auth0-adaptive-mfa-service.ts
+  s_a3ff4d8556c92e::t_e2974cd832494f 22,263,302-307,325,455-460,500
+apps/web/src/lib/auth/auth0-config.ts
+  s_a3ff4d8556c92e::t_1e093d67bd9aa4 21,43-50,54,69,80,91
+apps/web/src/lib/auth/auth0-jwt-service.ts
+  s_a3ff4d8556c92e::t_ae713175956fad 101,103-104,114-115,117-118,615
+apps/web/src/lib/auth/auth0-management-scopes.ts
+  s_a3ff4d8556c92e::t_b1b56724e64ab7 1-420
+apps/web/src/lib/auth/auth0-mfa-service.ts
+  s_a3ff4d8556c92e::t_5fb86e31b312c3 42,208,249,366,381
+apps/web/src/lib/auth/auth0-rbac-service.ts
+  s_a3ff4d8556c92e::t_728193e1fe4886 12,534,558,570,602,614,642,648,696,737
+apps/web/src/lib/auth/auth0-redirect.ts
+  s_a3ff4d8556c92e::t_062fc26add0c26 1-5,7,10-17,19,22-29,31,33,35,38-40,43-47,49-51
+apps/web/src/lib/auth/auth0-social-auth-service.ts
+  s_a3ff4d8556c92e::t_a01885291f4bc1 14,372,390,434,455,457,462,466
+apps/web/src/lib/auth/authUtils.ts
+  s_a3ff4d8556c92e::t_d4f322b6e4c6c8 1-11,14-15,17-19,23,29-31,33-45
+apps/web/src/lib/auth/index.ts
+  s_a3ff4d8556c92e::t_bdaa0349cf80fc 11,210-211
+apps/web/src/lib/auth/sessionUtils.ts
+  s_a3ff4d8556c92e::t_1106e6cf74b3a1 2-11,15-16,18-44
+apps/web/src/lib/chat.ts
+  s_a3ff4d8556c92e::t_0a4967f43897a8 6,10,143,218-219,221,257,259,261-262,264,266,269,312,314,316,324,326,476
+apps/web/src/lib/db/__tests__/assert-ehr-application-role.test.ts
+  s_a3ff4d8556c92e::t_4feb05360ea30f 1-252
+apps/web/src/lib/db/__tests__/ehr-rls-enforcement.test.ts
+  s_a3ff4d8556c92e::t_ebbc34ab0481c8 1-473
+apps/web/src/lib/db/index.ts
+  s_a3ff4d8556c92e::t_75bc7cab73662e 36,55-70,396-404,443-446,450-459,477-478,669-673,675,714-726,1025,1064-1070,1097-1103,1129-1193
+apps/web/src/lib/db/security/initialize.ts
+  s_a3ff4d8556c92e::t_ee7f21ec486e7a 1,5,17-23,33-39,42
+apps/web/src/lib/ehr-native/api/__tests__/capability-statement.test.ts
+  s_a3ff4d8556c92e::t_fe3313a6193ee7 1-58
+apps/web/src/lib/ehr-native/api/capability-statement.ts
+  s_a3ff4d8556c92e::t_9b1c6836ef1480 30-32,59,67,75,83,91,99,149-158,179-182,236-238
+apps/web/src/lib/ehr-native/api/index.ts
+  s_a3ff4d8556c92e::t_3d21d8310e171e 87-88,136-137,176-201,312-329,343-383
+apps/web/src/lib/ehr-native/auth/__tests__/portal-guard.test.ts
+  s_a3ff4d8556c92e::t_68357d4ae0c0d6 16-26,29-36,150-200
+apps/web/src/lib/ehr-native/auth/ehr-rbac.ts
+  s_a3ff4d8556c92e::t_b5f145364c8c79 123,131,140-144,149,210,214,384-386
+apps/web/src/lib/ehr-native/auth/portal-guard.ts
+  s_a3ff4d8556c92e::t_ba159e3ebdafab 12-13,25,30,37-84
+apps/web/src/lib/ehr-native/compliance/__tests__/consent-compliance-report.test.ts
+  s_a3ff4d8556c92e::t_33b72eab57506c 11-18,24-27,60-61,86-90,119-123,155-159,181-185,193-197,232-236,248-252,273-277,281-295
+apps/web/src/lib/ehr-native/compliance/__tests__/report-generator.test.ts
+  s_a3ff4d8556c92e::t_9962469464e7f5 70-77,82,169,182-193,203,207-208,272,538-582
+apps/web/src/lib/ehr-native/compliance/consent-compliance-report.ts
+  s_a3ff4d8556c92e::t_3a675896d31c41 9-10,15,22-29,241,243-263
+apps/web/src/lib/ehr-native/compliance/index.ts
+  s_a3ff4d8556c92e::t_e3ed8929d57f8f 66-70
+apps/web/src/lib/ehr-native/compliance/report-generator.ts
+  s_a3ff4d8556c92e::t_8abe3b4a06036c 13,18-21,86-115,125,128,144,151-153,164,225-229,236,246,279,323
+apps/web/src/lib/ehr-native/compliance/types.ts
+  s_a3ff4d8556c92e::t_6693ed70e4f896 335-340,345
+apps/web/src/lib/ehr-native/consent/consent-repository.test.ts
+  s_a3ff4d8556c92e::t_8a2bca2da955ee 11-15,28,41-57,83,105,114,118-123,133,145-147,159-197,202,217,226-261,272,277,284,300,305,311,326,331,339,354,359,366,370,385,393,405,411,420,425,430,432,436-437,441,458,464,471,485,491,497,505
+apps/web/src/lib/ehr-native/consent/consent-service.test.ts
+  s_a3ff4d8556c92e::t_4f8f486b8d7738 13,23,25,30-32,41,99-100,112-113,122,131-132,139,148,156,165,172,180,188,195-196,199-204,206-209,211,221,230,240,255,264,279,287,296,306,315,324,333,342,351,360,376,391,408,416,423,444,460,473,489,506-514,530-542,561-565,574-578,593-597,609-613,619-633,640,643,649,654,659-660,663,669,678
+apps/web/src/lib/ehr-native/consent/index.ts
+  s_a3ff4d8556c92e::t_20b20ca193e95e 15,46-47
+apps/web/src/lib/ehr-native/consent/repository.ts
+  s_a3ff4d8556c92e::t_fffc32879d4113 10-11,13,15-18,21-24,71-81,83-112,117-156,166-173,183-191,201-210,221-230,259,269-278,289,297,306
+apps/web/src/lib/ehr-native/consent/service.ts
+  s_a3ff4d8556c92e::t_735ff3c63ab825 22,65,68-76,96,100-106,111,130,160,162-163,176-180,191,200,202-203,212,214-215
+apps/web/src/lib/ehr-native/consent/state-rules/audit-log.ts
+  s_a3ff4d8556c92e::t_b5870d52f3d4ab 1-13,15,17,19,21-23,25-39,41-43,45-61,63-65,67-79,81-145
+apps/web/src/lib/ehr-native/consent/state-rules/cache.ts
+  s_a3ff4d8556c92e::t_d4128ae11a8e98 51,65,83,85
+apps/web/src/lib/ehr-native/consent/state-rules/engine.ts
+  s_a3ff4d8556c92e::t_1636e162e894c8 47-48,108,298
+apps/web/src/lib/ehr-native/consent/state-rules/repository.ts
+  s_a3ff4d8556c92e::t_5a147d7f112b6c 16,18-22,112-113,119-150,163,194,218-228,242,272-281,291,294-308,310-318,326-334,343,345-357,374,419,503,525,528-529,532,536,575,601,620-621,623-627,633,636-643,656,670,672-673,683,685-686,705,754
+apps/web/src/lib/ehr-native/fhir/__tests__/etag.test.ts
+  s_a3ff4d8556c92e::t_cba3f94c76f657 1-49
+apps/web/src/lib/ehr-native/fhir/etag.ts
+  s_a3ff4d8556c92e::t_cbfa6eaf4a7fab 1-55
+apps/web/src/lib/ehr-native/repositories/__tests__/appointment-repository.test.ts
+  s_a3ff4d8556c92e::t_3e96514c6246aa 4-5,57,61-63,68,71-74,78-80,130-133,136-139,147-149
+apps/web/src/lib/ehr-native/repositories/__tests__/deactivate-version-bump.test.ts
+  s_a3ff4d8556c92e::t_35b847044ac11e 1-149
+apps/web/src/lib/ehr-native/repositories/__tests__/encounter-period-precision.test.ts
+  s_a3ff4d8556c92e::t_638bde4c613e9c 1-87
+apps/web/src/lib/ehr-native/repositories/__tests__/encounter-repository.test.ts
+  s_a3ff4d8556c92e::t_36d2fd376fe39a 4-5,56,60-62,67,70-73,78-79,129-132,135-138,146-148
+apps/web/src/lib/ehr-native/repositories/__tests__/fhir-time.test.ts
+  s_a3ff4d8556c92e::t_e2b6cf82076e78 1-42
+apps/web/src/lib/ehr-native/repositories/__tests__/invalid-resource-id-routes.test.ts
+  s_a3ff4d8556c92e::t_ba89a294185902 1-223
+apps/web/src/lib/ehr-native/repositories/__tests__/observation-repository.test.ts
+  s_a3ff4d8556c92e::t_07e8a56c835fcc 4-5,58,62-64,69,72-75,80-82,99-101,151-154,157-160,168-170
+apps/web/src/lib/ehr-native/repositories/__tests__/optimistic-concurrency.test.ts
+  s_a3ff4d8556c92e::t_3155f17f35b60e 1-318
+apps/web/src/lib/ehr-native/repositories/__tests__/patient-repository.test.ts
+  s_a3ff4d8556c92e::t_702ec5de4b26bf 5,49,51-58,66-72,126-132,139-141,255,258-260
+apps/web/src/lib/ehr-native/repositories/__tests__/portal-consent-live-db.test.ts
+  s_a3ff4d8556c92e::t_a33f222450e9ce 1-159
+apps/web/src/lib/ehr-native/repositories/__tests__/soft-delete-live-db.test.ts
+  s_a3ff4d8556c92e::t_566eb8370c3d17 1-674
+apps/web/src/lib/ehr-native/repositories/__tests__/soft-delete-routes-live-db.test.ts
+  s_a3ff4d8556c92e::t_fa30ab936d1061 1-755
+apps/web/src/lib/ehr-native/repositories/__tests__/stored-resource.ts
+  s_a3ff4d8556c92e::t_2b1c75aaf8a2f7 1-24,26-28,30-31
+apps/web/src/lib/ehr-native/repositories/appointment-repository.ts
+  s_a3ff4d8556c92e::t_444ca179a2c1bb 1-6,8-14,39-40,49-50,54-55,58,65,68,74-76,81-82,96-97,99-110,124,129,145,150,165,170,185,190,207,212,227,232-246
+apps/web/src/lib/ehr-native/repositories/base-repository.ts
+  s_a3ff4d8556c92e::t_3089362ea7210f 4-29,46-92,117,120-122,147-189,196-198,213-313,332-334,346-435,451-501
+apps/web/src/lib/ehr-native/repositories/claim-repository.ts
+  s_a3ff4d8556c92e::t_19b8b9db3487b7 1-151
+apps/web/src/lib/ehr-native/repositories/encounter-repository.ts
+  s_a3ff4d8556c92e::t_f12aff3927b181 1-6,8-14,39-40,47-48,50-53,55,63,66,72-74,79-80,94-112,126,131,147,152,167,172-206
+apps/web/src/lib/ehr-native/repositories/fhir-time.ts
+  s_a3ff4d8556c92e::t_00d880d54c7498 2,4-8,11-12,15-20,22-36,38
+apps/web/src/lib/ehr-native/repositories/index.ts
+  s_a3ff4d8556c92e::t_5a02beec39929a 15-16,21-26,31-32
+apps/web/src/lib/ehr-native/repositories/measure-config-repository.ts
+  s_a3ff4d8556c92e::t_9db548e5bd6327 1-4,15-17,45,47-49,66-67,86-88,117,119-121
+apps/web/src/lib/ehr-native/repositories/observation-repository.ts
+  s_a3ff4d8556c92e::t_43432316da9e96 1-6,8-14,39-40,47,51-52,55,62,65,71-73,78-79,91,93-104,118,123,138,143,160,165,182,187,202,207-241
+apps/web/src/lib/ehr-native/repositories/patient-repository.ts
+  s_a3ff4d8556c92e::t_e59c5e5176e5f3 1-6,8-13,38-39,42-43,46,54,57,63-65,67-71,79-94,106,121,143
+apps/web/src/lib/ehr-native/repositories/questionnaire-repository.ts
+  s_a3ff4d8556c92e::t_d57fd637cf5742 1-4,55,62-63,66,69,71,87,102,152,161-165,170,173,175,196,216,235
+apps/web/src/lib/ehr-native/repositories/service-request-repository.ts
+  s_a3ff4d8556c92e::t_16f7113a8e731c 1-55
+apps/web/src/lib/ehr-native/services/__tests__/claim-service.test.ts
+  s_a3ff4d8556c92e::t_4c8d862190c082 1-164
+apps/web/src/lib/ehr-native/services/__tests__/portal-homework-service.test.ts
+  s_a3ff4d8556c92e::t_f688be229a5b2b 12-13,27,35-39,107-110,123,137-140,151-163,169-183,196-210,217,237-243
+apps/web/src/lib/ehr-native/services/__tests__/portal-messaging-service.test.ts
+  s_a3ff4d8556c92e::t_fd012fa2bf21e9 12-13,15,28,36-41,85-91,109-112,125,161-164,172-193,196-268,273,275-279,286,290-302,308
+apps/web/src/lib/ehr-native/services/__tests__/portal-statement-service.test.ts
+  s_a3ff4d8556c92e::t_6ceb2b241349fb 12-13,35-39,91-94,107,123-126,138-150,156-170,180-183,198,223-226
+apps/web/src/lib/ehr-native/services/__tests__/scheduling-service.test.ts
+  s_a3ff4d8556c92e::t_6540dd3a4cd658 19-20,46-47,115-124,162-194,203,208,220,226,234,236,240,248,250,254,263,265,269
+apps/web/src/lib/ehr-native/services/__tests__/service-request-service.test.ts
+  s_a3ff4d8556c92e::t_8746ee8ce36931 1-102
+apps/web/src/lib/ehr-native/services/claim-service.ts
+  s_a3ff4d8556c92e::t_c5a0e0e9e1cdde 2,4-6,8,11-12,15,18-22,24-25,27,30-31,34-50,54,57-61,64-69,71-75,78-83,85-92,95-109,112-115,118-125
+apps/web/src/lib/ehr-native/services/index.ts
+  s_a3ff4d8556c92e::t_6379ce66004694 15-16,33-44,46
+apps/web/src/lib/ehr-native/services/patient-service.ts
+  s_a3ff4d8556c92e::t_4c1c22f64977cf 18,116-117,160-169,189,194,198,248,250-252
+apps/web/src/lib/ehr-native/services/portal-homework-service.ts
+  s_a3ff4d8556c92e::t_28bdbc450da07e 17-20,44-70,112,178-179,185,187,190-192,240,242-245,256-261,263-269,278-287,291-296,298-308,315-317,355-358,371,403-420,494-496
+apps/web/src/lib/ehr-native/services/portal-messaging-service.ts
+  s_a3ff4d8556c92e::t_85cec834fe8240 17-20,74-75,100-106,111,176-177,183,185,188-190,235-238,249,252-254,256-259,263-267,270-272,275-278,285-286,289-291,333-336,338,340,348-351,365-368,382,426,435-437,479
+apps/web/src/lib/ehr-native/services/portal-statement-service.ts
+  s_a3ff4d8556c92e::t_e254800f70b4e0 11,103-112,114-117,126-137,141-144,146-153,200
+apps/web/src/lib/ehr-native/services/sandbox-seed.ts
+  s_a3ff4d8556c92e::t_9856e6fbc0ca83 14-15,339-352,384,421,453,483,501,528-529,533
+apps/web/src/lib/ehr-native/services/scheduling-service.ts
+  s_a3ff4d8556c92e::t_7cd6856449157a 18,73-74,145-156,162,167,171-189,198,203-204,213,223,229-230,239,247,249-252,256,264,268-269,273,281,283-286,290
+apps/web/src/lib/ehr-native/services/service-request-service.ts
+  s_a3ff4d8556c92e::t_7e88d7f74e1ade 1-62
+apps/web/src/lib/ehr-native/types/__tests__/care-plan.test.ts
+  s_a3ff4d8556c92e::t_e08866f302f36e 272-274
+apps/web/src/lib/ehr-native/types/base.ts
+  s_a3ff4d8556c92e::t_0fca7942cd15f0 423,430
+apps/web/src/lib/governance/__tests__/audit-trail-e2e.test.ts
+  s_a3ff4d8556c92e::t_1a002a751146a9 1-180
+apps/web/src/lib/governance/__tests__/fhe-integration.test.ts
+  s_a3ff4d8556c92e::t_9915b88024044c 1-2,4-8,10-12,14-20,22-24,27-28,30-38,40-48,50-56,59-65,67-85,87-88,90-97,99-116,118-120,122-123,126-192
+apps/web/src/lib/governance/compliance-validator.ts
+  s_a3ff4d8556c92e::t_57ddc6d3c238d5 4,7-22,33-36,44,53-56,69-89,103-114,116,118-120,135,144
+apps/web/src/lib/governance/governance-bridge.ts
+  s_a3ff4d8556c92e::t_73f12089a7bd63 1-5,7-12,14,17-28,85-146,196-229
+apps/web/src/lib/graphql/security.ts
+  s_a3ff4d8556c92e::t_8658e0dda6642f 31-32,140,148,150-152
+apps/web/src/lib/mental-health/chat-utils.tsx
+  s_a3ff4d8556c92e::t_df66f12576aa14 4,118,129-130
+apps/web/src/lib/middleware/agent-discovery.ts
+  s_a3ff4d8556c92e::t_98025ce9b6edbf 60-63
+apps/web/src/lib/monitoring/auth0-activity-tracking-service.ts
+  s_a3ff4d8556c92e::t_f58bb6b10f0485 10,89-94,172-175,186-191,195-203,264,309,671,711
+apps/web/src/lib/research/README.md
+  s_a3ff4d8556c92e::t_5041a3d357781a 169
+apps/web/src/lib/research/ResearchPlatform.ts
+  s_a3ff4d8556c92e::t_4bd1980101cbd2 783
+apps/web/src/lib/research/services/ResearchQueryEngine.ts
+  s_a3ff4d8556c92e::t_78872bf4825f06 7,681
+apps/web/src/lib/security/field-encryption.test.ts
+  s_a3ff4d8556c92e::t_70bca397e17f6b 1-82
+apps/web/src/lib/security/field-encryption.ts
+  s_a3ff4d8556c92e::t_711cb8772e706b 1-108
+apps/web/src/lib/security/index.ts
+  s_a3ff4d8556c92e::t_7d7a4dd44cfd78 4,273
+apps/web/src/lib/security/pii/middleware.ts
+  s_a3ff4d8556c92e::t_45cc5930799d7e 106-107,113-117
+apps/web/src/lib/security/threat-detection/behavioral/__tests__/ml-anomaly-detector.test.ts
+  s_a3ff4d8556c92e::t_f38d1665627a41 7,23,48
+apps/web/src/lib/security/threat-detection/integrations/__tests__/integration.test.ts
+  s_a3ff4d8556c92e::t_12b43871584b29 97-99
+apps/web/src/lib/security/threat-detection/predictive/predictive-threat-intelligence.ts
+  s_a3ff4d8556c92e::t_a991e03244c96d 26,35,44,81,129,146,1646,1841
+apps/web/src/lib/security/threat-detection/response-orchestration.ts
+  s_a3ff4d8556c92e::t_888bdddb7e667f 43,59,77,93,895
+apps/web/src/lib/security/threat-detection/threat-hunting/threat-hunting-service.ts
+  s_a3ff4d8556c92e::t_8cf001fdee6b03 39
+apps/web/src/lib/security/threat-detection/threat-hunting/threat-ml-inference-manager.ts
+  s_a3ff4d8556c92e::t_93252eda2f3815 8
+apps/web/src/lib/security/threat-detection/threat-hunting/threat-query-provider.ts
+  s_a3ff4d8556c92e::t_8a02642ba9dd97 21
+apps/web/src/lib/security/threat-intelligence/feeds/ExternalThreatFeedIntegration.ts
+  s_a3ff4d8556c92e::t_f4bfb42a36e95c 1156,1277-1330,1391-1395,1493-1497,1601-1606,1703-1711,1810-1820,1831-1833,1840-1841,1843-1878,1880-1907,1909,1912-1925
+apps/web/src/lib/security/threat-intelligence/global/GlobalThreatIntelligenceNetwork.ts
+  s_a3ff4d8556c92e::t_8e208671064268 33,59,81,94
+apps/web/src/lib/sentry/config.ts
+  s_a3ff4d8556c92e::t_f6952a6abbf063 148-150
+apps/web/src/lib/sentry/deferred-integrations.test.ts
+  s_a3ff4d8556c92e::t_2c2ff3306c995b 1-177
+apps/web/src/lib/sentry/deferred-integrations.ts
+  s_a3ff4d8556c92e::t_7a02dc16041503 1-106
+apps/web/src/lib/sentry/utils.ts
+  s_a3ff4d8556c92e::t_5e8db911962fbf 169,211
+apps/web/src/lib/server-only/MentalHealthPythonBridge.ts
+  s_a3ff4d8556c92e::t_8dd974a9cc82e7 8-9,12,26,33,51,53,142,149,164,268
+apps/web/src/lib/server/__fixtures__/foresight-tools.json
+  s_a3ff4d8556c92e::t_8636a5fe0093f7 1-74
+apps/web/src/lib/server/internal-memory-service-client.test.ts
+  s_a3ff4d8556c92e::t_fce18a854f1b23 1-121
+apps/web/src/lib/server/internal-memory-service-client.ts
+  s_a3ff4d8556c92e::t_5a305fd6722530 69-73,81-82,145-149,166-171
+apps/web/src/lib/server/mcp-memory-transport.test.ts
+  s_a3ff4d8556c92e::t_19fbefddc74740 14,16-50,54-82,84-109,114,118-198,205-206,229,231-232,234-236,239-258,261-263,267-268,271-274,276-281,285-289,292-307,309-314,317-320,323-332,335,337-340,343-355,357,360-364,367,370-376,379-390,392,395,401-422,424-427,432-433,435,438-441,444-457,459-460,463-470,474,476-479,481-482,484-494,496-528,531-548,557-821
+apps/web/src/lib/server/mcp-memory-transport.ts
+  s_a3ff4d8556c92e::t_2c785d548638b7 3-10,17-32,43-205,209,244,246-258,265-267,279-312,323-324,326,340-341,347,350-351,353,355,359,362,365,367,371,378-382,385-440,442-473,477-491,506-524,527-536,544-545,556-570,573-581,587-591,603-619,622-630,646-653,670-684,686-699,713-718,720-733,750-764,766-767
+apps/web/src/lib/server/memory-transport-factory.test.ts
+  s_a3ff4d8556c92e::t_83cdfe8e9b0649 3-5,7-10,80-436
+apps/web/src/lib/server/memory-transport-factory.ts
+  s_a3ff4d8556c92e::t_146ada66652245 1-12,15-20,23-51,53,55,58,60-63,69-135,163,166-168,172,175-177,182-187
+apps/web/src/lib/services/auth0.service.ts
+  s_a3ff4d8556c92e::t_9182bc4617d561 84,422,450,482,547,688,1023-1025,1027,1034-1035,1097-1100
+apps/web/src/lib/services/health-monitor.ts
+  s_a3ff4d8556c92e::t_d2c00739b18130 5-8,51-54,249-301
+apps/web/src/lib/services/notification/NotificationService.ts
+  s_a3ff4d8556c92e::t_ac404cf5efb00a 241
+apps/web/src/lib/services/notification/SlackNotificationService.ts
+  s_a3ff4d8556c92e::t_05ea82fec0918b 82,136,190
+apps/web/src/lib/services/product-memory-gateway.ts
+  s_a3ff4d8556c92e::t_ce422a4f022620 16-19,37,46,50,65,69,528
+apps/web/src/lib/services/product-memory-ownership.ts
+  s_a3ff4d8556c92e::t_153800e84b0c3f 1,9,12
+apps/web/src/lib/tracing/middleware.ts
+  s_a3ff4d8556c92e::t_6c7c346690eb4f 25,52-70,77-80,82,91-95,97,102-103
+apps/web/src/lib/tracing/sanitize-route.test.ts
+  s_a3ff4d8556c92e::t_b3c3da1ca4fafe 1-55
+apps/web/src/lib/tracing/sanitize-route.ts
+  s_a3ff4d8556c92e::t_276717c7c9c3f0 1-59
+apps/web/src/middleware.ts
+  s_a3ff4d8556c92e::t_6da93d91429217 77-83,105,108,202-207,349-356
+apps/web/src/pages/404.astro
+  s_a3ff4d8556c92e::t_76507556dbcf6f 3
+apps/web/src/pages/500.astro
+  s_a3ff4d8556c92e::t_8201e8cd5a6708 3
+apps/web/src/pages/TrainingSession.astro
+  s_a3ff4d8556c92e::t_171e7e4a17011d 3,13,18,22,27,42,51-52,70,74
+apps/web/src/pages/accessibility.astro
+  s_a3ff4d8556c92e::t_8dd74155942b71 15-16,28,40,47,54,63,70,77,84,90
+apps/web/src/pages/admin/ai-explainability.astro
+  s_a3ff4d8556c92e::t_238c4f18152d82 6,20,23,27,45,48,62,73,77,99,122,125,135-136,171,174,179,427-428,436,445-446
+apps/web/src/pages/admin/ai-performance.astro
+  s_a3ff4d8556c92e::t_4d9d27f6e6295d 3,34,49-50,53,57-59,75,78,84
+apps/web/src/pages/admin/all-demos-analytics.astro
+  s_a3ff4d8556c92e::t_8c65025ad1132c 2-5,11,50,61-62,64,68-69,71-72,76,84,87,104,121,137,153,157,175,212-213,217-218,224,228,237-238,244,248,257-258,264,268,278-280,294,316,334,338,344,353,357,360,366,378,382,385,389,408-409,414,418,423-424,461-462,467,478,488,490,501,503,507,513
+apps/web/src/pages/admin/audit-logs.astro
+  s_a3ff4d8556c92e::t_74d6ac1c19d969 3,10
+apps/web/src/pages/admin/backup-security.astro
+  s_a3ff4d8556c92e::t_c80c9bb0a8fe1e 5,18,29
+apps/web/src/pages/admin/bias-detection.astro
+  s_a3ff4d8556c92e::t_3d4b3fa3b8906d 5,7
+apps/web/src/pages/admin/cache.astro
+  s_a3ff4d8556c92e::t_22737bd6f4fe9d 6,176
+apps/web/src/pages/admin/compatibility-dashboard.astro
+  s_a3ff4d8556c92e::t_3342bf816778e5 3,95,99,115,134,137,140,143,148,151,154,159
+apps/web/src/pages/admin/consent-management.astro
+  s_a3ff4d8556c92e::t_9e7790415ff920 5,67,75,81,90,93,97,101,104,109,115,118,123,129,132,137,146-147,153,161,165,173-174,181-183,188-189,194-195,209-214,220,223-224,227-228,231,233,236,239,246,257,264-266,268,273,277,280,289,297-298,306-311,317-319,322,325,327,331,336,339,346,360,367-368,372,376-381,391,394,397-398,402,405,408,417,424-426,428,432,436,440,444,448,452,457,461,465,469
+apps/web/src/pages/admin/consent/index.astro
+  s_a3ff4d8556c92e::t_39a8ec6c6568e6 2,5-6,13-15,30,33,35,46,48,61,63,78
+apps/web/src/pages/admin/data-retention.astro
+  s_a3ff4d8556c92e::t_233d79a4d03fcd 3-4,8,78,89,91,97,99,106,108-109,113-114,116,148,150-151,156,160-161,164,167,179,185,193,201
+apps/web/src/pages/admin/data-transfer.astro
+  s_a3ff4d8556c92e::t_70f43dfad6cb84 3-4,8,76,87,89,95,97,104,106-107,112,117,121,125,128,139,145,153,161,183-184,195,202,207,209,213,220,237,246,251,253,257,267,294,301,311,318,323,325,334
+apps/web/src/pages/admin/demo-analytics.astro
+  s_a3ff4d8556c92e::t_1709294993a4b3 2,8,18,21-22,24,28,30-31,38,41,55,74,88,95,105,116-118,126,135,143,151-153,161,170,178,186-188,196,205,213,236-238,241,246-247,250,253,258-259,262,265,275,283-284,301,304,307,314,318,323,327,330,336,343,346,349,352,358
+apps/web/src/pages/admin/dlp.astro
+  s_a3ff4d8556c92e::t_e0ae5a0f9c23ff 5,18,29
+apps/web/src/pages/admin/fhe-dashboard.astro
+  s_a3ff4d8556c92e::t_1b8a2355e1301d 23,28-29,39,44
+apps/web/src/pages/admin/flagged-messages.astro
+  s_a3ff4d8556c92e::t_202b1998ed901b 3
+apps/web/src/pages/admin/oversight.astro
+  s_a3ff4d8556c92e::t_78b6d5befd5c54 6,22,27,49,54,71,76,82
+apps/web/src/pages/admin/patient-rights.astro
+  s_a3ff4d8556c92e::t_898a0f644d7260 3-4,8,11,78,90,92,98,100,107,109-110,114-115,117,149,151-152,157,161-162,165,168,180,186,194,202
+apps/web/src/pages/admin/performance-dashboard.astro
+  s_a3ff4d8556c92e::t_f7a54697727ffd 3,7
+apps/web/src/pages/admin/real-user-monitoring.astro
+  s_a3ff4d8556c92e::t_d95a84fcb04f2a 3,11,26-27,38,45,47,66,76,80,84,92
+apps/web/src/pages/admin/research-query.astro
+  s_a3ff4d8556c92e::t_16ff604863c6c1 2-3,5-6,8-21
+apps/web/src/pages/admin/security-settings.astro
+  s_a3ff4d8556c92e::t_549a705da8436b 3,5
+apps/web/src/pages/admin/security/baa/management.astro
+  s_a3ff4d8556c92e::t_91c8ff2bc68501 116,123,129,135,143-144,148,154,162,164,168,177-178,180-181,183,185,190-191,201,203-204,209,214,224,230,237,260,266,272,278,284,290,293,310-311,315,317,321,325,330,335,341,347,353,359,366,371,386,415-416,426,443,460,469-471,481,495,510
+apps/web/src/pages/admin/security/baa/templates.astro
+  s_a3ff4d8556c92e::t_95247e1bf801e9 32,38,44-45,58,64,70,76,82,88,94,97,100,103,106,108,113,115,122,125,131,137,150-152,158,177-178,183
+apps/web/src/pages/admin/security/baa/templates/new.astro
+  s_a3ff4d8556c92e::t_7965a5fe302135 7-10,37,40,50-51,53,57,66,74,83,91,100,108,117,124,132,141,148,156,164,167,177,186-187,192,200-201,212,219-220,225,233-234,245,255,261
+apps/web/src/pages/admin/security/baa/vendors.astro
+  s_a3ff4d8556c92e::t_532c9573dd0717 111,118,124,132-133,137,143,147,151,153,160-162,166,176,182,189,202,209,225,234-235,251,257,263,269,275,281,287,293,296,313-314,318,331,336,342,348,354,360,367,386,388,392,397,400,406,412,418,432-434,436,445,454,463,472
+apps/web/src/pages/admin/security/baa/vendors/[id]/verify.astro
+  s_a3ff4d8556c92e::t_333e93ba6052fc 34-35,40,43-44,48,56,63,71,77,87,97,105,107-108,114,120,126,132,138,144,147,156,161,164,173,175,179,193-194,200,203-204,230,244,284,289,298,307,313,315-316,323,329,335,341,347,353,356,365,370,373,381,383,387,401-402,409,412-413,440,455
+apps/web/src/pages/admin/security/baa/vendors/requirements.astro
+  s_a3ff4d8556c92e::t_7f819b14a5e669 72,76,86,93-95,100-102,107-108,113-114,123-124,140,146,152,158,164,170,176,182,185,196-197,200,206,211,217,223,229,236,239,241,245,250,253,259,273-274,277,279,282,304-305,336,338-339,365,374,382,391,397,400,416,437,446,451,455,463,474,482,493,501,510,541,547
+apps/web/src/pages/admin/security/disaster-recovery/index.astro
+  s_a3ff4d8556c92e::t_eac5bce1b8adc1 137,144,150,156,164-165,172,176,183,185,197,203,210,217-218,225,231,237,243,249,255,261,267,273,276,279,282,285,291,294,297,300,302,307-308,313,319,332,340-342,344,381,388-389,391-392,400,402,414,416,426,428,438,440,456,462,468,474,486,496-497,499-501,513,516,522-524,536,539,545-547,559,562,572
+apps/web/src/pages/admin/security/index.astro
+  s_a3ff4d8556c92e::t_f5eeef2eae551a 3,107,109,115-116,121,126,144,146-147,151,155,172,177,181,185,202,207,211,215,232,237,241,245,262,269-270,283,286,305-306,309,315,318,336-337,341,343,346-347,349,376,379-380,382,409,412-413,415,434,445
+apps/web/src/pages/admin/security/risk-assessment/index.astro
+  s_a3ff4d8556c92e::t_38444c60669b45 177,184,190,196,203-204,214,218,223,227-228,249,252,258,264,277,297-298,305,311,317,323,329,335,341,347,350,353,356,358,364,367,370,372,377,380,393,400-402,404-406,408,427,434,437-438,440,459,466-468,470,489,499
+apps/web/src/pages/admin/state-consent-rules/[ruleId].astro
+  s_a3ff4d8556c92e::t_934b93422202ca 2,5,20,26,36,42,46,48,54,56,62,64,70,72,78,80,86-87,96-98,106-107,117-118,125,128,131,134,137,142
+apps/web/src/pages/admin/state-consent-rules/index.astro
+  s_a3ff4d8556c92e::t_863c2cfdfea621 2,5,15,27,29,35,37,44-45,49,55,63,69,83,91,97,106,111,114,117,120,123,126,131,147,154,165,178,180-181,186,190,192,198,207,210,216,259,262,272,280,288,295,302,308
+apps/web/src/pages/admin/system-health.astro
+  s_a3ff4d8556c92e::t_56584aca0e5a7a 10,12,14-16,19,35-36,49-51,54,94-95,105,107-109,112,128-129,139-141,144,161,167,170,175,178,189-191,194,210,212-213,222,236-239,242,258,262,281
+apps/web/src/pages/ai/mental-health/analyze.ts
+  s_a3ff4d8556c92e::t_9eb7afdaa567c3 3,19
+apps/web/src/pages/analytics/comparative-progress.astro
+  s_a3ff4d8556c92e::t_d2370ee710e3d6 4-16,18,21,34,78,83-85,88,101-102
+apps/web/src/pages/analytics/conversions.astro
+  s_a3ff4d8556c92e::t_a02571c34defb0 6-8,11-20,28,38
+apps/web/src/pages/analytics/engagement.astro
+  s_a3ff4d8556c92e::t_88a1e1c7c1a0dc 4-5,7,82,84,87-88,93,101,109,117,135,139
+apps/web/src/pages/analytics/index.astro
+  s_a3ff4d8556c92e::t_82b8aa18beae82 3,6-8,12-20,28,53,60-61,66,74,82,93-94,104-106
+apps/web/src/pages/analytics/treatment-forecast.astro
+  s_a3ff4d8556c92e::t_300d66c13f1053 14-15,30,33,36
+apps/web/src/pages/api/ai/__tests__/response.test.ts
+  s_a3ff4d8556c92e::t_1e69a488cda000 1-68
+apps/web/src/pages/api/ai/mental-health/analyze.ts
+  s_a3ff4d8556c92e::t_9e426d9a1d8d30 3,6,12,15,19-21,42-44,46-47,49,53,55,61,153,161
+apps/web/src/pages/api/ai/mental-health/status.ts
+  s_a3ff4d8556c92e::t_0f37a9a505b81d 3,6,11,26
+apps/web/src/pages/api/analytics/engagement.ts
+  s_a3ff4d8556c92e::t_baff1b9cac3184 1,17-26,182,187-189,253,260
+apps/web/src/pages/api/auth/__tests__/forgot-password.test.ts
+  s_a3ff4d8556c92e::t_4c7e9ad1ec5201 1-122
+apps/web/src/pages/api/auth/auth0-analytics-charts.ts
+  s_a3ff4d8556c92e::t_977b1694bab056 33,137,367,385
+apps/web/src/pages/api/auth/auth0-callback.ts
+  s_a3ff4d8556c92e::t_41f6815d45ea80 8-11,51-52,143
+apps/web/src/pages/api/auth/auth0-profile.ts
+  s_a3ff4d8556c92e::t_566dd9dd83edaa 11,55,83,112,130
+apps/web/src/pages/api/auth/forgot-password.ts
+  s_a3ff4d8556c92e::t_b8cf321e0816ca 1-137
+apps/web/src/pages/api/auth/login.ts
+  s_a3ff4d8556c92e::t_fee7a59753b3d9 3-6,13-17,20-21
+apps/web/src/pages/api/auth/profile.ts
+  s_a3ff4d8556c92e::t_cb347ff49fba02 7,9,45-47,124,128,141-142,156-157
+apps/web/src/pages/api/auth/signup.ts
+  s_a3ff4d8556c92e::t_df4873abd56b9c 15,22,33,37,50-52,74,76,86,113-120
+apps/web/src/pages/api/components/analytics/charts.ts
+  s_a3ff4d8556c92e::t_ad7239c9c5eaf6 24,45,311
+apps/web/src/pages/api/ehr/v1/__tests__/if-match.test.ts
+  s_a3ff4d8556c92e::t_158b4ed28599a0 1-415
+apps/web/src/pages/api/ehr/v1/appointments/[id].ts
+  s_a3ff4d8556c92e::t_477fffe05b50f8 7-10,12-17,22,28-29,33-34,47-49,56-59,65-66,85,88,91,93-94,102,106,111,114,117,121-124,126-127,129-136,143-183
+apps/web/src/pages/api/ehr/v1/claims/[id].ts
+  s_a3ff4d8556c92e::t_f184669e61cf40 4,7-9,11-16,20-32,53,55-78,80-82,114-136,138,147-185
+apps/web/src/pages/api/ehr/v1/compliance/reports/export/csv.ts
+  s_a3ff4d8556c92e::t_f71428791f8fff 28,76
+apps/web/src/pages/api/ehr/v1/compliance/reports/export/pdf.ts
+  s_a3ff4d8556c92e::t_c56f1f1ae607ab 28,77,82-83,88
+apps/web/src/pages/api/ehr/v1/compliance/reports/index.ts
+  s_a3ff4d8556c92e::t_298dcb2213ad96 35,87
+apps/web/src/pages/api/ehr/v1/consents/[id].ts
+  s_a3ff4d8556c92e::t_ab5f898d73ea3e 6-7,21-22,45,51-82
+apps/web/src/pages/api/ehr/v1/consents/index.ts
+  s_a3ff4d8556c92e::t_cb89780391f1f4 6-7,10,44,53-55,57,69,75-87,89-129,131
+apps/web/src/pages/api/ehr/v1/encounters/[id].ts
+  s_a3ff4d8556c92e::t_b0d896051239a2 4,8-11,13-18,24-25,29-30,34-38,44,48-50,56-59,63-64,68-72,78,85-99,101-140
+apps/web/src/pages/api/ehr/v1/notes/[id]/sign.ts
+  s_a3ff4d8556c92e::t_2592ec01f9583e 22,30-31,53,83,86,103-105
+apps/web/src/pages/api/ehr/v1/observations/[id].ts
+  s_a3ff4d8556c92e::t_1da5e01c8c8249 4,8-11,13-18,24-25,29-30,34-38,44,48-50,56-59,65-66,70-74,80,87-145
+apps/web/src/pages/api/ehr/v1/patients/[id].ts
+  s_a3ff4d8556c92e::t_714a15f268abbf 7-10,12-18,26,29,33-34,48-50,56-58,61,65-66,85,87,89-90,92-99,117-118,132-140
+apps/web/src/pages/api/ehr/v1/patients/search.ts
+  s_a3ff4d8556c92e::t_65d96d500bd199 1-61
+apps/web/src/pages/api/ehr/v1/service-requests/[id].ts
+  s_a3ff4d8556c92e::t_fac40831fea3b1 1-52
+apps/web/src/pages/api/memory/__tests__/memory-routes.test.ts
+  s_a3ff4d8556c92e::t_2acf3b3a0791b9 274-311
+apps/web/src/pages/api/memory/list.ts
+  s_a3ff4d8556c92e::t_05555a959fb0d2 1-3,13,25,69
+apps/web/src/pages/api/memory/search.ts
+  s_a3ff4d8556c92e::t_c74024e7acfb09 1-3,14,26,76,84-153,157-169,193
+apps/web/src/pages/api/patient-rights/download-export.ts
+  s_a3ff4d8556c92e::t_2146fe602f0f1a 3,46-48
+apps/web/src/pages/api/portal/v1/homework/[assignmentId].ts
+  s_a3ff4d8556c92e::t_e3a75c10c28fff 4-7,16,20,22,37-38,52-59,76-77,97-104,141-142,166-173,191-233
+apps/web/src/pages/api/portal/v1/homework/index.ts
+  s_a3ff4d8556c92e::t_4b0396039a004b 20,22,45-52
+apps/web/src/pages/api/portal/v1/messaging/[threadId].ts
+  s_a3ff4d8556c92e::t_93dd781d2b4ef3 15,19,21,36-37,51-58,75-76,92-99,115-116,138-145,148
+apps/web/src/pages/api/portal/v1/messaging/index.ts
+  s_a3ff4d8556c92e::t_396abbb0475811 21,23,49-56,103-110
+apps/web/src/pages/api/portal/v1/scheduling/[id].ts
+  s_a3ff4d8556c92e::t_9c9a88f6e52d33 14,29-30,62-63,88,91,101,113-114
+apps/web/src/pages/api/portal/v1/statements/[statementId].ts
+  s_a3ff4d8556c92e::t_4541d1eecfeb35 14,18,20,33-34,48-55
+apps/web/src/pages/api/portal/v1/statements/index.ts
+  s_a3ff4d8556c92e::t_c8994cd5e1a0c1 20,22,49-56
+apps/web/src/pages/api/v1/admin/state-consent-rules/[ruleId].ts
+  s_a3ff4d8556c92e::t_7243d4d69542f4 41,49-52,60-64,97,105-110,188,198-210
+apps/web/src/pages/api/v1/admin/state-consent-rules/__tests__/delete-rule.test.ts
+  s_a3ff4d8556c92e::t_28c3e43c9b8523 1-181
+apps/web/src/pages/api/v1/admin/state-consent-rules/audit.ts
+  s_a3ff4d8556c92e::t_b461dc884f8d47 3-6,48-52,56
+apps/web/src/pages/api/v1/admin/state-consent-rules/index.ts
+  s_a3ff4d8556c92e::t_17bc20a67c1575 59-68,112
+apps/web/src/pages/auth-callback.astro
+  s_a3ff4d8556c92e::t_4abe5f1f737267 9-30,32-36,41
+apps/web/src/pages/blog/[...slug].astro
+  s_a3ff4d8556c92e::t_3ba28acbc2a69c 3,11,85-86,88,103,109,116-117,121,129,131,141-142,152-156,158,161,165,167,174,186-188,192,197,199,202,206,212,217,226,243-246,248,254,260,264,266
+apps/web/src/pages/blog/index.astro
+  s_a3ff4d8556c92e::t_6fd7732ad323e9 5-6,57,60,63,69,77,81,90,93,99,105,114,124,127,140,144,150,158,160-161
+apps/web/src/pages/blog/page/[...page].astro
+  s_a3ff4d8556c92e::t_bf418e5bc29929 3-4,139,141-142,148,154,157,160,166,172,177,181,191,194,206,211,226,237-238,242,248,255
+apps/web/src/pages/blog/series/[name].astro
+  s_a3ff4d8556c92e::t_be703e4d61e2ea 2-3,51-52,54,59
+apps/web/src/pages/blog/tag/[tag].astro
+  s_a3ff4d8556c92e::t_11fc5973867f20 5-7,66-67,69,73,81
+apps/web/src/pages/blog/tags/[tag].astro
+  s_a3ff4d8556c92e::t_fafbbc090b1c03 4,6,30,33,36,40,49,59-60,63,71,73,78,85
+apps/web/src/pages/blog/tags/index.astro
+  s_a3ff4d8556c92e::t_dc82da2d9fa49b 5-6,42,44-45,51,57,61,63-64,81
+apps/web/src/pages/book.astro
+  s_a3ff4d8556c92e::t_215be2f14c47c3 12-14,18,22-24,32
+apps/web/src/pages/careers.astro
+  s_a3ff4d8556c92e::t_1e2cbd987feee5 9,11-12,15,22-25,30-32,37-38,41,48-50,58
+apps/web/src/pages/changelog/[slug].astro
+  s_a3ff4d8556c92e::t_60be73900d6ea7 2-3,9,11,55,57,59
+apps/web/src/pages/chat.astro
+  s_a3ff4d8556c92e::t_553b171351b3b8 3,15
+apps/web/src/pages/client/[clientId]/temporal-analysis.astro
+  s_a3ff4d8556c92e::t_2ead594ee1702c 4,6,9-11,26-32,34,40-41,100,102,105,111,120-122,125,130,132,134,139,141,143,148,150,152,160-161,164,184,204,226-227,231,252,273,298,301-302,305,308,319,328,338,351,364,374,383,394,405,412-413,416
+apps/web/src/pages/components/analytics-dashboard.astro
+  s_a3ff4d8556c92e::t_a6de6cdc0639fd 3-4,12-14,18,26,28-29,47-48,63-64,79-80,97-99,102,113,124,135,169,175
+apps/web/src/pages/components/emotion-visualization.astro
+  s_a3ff4d8556c92e::t_e7b1622af24982 13-15,19,28-29,32,46-47,50,68-70,87-89,110-111,114,116-117,123-124,130-131,137-138,147-149,175,181
+apps/web/src/pages/components/glow-cards.astro
+  s_a3ff4d8556c92e::t_ab8ae4c06aead8 2
+apps/web/src/pages/components/index.astro
+  s_a3ff4d8556c92e::t_5c54aaff9fd4d7 107-110,113,175,178,182-183,186-187,194,205,208,211,214,219-220,226,231-232,238,243-244,250,255-256,265,268,279,282,284,296-297,304
+apps/web/src/pages/components/security-demo.astro
+  s_a3ff4d8556c92e::t_a379ebf94b2e99 3-4,12-14,18,27-28,30,53,71-72,75,77,80,88,91,99-100,102,112-114,117,124,131,138,147-148,151,158,165,172,183-184,187,189,196,203,210,220-221,224,226,233,240,250-251,254,256-257,273-274,293,296,303,309,315
+apps/web/src/pages/components/treatment-plans.astro
+  s_a3ff4d8556c92e::t_66b7897c67af1e 3-4,12-14,18,35-38,40,52-54,66-68,70,84-85,88-91,98-99,105-106,112-113,119-121,132-134,136,148,163-164,167,169,176,183,190-191,203,206,214,220,226
+apps/web/src/pages/components/ui-showcase.astro
+  s_a3ff4d8556c92e::t_2f1971b9d5050d 3-4,12-14,18-19,27,30,33,53,56,59,118,121,124,162,165,168,170-172,177-179,184-186,191-193,202,205-206,208-210,215-217,220-222,229,232,235,237,240,248,251,259,262,270,273,285,288,295,302,309
+apps/web/src/pages/contact.astro
+  s_a3ff4d8556c92e::t_027d841e07ad71 120-124,134,146,153,165,173,185,192,205,208,243,252-255,259,264
+apps/web/src/pages/cookie-policy.astro
+  s_a3ff4d8556c92e::t_82741f4ff66a0c 14-15,20,39,53,61,71,87,96,113,121,133,142,162,167-168,171,174,177,184-185,188,191-192,195,198-199,202,209,217,226,239,252,266,276,296,310,319
+apps/web/src/pages/custom-404.astro
+  s_a3ff4d8556c92e::t_cac6be80e5b773 10-11,15
+apps/web/src/pages/dashboard/agent-monitor.astro
+  s_a3ff4d8556c92e::t_e2c35ef47498f3 5-6,15,18
+apps/web/src/pages/dashboard/agent-notes.astro
+  s_a3ff4d8556c92e::t_013fed633e1d84 5-6
+apps/web/src/pages/dashboard/annotation.astro
+  s_a3ff4d8556c92e::t_af3d8a5a260671 6-8,102,105-106,115,121,123,126,128,137,140,143,158,163,169,173,187-189,198-199,201,204,213,216,219,222,237,242,248,252,267,275-277,291,293-294,298,314-315,318,324,328,332,339-340,345,349,353,357,361
+apps/web/src/pages/dashboard/bias-detection.astro
+  s_a3ff4d8556c92e::t_b64b9ef801f1a2 3-6,19-20,25,31,37,40,56,72,94,99-100,106,138-139,142,144-145,158-159,196-197,203,211,217,223,234,239-240,247-248,259-260,267-268,281-282,291,295-296,298-299,316-317,320,337-338,341,361-363,366,372,377,392,396,404,408,412,421,425
+apps/web/src/pages/dashboard/bias-detection/analytics.astro
+  s_a3ff4d8556c92e::t_27b80812899781 3-6,19-20,25,31,38,60,62-63,69,75-76,82,88,93,99,104,114,117,125,128-129,138,143,146,152-154,166,169,175-176,188-189,195-196,208-209,217,220-222,239-240,242-243,260-262,283,306,314,323,327,332,336
+apps/web/src/pages/dashboard/clinical-validity.astro
+  s_a3ff4d8556c92e::t_44ff97c7c175e5 13-15,87,90,103,110,112,130,136,147,153,173-176,185-186,191,194-196,200,203-205,211-213,217-218,221,228-230,234,242,245-246,252-254,258-261,267,271,275,277,292,296,313,315,318-319,324,328,332,338,348,350,352,360-363,382-386,401,404,406-407,417-418,426-427
+apps/web/src/pages/dashboard/emotions/dimensional-analysis.astro
+  s_a3ff4d8556c92e::t_8cff1fba15a24d 5,7-11,13-15,17-23,26,40,46-47
+apps/web/src/pages/dashboard/enhanced.astro
+  s_a3ff4d8556c92e::t_1ddb818118b648 18-19,33,35,37,43,51,54,64,74,87,100,105,140,161,164,191,215,221,223,232,250,253-254,258-259,264,274-275,279-280,285,295-296,300-301,306,322,339-340,345,353,356,376,396,417,427,443,459,475,484,487,499,517,520,539,557,574,588,605,627,633
+apps/web/src/pages/dashboard/index.astro
+  s_a3ff4d8556c92e::t_59f8e2337caabd 5-18
+apps/web/src/pages/dashboard/patient.astro
+  s_a3ff4d8556c92e::t_ae7295d9f70a43 12-13,24,26-27,33,39,44,49,60,123,126,132,151,157,172,175,181,205,209,229,232-233,237-238,243,253-254,258-259,264,274-275,279-280,285,297,303-307,319-322,333-336,352,368,374
+apps/web/src/pages/dashboard/session-progress.astro
+  s_a3ff4d8556c92e::t_0dd60f30f8d84d 12-13,24-25,27,30-31,40,47,84,104,118,124
+apps/web/src/pages/demo-hub.astro
+  s_a3ff4d8556c92e::t_b247d8372c0185 2,100,122-123,126-127,130-131,134,140,147,154,157-158,164-169,176,207-210,213,216,227-230,233,239,242-246,248,252-257,262-263,270-271,275,278-279,288,299-301,304,308,311-312,319-323,331-334,339-340,345-346
+apps/web/src/pages/demo/bias-detection.astro
+  s_a3ff4d8556c92e::t_6e938c66615954 3-6,19,21,26,32,40-41,43,57,59,73,75,95,97,102-103,105,119,224,231,267,270,276-278,283,289-291,305-306,347-348,357-358,360,363,369,373,377,386-387,390,396,400,404,413-415,420,424,428,441-443,446,452,457
+apps/web/src/pages/demo/chat.astro
+  s_a3ff4d8556c92e::t_f1a8498bfa5597 2-3,5-6,8,21,23,28,34,42-43,45,59,61,75,77,91,93,113,115,119,133,165-166,175,178-179,184,190,194,198,209-210,215,219,223,227,240-241,253-254,257,263,267,271,280-281,283,286,292,296,300,309-311,317,321,325,338-339,373-375,378,384,389
+apps/web/src/pages/demo/clinical-analysis.astro
+  s_a3ff4d8556c92e::t_ed8386800bcdcb 3,13-16,21,23,26,32-33,36,39,42,52-54,58,60,74,88,102-103
+apps/web/src/pages/demo/clinical-vault-trainer.astro
+  s_a3ff4d8556c92e::t_fbc70ca542d299 3-6,99-100,105,111,126,136,139,141,159,163,166,201,205,217-218,222,232,237,250-251,256,263,267,271,283-285,288,293,299,304
+apps/web/src/pages/demo/crisis-detection.astro
+  s_a3ff4d8556c92e::t_f80080d984f5f2 3,13-16,21,23,26,32-33,36,39,42,52-54,58,60,74,88-89
+apps/web/src/pages/demo/emotion-progress.astro
+  s_a3ff4d8556c92e::t_e74e35299532ad 3-4
+apps/web/src/pages/demo/enhanced-bias-detection.astro
+  s_a3ff4d8556c92e::t_19f1f5f5aadfaf 2,14,16-17,20,25,28,31,34,52-54,61,67
+apps/web/src/pages/demo/fhe.astro
+  s_a3ff4d8556c92e::t_633fb143042e4e 16,21,28-29
+apps/web/src/pages/demo/frameworks.astro
+  s_a3ff4d8556c92e::t_4fabee1a0f32f0 3,13-16,21,23,26,33-34,37,40,43,53-55,59-61,64,74-75,78,89-90,93,104-105,108,119-120,123,133-134,137,149-150
+apps/web/src/pages/demo/psychology-pipeline-processor.astro
+  s_a3ff4d8556c92e::t_70dd1b9a2fe339 2-5,11,161,163,165-166,172,174,179,185,187,189,194,207,209,211,220,226,228,231,237,240,243-244,250,258,261,296,321-322,326,332,334-337,340,345,359-360,364,370,372,374-375,378,383,394-397,400,406,412,417,428,430-431,435-436,441,447,453,456,465
+apps/web/src/pages/demo/psychology-pipeline.astro
+  s_a3ff4d8556c92e::t_85fd83df108735 2-4,10-14,22,25,27,29-30,35,37,41,49,52,62,66,70,79,89,93,97,106-107,118,122,126,135,137,151,153,167,169,185,194-195,199,205,209,213,217
+apps/web/src/pages/demo/security-bias-detection-engine.astro
+  s_a3ff4d8556c92e::t_00f7c036f76b66 2-5,11,149,151,153-154,160,162,167,173,175,177,182,195,197,199,208,214,216-217,223,226-228,232,235,242,245,251,254,259-260,263,273,298-299,303,309,311-314,317,322,336-337,341,347,349,351-352,355,360,371-374,377,383,389,394,405,407-408,412-413,418,424,430,433,442
+apps/web/src/pages/demo/synthetic-training-generator.astro
+  s_a3ff4d8556c92e::t_5e7f3a7d3f3ba7 2-5,11,149,151,153-154,160,162,167,173,175,177,182,195,197,199,207,213,215,218,224,227,229,233,236,242,244,252,260,268,282,307-308,312,318,320-323,326,331,345-346,350,356,358,360-361,364,369,380-383,386,392,398,403,414,416-417,421-422,427,435,441,444,453
+apps/web/src/pages/dev/accessibility-test.astro
+  s_a3ff4d8556c92e::t_de9f0184c95eef 3-4
+apps/web/src/pages/dev/browser-compatibility-test.astro
+  s_a3ff4d8556c92e::t_f84013401070de 3,5,372
+apps/web/src/pages/dev/live-region-demo.astro
+  s_a3ff4d8556c92e::t_b4b6129e9eea4d 3,47-48,50,60,62-63,68,70,89-90,98,103,106,109,116-117
+apps/web/src/pages/dev/portal.astro
+  s_a3ff4d8556c92e::t_a13ccc222e2ffd 5-11,28,38,56,73,75,79,81,92
+apps/web/src/pages/feeds.astro
+  s_a3ff4d8556c92e::t_f20353c55be59d 2
+apps/web/src/pages/highlights.astro
+  s_a3ff4d8556c92e::t_4ba96e3ef0272f 3,21-23
+apps/web/src/pages/index.astro
+  s_a3ff4d8556c92e::t_94e21daf563433 3,6-7,186,267,271
+apps/web/src/pages/journal-research/acquisition.astro
+  s_a3ff4d8556c92e::t_d1bc71e9db2c04 16,20
+apps/web/src/pages/journal-research/discovery.astro
+  s_a3ff4d8556c92e::t_452b115adedee3 16,20
+apps/web/src/pages/journal-research/evaluation.astro
+  s_a3ff4d8556c92e::t_51fb5a2b740e1b 16,20
+apps/web/src/pages/journal-research/integration.astro
+  s_a3ff4d8556c92e::t_9dd54ecea5f79e 16,20
+apps/web/src/pages/journal-research/reports.astro
+  s_a3ff4d8556c92e::t_845bf3efb6f9fc 17,21
+apps/web/src/pages/journal-research/sessions/[sessionId].astro
+  s_a3ff4d8556c92e::t_973cf31c42e41f 20,30
+apps/web/src/pages/journal-research/sessions/index.astro
+  s_a3ff4d8556c92e::t_db989ab58bb76e 14,18
+apps/web/src/pages/login.astro
+  s_a3ff4d8556c92e::t_a0b67a4315b0d6 4-7,9,13-28
+apps/web/src/pages/mental-health-chat/synthetic-demo/index.astro
+  s_a3ff4d8556c92e::t_eed31094d69f0c 3
+apps/web/src/pages/mental-health-demo.astro
+  s_a3ff4d8556c92e::t_35de8739802352 3,12-14,16-17,23,41,50
+apps/web/src/pages/nightmare-fuel-demo.astro
+  s_a3ff4d8556c92e::t_668e9f988e8b70 75,78,81,87,96,102,110,112,115,118,121,124,127,130,133,139,145,155,160,166-167,173,179,184,193-194,196,203-204,209,224,229,232,239,251,256,271,276,292,301,305-306,308,314,318,335,342,360,378,396,417,457,474,476,479,482,485,498,502,505-507,513-514,529,532,541,548
+apps/web/src/pages/offline.astro
+  s_a3ff4d8556c92e::t_7e9f3e3a499519 3
+apps/web/src/pages/portal/homework.astro
+  s_a3ff4d8556c92e::t_15337590e9ceb4 3
+apps/web/src/pages/portal/index.astro
+  s_a3ff4d8556c92e::t_3f24d6dfb0cf77 10,25,31,33,36,43,46,53,56,63,66
+apps/web/src/pages/portal/messaging.astro
+  s_a3ff4d8556c92e::t_624dc57ed62cf4 3
+apps/web/src/pages/portal/scheduling.astro
+  s_a3ff4d8556c92e::t_93d39872f29aa3 3
+apps/web/src/pages/portal/statements.astro
+  s_a3ff4d8556c92e::t_3528398ebbf52c 3
+apps/web/src/pages/portal/telehealth.astro
+  s_a3ff4d8556c92e::t_71418561c719fe 3
+apps/web/src/pages/privacy.astro
+  s_a3ff4d8556c92e::t_3f48cb03832a4c 15-16,21,36,57,65,80,88,119,125,147,158,189,209,218,247,256,270,292,306,323,333
+apps/web/src/pages/profile/index.astro
+  s_a3ff4d8556c92e::t_7393e5675e08e0 4,7-8,11-19,27,48-49,56,67,77-78,92-93,115,127-128,135-136,148-149
+apps/web/src/pages/projects.astro
+  s_a3ff4d8556c92e::t_4675c9c65729bf 3-4,23-26
+apps/web/src/pages/prs.astro
+  s_a3ff4d8556c92e::t_d253e51bfe5c39 4-5,24-25,28
+apps/web/src/pages/register.astro
+  s_a3ff4d8556c92e::t_658ecc697d43fd 3-5,7-9,15-22,24
+apps/web/src/pages/releases.astro
+  s_a3ff4d8556c92e::t_3dee8046594758 16-17,20
+apps/web/src/pages/research/datasets.astro
+  s_a3ff4d8556c92e::t_bef9fe22902bfb 3,7-10,14
+apps/web/src/pages/research/index.astro
+  s_a3ff4d8556c92e::t_fd059a5d7d77d1 3,7-8,11
+apps/web/src/pages/reset-password-confirm.astro
+  s_a3ff4d8556c92e::t_2278021a0f8cee 5-7,27-34,53-54,56,62
+apps/web/src/pages/reset-password.astro
+  s_a3ff4d8556c92e::t_4b52a3e5792022 5-7,11-19,26-27,29,35
+apps/web/src/pages/search-demo.astro
+  s_a3ff4d8556c92e::t_47fbbfc1dc38a4 3,8-9
+apps/web/src/pages/settings/ai-preferences.astro
+  s_a3ff4d8556c92e::t_810f4417bc2893 4,7
+apps/web/src/pages/simulator/index.astro
+  s_a3ff4d8556c92e::t_f9b36033d5cebe 11-12,19,31-34,42-44,52-54,64-65,68
+apps/web/src/pages/status.astro
+  s_a3ff4d8556c92e::t_f9f4bddc976d67 9,11-12,15,22-25,30-32,37-39,46-48,54
+apps/web/src/pages/style-guide.astro
+  s_a3ff4d8556c92e::t_0fff1cd784fbb7 3-4
+apps/web/src/pages/terms.astro
+  s_a3ff4d8556c92e::t_84e37cd80d76ec 15-16,21,34,53,63,81,100,116,127,160,169,196,205,248,273,282,314,325,353,368,388,400,411,422,444,454,461,487,496,510,540,549,581
+apps/web/src/pages/therapist-session.astro
+  s_a3ff4d8556c92e::t_63b92fae2542ad 3
+apps/web/src/pages/therapists.astro
+  s_a3ff4d8556c92e::t_5bde55dd3a215e 13-15,19,25,28-29,33,37,47,55-56,59,66
+apps/web/src/pages/therapy-chat-plan.astro
+  s_a3ff4d8556c92e::t_c864a1e1ce20a9 10
+apps/web/src/pages/therapy-chat.astro
+  s_a3ff4d8556c92e::t_efb326b4e06abb 3-4
+apps/web/src/pages/training-session.astro
+  s_a3ff4d8556c92e::t_1d4e47664b3fe7 3
+apps/web/src/pages/training/_ClientReplyState.astro
+  s_a3ff4d8556c92e::t_c70d2d99d6257d 35
+apps/web/src/pages/training/_FacultyReviewPanel.astro
+  s_a3ff4d8556c92e::t_55f303240af3c3 63
+apps/web/src/pages/training/_SessionGuidancePanel.astro
+  s_a3ff4d8556c92e::t_0981a50cf86568 42-43,49-50,68
+apps/web/src/pages/training/__tests__/session-aside-keyboard-reach.test.ts
+  s_a3ff4d8556c92e::t_f7045cd5a2b890 104-112,137-142
+apps/web/src/pages/training/__tests__/session-composer-hit-target.test.ts
+  s_a3ff4d8556c92e::t_deaf3f1f69da7e 95-100,103-111,183-185,214-217
+apps/web/src/pages/training/annotation.astro
+  s_a3ff4d8556c92e::t_6feba96a36d57e 8-9,14-20,22,26,216,218,220-221,226,232,237,242,251,253,258,283,285,288,291,301-302,306,309-310,317-319,328-329,338-339,353,359,371,384,397,400,414,422,433,441,462,492-493,497,507,510,514,518,522-523,530-532,541-542,551-552,566,572,584,587,595,606,609,612,615,625-626,630,637-638,641-642,647-650,655-656,659-660
+apps/web/src/pages/training/coaching/index.astro
+  s_a3ff4d8556c92e::t_631f0fe375c87a 24,30,128,135,145,164,173,194,203,236,251,275,278
+apps/web/src/pages/training/faculty-review/index.astro
+  s_a3ff4d8556c92e::t_e0ba83a13786d5 26,164
+apps/web/src/pages/training/index.astro
+  s_a3ff4d8556c92e::t_8a9b3beadc9b16 61,63,65-66,71,77,85,93,106,115,117,125-126,134,142-143,153,158,168,179-180,185-186,196,199,206,241-242,247-249,252,258,276,281,303-304,312,322,331-332,336,343,350,353,356,359,378,381,385,389,393,402-403,411,421
+apps/web/src/pages/training/scenarios/index.astro
+  s_a3ff4d8556c92e::t_206890ec9d2b0e 17,55,70,93,116,124,133,142,145
+apps/web/src/pages/training/session/[sessionId].astro
+  s_a3ff4d8556c92e::t_594ded24f37547 5,9,13,164,176,181,184,216,235,249,251,253,255-256,284,287,299,302,313-314,318,321,330,339,343,346,353,357,360,367,371,374,383-384,417,423,425,429,432,441,450,469,474,486,490,510,512-513,520,524,527,534,538,541,548,552,555,572,574,582,588
+apps/web/src/pages/training/sessions/new.astro
+  s_a3ff4d8556c92e::t_26c5e8e626eb46 18,65,80,110,131,139,153,166,169,175
+apps/web/src/pages/treatment-planning.astro
+  s_a3ff4d8556c92e::t_f5b4b7538ef591 10-12,23
+apps/web/src/pages/unauthorized.astro
+  s_a3ff4d8556c92e::t_51777c230cac3b 7-8,10-11,19,22,29
+apps/web/src/scripts/mental-health-analyze.ts
+  s_a3ff4d8556c92e::t_6b170766bae28f 3,5,10,18,78,87,90,119-120,122,129
+apps/web/src/scripts/rollback.ts
+  s_a3ff4d8556c92e::t_3c067e5805a17f 2,13
+apps/web/src/scripts/verify-deployment.ts
+  s_a3ff4d8556c92e::t_a971c864be5921 2,12
+apps/web/src/styles/fm-fusion.css
+  s_a3ff4d8556c92e::t_d9f00254bec64e 46
+apps/web/src/styles/marketing.css
+  s_a3ff4d8556c92e::t_cd6621d1f03341 121,134
+apps/web/src/styles/np-legacy-bridge.css
+  s_a3ff4d8556c92e::t_5d21765600b4b9 1-582
+apps/web/src/styles/np-tokens.css
+  s_a3ff4d8556c92e::t_f0e6f8448d8d3c 425
+apps/web/src/test/setup.ts
+  s_a3ff4d8556c92e::t_1758534237533c 85-119
+apps/web/src/types/declarations.d.ts
+  s_a3ff4d8556c92e::t_6d3ebc86195ac2 428-431
+apps/web/src/types/module-shims.d.ts
+  s_a3ff4d8556c92e::t_60f0bade38d2c5 267
+apps/web/src/utils/storage/storageManager.test.ts
+  s_a3ff4d8556c92e::t_fc0dfc859f81d5 53
+astro.config.mjs
+  s_a3ff4d8556c92e::t_669c27797aa9f9 276,367,373
+cubic.yaml
+  s_a3ff4d8556c92e::t_01b277fad54bba 11-24,28-33,36-69,71-74
+db/migrations/019_ehr_soft_delete.rollback.sql
+  s_a3ff4d8556c92e::t_01329efd7d37e5 1-22
+db/migrations/019_ehr_soft_delete.sql
+  s_a3ff4d8556c92e::t_f141a9b3496d82 1-75
+db/migrations/020_add_version_id_to_ehr_resources.rollback.sql
+  s_a3ff4d8556c92e::t_53e819e5fbdb57 1-8
+db/migrations/020_add_version_id_to_ehr_resources.sql
+  s_a3ff4d8556c92e::t_b549aa46d64e1f 1-26
+db/migrations/021_ehr_app_role.rollback.sql
+  s_a3ff4d8556c92e::t_c5e1c70095579f 1-51
+db/migrations/021_ehr_app_role.sql
+  s_a3ff4d8556c92e::t_d170932bf6c88f 1-217
+db/migrations/021_ehr_document_type_backfill.sql
+  s_a3ff4d8556c92e::t_1654f9ac0e8d5a 1-21
+db/migrations/022_ehr_force_rls.rollback.sql
+  s_a3ff4d8556c92e::t_43c2868c72957b 1-20
+db/migrations/022_ehr_force_rls.sql
+  s_a3ff4d8556c92e::t_0517656afba603 1-57
+db/migrations/023_ehr_rls_role_allowlists.rollback.sql
+  s_a3ff4d8556c92e::t_b2f099d0944595 1-453
+db/migrations/023_ehr_rls_role_allowlists.sql
+  s_a3ff4d8556c92e::t_3d194ed78394e8 1-515
+db/migrations/ehr_native/README.md
+  s_a3ff4d8556c92e::t_95ce888ae860e8 3-5,7,9-30,32-33
+experiments/compare_endpoints.py
+  s_a3ff4d8556c92e::t_a431d66b9663bb 6-7,13,36,51,59,62-67,115,125,142,147-148
+experiments/config_experiment_3.py
+  s_a3ff4d8556c92e::t_f7d8cf97170d0c 35
+experiments/config_experiments_2_4_5_6.py
+  s_a3ff4d8556c92e::t_c78b6c63917aab 9,11,121
+experiments/experiment_runner.py
+  s_a3ff4d8556c92e::t_93dd6259c836ed 5,8,10,12-20,28,162-163,171
+infra/Dockerfile
+  s_a3ff4d8556c92e::t_af84fb7c1a4d3a 3,11
+infra/docker-compose.foresight.yml
+  s_a3ff4d8556c92e::t_f6ad6950947336 25,29,37-42,45,49-56
+infra/docker/Dockerfile.playwright
+  s_a3ff4d8556c92e::t_8844c5d696345a 4-12,17
+infra/docker/ai-service.Dockerfile
+  s_a3ff4d8556c92e::t_8bac0b2069e884 3,10
+infra/docker/bias-detection.Dockerfile
+  s_a3ff4d8556c92e::t_13434b8a67a5ff 3,10
+infra/docker/docker-compose.celery.yml
+  s_a3ff4d8556c92e::t_773e8cdc1cc40f 144
+infra/docker/docker-compose.nemo-curator.yml
+  s_a3ff4d8556c92e::t_db1fa7a2fcbf36 28
+infra/docker/docker-compose.nemo-data-designer.yml
+  s_a3ff4d8556c92e::t_fb31f6ede93613 27
+infra/docker/docker-compose.nemo-retriever.yml
+  s_a3ff4d8556c92e::t_5bd6f2700e4f17 29
+infra/docker/docker-compose.production.yml
+  s_a3ff4d8556c92e::t_5013c65c48c20b 17-18,30,71,82,344-345
+infra/docker/docker-compose.training.yml
+  s_a3ff4d8556c92e::t_455474e0c2f7f6 147
+infra/docker/docker-test.sh
+  s_a3ff4d8556c92e::t_8daa64d3801b9b 3-6
+infra/docker/express-api.Dockerfile
+  s_a3ff4d8556c92e::t_4604e5a9de374f 3,10
+infra/docker/nemo-customizer-config.yaml
+  s_a3ff4d8556c92e::t_534ee8e419d887 12-14,16-19,25-28
+infra/docker/nemo-guardrails/config/config.yml
+  s_a3ff4d8556c92e::t_3f08e1ff384f39 6
+infra/docker/training-server.Dockerfile
+  s_a3ff4d8556c92e::t_089acd4e284b7e 3,10
+infra/docker/websocket-server.Dockerfile
+  s_a3ff4d8556c92e::t_d5b8620b98c222 3,10
+infra/modal/README.md
+  s_a3ff4d8556c92e::t_016b2c17db4b0f 1-308
+infra/modal/__init__.py
+  s_a3ff4d8556c92e::t_819052f5f91f93 1-14
+infra/modal/apps/__init__.py
+  s_a3ff4d8556c92e::t_9787ad6a378111 1
+infra/modal/apps/batch_embed.py
+  s_a3ff4d8556c92e::t_72ae1a72b16a66 1-113
+infra/modal/apps/dataset.py
+  s_a3ff4d8556c92e::t_2eb54cab14fd2a 1-161
+infra/modal/apps/smoke.py
+  s_a3ff4d8556c92e::t_4ba95bc2ef0ad7 1-53
+infra/modal/apps/test_suite.py
+  s_a3ff4d8556c92e::t_fb5585560d46bd 1-93
+infra/modal/apps/train.py
+  s_a3ff4d8556c92e::t_ecd88846ec6414 1-193
+infra/modal/ops/__init__.py
+  s_a3ff4d8556c92e::t_a3825407b5f6ee 1
+infra/modal/ops/cli.py
+  s_a3ff4d8556c92e::t_07c0d89b460ade 1-252
+infra/modal/shared/__init__.py
+  s_a3ff4d8556c92e::t_99ca5ec746d766 1
+infra/modal/shared/gpu.py
+  s_a3ff4d8556c92e::t_6a7b1a7ae529d9 1-50
+infra/modal/shared/paths.py
+  s_a3ff4d8556c92e::t_16030b18cad5c1 1-25
+infra/modal/shared/rows.py
+  s_a3ff4d8556c92e::t_d29770791ae876 1-151
+infra/modal/shared/workloads.py
+  s_a3ff4d8556c92e::t_7e8b389a715b80 1-95
+knip.json
+  s_a3ff4d8556c92e::t_1b1beba620d053 2-83
+package.json
+  s_a3ff4d8556c92e::t_e3c956b1777464 35-36,38,41,49,59-60,77,79,126-127,199-201,211-212,214-218,220-223,227-238,242-248,250,253-254,256-257,260,264,266,268,271,273,279,282,285,288,294-296,298,300-301,305-306,310,312,317-318,320,322,325,328,330,332-334,340-341,345,347,350,360-363,365,367-373,375-380,383,385,388,390,392,405,412,420,423-424,429,432-433,435,439,441,444-445,447-450,452-455,458-460,463-467,470,473,480-482,485,489-490,493-495,499,502,504,507,527,529
+packages/autoreview/package.json
+  s_a3ff4d8556c92e::t_f5d13b28fc58a7 25,27-28
+packages/deslop/PORTABILITY_GUIDE.md
+  s_a3ff4d8556c92e::t_ff83301baaecde 56-60,62
+packages/deslop/deslop/cli.py
+  s_a3ff4d8556c92e::t_ac77008db26e8a 152
+packages/deslop/deslop/regen.py
+  s_a3ff4d8556c92e::t_15c0be394a67f4 166
+packages/deslop/landing/index.html
+  s_a3ff4d8556c92e::t_27eca230482481 46,757-758
+packages/memory-schema/package.json
+  s_a3ff4d8556c92e::t_19eed2b3245300 19-20
+packages/pixelated-sdk/package.json
+  s_a3ff4d8556c92e::t_764c542d78cac4 27-29
+packages/sdk-typescript/package.json
+  s_a3ff4d8556c92e::t_89cf8123cc85a5 38
+patches/astro.patch
+  s_a3ff4d8556c92e::t_61c3fa43b1e0a5 2,5,15
+planning/pilot-readiness-2026-11-04/PILOT_EXECUTION_PLAN.md
+  s_a3ff4d8556c92e::t_14193e601eedf5 29-36,45-62
+planning/pilot-readiness-2026-11-04/evidence/EXECUTION_NOTEPAD.md
+  s_a3ff4d8556c92e::t_ca20256b2a7644 2,6,16,26,30,36,45,50,55,62
+planning/pilot-readiness-2026-11-04/evidence/ULW_NOTEPAD.md
+  s_a3ff4d8556c92e::t_3382947e22b28c 2,6,16,23,27,33,42,47,54
+planning/pilot-readiness-2026-11-04/evidence/availability-remeasure-249c558c4-2026-11-10.md
+  s_a3ff4d8556c92e::t_96de143a44321b 19-26,35-48,85-95,99-120,137-142,151-164,197-204,220-231,287-295,299,314-327,337,375-382,400-411,418-423
+planning/pilot-readiness-2026-11-04/evidence/availability-remeasure-42653d506-2026-11-10.md
+  s_a3ff4d8556c92e::t_e0e851d4db0251 25-32,42-56,103-107,129-141,152-159,181-187,203-206,237-249,326-332,379-393,402,413-423,445-459,466-471
+planning/pilot-readiness-2026-11-04/evidence/availability-remeasure-a24ab11d9-2026-11-10.md
+  s_a3ff4d8556c92e::t_24651b97e16b5a 18-26,35-47,71-80,84-90,104-109,146-154,177-188,230-234,265-269,286-289,299-306,345,349,366-371,391-397,406-413,427-433,445-457,464-469
+planning/pilot-readiness-2026-11-04/evidence/charter-review.md
+  s_a3ff4d8556c92e::t_f9c650de643f24 11-21,39-43,45-46
+planning/pilot-readiness-2026-11-04/evidence/csrf-module-decision-2026-11-11.md
+  s_a3ff4d8556c92e::t_29ff170a4574d3 84-89,111-117,125-126,128-129
+planning/pilot-readiness-2026-11-04/evidence/execution-plan-review.md
+  s_a3ff4d8556c92e::t_3c4ba31c6b17c4 1-75
+planning/pilot-readiness-2026-11-04/evidence/hardening-release-a2f06cc38-2026-11-11.md
+  s_a3ff4d8556c92e::t_e856f9e909b668 8-17,30-38,62-67,86-90,108-110,112-114,135-136,152-156,177-184,188-201,219-223,227-234,262-266,309-311,313,328-329,331-332,339-340,342-343,403-404,406-412,418-421,450-462
+planning/pilot-readiness-2026-11-04/evidence/hardening-residual-release-5544661f4-2026-11-11.md
+  s_a3ff4d8556c92e::t_dd414bda2d91e6 10-19,27-28,34-44,52-55,57,65-70,97-102,111-117,138-141,157-163,214-221,230-233,241-244,274-280
+planning/pilot-readiness-2026-11-04/evidence/hardening-residual-repairs-2026-11-11.md
+  s_a3ff4d8556c92e::t_def30135692208 7-14,40-43,47-50,68-71,75-78,89-91
+planning/pilot-readiness-2026-11-04/evidence/linear-refresh-review.md
+  s_a3ff4d8556c92e::t_869885590fd6dd 1-75
+planning/pilot-readiness-2026-11-04/evidence/linear-status-2026-11-04.csv
+  s_a3ff4d8556c92e::t_de31ded16b1a8c 1-1090
+planning/project-outline-2026-11-02/ACTION_MAP.json
+  s_a3ff4d8556c92e::t_c70054fd0687c9 7,80,93,105,118,130,143,155,168,180,193,205,218,230,243,255,268,280,293,305,318,330,343,355,368,380,421,482,507,520,532,545,557,570,582,607,636,653,665,694,723,752,781,810,839,868,897,926,948,955,977,984,1006,1013,1031,1038,1060,1067,1089,1096,1118,1125,1143,1150,1168,1175,1193,1200,1222,1229,1247,1254,1276,1283,1301,1308,1326,1333,1346,1358,1380,1387,1400,1405,1412,1434,1441,1470,1499,1524,1549,1574,1596,1603,1625,1632,1650,1657,1675,1682,1702,1722,1747,1767,1792,1817,1842,1867,1892,1905,1917,1942,1967,1980,1992,2005,2017,2042,2055,2067,2092,2105,2117,2142,2155,2167,2180,2192,2205,2217,2230,2242,2255,2267,2280,2292,2305,2317,2330,2342,2355,2367,2380,2392,2405,2417,2430,2442,2455,2467,2480,2492,2517,2530,2542,2567,2580,2592,2605,2617,2630,2642,2655,2667,2680,2692,2717,2742,2767,2792,2817,2842,2867,2892,2917,2942,2967,2992,3017,3030,3042,3103,3116,3128,3141,3153,3178,3203,3216,3228,3241,3253,3278,3291,3303,3344,3357,3369,3382,3394,3407,3419,3432,3444,3457,3469,3482,3494,3507,3519,3532,3544,3557,3569,3582,3594,3607,3619,3632,3644,3717,3742,3755
+planning/project-outline-2026-11-02/crosswalk.json
+  s_a3ff4d8556c92e::t_8838b12f670839 6-9,21-24,30,36,38,51,53,66,68,81,83,96,99,111,113,126,129,141,143,156,158,172,174,190,192,205,207,220,222,235,237,250,252,265,267,280,282,295,297,310,312,325,327,340,342,355,357,370,372,385-388,400,402,415,417,430,433,439,445,447,460,462,475,477,490,493,499,505-508,520,522,529,535,537,550-553,569,571,578,584,586,599,601,614,616,629,631,644,646,659,661,674,676,689,691,704,706,719-722,734,736,749,751,764,766,779,781,794,796,809,811,824,826,839,841,854,856,869-872,884,886,899,902,908,914,917,923,929,931,944,946,959,961,974,976,989,991,1004,1006,1020,1022,1028,1035,1037,1043,1049,1052,1058,1064-1066,1083,1085,1098,1100,1113-1116,1122,1128-1130,1137,1143-1145,1152,1158-1161,1167,1173,1175,1188-1190,1197,1203-1205,1212,1218,1220,1233,1235,1248,1250,1263,1265,1278,1281,1297,1299,1312,1314,1328-1329,1336,1342,1344,1357,1359,1372,1374,1387,1389,1402,1404,1417,1419,1432,1434,1447,1449,1462,1464,1477,1479,1501,1516,1531,1538,1540,1546,1561,1576,1583,1585,1591,1606,1621,1636,1651,1666,1681,1696,1711,1726,1741,1756,1771,1786,1801,1816,1831,1846,1861,1867,1870,1876,1891,1906,1921,1936,1951,1966,1981,1996,2002,2005,2011,2017,2020,2026,2032,2035,2041,2047,2049,2062,2064,2086,2092,2095,2101,2107,2109,2122,2125,2131,2146,2161,2167,2170,2176,2182,2185,2191,2197,2200,2206,2212,2214,2236,2251,2257-2259,2266,2281,2296,2303-2304,2311,2317-2319,2326,2333-2334,2341,2347-2349,2356,2362-2364,2371,2377,2379,2392-2395,2416,2422,2424,2437-2440,2461,2467,2469,2482,2484,2497,2499,2513-2514,2531,2534,2540,2546-2548,2555,2561-2563,2570,2576,2579,2595-2598,2604,2610-2612,2619,2625-2627,2634,2640-2643,2649,2655-2658,2674-2676,2693,2696,2702,2708-2710,2727-2730,2742-2743,2754,2760-2762,2769,2775,2778,2784,2790,2792,2814,2820,2822,2835,2837,2850,2853,2859,2874,2880,2882,2895-2898,2910,2912,2925-2928,2934,2940,2943,2949,2964,2970,2972,2985,2987,3000,3002,3015-3018,3039,3054,3069,3084,3099,3114,3129,3144,3159,3174,3189,3204,3219,3234,3249,3264,3279,3294,3309,3324,3339,3369,3384,3391-3392,3399,3414,3429,3444,3459,3474,3489,3504,3519,3534,3549,3564,3579,3594,3609,3624,3639,3654,3669,3684,3699,3714,3729,3744,3759,3774,3789,3804,3819,3834,3849,3864,3879,3894,3909,3924,3939,3954,3969,3984,3999,4014,4029,4044,4059,4074,4089,4104,4119,4134,4149,4164,4179,4194,4209,4224,4239,4254,4269,4284,4299,4314,4329,4344,4359,4374,4389,4404,4419,4434,4449,4464,4479,4494,4509,4524,4539,4554,4569,4584,4599,4614,4629,4644,4659,4674,4689,4704,4719,4734,4749,4764,4779,4794,4809,4824,4839,4854,4869,4884,4899,4914,4929,4944,4959,4974,4989,5004,5019,5034,5049,5064,5079,5094,5109,5124,5139,5154,5169,5184,5199,5214,5229,5244,5259,5274,5289,5304,5319,5334,5349,5364,5379,5394,5409,5424,5439,5454,5469,5484,5499,5514,5529,5544,5559,5574,5589,5604,5619,5634,5649,5664,5679,5694,5709,5814,5829,5844,5859,5874,5889,5904,5919,5934,5949,5964,5979,5994,6009,6024,6039,6054,6069,6084,6099,6114,6129,6144,6159,6174,6189,6204,6219,6234,6249,6264,6279,6294,6309,6324,6339,6354,6369,6384,6399,6414,6429,6444,6459,6474,6489,6504,6519,6534,6549,6564,6579,6594,6609,6624,6639,6654,6669,6684,6699,6714,6729,6744,6774,6789,6804,6819,6834,6849,6864,6879,6894,6909,6924,6939,6954,6969,6984,6999,7014,7029,7044,7059,7074,7089,7104,7119,7134,7149,7164,7179,7194,7209,7224,7239,7254,7269,7284,7299,7314,7329,7344,7359,7374,7389,7404,7419,7434,7449,7464,7479,7494,7509,7524,7539,7554,7569,7584,7599,7614,7629,7644,7659,7674,7689,7704,7719,7734,7749,7764,7779,7794,7809,7824,7839,7854,7869,7884,7899,7914,7929,7944,7959,7974,7989,8004,8019,8034,8049,8064,8079,8094,8109,8124,8139,8154,8169,8184,8199,8214,8229,8244,8259,8274,8289,8304,8319,8334,8349,8364,8379,8394,8409,8424,8439,8454,8469,8484,8499,8514,8529,8544,8559,8574,8589,8604,8619,8634,8649,8664,8679,8694,8709,8724,8739,8754,8769,8784,8799,8814,8829,8844,8859,8874,8889,10164,10179,10194,10209,10224,10239,10254,10269,10284,10299,10314,10329,10344,10359,10374,10389,10404,10419,10434,10449,10464,10479,10494,10509,10524,10539,10554,10569,10584,10599,10614,10629,10644,10659,10674,10689,10704,10719,10734,10749,10764,10779,10794,10809,10824,10839,10854,10869,10884,10899,10914,10929,10944,10959,10974,10989,11004,11019,11034,11049,11064,11079,11094,11109,11124,11139,11154,11169,11184,11199,11214,11229,11244,11259,11274,11289,11304,11319,11334,11349,11364,11379,11394,11409,11424,11439,11454,11469,11484,11499,11514,11529,11544,11559,11574,11589,11604,11619,11634,11649,11664,11679,11694,11709,11724,11739,11754,11769,11784,11799,11814,11829,11844,11859,11874,11889,11904,11919,11934,11949,11964,11979,11994,12009,12024,12039,12054,12069,12084,12099,12114,12129,12144,12159,12174,12189,12204,12219,12234,12249,12264,12279,12294,12309,12324,12339,12354,12369,12384,12399,12414,12429,12444,12459,12474,12489,12504,12519,12534,12549,12564,12579,12594,12609,12624,12639,12654,12669,12684,12699,12714,12729,12744,12759,12774,12789,12804,12819,12834,12849,12864,12879,12894,12909,12924,12939,12954,12969,12984,12999,13014,13029,13044,13059,13074,13089,13104,13119,13134,13149,13164,13179,13194,13209,13224,13239,13254,13269,13284,13299,13314,13329,13344,13359,13374,13389,13404,13419,13434,13449,13464,13479,13494,13509,13524,13539,13554,13569,13584,13599,13614,13629,13644,13659,13674,13689,13704,13719,13734,13749,13764,13779,13794,13809,13824,13839,13854,13869,13884,13899,13914,13929,13944,13959,13974,13989,14004,14019,14034,14049,14064,14079,14094,14109,14124,14139,14154,14169,14184,14199,14214,14229,14244,14259,14274,14289,14304,14319,14334,14349,14364,14379,14394,14409,14424,14439,14454,14469,14484,14499,14514,14529,14544,14559,14574,14589,14604,14619,14634,14649,14664,14679,14694,14709,14724,14739,14754,14769,14784,14799,14814,14829,14844,14859,14874,14959,15000,15044,15059,15074,15110,15125,15140,15181,15225,15240,15255,15270,15285,15300,15315,15330,15426,15441,15456,15518,15562,15577,15592,15607,15622,15637,15678,15719,15734,15749,15764,15779,15794,15809,15824,15839,15854,15898,15913,15983,15998,16013,16028,16069,16084,16099,16164,16179,16194,16209,16224,16239,16254,16269,16284,16299,16314,16329,16344,16359,16374,16389,16404,16419,16434,16528,16543,16637,16652,16667,16682,16697,16712,16727,16742,16757,16772,16787,16802,16846,16861,16876,16891,16906,16921,16936
+planning/project-outline-2026-11-02/internal-csv-tasks.json
+  s_a3ff4d8556c92e::t_9228cdf726cb21 15,30,45,60,75,90,105,120,135,150,165,180,195,210,225,240,255,270,285,300,315,330,345,360,375,390,405,420,435,450,465,480,495,510,525,536,547,558,569,580,591,602,613,628,643,658,673,688,703,718,733,748,763
+planning/project-outline-2026-11-02/task-ledger.json
+  s_a3ff4d8556c92e::t_4c96e534cae2f0 95,117,183,205,227,249,271,293,315,337,359,381,403,425,535,931,953,975,997,1107,1129,1239,1547,1679,1701,1723,1745,1767,1877,1899,1921,2009,2031,2053,2075,2097,2119,2207,2295,2559,2581,2603,2625,2889,2911,2955,2977,3021,3043,3065,3351,3417,3439,3505,3549,3571,3593,3615,3637,3659,3681,3703,3725,3747,3769,3879,3901,3923,3945,3967,3989,4011,4033,4055,4077,4099,4121,4143,4165,4187,4209,4231,4253,4275,4297,4319,4341,4363,4385,4407,4429,4451,4473,4495,4517,4539,4561,4583,4605,4627,4649,4671,4693,4715,4737,4759,4781,4803,4825,4847,4869,4891,4913,4935,4957,4979,5001,5023,5045,5067,5089,5111,5133,5155,5177,5199,5221,5243,5265,5287,5309,5331,5353,5375,5397,5419,5441,5463,5485,5507,5529,5551,5573,5595,5617,5639,5661,5683,5705,5727,5749,5771,5793,5815,5837,5859,5881,5903,5925,5947,5969,5991,6013,6035,6057,6079,6101,6123,6145,6167,6189,6211,6233,6255,6277,6299,6321,6343,6365,6387,6409,6431,6453,6475,7333,7355,7377,7399,7421,7443,7465,7487,7509,7531,7553,7575,7597,7619,7641,7663,7685,7707,7729,7751,7773,7795,7817,7839,7861,7883,7905,7927,7949,7971,7993,8015,8037,8059,8081,8103,8125,8147,8169,8191,8213,8235,8257,8301,8345,8367,8389,8411,8433,8455,8477,8499,8521,8543,8565,8587,8609,8631,8653,8675,8697,8719,8741,8763,8785,8807,8829,8851,8873,8895,8917,8939,8961,8983,9027,9049,9071,9137,9159,9181,9203,9225,9247,9269,9291,9313,9335,9357,9379,9401,9489,9511,9533,9555,9577,9599,9621,9665,9687,9709,9731,9753,9775,9797,9819,9841,9863,9885,9907,9929,9951,9973,9995,10017,10039,10061,10083,10105,10127,10149,10193,10215,10237,10259,10281,10303,10325,10347,10369,10545,10567,10589,10611,10633,10655,10677,10699,10721,10743,10765,10787,10809,10831,10853,10875,10897,10919,11007,11029,11051,11073,11095,11117,11139,11161,11183,11205,11227,11249,11271,11293,11315,11337,11359,11381,11403,11425,11447,11469,11491,11513,11535,11557,11579,11601,11623,11645,11667,11689,11711,11733,11755,11777,11799,11821,11843,11865,11887,13823,13955,16287,16309,16331,16353,16375,16397,16419,16441,18839,18883,18938,18960,19928,20720,20775,20797,23206,23569,23668,23690,23712,23734,23767,23800,23833,23866,23899,23921,23954,23976
+planning/training-strategy-2026-11-24.md
+  s_a3ff4d8556c92e::t_95749a76ae05e7 1-597
+pnpm-lock.yaml
+  s_a3ff4d8556c92e::t_a255f5e5a259f5 10-11,15-16,20-21,25-26,30-31,35-36,40-41,46-47,52-59,64-65,70-71,76-77,82-83,88-94,98-99,103-104,110-116,119,122,125,128,131,134,137,140,143,146,149,152,155,158,160-175,185-206,210,219-220,223-224,242,250,257,264,278,287-288,296,300,305,325,333,337,348,353,366-367,369-370,372-373,402-403,405-406,409,411-412,414-418,420-421,423-424,429-430,432-433,435-436,438-439,445,450-451,453-454,456-457,459-460,462-463,465-466,468-469,471-472,474-475,477-478,480-481,483-484,495-496,498-499,501-502,504-505,507-508,510-511,513-514,517,519-520,528-529,531-532,535,537-541,549-550,562,567-568,573-574,582-583,588-589,606-607,613,615-616,625,633-634,651-652,654-655,657-658,661,666-667,672-673,675-676,682,687-688,690-691,702-703,708-709,723-724,726-727,732-733,738-739,747-748,756-757,762-763,766,768-769,771-772,774-775,792-793,796,799,802,805,807-808,813-814,820,823,829,833,836,841-842,845-848,850-851,853-854,856-857,860,862-863,868-869,871-872,874-875,877-878,880-881,883-884,886-887,890,892-893,895-896,898-899,901-902,904-905,913-914,916-917,920,925-926,931-932,935,937-938,976-977,997-998,1001,1010,1019,1021-1022,1030-1031,1033-1034,1048-1049,1057-1058,1060-1061,1066-1067,1070,1078-1079,1084-1085,1093-1094,1096-1097,1102-1103,1105-1106,1108-1109,1111-1112,1114-1115,1117-1118,1120-1121,1123-1124,1132-1133,1135-1136,1138-1139,1147-1148,1150-1151,1153-1154,1156-1157,1159-1160,1165-1166,1169,1174-1175,1195-1196,1198-1199,1201-1202,1210-1211,1222-1223,1225-1226,1234-1235,1237-1238,1240-1241,1244,1247,1252-1253,1261-1262,1265,1267-1268,1271,1276-1277,1286,1288-1289,1294-1295,1304-1305,1310-1311,1313-1314,1320,1322-1323,1328-1329,1338-1339,1344-1345,1347-1348,1350-1351,1356-1357,1362-1363,1378-1379,1384-1385,1387-1388,1394,1396-1397,1402-1403,1418-1419,1424-1425,1427-1428,1434,1439-1440,1442-1443,1445-1446,1448-1449,1454-1455,1460-1461,1470-1471,1476-1477,1479-1480,1482-1483,1489,1494-1495,1497-1498,1500-1501,1503-1504,1509-1510,1515-1516,1525-1526,1531-1532,1534-1535,1537-1538,1544,1549-1550,1552-1553,1555-1556,1558-1559,1564-1565,1570-1571,1573-1574,1586-1587,1592-1593,1598-1599,1601-1602,1608,1610-1611,1616-1617,1632-1633,1638-1639,1641-1642,1667,1673,1679,1700-1701,1703-1704,1706-1707,1709-1710,1719-1720,1722-1723,1735-1736,1738-1739,1741-1742,1747-1748,1753-1754,1763-1764,1766-1767,1769-1770,1772-1773,1880-1881,1898-1899,1904-1905,1922-1925,1933-1941,1950-1955,1957,1959-1960,1965-1966,1971-1972,1977-1978,1984-1985,1991-1992,1998-1999,2005-2006,2010-2011,2016-2017,2022-2023,2026-2027,2033-2040,2043,2045-2046,2048-2049,2051,2057-2066,2071,2078-2082,2088-2090,2092-2093,2098-2103,2115-2118,2151-2154,2171-2174,2199-2202,2213-2216,2229-2232,2253-2256,2269-2272,2283-2286,2291-2292,2589-2590,2662-2663,2672-2673,2681-2682,2685-2686,2689,2698-2700,2718-2719,2735-2736,2742,2758-2762,2765-2767,2772-2773,2777-2778,2794,2799-2800,2802,2804-2805,2810-2811,2816-2817,2822-2823,2828-2829,2837-2845,2849-2850,2858-2859,2864-2865,2870-2871,2874,2887-2899,2906-2907,2915-2916,2931-2932,2939-2940,2947-2948,3120-3121,3167-3168,3170-3171,3173-3174,3176-3177,3179-3180,3182-3183,3185-3186,3188-3189,3191-3192,3194-3195,3198,3200-3201,3204,3206-3207,3211,3213-3214,3218,3220-3221,3225,3227-3228,3232,3234-3235,3238,3240-3241,3244,3246-3247,3249,3259-3260,3263-3271,3329-3330,3339-3340,3345-3346,3484-3489,3520-3521,3538-3539,3555-3556,3560,3590-3591,3602-3603,3610,3616,3697-3698,3719-3720,3725-3726,3731-3732,3736-3737,3741-3742,3746-3747,3752-3753,3758-3759,3764-3765,3770-3771,3776-3777,3782-3783,3788-3789,3794-3795,3801-3802,3808-3809,3815-3816,3822-3823,3829-3830,3836-3837,3843-3844,3850-3851,3854-3855,3859-3860,3865-3866,3871-3872,3881-3884,3903-3911,3921-3929,3970-3973,4046-4054,4061-4062,4126-4127,4131-4132,4136-4137,4141-4142,4146-4147,4151-4152,4156-4157,4161-4162,4166-4167,4171-4172,4176-4177,4181-4182,4186-4187,4191-4192,4196-4197,4201-4202,4206-4207,4211-4212,4216-4217,4221-4222,4226-4227,4229-4230,4234-4235,4238-4240,4254-4255,4264-4265,4268,4270-4272,4274-4275,4279-4281,4283-4291,4379-4380,4382-4383,4393-4395,4440-4441,4444-4445,4448-4449,4468-4469,4473,4475-4476,4487-4488,4493-4494,4499-4500,4505-4506,4511-4512,4517-4518,4523-4524,4529-4530,4535-4536,4541-4542,4547-4548,4553-4554,4559-4560,4571-4572,4577-4578,4583-4584,4589-4590,4595-4596,4607-4608,4613-4614,4625-4626,4631-4632,4643-4644,4661-4662,4673-4674,4685-4686,4691-4692,4703-4704,4709-4710,4715-4716,4733-4734,4739-4740,4757-4758,4769-4770,4781-4782,4787-4788,4793-4794,4805-4806,4817-4818,4829-4830,4841-4842,4847-4848,4853-4854,4859-4860,4871-4872,4877-4878,4889-4890,4895-4896,4901-4902,4907-4908,4913-4914,4925-4926,4937-4938,4943-4944,4955-4957,4979-4980,4985-4986,4991-4992,5003-5004,5024-5025,5036-5037,5048-5049,5060-5061,5066-5067,5072-5073,5078-5079,5091-5092,5097-5098,5103-5104,5210-5211,5216-5217,5222-5223,5228-5229,5234-5235,5240-5241,5246-5247,5252-5253,5259-5260,5266-5267,5273-5274,5280-5281,5287-5288,5294-5295,5301-5302,5308-5309,5314-5315,5320-5321,5326-5327,5332-5333,5335-5336,5340-5341,5345-5346,5350-5351,5355-5356,5360-5361,5365-5366,5370-5371,5376-5377,5382-5383,5388-5389,5394-5395,5400-5401,5406-5407,5412-5413,5418-5419,5423-5425,5428-5429,5433-5434,5438-5439,5444-5445,5450-5451,5456-5457,5462-5463,5468-5469,5474-5475,5480-5481,5487-5488,5494-5495,5501-5502,5508-5509,5515-5516,5522-5523,5529-5530,5536-5537,5542-5543,5548-5549,5554-5555,5560-5561,5565-5566,5570-5571,5575-5576,5580-5581,5585-5586,5590-5591,5596-5597,5602-5603,5608-5609,5614-5615,5620-5621,5626-5627,5632-5633,5639-5640,5646-5647,5653-5654,5660-5661,5667-5668,5674-5675,5681-5682,5688-5689,5694-5695,5700-5701,5706-5707,5715-5716,5718-5719,5741-5742,5757-5758,5770-5771,5779-5780,5788-5789,5801-5802,5814-5815,5823-5824,5836-5837,5849-5850,5862-5863,5875-5876,5884-5885,5897-5898,5906-5907,5915-5916,5924-5925,5933-5934,5942-5943,5946,5948,5952-5953,5955-5956,5967-5970,5972-5973,5976,5978-5979,5990-5991,5994,5996-5997,6000,6002-6003,6006,6022-6023,6028-6029,6034-6035,6040-6041,6046-6047,6052-6053,6055,6058-6059,6061,6065-6066,6068,6070,6072-6073,6075,6079-6080,6082,6084,6086-6087,6091,6093-6094,6100-6101,6106-6107,6111-6112,6117-6118,6130-6131,6140-6141,6164-6165,6169-6170,6174-6175,6179-6180,6184-6185,6189-6190,6194-6195,6199-6200,6205-6206,6211-6212,6217-6218,6223-6224,6229-6230,6235-6236,6241-6242,6247-6248,6253-6254,6259-6260,6265-6266,6271-6272,6277-6278,6282-6283,6287-6288,6292-6293,6297-6298,6302-6303,6316-6317,6320,6322-6323,6326-6327,6392,6395-6396,6400-6401,6426-6427,6430-6431,6435,6455-6456,6463-6464,6468,6477,6482-6483,6487-6488,6493-6494,6497-6498,6501-6502,6509-6510,6513-6514,6517-6518,6521-6522,6525-6526,6529-6530,6533-6534,6576-6579,6588-6591,6600-6603,6608-6610,6623,6804-6805,6807-6808,6816-6817,6861-6862,6866,6886-6887,6980-6981,7057-7058,7063-7064,7113-7117,7176-7181,7298,7362,7388,7394-7395,7397,7399-7400,7438-7440,7448,7486-7489,7500-7501,7509,7533-7549,7558-7559,7561-7562,7570-7577,7582-7593,7612-7614,7618-7627,7629-7630,7632-7633,7635,7706-7711,7773-7776,7781-7782,7785,7788-7792,7796-7797,7805,7822-7823,8003-8004,8021-8022,8068-8069,8079-8080,8083-8084,8179-8183,8188-8189,8192-8193,8195-8196,8202-8203,8233-8234,8244-8250,8336-8337,8353-8356,8386-8388,8416-8417,8427-8428,8495-8497,8534-8535,8579-8580,8591-8592,8689-8690,8701-8708,8806-8808,8910-8914,8941-8942,8997-8998,9035-9036,9172-9174,9199-9200,9203-9204,9235-9236,9275-9276,9334-9335,9347-9348,9359-9360,9403-9404,9412,9415,9419,9421,9444-9445,9507-9508,9669-9670,9681-9682,9699-9701,9726-9727,9777-9784,9789-9790,9836-9837,9839-9840,9843-9845,9864-9866,9887-9890,9896-9901,9951-9952,9967-9968,9977-9978,10068-10069,10072,10086-10088,10099-10100,10152-10155,10164-10166,10184-10185,10211-10212,10215-10216,10291-10292,10297-10299,10302,10308-10311,10583-10584,10653-10654,10719-10720,10746-10748,10806-10807,10836-10837,10841-10843,10845-10846,10848-10849,10899-10900,10985-10987,10994-10995,11082-11084,11088-11089,11099-11100,11150-11151,11155-11156,11171-11172,11175-11176,11406-11413,11435-11436,11455-11456,11469-11470,11473-11474,11480-11481,11507-11508,11515-11516,11518-11519,11529-11532,11543-11544,11550,11591-11596,11612-11613,11628-11630,11691-11694,11699-11700,11702-11703,11766-11767,11856-11857,11860-11861,11866-11868,11877-11878,11882,11893-11894,11897-11898,11902,11950-11953,11966-11967,11969-11971,11973-11977,11979-11980,12016-12026,12031-12032,12038-12040,12083-12085,12097-12098,12173-12174,12178-12179,12183-12185,12214,12229-12230,12249-12250,12286-12287,12339-12350,12370-12371,12399-12401,12418-12419,12426-12427,12437-12438,12461-12462,12530-12531,12534,12538-12540,12558-12559,12666-12667,12713-12714,12731-12732,12736-12737,12741,12754-12755,12830-12831,12877,12879-12880,12916-12917,12937-12938,12982-12985,13025-13027,13091-13092,13143-13145,13226-13228,13260-13263,13294-13295,13314-13315,13321-13322,13361-13364,13376-13383,13392-13393,13405-13406,13408-13409,13441-13442,13466-13468,13510-13512,13532-13552,13563-13564,13569-13570,13609-13610,13619-13620,13624-13625,13646-13647,13689-13690,13695-13698,13832-13833,13841-13846,13867-13868,13923-13924,13932,13934-13935,13940,13949,13977-13978,13980,14001-14042,14164-14165,14203-14206,14212-14213,14226,14236-14238,14260-14261,14390-14392,14456,14462,14469,14481,14483,14485,14491,14493-14495,14503,14505,14510,14514,14516,14528,14532,14534,14542,14551,14558,14560,14567,14583,14587,14591,14593,14604,14607-14613,14626,14628-14637,14640,14647,14659,14662,14665,14668,14671,14674,14677,14680,14684,14687,14690,14693,14695-14704,14706,14708,14710-14719,14721,14727,14732,14738,14743,14745,14747-14748,14751,14756,14758,14763,14765-14766,14776,14778-14783,14790-14805,14807,14813-14817,14820,14823,14825,14827,14829-14830,14834,14836,14839-14841,14843-14844,14861-14873,14888-14903,15000-15010,15054-15067,15121-15127,15145-15151,15179-15188,15234-15242,15262-15266,15277-15281,15284,15286-15287,15714,15718,15776,15785,15787,15789,15797,15799,15802,15804,15806,15812-15816,15821,15825,15830,15834,15836,15840-15845,15848,15850,15852-15862,15870,15874-15876,15878-15879,15891,15895,15897,15899-15903,15905-15906,15910,15914,15917,15920,15923,15926,15931-15938,15940,15942,15946,15948-15949,15952-15953,15963,15965,15967,15970,15972-15973,15975-15976,15988,15990-16012,16014,16017,16026,16029,16033,16041,16043,16047,16066,16068-16071,16078,16080-16081,16088,16090-16091,16173,16175,16180,16226,16228,16230,16232,16234,16236,16238,16240,16242,16244,16246,16249,16252,16255,16258,16261,16264,16267,16270,16272-16273,16277-16284,16292,16299-16300,16306-16318,16325,16336,16341-16343,16346,16350,16382-16384,16386,16394-16395,16402,16410,16421,16426,16432,16436,16439,16441,16445,16450,16455,16462,16464,16470,16488,16518,16524-16525,16527,16534,16544,16549,16551,16554,16556,16573,16577,16579,16584,16593,16595,16597,16611,16622,16630,16638,16645,16652-16653,16657-16662,16665,16678,16683,16685,16694,16696-16697,16699,16701,16703-16706,16712,16715,16731,16734,16736,16751,16753,16755,16762,16767,16791,16793,16795,16798,16800,16803,16808,16831,16863,16865,16868,16870,16873,16875,16878,16881,16884,16887,16890,16893,16896,16899,16902,16905,16908,16910,16913,16915,16918,16920,16923,16925,16928,16930,16933,16935,16938,16940,16943,16945,16948,16953,16955,16958,16961,16964,16969-16971,16974,16976-16983,16985,16987,16989-16990,16992,16994,16998-17010,17012,17017,17019,17021-17023,17025,17027,17029-17030,17032,17034,17039,17041,17046,17050-17052,17054-17055,17057,17059,17061-17062,17064,17066,17069-17070,17072-17085,17087,17089,17091-17092,17094,17096,17098,17100,17102,17104,17107,17109-17113,17115,17117,17119,17125,17187,17190,17193,17196,17199,17202,17205,17208,17211,17214,17217,17220,17223,17226,17229,17232,17235,17238,17241,17244,17247,17249,17251-17252,17256-17257,17259,17265,17270,17274,17283-17284,17299,17304-17306,17310,17314-17315,17318,17321,17328-17330,17333,17338-17339,17363,17365-17366,17374-17375,17380,17401,17421,17449,17451,17453,17455,17457,17460,17464-17465,17473,17492,17494,17501,17505,17507-17508,17512,17519,17521-17522,17525,17547,17549,17554-17555,17559,17561,17565,17569,17587,17590-17633,17635,17637-17639,17643,17646,17653,17657,17662,17665-17668,17670,17673-17675,17677,17680-17682,17684,17687-17689,17691,17694-17698,17700,17703-17705,17707,17710-17712,17715,17718-17721,17723,17726-17728,17730,17733-17735,17737,17740-17742,17748,17754,17757-17758,17763,17766,17773,17776-17777,17782,17785-17787,17791,17794,17802,17809,17812-17813,17819,17822,17834,17837,17841,17844,17848,17851,17857,17860-17861,17869,17878,17883,17886-17887,17898,17901,17912,17915,17919,17922,17930,17936,17939-17940,17945,17948,17953,17956-17957,17966,17983,17986,17992,17995,18016,18019,18027,18033,18036-18037,18049,18052,18056,18059,18065,18068,18076,18082,18085-18086,18100,18103,18118,18121,18134,18137,18142,18145,18150,18153-18154,18159,18162-18163,18171,18180,18183-18184,18192,18195-18197,18211,18214,18220,18223-18224,18229,18232,18237,18240-18242,18246,18249,18262,18265,18273,18278,18281-18282,18287,18290-18291,18304,18307,18349,18352-18353,18355,18359-18361,18363,18366-18371,18377,18380,18385,18391,18394-18395,18400-18401,18404,18407-18408,18414-18415,18417,18420-18421,18429,18432,18435,18438,18441-18443,18446,18449-18450,18452,18455-18473,18475-18480,18488,18492,18495-18497,18500,18503-18505,18507,18510-18511,18525,18530,18556,18558,18576,18580,18620,18623,18626,18629,18632,18635,18638,18641,18644,18647,18650,18653,18656,18659,18662,18665,18668,18671,18674,18677,18679,18682,18685,18688,18691,18694,18697,18700,18703,18706,18709,18712,18715,18718,18721,18724,18727,18729-18731,18734,18737,18740,18743,18746,18749,18752,18755,18758,18761,18764,18767,18770,18773,18776,18779,18782,18785,18788,18791,18794,18797,18800,18803,18806,18809,18812,18815,18818,18821,18824,18827,18830,18833,18836,18839,18842,18845,18848,18851,18854,18857,18860,18863,18866,18869,18876,18880,18882,18910,18912,18915,18922,18924,18928-18929,18931,18935,18937,18941,18943,18945-18949,18953-18954,18956,18958-18960,18964-18965,18967,18969,18972,18974,18977-18984,18988-18989,18991,18993-18994,18998-18999,19001,19003,19007-19008,19010,19012,19016-19017,19019,19021-19022,19025-19045,19049-19050,19052,19054,19057,19059,19061-19063,19066-19069,19071,19073,19076,19078,19082,19084,19086,19089,19091,19093,19095,19097-19098,19100-19103,19107,19109,19111,19115,19117,19119,19121,19123,19125,19127,19137,19141,19144,19147,19150,19153,19156,19159,19162,19165,19168,19171,19174,19177,19180,19182,19185,19188,19191,19195,19198,19200,19207,19220,19226,19228,19231,19234,19237,19240,19243,19246,19249,19252,19255,19258,19261,19264,19267,19270,19273,19276,19279,19282,19285,19288,19291,19294,19297,19300,19303,19312,19314,19317-19319,19328,19333,19335,19338-19340,19342,19349,19352,19401,19405,19409-19410,19422,19426,19430,19434-19435,19437,19444,19448,19451-19453,19464,19481,19495,19500,19503-19504,19508,19512,19518,19521,19528,19530,19535,19538,19540,19542,19545,19550,19552,19559,19561-19562,19567,19569,19573,19575,19578,19580,19582,19584,19588,19590,19592,19626-19630,19643-19648,19661-19666,19671,19673,19679,19681-19683,19690,19693,19703,19707,19816,19868,19904,19921,19944,19996,19998,20000,20003,20005,20008,20010-20011,20091,20101,20103,20110-20111,20113,20128,20136,20141,20151,20155,20159,20163,20201,20205,20211,20215,20238,20240,20251,20265,20271,20281,20289,20296,20304,20310,20322,20334,20340,20346,20352,20358,20360,20362,20366-20367,20374,20379,20383,20395,20418-20424,20426,20429,20431-20432,20434-20435,20437-20438,20442,20446,20449-20450,20454,20456,20459,20468,20470,20472,20475-20476,20478-20480,20486,20488-20489,20496-20497,20501,20503,20506-20508,20558,20562,20564,20574,20607,20614,20630,20689,20700-20701,20708,20711-20712,20731,20736,20742,20751,20753,20756,20758,20762,20765,20776-20786,20789,20792,20794,20798,20803,20805,20808,20814,20824-20827,20860,20863-20870,20872,20874-20875,20877,20879,20882-20884,20889,20900,20902,20904,20906,20912-20913,20915,20917-20918,20920,20922-20923,20943-20944,20951-20955,20957-20962,20964,20966,20968-20969,20973,20997,21038-21039,21043,21066-21067,21073,21077,21079,21081,21083,21086-21087,21139-21140,21145,21148,21151,21154,21162-21167,21170-21171,21173,21183,21190,21209-21210,21213-21214,21337,21343,21353,21357,21376,21378-21381,21383,21385,21390,21395,21398,21405,21407,21411,21414-21415,21419,21421,21424,21426-21427,21431,21473,21504,21506-21507,21510,21517,21519,21521,21544,21599-21600,21605,21607,21609,21617,21659,21675-21683,21703,21705,21761,21774-21775,21799,21801,21830,21832,21845,21912-21923,21948,21991,21993,21996,21998,22010,22013,22044,22051,22053,22060,22076,22082,22088-22092,22094,22182,22187,22276,22281,22307,22314-22316,22344,22346-22347,22367,22401,22423,22428-22429,22431,22459-22460,22473,22478,22487,22490,22497,22503,22525,22527-22528,22621,22692,22694-22695,22697,22699,22701-22702,22704,22706-22710,22715,22717,22719,22721,22728,22730,22732,22739,22741,22744,22785,22791,22794-22795,22799-22800,22802-22803,22806,22809-22810,22814-22815,22817-22819,22845,22858,22894,23093,23111,23119,23121-23123,23125-23126,23146,23149-23154,23177,23179-23180,23234-23249,23258,23260,23318,23322,23326,23328-23329,23349,23352,23369,23377-23380,23385,23390-23401,23415,23421-23423,23455,23457,23461-23462,23464,23466-23468,23470-23471,23474-23475,23478,23486,23491,23494,23496-23497,23499,23501-23502,23504-23505,23507-23513,23620,23622-23623,23625,23627,23631,23633,23638,23651,23707-23715,23730-23737,23749,23751,23767,23769,23796,23816,23818,23846,23848-23849,23855,23858-23859,23862-23863,23877-23886,24110,24112-24113,24139,24141,24143,24145,24172,24176,24183,24230,24233-24235,24240-24242,24244,24249,24266,24268-24269,24325,24330,24334,24374,24376-24378,24380-24381,24384-24385,24387-24390,24392,24394-24415,24420-24423,24456,24458-24460,24463,24467,24470,24474,24540-24543,24550,24553-24554,24636-24637,24640,24648,24652,24699,24701,24703,24708,24716,24737,24746,24898,24900,25146,25157,25160,25162-25163,25190,25216,25227,25233,25235,25237,25239,25254,25256-25257,25273,25276,25282,25286,25310,25312,25314,25320-25321,25328,25330-25332,25337-25338,25340,25344-25345,25375-25377,25388,25408,25410-25415,25457-25458,25464,25466,25526,25584,25586,25649,25651,25653-25673,25675-25695,25697-25699,25701,25705-25726,25728-25735,25737-25756,25793-25797,25808,25820-25821,25824,25826,25828-25833,25835,25838,25840,25842,25844,25888-25894,25896,25902,25908-25909,25936,25944,25946-25947,25949-25951,26018,26020,26022,26024,26036,26038,26043,26048-26049,26054,26070,26103,26149-26151,26153,26155-26156,26158-26160,26162,26179,26181,26184,26186,26218-26219,26239,26243,26245,26253,26257,26259,26266-26267,26269,26272,26275-26276,26282,26288,26331,26333,26341,26345-26347,26366,26368-26372,26529,26569,26577,26581,26583-26584,26586-26603,26605,26610-26611,26617,26619,26621-26646,26723,26791,26793,26795,26842,26846,26848-26873,26883,26885-26890,26942-26943,26962,26965,26971,26975,26989,26994-26995,27002,27004,27018-27019,27021,27026,27049,27063,27112,27200,27250,27252,27280,27321,27330,27367-27368,27375-27378,27386,27396,27398,27400,27435,27455-27457,27459,27465,27467,27472,27493-27495,27506,27508,27515,27523-27550,27565,27569,27571,27634,27636,27638-27643,27649-27650,27663,27705,27707,27714-27717,27787,27801-27802,27806,27808,27826,27831-27832,27838-27840,27845,27853-27858,27875,27932,27951,27955-27956,27961,27965-27966,27969,27973-27975,27978,27982-27983,27986,27990-27992,27995,27997,27999,28002,28016,28019,28023-28025,28029,28031-28033,28036,28040,28043-28044,28047-28049,28072,28080-28081,28083,28091,28099,28140,28207,28211,28213-28217,28227,28229-28232,28234-28236,28238,28240,28242,28248-28249,28251,28278,28280,28405-28406,28423,28425
+pnpm-workspace.yaml
+  s_a3ff4d8556c92e::t_6dcb997795ad7e 85,208-213,215-219,221-266,270-273,282-283,286-291,311,319,327-330,340-342,356,365-366,382,389,394,418,426-431,435,460-462
+pyproject.toml
+  s_a3ff4d8556c92e::t_9589ec079199b6 12,109,123,131-133,164,234-246,287-296,298-305,381,391,397-410
+scripts/bias-audit/run-monthly-audit.ts
+  s_a3ff4d8556c92e::t_b8ad2474aa75e7 130
+scripts/ci/ai-bandit-baseline.json
+  s_a3ff4d8556c92e::t_d50e5492876165 2-22
+scripts/ci/ai-bandit-ratchet.mjs
+  s_a3ff4d8556c92e::t_5d028a35b6e119 1-191
+scripts/ci/ai-ruff-baseline.json
+  s_a3ff4d8556c92e::t_c8c22b44c41b0a 1
+scripts/ci/ai-ruff-ratchet.mjs
+  s_a3ff4d8556c92e::t_db5b74545bfeb7 1-121
+scripts/ci/ai-strict-baseline.json
+  s_a3ff4d8556c92e::t_2d9c4a7ee7c6fe 3-4,356-470,472-474,481,485-488,512-517,519-520,541-543,577-588,590,619,641-642,644-647,651-652,673,682-684,688-690,709,734,742,749-752,757-762,771-773,787,789-792,794-796,809,812,821-822,825,833,836-837,840-841,851-852,855,862,870,893,904-971,973-980,984-1120,1123,1125-1204,1206-1316,1320-1321,1323-1368,1370-1374,1377-1399,1401-1410,1412-1539,1541-1543,1546-1565,1568-1571,1573,1575-1593,1596-1619,1621-1660,1663-1683,1686-1767,1769-1831,1833-1871
+scripts/ci/ai-strict-ratchet.mjs
+  s_a3ff4d8556c92e::t_dadc0f93013a40 45-63,67,155-170,182,190-192
+scripts/ci/check-no-suppressions.sh
+  s_a3ff4d8556c92e::t_d817f74b56c0e9 149-160,172-176,180
+scripts/ci/check-unused-exports.mjs
+  s_a3ff4d8556c92e::t_0a5d5a4270c8a0 32,35,38-45,51-58,93,191-193,196,228-229,240,242,253-255,257,260-261,300-306,315-340,344-347,365-366,413-414,418-419,421-424,483-522,528-529,589-595,597-613,660,668-678,690-694,701,710-724
+scripts/ci/ci-diagnostics.sh
+  s_a3ff4d8556c92e::t_aabb039b544391 112-113
+scripts/ci/ci-ops-dashboard.py
+  s_a3ff4d8556c92e::t_06cce112550c0b 395
+scripts/ci/export-classification.mjs
+  s_a3ff4d8556c92e::t_a91d55ce086800 1-205
+scripts/ci/format-changed.mjs
+  s_a3ff4d8556c92e::t_d6b355ef1b581a 29-39,124-127,135,139-144,152
+scripts/ci/health-alerts.mjs
+  s_a3ff4d8556c92e::t_38304e4e71f412 47-51
+scripts/ci/large-file-baseline.json
+  s_a3ff4d8556c92e::t_90102c35d6b77d 80,123
+scripts/ci/lint-changed.mjs
+  s_a3ff4d8556c92e::t_f9e87466d55f58 6,49-62,66-67,69-73,76-86,95,164-167,169,177-178,180,210-245
+scripts/ci/oxlint-warnings-baseline.json
+  s_a3ff4d8556c92e::t_e11f9099fa5fd8 1-31
+scripts/ci/oxlint-warnings-ratchet.mjs
+  s_a3ff4d8556c92e::t_ccddbd3c1da206 1-124
+scripts/ci/prelint-node.sh
+  s_a3ff4d8556c92e::t_87db900f28b9d7 24-25,43,101-102
+scripts/ci/python-ruff-audit.mjs
+  s_a3ff4d8556c92e::t_14996b000e9d86 26
+scripts/ci/verify-worker-routes.mjs
+  s_a3ff4d8556c92e::t_014a79429b662f 1-109
+scripts/ci/version-drift-audit.mjs
+  s_a3ff4d8556c92e::t_413e25243ffa79 31-35,39-47
+scripts/ci/version-drift-baseline.json
+  s_a3ff4d8556c92e::t_b329629b834a4f 4,6-19,40-42,44-49,51-56,60,63-64,68,87-89,92-93,95-98,103-104,109-115,118-119,122-124,129-131,134,136,141-142,157-159,161,165-166,168-169,173,176,179-183,187-188,190-191,193,199,201,203,206-207,209,213,219,221-224,228,232,234-236,238,244,248,250,253,255-256,259,261-262,264,266-268,271-272,278-279,282-283,286-287,291
+scripts/ci/watch-checks.sh
+  s_a3ff4d8556c92e::t_19c089c86fef6d 1-161
+scripts/compliance/check_baa_compliance.sh
+  s_a3ff4d8556c92e::t_73c205ad052093 159-207
+scripts/compliance/encrypt-ehr-at-rest.mjs
+  s_a3ff4d8556c92e::t_f9e9cc6fb49ff8 1-153
+scripts/data/expand_to_large_budget.py
+  s_a3ff4d8556c92e::t_318030bb444f08 33-34
+scripts/data/generate_100k_edge_case_llm_sessions.py
+  s_a3ff4d8556c92e::t_c79b3d8d2241a1 34-35
+scripts/data/generate_edge_case_sessions.py
+  s_a3ff4d8556c92e::t_290cb50dc72395 26-27
+scripts/data/ingest_iansteenstra_therapy_eval.py
+  s_a3ff4d8556c92e::t_ff0fc874af0d0f 77
+scripts/data/ingest_kaggle_and_deep_niches.py
+  s_a3ff4d8556c92e::t_19e0c119a0ccc2 32-33
+scripts/data/ingest_new_hf_datasets.py
+  s_a3ff4d8556c92e::t_b07eeacc545d71 37-38
+scripts/data/pixelated_edge_cases_designer.py
+  s_a3ff4d8556c92e::t_30b832811b9d47 66,196-197
+scripts/data/quality_scoring/README.md
+  s_a3ff4d8556c92e::t_ac1a8cb3874a58 69
+scripts/data/quality_scoring/scoring_interface.py
+  s_a3ff4d8556c92e::t_a80ecdcd57bdc6 38-39
+scripts/data/reapply_strict_quality_filter.py
+  s_a3ff4d8556c92e::t_255f8d88f22280 21-22
+scripts/db-migrate.ts
+  s_a3ff4d8556c92e::t_510488a4ef7f28 23-25
+scripts/deploy/deploy-cloudrun.sh
+  s_a3ff4d8556c92e::t_c4fd824a2d9f6c 1-52
+scripts/deploy/run-training-stack.sh
+  s_a3ff4d8556c92e::t_7e178cb3e7d74b 47
+scripts/deploy/run_nemo_designer.sh
+  s_a3ff4d8556c92e::t_582cef6dac4b0c 48
+scripts/deploy/setup-gcp-startup-stack.sh
+  s_a3ff4d8556c92e::t_046f6fc94094ec 1-87
+scripts/devops/cc-agents-sync.README.md
+  s_a3ff4d8556c92e::t_97cacf478da6d6 1-252
+scripts/devops/cc-agents-sync.sh
+  s_a3ff4d8556c92e::t_3f5d394f302367 1-286
+scripts/devops/check-auth0-scopes.mjs
+  s_a3ff4d8556c92e::t_3de4575ed07033 1-217
+scripts/devops/check-training-infra-unit.sh
+  s_a3ff4d8556c92e::t_6ba5987d9a33c4 1-64
+scripts/devops/improve-linear-workspace.py
+  s_a3ff4d8556c92e::t_15bebf58a6e45b 222
+scripts/devops/install-red-hat-ai-inference-linux.sh
+  s_a3ff4d8556c92e::t_b866ed2077b867 34,65
+scripts/devops/modal.sh
+  s_a3ff4d8556c92e::t_8b2921e23532c7 1-46
+scripts/devops/resolve-lockfile-conflict.sh
+  s_a3ff4d8556c92e::t_975604ea6f3eca 11,16-21,24,35-41,47,51-57,78-82
+scripts/devops/setup-runner-prereqs.sh
+  s_a3ff4d8556c92e::t_1e34a2d9753dcd 27-28,30
+scripts/devops/vercel-mcp-headless.sh
+  s_a3ff4d8556c92e::t_db3ea9ec7c2a03 1-154
+scripts/generate_niche_data.sh
+  s_a3ff4d8556c92e::t_81ebafc1a27e83 22
+scripts/qa/gating_pipeline_qa.py
+  s_a3ff4d8556c92e::t_9f2faaa19668b6 14-19
+scripts/qa/test_gating_pipeline_manual.py
+  s_a3ff4d8556c92e::t_ca639bf71e69dc 11-14,18,21-23
+scripts/sandbox-runtime.sh
+  s_a3ff4d8556c92e::t_2969c8dd0d19ca 26
+scripts/services/monthly_llm_driver/dispatch_resume_gate.py
+  s_a3ff4d8556c92e::t_a7b7b9da1d2157 93-106,121-128,314-322
+scripts/setup-dev.sh
+  s_a3ff4d8556c92e::t_aed83a22f98562 27-39,42,51-52,96
+scripts/task_sync/backfill_jira_detail.py
+  s_a3ff4d8556c92e::t_72b503455de15c 1-383
+scripts/task_sync/config.py
+  s_a3ff4d8556c92e::t_f42735f3f159e0 24
+scripts/task_sync/enrich_tasks.py
+  s_a3ff4d8556c92e::t_fa18d7afa584d6 22
+scripts/task_sync/provider_bridge.py
+  s_a3ff4d8556c92e::t_ead8bd1183efc7 218,278,879-884,889,896,910,914-926,1484,1529-1535,1537,1540-1541,1573,1602
+scripts/task_sync/sync_from_linear.py
+  s_a3ff4d8556c92e::t_bea2ca71f5caac 45-55,57-60,76-95,160-178,197-200,206-207,221,330-357,359,377-382,385-390,393-398,401-402,479-488,510-512,515-528,530-532,582-585,588-590,592-594,601-605,634-639,641-656,668-673
+scripts/task_sync/tri_sync.py
+  s_a3ff4d8556c92e::t_58f5adc8b5cf67 1052
+scripts/testing/local-test-runner.mjs
+  s_a3ff4d8556c92e::t_48390948c09c07 13,23-24,144-158
+scripts/training/v6_acknowledgment_candidate.py
+  s_a3ff4d8556c92e::t_117dbe61a19784 8,61-65
+scripts/training/v6_support_revision.py
+  s_a3ff4d8556c92e::t_e305b8a63aeed1 43-47
+scripts/training/validate_mentalchat16k_origin_binding.py
+  s_a3ff4d8556c92e::t_8490c7a50291b4 22
+scripts/vps/agent-env-setup.sh
+  s_a3ff4d8556c92e::t_a99386bb511835 37
+scripts/vps/cursor-web-setup.sh
+  s_a3ff4d8556c92e::t_b75641fcbb11f4 6,145-146,150-151,154-155,159,304
+scripts/vps/vps-dev-setup.sh
+  s_a3ff4d8556c92e::t_90cdc26ff1554f 500,593,726,732,750,864,900,912,957,974,991,1008,1025,1042,1059,1076,1097
+sentry.client.config.ts
+  s_a3ff4d8556c92e::t_512747b7d9fd20 8,22-23,26,42-63
+services/ai/__init__.py
+  s_a3ff4d8556c92e::t_8ee2e08f7edb49 1-8
+services/ai/vertex_client.py
+  s_a3ff4d8556c92e::t_a3b0e4decc0cd6 1-185
+tests/agent_runner/test_eve_adapter.py
+  s_a3ff4d8556c92e::t_3f250231fd0182 5,9-10,15-56,62,69-72,74-82,92,94-123
+tests/agent_runner/test_speculative_pool.py
+  s_a3ff4d8556c92e::t_4686089239e871 8,28-37
+tests/ai/ehr/note_drafting/test_note_drafting.py
+  s_a3ff4d8556c92e::t_178284b51a2d06 93-100,102-108,245,267,288,313,333,343,407-412,420
+tests/ai/ehr/risk_stratification/test_risk_stratification.py
+  s_a3ff4d8556c92e::t_e66ba68a93310e 58
+tests/ai/pipelines/orchestrator/processing/test_transcript_quality_pipeline.py
+  s_a3ff4d8556c92e::t_fe6e717a475c12 2,7,15-16,18,21,96-99
+tests/ai/test_vertex_client.py
+  s_a3ff4d8556c92e::t_b187584947b234 1-128
+tests/ai/utils/test_transcript_corrector.py
+  s_a3ff4d8556c92e::t_acc6705329d574 6,29
+tests/browser/test-runner.ts
+  s_a3ff4d8556c92e::t_eb1b10e1fef523 1
+tests/devops/test_cc_agents_sync.py
+  s_a3ff4d8556c92e::t_00c0a7d6581177 1-174
+tests/e2e/user-experience.spec.ts
+  s_a3ff4d8556c92e::t_d4f025d88a1eee 37-38,51-55
+tests/infra/test_modal_app_config.py
+  s_a3ff4d8556c92e::t_b2fb918139e18a 1-385
+tests/integration/auth0/auth0-integration.test.ts
+  s_a3ff4d8556c92e::t_9aaeb723d1b7f6 60,88-97,99-101,106-108,110-113,115-117,119,121-132,135-139,142-160,164-165,331-334,774-781,784,788,792-797,815-820,832-834,845-847,920-927,930,1158-1160
+tests/integration/test_ears_gate.py
+  s_a3ff4d8556c92e::t_369b8b6ffe039b 1-2,4
+tests/memory/test_letta_code_sdk.py
+  s_a3ff4d8556c92e::t_a949b09ab9cd0e 16,23
+tests/memory/test_unified_memory.py
+  s_a3ff4d8556c92e::t_4b4a9db6b79d12 2,7
+tests/python/test_task_sync_sync_from_linear.py
+  s_a3ff4d8556c92e::t_8e6b2f1d60c8db 1-230
+tests/test_dispatch_resume_gate.py
+  s_a3ff4d8556c92e::t_7bfe009db25445 556-585
+tests/unit/ai/test_training_corpus_experiments.py
+  s_a3ff4d8556c92e::t_dc0797e0ab31ce 46,52,170,244,318,392,561,567,573,579,594,604,616
+tests/unit/ai/training/test_v6_clinician_package.py
+  s_a3ff4d8556c92e::t_a284005cab66a5 11-18
+tests/unit/auth0/auth0-rbac-service.test.ts
+  s_a3ff4d8556c92e::t_3597d20db94242 7-16,141-148,151,155,158-163,170,181-188,191,206-213,216,220,223-228,235,248-250,255-257,264,277-279,291-293,308-310,323-325,350,367-369,383-385,399,408-424
+tests/unit/auth0/auth0-service.test.ts
+  s_a3ff4d8556c92e::t_7f00cdbaf3b9c2 405-420,642-644
+tests/unit/ci/auth0-scopes.test.ts
+  s_a3ff4d8556c92e::t_acf3e4557207f0 1-68
+tests/unit/ci/check-unused-exports.test.ts
+  s_a3ff4d8556c92e::t_d87034dc9bccf0 1-68
+tests/unit/infrastructure/test_s3_loader.py
+  s_a3ff4d8556c92e::t_de57e80e18727e 3-7,10
+tests/unit/pipelines/test_data_splitter.py
+  s_a3ff4d8556c92e::t_dbd7cdb7d14185 1
+tests/unit/pipelines/test_release_readiness.py
+  s_a3ff4d8556c92e::t_835a2d5a15930e 96-104
+tests/unit/pipelines/test_stage_slicer.py
+  s_a3ff4d8556c92e::t_6ec7cd21639a34 18,23
+tests/unit/safety/test_crisis_detector.py
+  s_a3ff4d8556c92e::t_85f5492a40af70 1-5,7
+tools/agent_runner/eve_adapter.py
+  s_a3ff4d8556c92e::t_04df687e8f905a 5,11-12,19-24,27-33,39-138,148-154,167-170,173-180,182,184,186-207
+tools/agent_runner/execution_harness.py
+  s_a3ff4d8556c92e::t_29f34e80359186 372,379
+tools/agent_runner/onboarding.py
+  s_a3ff4d8556c92e::t_e261057e00f0f5 37,65
+tools/agent_runner/pr_bridge.py
+  s_a3ff4d8556c92e::t_9e0b229f9de3f2 113
+tools/agent_runner/verifier.py
+  s_a3ff4d8556c92e::t_d607826ec1368f 44,48
+tools/gdrive-dataset-manager/src/gdrive_index/auth.py
+  s_a3ff4d8556c92e::t_a7b25be1167ca3 31
+tools/px/package.json
+  s_a3ff4d8556c92e::t_210ff14d6c2488 28,33-36,39
+tools/px/src/client/eve-session.ts
+  s_a3ff4d8556c92e::t_3ff99b8de0f30d 139,142,144-184,196,198,200,205,207-231,234,238,249
+tools/px/src/commands/agents.ts
+  s_a3ff4d8556c92e::t_fef9772b313dc8 334-335,447,472
+tools/px/src/commands/invoke.ts
+  s_a3ff4d8556c92e::t_cfa910b503a16b 97-98
+tools/px/src/lib/invoke.ts
+  s_a3ff4d8556c92e::t_4ad51a1668aee9 56
+tools/px/src/output/formatters.ts
+  s_a3ff4d8556c92e::t_249c5044c3457e 389-391,394,399,404-408,444,451,483
+tools/px/tsup.config.ts
+  s_a3ff4d8556c92e::t_94baea3ce37b1c 6
+tools/skillreducer/PAPER_DETAIL.md
+  s_a3ff4d8556c92e::t_9e5f80f221dd62 8,1041
+tools/skillreducer/README.md
+  s_a3ff4d8556c92e::t_c3f74c874f16bf 15-21
+tools/skillreducer/config.example.yaml
+  s_a3ff4d8556c92e::t_980c1fd6aa049a 2-4
+tools/skillreducer/skillreducer/tscg/bridge.mjs
+  s_a3ff4d8556c92e::t_8c45f11fd39281 54-55,62
+training/output/ovh-v27-qwen3-8b/run-v27-l4/adapter-final/adapter_config.json
+  s_a3ff4d8556c92e::t_e52e041e04a71c 1-51
+training/output/ovh-v27-qwen3-8b/run-v27-l4/adapter-final/chat_template.jinja
+  s_a3ff4d8556c92e::t_bfb993198d74f3 1-89
+training/output/ovh-v27-qwen3-8b/run-v27-l4/adapter-final/tokenizer_config.json
+  s_a3ff4d8556c92e::t_4360eea57bde11 1-30
+training/output/ovh-v27-qwen3-8b/run-v27-l4/ovh-run.json
+  s_a3ff4d8556c92e::t_fe09d8dae3f247 1-311
+training/output/ovh-v27-qwen3-8b/tinker-dataset.json
+  s_a3ff4d8556c92e::t_d2b09641082be6 1-30
+training/output/ovh-v28-qwen3-8b/run-v28-l4/adapter-final/adapter_config.json
+  s_a3ff4d8556c92e::t_7ebdaa1a3233a3 1-51
+training/output/ovh-v28-qwen3-8b/run-v28-l4/adapter-final/chat_template.jinja
+  s_a3ff4d8556c92e::t_2646b86b419c11 1-89
+training/output/ovh-v28-qwen3-8b/run-v28-l4/adapter-final/tokenizer_config.json
+  s_a3ff4d8556c92e::t_3f45f4b16ee1b3 1-30
+training/output/ovh-v28-qwen3-8b/run-v28-l4/ovh-run.json
+  s_a3ff4d8556c92e::t_4f9ef4ce534568 1-311
+training/output/ovh-v28-qwen3-8b/tinker-dataset.json
+  s_a3ff4d8556c92e::t_da4848d85808e7 1-30
+training/output/ovh-v29-qwen3-8b/run-v29-l4/adapter-final/adapter_config.json
+  s_a3ff4d8556c92e::t_c61066a94ed23d 1-51
+training/output/ovh-v29-qwen3-8b/run-v29-l4/adapter-final/chat_template.jinja
+  s_a3ff4d8556c92e::t_15c745599c6337 1-89
+training/output/ovh-v29-qwen3-8b/run-v29-l4/adapter-final/tokenizer_config.json
+  s_a3ff4d8556c92e::t_08559239a4fe9e 1-30
+training/output/ovh-v29-qwen3-8b/run-v29-l4/ovh-run.json
+  s_a3ff4d8556c92e::t_71e509c5322a47 1-311
+training/output/ovh-v29-qwen3-8b/tinker-dataset.json
+  s_a3ff4d8556c92e::t_6e4f722c314ed2 1-31
+uv.lock
+  s_a3ff4d8556c92e::t_c53048ee82e84c 29,41,43,207-212,215,227,229,415,421,423,466-508,553,562-566,571,581,583-588,650,657,659,664,671,673,1079-1117,1206,1216,1218,1299,1304,1315,1317,1388,1390,1392,1458,1464,1466,1548,1555-1562,1567,1571,1578,1580,1610,1615,1617,1622,1632,1634,1640,1642,1645,1654,1662,1681,1683,1685,1690,1703,1705-1706,1785-1807,1949,1956,1958,1979,1988,1990,2039,2053,2055,2262,2264,2266-2281,2381-2389,2417,2430,2432,2458,2463-2515,2788,2796,2798,2896,2908,2910,2915,2923-2968,3072,3083,3085-3088,3286,3301,3303,3380,3387,3587,3591-3592,3595,3605,3607,3676,3693,3695,3759-3787,3969,3974,3991,4026,4035,4044,4049,4100-4124,4217,4227,4229,4274,4279,4281,4286,4291,4293,4303,4308,4310,4315,4320,4322,4327,4340,4342,4347,4355,4357,4362,4371,4373,4378,4387,4389-4432,4437,4442,4444,4449,4456,4458,4463,4469,4471,4476,4478,4480,4654,4669,4671,4772,4783-4784,4786,4788,5037,5053,5068,5106-5107,5172,5178,5180,5333,5335,5337-5343,5370,5375,5377,5390,5393-5403,5408,5413,5415,5438,5444,5446,5454-5456,5555,5563,5565,5575,5580-5612,5717,5729,5731-5734,5739,5746,5751,5758,5846,5851,5853,5896,5901,5903,5959,5965,5967,6033,6036-6038,6052-6073,6078,6091-6094,6099,6101,6103,6264,6266,6268,6273-6293,6406,6415,6417-6428,6491,6501,6503-6512,6517,6522,6529-6535,6538-6539,6543-6544,6550,6552-6557,6562,6564,6566,6571,6585,6587,6610,6616,6618,6789,6791,6793,6828,6852,6854-6861,7202,7204-7224,7335,7339,7349,7351,7414,7419,7423,7425,7515,7517,7519,7633,7639,7641,7694,7703,7705,7710,7723,7725,7730,7736,7747,7749-7756,7773-7800,8133,8139,8141
+vercel.json
+  s_a3ff4d8556c92e::t_5904c2e968c2a8 5-7
+vitest.config.ts
+  s_a3ff4d8556c92e::t_ec180b2782e22b 15,29,43,90-127,130-131,234-238,243-248,316,383
+wrangler.jsonc
+  s_a3ff4d8556c92e::t_227cabecf138dc 2-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "43e6e9d90f3834dbf60848f594ec986d41f683ec",
+  "prompts": {},
+  "sessions": {
+    "s_a3ff4d8556c92e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8a7b4ddb-21ae-41db-9fc2-dee6bb9a620b",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
