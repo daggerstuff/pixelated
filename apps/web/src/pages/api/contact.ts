@@ -134,9 +134,9 @@ async function sendContactEmail(
 export const POST = async ({ request }: APIContext) => {
   try {
     const clientIp =
-      getHeaderValue(request, 'x-forwarded-for').split(',')[0].trim() ||
       getHeaderValue(request, 'cf-connecting-ip') ||
       getHeaderValue(request, 'x-real-ip') ||
+      getHeaderValue(request, 'x-forwarded-for').split(',')[0].trim() ||
       'anonymous'
     const limit = rateLimit.check(
       `contact:${clientIp}`,
