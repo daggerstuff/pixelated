@@ -40,7 +40,7 @@ export interface ResponseAction {
   metadata?: Record<string, unknown>
 }
 
-export interface ValidationRule {
+interface ValidationRule {
   ruleType: 'threshold' | 'pattern' | 'dependency'
   condition: string
   expectedValue: unknown
@@ -56,7 +56,7 @@ export interface OrchestrationConfig {
   notificationChannels: NotificationChannel[]
 }
 
-export interface IntegrationEndpoint {
+interface IntegrationEndpoint {
   name: string
   type: 'webhook' | 'api' | 'message_queue' | 'database'
   url: string
@@ -74,7 +74,7 @@ export interface IntegrationEndpoint {
   }
 }
 
-export interface NotificationChannel {
+interface NotificationChannel {
   name: string
   type: 'email' | 'slack' | 'webhook' | 'sms'
   config: Record<string, unknown>
@@ -90,7 +90,7 @@ export interface RateLimitingService {
   applyRateLimit(userId: string, limit: number, windowMs: number): Promise<void>
 }
 
-export interface ResponseOrchestrationService {
+interface ResponseOrchestrationService {
   orchestrateResponse(
     threatId: string,
     threatData: unknown,
@@ -1268,9 +1268,3 @@ class MultiChannelNotificationManager extends NotificationManager {
   }
 }
 
-export interface RateLimitResult {
-  allowed: boolean
-  remaining: number
-  resetTime: number
-  metadata?: Record<string, unknown>
-}

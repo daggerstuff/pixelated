@@ -53,7 +53,7 @@ function percentile(sorted: number[], p: number): number {
 // Types
 // ---------------------------------------------------------------------------
 
-export interface EndpointMetrics {
+interface EndpointMetrics {
   requestCount: number;
   errorCount: number;
   p50: number;
@@ -61,9 +61,9 @@ export interface EndpointMetrics {
   p99: number;
 }
 
-export type EndpointBreakdown = Record<string, EndpointMetrics>;
+type EndpointBreakdown = Record<string, EndpointMetrics>;
 
-export type HealthStatus = "healthy" | "degraded" | "unhealthy";
+type HealthStatus = "healthy" | "degraded" | "unhealthy";
 
 // ---------------------------------------------------------------------------
 // Main class
