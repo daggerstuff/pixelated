@@ -13,14 +13,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from ai.memory.letta_code_client import (
+from ai.research.letta_code_client import (
     LettaCodeClient,
     LettaCodeConfig,
     LettaSession,
     ModelProvider,
     PermissionMode,
 )
-from ai.memory.letta_tool_permissions import (
+from ai.research.letta_tool_permissions import (
     LettaPermissionHandler,
     LettaToolRegistry,
     PermissionLevel,

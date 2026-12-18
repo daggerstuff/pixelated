@@ -619,26 +619,6 @@ class PatientManager {
     reason?: string,
   ): Promise<void> {}
 
-  private calculateChanges(
-    oldData: Record<string, unknown>,
-    newData: Record<string, unknown>,
-  ): Record<string, { from: unknown; to: unknown }> {
-    // Calculate what changed between old and new data
-    const changes: Record<string, { from: unknown; to: unknown }> = {}
-
-    // Compare top-level fields
-    Object.keys(newData).forEach((key) => {
-      if (JSON.stringify(oldData[key]) !== JSON.stringify(newData[key])) {
-        changes[key] = {
-          from: oldData[key],
-          to: newData[key],
-        }
-      }
-    })
-
-    return changes
-  }
-
   /**
    * Get patient by ID with decryption
    */

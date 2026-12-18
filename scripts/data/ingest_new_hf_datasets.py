@@ -34,8 +34,8 @@ sys.path.insert(0, str(project_root / "ai"))
 
 from datasets import load_dataset
 
-from ai.dataset_pipeline.extractors.s3_streamer import S3Streamer
-from ai.dataset_pipeline.processors.quality_filter import QualityFilter
+from ai.pipelines.data_processing.extractors.s3_streamer import S3Streamer
+from ai.pipelines.data_processing.processors.quality_filter import QualityFilter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)

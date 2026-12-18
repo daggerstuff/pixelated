@@ -238,9 +238,6 @@ export class HIPAADataService {
       const _iv = Buffer.from(metadataObj.iv, 'hex')
       const normalizedAlgorithm = metadataObj.algorithm
       const decipher = crypto.createDecipheriv(normalizedAlgorithm, key, _iv)
-      if (metadataObj.tag) {
-        void decipher
-      }
 
       let decrypted = decipher.update(encryptedData, 'hex', 'utf8')
       decrypted += decipher.final('utf8')

@@ -1,20 +1,20 @@
-def test_crisis_detector_class_exists():
-    from ai.tools.utilities.core.pipelines.quality.production_crisis_detector import ProductionCrisisDetector
+from ai.tools.utilities.pipelines.quality.production_crisis_detector import (
+    CrisisLevel,
+    ProductionCrisisDetector,
+)
 
+
+def test_crisis_detector_class_exists():
     assert ProductionCrisisDetector is not None
 
 
 def test_crisis_detector_methods_exist():
-    from ai.tools.utilities.core.pipelines.quality.production_crisis_detector import ProductionCrisisDetector
-
     assert hasattr(ProductionCrisisDetector, "detect_crisis")
     assert hasattr(ProductionCrisisDetector, "_analyze_crisis_indicators")
     assert hasattr(ProductionCrisisDetector, "_calculate_crisis_level_production")
 
 
 def test_crisis_detector_returns_result():
-    from ai.tools.utilities.core.pipelines.quality.production_crisis_detector import ProductionCrisisDetector
-
     detector = ProductionCrisisDetector()
     result = detector.detect_crisis({"content": "I'm feeling okay today"})
 
@@ -25,11 +25,6 @@ def test_crisis_detector_returns_result():
 
 
 def test_crisis_detector_flags_emergency():
-    from ai.tools.utilities.core.pipelines.quality.production_crisis_detector import (
-        CrisisLevel,
-        ProductionCrisisDetector,
-    )
-
     detector = ProductionCrisisDetector()
     result = detector.detect_crisis({"content": "I want to kill myself tonight"})
 

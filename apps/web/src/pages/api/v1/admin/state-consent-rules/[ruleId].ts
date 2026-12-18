@@ -38,7 +38,7 @@ export const GET = async ({ request, cookies, params }: BaseAPIContext) => {
   }
 
   try {
-    const ruleId = params.ruleId
+    const ruleId = params['ruleId']
     if (!ruleId) {
       return new Response(JSON.stringify({ error: 'ruleId is required' }), {
         status: 400,
@@ -46,7 +46,10 @@ export const GET = async ({ request, cookies, params }: BaseAPIContext) => {
       })
     }
 
-    const rule = await stateConsentRulesRepository.getById(ruleId)
+    const rule = await stateConsentRulesRepository.getById(
+      ruleId,
+      buildActor(admin),
+    )
     if (!rule) {
       return new Response(JSON.stringify({ error: 'Rule not found' }), {
         status: 404,
@@ -54,7 +57,11 @@ export const GET = async ({ request, cookies, params }: BaseAPIContext) => {
       })
     }
 
-    const auditLog = await stateConsentRulesRepository.getAuditLog(ruleId)
+    const auditLog = await stateConsentRulesRepository.getAuditLog(
+      ruleId,
+      50,
+      buildActor(admin),
+    )
 
     return new Response(JSON.stringify({ rule, auditLog }), {
       status: 200,
@@ -87,7 +94,7 @@ export const PATCH = async ({ request, cookies, params }: BaseAPIContext) => {
   }
 
   try {
-    const ruleId = params.ruleId
+    const ruleId = params['ruleId']
     if (!ruleId) {
       return new Response(JSON.stringify({ error: 'ruleId is required' }), {
         status: 400,
@@ -95,7 +102,12 @@ export const PATCH = async ({ request, cookies, params }: BaseAPIContext) => {
       })
     }
 
-    const body = await request.json()
+    const body = (await request.json()) as {
+      ruleConfig?: unknown
+      notes?: string | null
+      effectiveDate?: string | null
+      expiryDate?: string | null
+    }
 
     const updates: UpdateStateRuleInput = {}
 
@@ -173,7 +185,7 @@ export const DELETE = async ({ request, cookies, params }: BaseAPIContext) => {
   }
 
   try {
-    const ruleId = params.ruleId
+    const ruleId = params['ruleId']
     if (!ruleId) {
       return new Response(JSON.stringify({ error: 'ruleId is required' }), {
         status: 400,
@@ -183,8 +195,19 @@ export const DELETE = async ({ request, cookies, params }: BaseAPIContext) => {
 
     const actor = buildActor(admin)
 
-    const deleted = await stateConsentRulesRepository.delete(ruleId, actor)
-    if (!deleted) {
+    const outcome = await stateConsentRulesRepository.delete(ruleId, actor)
+    if (outcome === 'refused') {
+      return new Response(
+        JSON.stringify({
+          error: 'Rule exists but your role is not permitted to delete it',
+        }),
+        {
+          status: 403,
+          headers: JSON_HEADERS,
+        },
+      )
+    }
+    if (outcome === 'not_found') {
       return new Response(
         JSON.stringify({ error: 'Rule not found or not in draft status' }),
         {

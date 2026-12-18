@@ -11,10 +11,13 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import {
   requirePortalClient,
+  requirePortalConsent,
   resolvePortalPatientId,
+  PORTAL_STATEMENT_CONSENT_LEVEL,
 } from '@/lib/ehr-native/auth/portal-guard'
 import { PortalStatementService } from '@/lib/ehr-native/services'
 import { withV1Contract } from '@/lib/middleware/with-v1-contract'
@@ -27,7 +30,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('portalGetStatement', async (ctx, caller) => {
   const statementId = ctx.params?.['statementId']
-  if (!statementId) return ehrValidationError('Statement ID is required.')
+  if (!isFhirUuid(statementId))
+    return ehrValidationError('Statement ID must be a UUID.')
 
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
@@ -41,6 +45,14 @@ export const GET = withV1Contract('portalGetStatement', async (ctx, caller) => {
   if (!guard.allowed) return guard.response
 
   const patientId = resolvePortalPatientId(caller.user.id)
+  const consent = await requirePortalConsent(
+    patientId,
+    tenantId,
+    PORTAL_STATEMENT_CONSENT_LEVEL,
+    caller.user.role as UserRole,
+    caller.user.id,
+  )
+  if (!consent.allowed) return consent.response
   const url = new URL(ctx.request.url)
   const format = url.searchParams.get('format')
 

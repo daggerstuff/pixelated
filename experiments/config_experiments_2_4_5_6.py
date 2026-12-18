@@ -5,12 +5,11 @@
 from typing import Any
 
 from experiments.experiment_runner import (
-    run_experiment_pair,
-    train_sft,
     run_distillation,
+    run_experiment_pair,
     run_sft_then_rl,
+    train_sft,
 )
-
 
 # Experiment #2: Distillation
 # A: batch size 2, B: batch size 4

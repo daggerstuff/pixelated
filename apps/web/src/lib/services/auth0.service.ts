@@ -81,6 +81,7 @@ function isExtendedAuthenticationClient(
 type ExtendedUserInfoClient = Omit<UserInfoClient, 'getUserInfo'> & {
   getUserInfo: (token: string) => Promise<{ data: unknown }>
 }
+import { throwIfInsufficientScope } from '../auth/auth0-management-scopes'
 import { auth0MFAService } from '../auth/auth0-mfa-service'
 import type {
   MFAFactor,
@@ -418,6 +419,7 @@ export class Auth0UserService {
 
       return this.toAuthenticatedUser(auth0User)
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'users.get (getUserById)')
       authLogger.error('Auth0 get user error', error)
       // A caller that must tell "no such user" from "the Management API could
       // not answer" asks for strict: a throttled or erroring API is rethrown so
@@ -445,6 +447,7 @@ export class Auth0UserService {
         .map((user) => this.toAuthenticatedUser(user))
         .filter((user) => Boolean(user.id))
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'users.list (getAllUsers)')
       authLogger.error('Auth0 get all users error', error)
       return []
     }
@@ -476,6 +479,7 @@ export class Auth0UserService {
       }
       return this.toAuthenticatedUser(auth0User)
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'users.listUsersByEmail')
       authLogger.error('Auth0 find user error', error)
       return null
     }
@@ -540,6 +544,7 @@ export class Auth0UserService {
 
       return this.toAuthenticatedUser(auth0User)
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'users.update')
       authLogger.error('Auth0 update user error', error)
       return null
     }
@@ -680,7 +685,7 @@ export class Auth0UserService {
         result_url: returnUrl,
         ttl_sec: 3600, // 1 hour
       })
-      const ticket = this.toRecord(ticketRes.data)
+      const ticket = this.toRecord(ticketRes)
       return ticket
         ? (this.toStringOrUndefined(ticket['ticket']) ?? null)
         : null
@@ -1015,19 +1020,19 @@ export class Auth0UserService {
     if (
       record &&
       'data' in record &&
-      record.data !== null &&
-      typeof record.data === 'object' &&
-      !Array.isArray(record.data)
+      record['data'] !== null &&
+      typeof record['data'] === 'object' &&
+      !Array.isArray(record['data'])
     ) {
-      return this.toRecord(record.data) ?? {}
+      return this.toRecord(record['data']) ?? {}
     }
     return record ?? {}
   }
 
   private parseAuth0UserList(value: unknown): Auth0UserRecord[] {
     const record = this.toRecord(value)
-    if (record && 'data' in record && Array.isArray(record.data)) {
-      return record.data.map((item) => this.parseAuth0UserRecord(item))
+    if (record && 'data' in record && Array.isArray(record['data'])) {
+      return record['data'].map((item) => this.parseAuth0UserRecord(item))
     }
     if (!Array.isArray(value)) {
       return []
@@ -1089,6 +1094,10 @@ export class Auth0UserService {
       }
       return { ...enriched, user_id: enrichedId }
     } catch (enrichError) {
+      throwIfInsufficientScope(
+        enrichError,
+        'users.get (enrichWithManagementMetadata)',
+      )
       authLogger.warn('Failed to enrich user with role metadata', enrichError)
       return userResponse
     }

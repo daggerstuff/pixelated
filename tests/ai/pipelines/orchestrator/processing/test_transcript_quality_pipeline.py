@@ -1,9 +1,10 @@
 from pathlib import Path
+from typing import cast
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ai.tools.utilities.core.pipelines.processing.transcript_quality_pipeline import (
+from ai.tools.utilities.pipelines.processing.transcript_quality_pipeline import (
     TranscriptQualityPipeline,
 )
 
@@ -11,13 +12,13 @@ from ai.tools.utilities.core.pipelines.processing.transcript_quality_pipeline im
 @pytest.fixture
 def mock_dependencies():
     with (
-        patch("ai.tools.utilities.core.pipelines.processing.transcript_quality_pipeline.VoiceTranscriber") as mock_whisper,
-        patch("ai.tools.utilities.core.pipelines.processing.transcript_quality_pipeline.NemoCuratorClient") as mock_curator,
+        patch("ai.tools.utilities.pipelines.processing.transcript_quality_pipeline.VoiceTranscriber") as mock_whisper,
+        patch("ai.tools.utilities.pipelines.processing.transcript_quality_pipeline.NemoCuratorClient") as mock_curator,
         patch(
-            "ai.tools.utilities.core.pipelines.processing.transcript_quality_pipeline.NemoEvaluatorClient"
+            "ai.tools.utilities.pipelines.processing.transcript_quality_pipeline.NemoEvaluatorClient"
         ) as mock_evaluator,
         patch(
-            "ai.tools.utilities.core.pipelines.processing.transcript_quality_pipeline.TranscriptCorrector"
+            "ai.tools.utilities.pipelines.processing.transcript_quality_pipeline.TranscriptCorrector"
         ) as mock_corrector,
     ):
         # Setup mock instances
@@ -51,8 +52,6 @@ def test_pipeline_initialization(mock_dependencies):
 def test_process_audio_flow(mock_dependencies):
     pipeline = TranscriptQualityPipeline()
     audio_path = Path("test.wav")
-
-    from typing import cast
 
     mock_result = MagicMock()
     mock_result.success = True
@@ -94,10 +93,10 @@ def test_process_audio_flow(mock_dependencies):
 
 def test_process_audio_failure():
     with (
-        patch("ai.tools.utilities.core.pipelines.processing.transcript_quality_pipeline.VoiceTranscriber") as mock_whisper,
-        patch("ai.tools.utilities.core.pipelines.processing.transcript_quality_pipeline.NemoCuratorClient"),
-        patch("ai.tools.utilities.core.pipelines.processing.transcript_quality_pipeline.NemoEvaluatorClient"),
-        patch("ai.tools.utilities.core.pipelines.processing.transcript_quality_pipeline.TranscriptCorrector"),
+        patch("ai.tools.utilities.pipelines.processing.transcript_quality_pipeline.VoiceTranscriber") as mock_whisper,
+        patch("ai.tools.utilities.pipelines.processing.transcript_quality_pipeline.NemoCuratorClient"),
+        patch("ai.tools.utilities.pipelines.processing.transcript_quality_pipeline.NemoEvaluatorClient"),
+        patch("ai.tools.utilities.pipelines.processing.transcript_quality_pipeline.TranscriptCorrector"),
     ):
         mock_transcriber = mock_whisper.return_value
         pipeline = TranscriptQualityPipeline()

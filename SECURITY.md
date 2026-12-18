@@ -58,6 +58,36 @@ When you report a vulnerability, we will:
 
 We transparently track risks that cannot be addressed by simple upgrades.
 
+- **EHR/FHIR at-rest encryption (PIX-5286)**
+  - **Control**: `apps/web/src/lib/security/field-encryption.ts` seals
+    `fhir_resource` JSONB with AES-256-GCM (key: `ENCRYPTION_KEY`, 32 bytes,
+    utf8 or base64) before every write in the EHR repositories and services,
+    and opens it on read. Legacy plaintext rows pass through untouched on
+    read; `scripts/compliance/encrypt-ehr-at-rest.mjs` re-encrypts them in
+    place (dry-run by default, `--apply` to write). Ciphertext is stored as a
+    `{"__enc_v1": ...}` JSON object, so sealed rows are self-describing.
+    With no `ENCRYPTION_KEY` the writers fail closed in production and pass
+    through (with a warning) elsewhere.
+  - **Residual risk**: the denormalized search columns (`mrn`, `family_name`,
+    `given_name`, `birth_date`, `active`) remain plaintext because patient
+    search and ordering depend on them; closing that needs an HMAC blind
+    index. Direct SQL access to those columns reveals patient names. Rows
+    written before the migration runs stay plaintext until
+    `encrypt-ehr-at-rest.mjs --apply` is executed.
+  - **Provider layer**: Postgres volume/snapshot encryption and backup
+    encryption remain part of the at-rest story and are verifiable only in
+    the provider console — not from this repository.
+  - **Verification checklist** (attach evidence to PIX-5286): provider-console
+    screenshot of storage/volume encryption enabled; backup/snapshot
+    encryption confirmed with retention period; production `DATABASE_URL`
+    uses `sslmode=require` or stricter; no plaintext `ehr_*` dumps in object
+    storage, CI artifacts, or backup buckets; a post-migration row sample
+    shows `{"__enc_v1": ...}` envelopes.
+  - The `baa-compliance-gate` now fails closed on PHI-control regressions
+    (Sentry `sendDefaultPii`, tracing query/URL attributes, missing
+    `field-encryption.ts`) and warns that provider-side at-rest verification
+    cannot be checked from CI.
+
 - **DiskCache (CVE-2025-69872)**
   - **Issue**: Uses `pickle` for serialization, unsafe for untrusted data.
   - **Status**: No official patch as of February 2026.

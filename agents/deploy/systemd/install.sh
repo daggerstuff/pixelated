@@ -6,7 +6,7 @@
 # Each agent runs as a dedicated systemd service with auto-restart.
 #
 # Prerequisites:
-#   - Node.js 24.x installed (nvm use 24 or system package)
+#   - Node.js 26.x installed (nvm use 26 or system package)
 #   - pnpm installed globally
 #   - Each agent built (pnpm exec eve build in agent directory)
 #   - Environment file at /opt/pixelated/agents.env with required secrets
@@ -34,21 +34,7 @@ REPO_ROOT="$(cd "$AGENTS_DIR/.." && pwd)"
 UNIT_DIR="/etc/systemd/system"
 ENV_FILE="/opt/pixelated/agents.env"
 
-NODE_BIN="$(which node 2>/dev/null || true)"
-if [ -z "$NODE_BIN" ]; then
-  if [ -f "$HOME/.nvm/versions/node" ]; then
-    NODE_BIN="$(ls -d $HOME/.nvm/versions/node/v24*/bin/node 2>/dev/null | head -1)"
-  fi
-fi
-if [ -z "$NODE_BIN" ]; then
-  echo "ERROR: Node.js not found. Install Node 24.x first."
-  exit 1
-fi
-
-echo "Using Node binary: $NODE_BIN"
-echo "Agents directory:  $AGENTS_DIR"
-echo "Env file:           $ENV_FILE"
-echo ""
+NODE_MAJOR_REQUIRED=26
 
 if [ "${1:-}" = "--uninstall" ]; then
   for entry in "${AGENTS[@]}"; do
@@ -63,6 +49,25 @@ if [ "${1:-}" = "--uninstall" ]; then
   echo "All agent services uninstalled."
   exit 0
 fi
+
+NODE_BIN="$(which node 2>/dev/null || true)"
+if [ -z "$NODE_BIN" ] && [ -d "$HOME/.nvm/versions/node" ]; then
+  NODE_BIN="$(ls -d "$HOME"/.nvm/versions/node/v"$NODE_MAJOR_REQUIRED"*/bin/node 2>/dev/null | sort -V | tail -1 || true)"
+fi
+if [ -z "$NODE_BIN" ]; then
+  echo "ERROR: Node.js not found. Install Node ${NODE_MAJOR_REQUIRED}.x first."
+  exit 1
+fi
+NODE_MAJOR="$("$NODE_BIN" --version | sed -E 's/^v([0-9]+).*/\1/')"
+if [ "${NODE_MAJOR:-0}" -lt "$NODE_MAJOR_REQUIRED" ]; then
+  echo "ERROR: Node.js ${NODE_MAJOR_REQUIRED}+ required, but $NODE_BIN is $("$NODE_BIN" --version)."
+  exit 1
+fi
+
+echo "Using Node binary: $NODE_BIN"
+echo "Agents directory:  $AGENTS_DIR"
+echo "Env file:           $ENV_FILE"
+echo ""
 
 # Create env file if it doesn't exist
 if [ ! -f "$ENV_FILE" ]; then

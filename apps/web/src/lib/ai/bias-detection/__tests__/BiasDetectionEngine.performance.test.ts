@@ -49,12 +49,9 @@ const { mockPythonBridge, mockMetricsCollector, mockAlertSystem } = vi.hoisted((
         confidence: 0.9 + Math.random() * 0.1,
       };
     }),
-    analyze_session: vi.fn().mockImplementation(async (...args: unknown[]) => {
-      const session = args[0] as TherapeuticSession;
+    analyze_session: vi.fn().mockImplementation(async () => {
       await new Promise((resolve) => setTimeout(resolve, Math.random() * 200 + 50));
       const biasScore = Math.random() * 0.6;
-      // Use the session parameter to avoid unused variable warning
-      void session;
       return {
         session_id: "test-session",
         overall_bias_score: biasScore,

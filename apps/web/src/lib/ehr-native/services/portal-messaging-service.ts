@@ -14,6 +14,10 @@ import {
   documentReferenceSchema,
   type DocumentReference,
 } from '@/lib/ehr-native/types'
+import {
+  openFromStorage,
+  sealForStorage,
+} from '@/lib/security/field-encryption'
 
 // ── Validation helpers (local, matching pattern in scheduling-service.ts) ──
 
@@ -67,6 +71,8 @@ export interface CreateThreadInput {
 
 export interface CreateMessageInput {
   threadId: string
+  /** Patient whose thread this is; the message is refused for any other. */
+  patientId: string
   senderReference: string
   recipientReference: string
   body: string
@@ -91,11 +97,18 @@ export interface ThreadSummary {
  * Lightweight repository for communication threads stored as DocumentReference
  * resources with category "communication". Uses the existing ehr_document_reference table.
  */
+
+function isCommunication(docRef: DocumentReference): boolean {
+  return (docRef.category ?? []).some((c) =>
+    (c.coding ?? []).some((cod) => cod.code === 'communication'),
+  )
+}
+
 class CommunicationRepository extends BaseRepository<
   DocumentReference & { id?: string }
 > {
   protected readonly tableName = 'ehr_document_reference'
-  protected readonly idColumn = 'document_reference_id'
+  protected readonly idColumn = 'document_id'
   protected readonly resourceType = 'DocumentReference'
 
   async createThread(
@@ -160,19 +173,21 @@ class CommunicationRepository extends BaseRepository<
     return this.withRLS(async (client) => {
       const result = await client.query(
         `INSERT INTO ${this.tableName}
-          (tenant_id, patient_id, status, date, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5)
+          (tenant_id, patient_id, status, type, created_date, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING fhir_resource`,
         [
           this.rlsContext.tenantId,
           patientId,
           'current',
+          'communication',
           now,
-          JSON.stringify(parsed),
+          sealForStorage(parsed),
         ],
       )
-      return (result.rows[0] as { fhir_resource: DocumentReference })
-        .fhir_resource
+      return openFromStorage(
+        (result.rows[0] as { fhir_resource: DocumentReference }).fhir_resource,
+      )
     })
   }
 
@@ -217,10 +232,11 @@ class CommunicationRepository extends BaseRepository<
          SET fhir_resource = $2, updated_at = NOW()
          WHERE ${this.idColumn} = $1
          RETURNING fhir_resource`,
-        [threadId, JSON.stringify(parsed)],
+        [threadId, sealForStorage(parsed)],
       )
-      return (result.rows[0] as { fhir_resource: DocumentReference })
-        .fhir_resource
+      return openFromStorage(
+        (result.rows[0] as { fhir_resource: DocumentReference }).fhir_resource,
+      )
     })
   }
 
@@ -230,43 +246,49 @@ class CommunicationRepository extends BaseRepository<
     offset: number,
   ): Promise<DocumentReference[]> {
     return this.withRLS(async (client) => {
+      // The stored fhir_resource may be sealed; filter in application code.
       const result = await client.query(
         `SELECT fhir_resource FROM ${this.tableName}
-         WHERE patient_id = $1
-           AND fhir_resource->'category' @> '[{"coding":[{"code":"communication"}]}]'
-         ORDER BY updated_at DESC
-         LIMIT $2 OFFSET $3`,
-        [patientId, limit, offset],
+         WHERE patient_id = $1 AND active = true AND type = 'communication'
+         ORDER BY updated_at DESC`,
+        [patientId],
       )
-      return (result.rows as Array<{ fhir_resource: DocumentReference }>).map(
-        (r) => r.fhir_resource,
-      )
+      const all = (result.rows as Array<{ fhir_resource: DocumentReference }>)
+        .map((r) => openFromStorage(r.fhir_resource, 'portal-messaging'))
+        .filter(isCommunication)
+      return all.slice(offset, offset + limit)
     })
   }
 
+  /**
+   * Resolves a thread by id, hiding soft-deleted rows and rows outside this
+   * repository's `communication` category, so `getThread`, `deleteThread` and
+   * `addMessage` cannot reach a document messaging does not own.
+   */
   override async findById(id: string): Promise<DocumentReference | null> {
-    return super.findById(id)
-  }
-
-  override async delete(id: string): Promise<boolean> {
     return this.withRLS(async (client) => {
-      const result = await client.query(
-        `DELETE FROM ${this.tableName} WHERE ${this.idColumn} = $1`,
+      const res = await client.query<{ fhir_resource: DocumentReference }>(
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE ${this.idColumn} = $1 AND active = true AND type = 'communication'`,
         [id],
       )
-      return (result.rowCount ?? 0) > 0
+      const row = res.rows[0]
+      if (!row) return null
+      const doc = openFromStorage(row.fhir_resource)
+      return isCommunication(doc) ? doc : null
     })
   }
 
   override async countByPatient(patientId: string): Promise<number> {
     return this.withRLS(async (client) => {
       const result = await client.query(
-        `SELECT COUNT(*)::int as count FROM ${this.tableName}
-         WHERE patient_id = $1
-           AND fhir_resource->'category' @> '[{"coding":[{"code":"communication"}]}]'`,
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE patient_id = $1 AND active = true AND type = 'communication'`,
         [patientId],
       )
-      return (result.rows[0] as { count?: number } | undefined)?.count ?? 0
+      return (result.rows as Array<{ fhir_resource: DocumentReference }>)
+        .map((r) => openFromStorage(r.fhir_resource, 'portal-messaging'))
+        .filter(isCommunication).length
     })
   }
 }
@@ -308,16 +330,24 @@ export class PortalMessagingService {
   }
 
   /**
-   * Add a message to an existing thread.
+   * Add a message to an existing thread the patient owns.
+   *
+   * @returns the updated thread, or null when the thread does not exist or
+   *   belongs to another patient.
    */
-  async addMessage(input: CreateMessageInput): Promise<MessageThread> {
+  async addMessage(input: CreateMessageInput): Promise<MessageThread | null> {
     validateId(input.threadId, 'threadId')
+    validateId(input.patientId, 'patientId')
     if (!input.body || input.body.trim().length === 0) {
       throw new Error('Message body is required')
     }
     if (input.body.length > 5000) {
       throw new Error('Message body must be 5000 characters or less')
     }
+
+    // A message may only be appended to the patient's own thread.
+    const thread = await this.getThread(input.threadId, input.patientId)
+    if (!thread) return null
 
     const updated = await this.commRepo.addMessage(
       input.threadId,
@@ -332,6 +362,10 @@ export class PortalMessagingService {
 
   /**
    * Get a single thread by ID.
+   *
+   * @returns the thread, or null when it does not exist or belongs to another
+   *   patient. A foreign thread is reported as absent so the API answers 404
+   *   instead of leaking its existence.
    */
   async getThread(
     threadId: string,
@@ -345,9 +379,7 @@ export class PortalMessagingService {
 
     // Verify ownership — patient can only see their own threads
     const threadPatientId = this.extractPatientId(docRef)
-    if (threadPatientId !== patientId) {
-      throw new Error('Thread does not belong to this patient')
-    }
+    if (threadPatientId !== patientId) return null
 
     return this.toThread(docRef, patientId)
   }
@@ -391,7 +423,7 @@ export class PortalMessagingService {
   }
 
   /**
-   * Delete (soft-delete by setting status to 'superseded') a thread.
+   * Soft-delete a thread by setting `active = false`.
    */
   async deleteThread(threadId: string, patientId: string): Promise<boolean> {
     validateId(threadId, 'threadId')
@@ -400,7 +432,9 @@ export class PortalMessagingService {
     const thread = await this.getThread(threadId, patientId)
     if (!thread) return false
 
-    return this.commRepo.delete(threadId)
+    // Soft-delete: retain the thread for audit, exclude it from default reads.
+    const deactivated = await this.commRepo.deactivate(threadId)
+    return deactivated !== null
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
@@ -442,8 +476,7 @@ export class PortalMessagingService {
         id: `${docRefId}-msg-${i}`,
         senderReference:
           senderReference ??
-          (docRef.author?.[0] as { reference?: string } | undefined)
-            ?.reference ??
+          docRef.author?.[0]?.reference ??
           `Patient/${patientId}`,
         recipientReference:
           recipientReference ??

@@ -1,28 +1,46 @@
-import { auth0UserService } from '../services/auth0.service'
+import type { AstroCookies } from 'astro'
+
+import { isAuthenticated as isSessionAuthenticated } from './index'
+
+export interface LegacyAuthUser {
+  role?: string
+  roles?: string[]
+  appMetadata?: {
+    roles?: string[]
+  }
+}
 
 /**
- * Legacy utility for authentication checks.
- * Bridged to new Auth0 implementation.
+ * Legacy compatibility helper for authentication checks.
+ * Delegates to the canonical cookie/session validator in `./index`.
  */
-
-export async function isAuthenticated(cookies?: any) {
-  // If cookies provided, we can check. If not, we'd need Request.
-  // Legacy code called this without args in some places.
+export async function isAuthenticated(
+  cookies?: AstroCookies | Request,
+): Promise<boolean> {
   if (!cookies) return false
 
   try {
-    // Very basic implementation for bridge
-    const token = cookies.get?.('auth_token')?.value
-    if (!token) return false
-    const user = await auth0UserService.verifyAuthToken(token)
-    return !!user
+    return await isSessionAuthenticated(cookies)
   } catch {
     return false
   }
 }
 
-export async function hasAdminRole(user: any) {
+export async function hasAdminRole(
+  user: LegacyAuthUser | null | undefined,
+): Promise<boolean> {
   if (!user) return false
-  // Auth0 service roles might be in different formats
-  return user.role === 'admin' || user.appMetadata?.roles?.includes('Admin')
+
+  if (user.role === 'admin') {
+    return true
+  }
+
+  if (Array.isArray(user.roles) && user.roles.includes('admin')) {
+    return true
+  }
+
+  const appRoles = user.appMetadata?.roles
+  return (
+    Array.isArray(appRoles) && appRoles.some((r) => r.toLowerCase() === 'admin')
+  )
 }

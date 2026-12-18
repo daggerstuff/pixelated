@@ -215,7 +215,7 @@ def _load_internal_config(config_path: Path | None = None) -> dict[str, Any]:
 
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except OSError, json.JSONDecodeError:
         return {}
     return payload if isinstance(payload, dict) else {}
 
@@ -275,7 +275,7 @@ def _load_runtime_state(state_path: Path | None = None) -> dict[str, Any]:
 
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except OSError, json.JSONDecodeError:
         return {}
     return payload if isinstance(payload, dict) else {}
 
@@ -876,18 +876,24 @@ def jira_create_payload(
     project_key: str,
     issue_type: Mapping[str, str],
 ) -> dict[str, Any]:
+    description = action.body
+    # Jira's create endpoint does not persist provider metadata itself; the
+    # body must carry the sync marker or the next run cannot find the issue.
+    linear_id = str(getattr(action, "linear_id", "") or "").strip()
+    if linear_id and "pixelated-sync" not in description:
+        description = f"{description}\n\n<!-- pixelated-sync\nlinear: {linear_id}\n-->"
     fields: dict[str, Any] = {
         "project": {"key": project_key},
         "issuetype": dict(issue_type),
         "summary": action.title,
-        "description": jira_adf_document(action.body),
+        "description": jira_adf_document(description),
     }
     priority_label = getattr(action, "priority_label", None)
     if priority_label and priority_label in PRIORITY_TO_JIRA:
         fields["priority"] = {"name": PRIORITY_TO_JIRA[priority_label]}
     labels = getattr(action, "labels", None)
     if labels:
-        fields["labels"] = list(labels)
+        fields["labels"] = _normalize_jira_labels(labels)
     return {"fields": fields}
 
 
@@ -901,8 +907,21 @@ def jira_update_payload(action: Any) -> dict[str, Any]:
         fields["priority"] = {"name": PRIORITY_TO_JIRA[priority_label]}
     labels = getattr(action, "labels", None)
     if labels:
-        fields["labels"] = list(labels)
+        fields["labels"] = _normalize_jira_labels(labels)
     return {"fields": fields}
+
+
+def _normalize_jira_labels(labels: Any) -> list[str]:
+    """Jira labels reject whitespace and a few punctuation characters."""
+    normalized: list[str] = []
+    for raw in labels or []:
+        label = str(raw).strip()
+        if not label:
+            continue
+        label = re.sub(r"[^A-Za-z0-9_.:-]+", "-", label).strip("-")
+        if label:
+            normalized.append(label)
+    return normalized
 
 
 def jira_adf_document(text: str) -> dict[str, Any]:
@@ -1462,7 +1481,7 @@ def _sync_jira_issue_status(
         return
 
     current_category = _fetch_jira_status_category(site_url, headers, issue_key)
-    if current_category == target_category:
+    if current_category == target_category.strip().lower():
         return
 
     transition_id = _resolve_jira_transition_id(
@@ -1507,12 +1526,19 @@ def _fetch_jira_status_category(
 
 
 def _target_jira_status_category(status: str) -> str:
+    """Map a canonical sync status to a Jira status category.
+
+    Uses the categories this project actually has (In Progress / To Do / Done).
+    "indeterminate" is deliberately never returned: no PIX status carries that
+    category, so a target of "indeterminate" can never be reached and the issue
+    would be re-planned as needing an update on every run.
+    """
     normalized = status.strip().lower().replace("_", " ")
-    if normalized in {"closed", "done", "resolved", "complete", "completed"}:
+    if normalized in {"closed", "done", "resolved", "complete", "completed", "canceled", "cancelled", "duplicate"}:
         return "done"
     if normalized in {"in progress", "review", "under review", "doing", "active", "in_progress"}:
-        return "indeterminate"
-    return "todo"
+        return "In Progress"
+    return "To Do"
 
 
 def _resolve_jira_transition_id(
@@ -1544,7 +1570,7 @@ def _resolve_jira_transition_id(
         if isinstance(status_category, Mapping):
             category_key = str(status_category.get("key") or "").strip().lower()
         status_name = str(to_status.get("name") or "").strip().lower()
-        if transition_id and category_key == target_category:
+        if transition_id and category_key == target_category.strip().lower():
             return transition_id
         if transition_id and _jira_status_name_matches_target(status_name, normalized_status):
             return transition_id
@@ -1573,6 +1599,7 @@ class _ObjectView:
         self.title = str(payload.get("title") or "")
         self.body = str(payload.get("body") or "")
         self.status = str(payload.get("status") or "open")
+        self.linear_id = str(payload.get("linear_id") or "")
         self.priority_label = str(payload["priority_label"]) if payload.get("priority_label") else None
         labels_raw = payload.get("labels")
         self.labels = list(labels_raw) if isinstance(labels_raw, (list, tuple)) else []

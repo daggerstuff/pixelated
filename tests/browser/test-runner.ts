@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { writeFileSync, mkdirSync } from 'fs'
 import { join } from 'path'
 
@@ -180,22 +181,6 @@ class VisualRegressionTester {
 
 // Cross-browser compatibility checker
 class CrossBrowserCompatibilityChecker {
-  private readonly browserQuirks = {
-    webkit: {
-      backdropFilter: '-webkit-backdrop-filter',
-      userSelect: '-webkit-user-select',
-      appearance: '-webkit-appearance',
-    },
-    firefox: {
-      scrollbarWidth: 'scrollbar-width',
-      scrollbarColor: 'scrollbar-color',
-    },
-    chromium: {
-      backdropFilter: 'backdrop-filter',
-      userSelect: 'user-select',
-    },
-  }
-
   async checkBrowserCompatibility(page: any, browserName: string) {
     const issues = []
 

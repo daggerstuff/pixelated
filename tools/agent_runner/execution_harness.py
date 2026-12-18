@@ -369,14 +369,14 @@ class AgentExecutionHarness:
         failures = []
         if ts_files:
             fmt_res = subprocess.run(
-                ["pnpm", "exec", "prettier", "--write", *ts_files],
+                ["pnpm", "exec", "oxfmt", "--write", "--ignore-path", ".gitignore", *ts_files],
                 cwd=workdir,
                 capture_output=True,
                 text=True,
                 check=False,
             )
             if fmt_res.returncode != 0:
-                failures.append(f"Prettier formatting failed: {fmt_res.stderr[:200]}")
+                failures.append(f"oxfmt formatting failed: {fmt_res.stderr[:200]}")
 
         return GateResult(
             stage_name="Stage 3: Auto-Formatting Gate",

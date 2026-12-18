@@ -12,10 +12,13 @@ import {
   ehrSuccess,
   ehrValidationError,
   ehrNotFound,
+  isFhirUuid,
 } from '@/lib/ehr-native/api'
 import {
   requirePortalClient,
+  requirePortalConsent,
   resolvePortalPatientId,
+  PORTAL_DOCUMENT_CONSENT_LEVEL,
 } from '@/lib/ehr-native/auth/portal-guard'
 import {
   PortalMessagingService,
@@ -30,7 +33,8 @@ import { withV1Contract } from '@/lib/middleware/with-v1-contract'
  */
 export const GET = withV1Contract('portalGetThread', async (ctx, caller) => {
   const threadId = ctx.params?.['threadId']
-  if (!threadId) return ehrValidationError('Thread ID is required.')
+  if (!isFhirUuid(threadId))
+    return ehrValidationError('Thread ID must be a UUID.')
 
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
@@ -44,6 +48,14 @@ export const GET = withV1Contract('portalGetThread', async (ctx, caller) => {
   if (!guard.allowed) return guard.response
 
   const patientId = resolvePortalPatientId(caller.user.id)
+  const consent = await requirePortalConsent(
+    patientId,
+    tenantId,
+    PORTAL_DOCUMENT_CONSENT_LEVEL,
+    caller.user.role as UserRole,
+    caller.user.id,
+  )
+  if (!consent.allowed) return consent.response
   const service = new PortalMessagingService(guard.rlsContext)
   const thread = await service.getThread(threadId, patientId)
   if (!thread) return ehrNotFound('Thread', threadId)
@@ -60,7 +72,8 @@ export const DELETE = withV1Contract(
   'portalDeleteThread',
   async (ctx, caller) => {
     const threadId = ctx.params?.['threadId']
-    if (!threadId) return ehrValidationError('Thread ID is required.')
+    if (!isFhirUuid(threadId))
+      return ehrValidationError('Thread ID must be a UUID.')
 
     const tenantId = resolveTenantId(caller.user.accountId)
     if (!tenantId)
@@ -76,6 +89,14 @@ export const DELETE = withV1Contract(
     if (!guard.allowed) return guard.response
 
     const patientId = resolvePortalPatientId(caller.user.id)
+    const consent = await requirePortalConsent(
+      patientId,
+      tenantId,
+      PORTAL_DOCUMENT_CONSENT_LEVEL,
+      caller.user.role as UserRole,
+      caller.user.id,
+    )
+    if (!consent.allowed) return consent.response
     const service = new PortalMessagingService(guard.rlsContext)
     const deleted = await service.deleteThread(threadId, patientId)
     if (!deleted) return ehrNotFound('Thread', threadId)
@@ -91,7 +112,8 @@ export const DELETE = withV1Contract(
  */
 export const POST = withV1Contract('portalAddMessage', async (ctx, caller) => {
   const threadId = ctx.params?.['threadId']
-  if (!threadId) return ehrValidationError('Thread ID is required.')
+  if (!isFhirUuid(threadId))
+    return ehrValidationError('Thread ID must be a UUID.')
 
   const tenantId = resolveTenantId(caller.user.accountId)
   if (!tenantId)
@@ -113,8 +135,17 @@ export const POST = withV1Contract('portalAddMessage', async (ctx, caller) => {
   if (!messageBody) return ehrValidationError('body is required for message.')
 
   const patientId = resolvePortalPatientId(caller.user.id)
+  const consent = await requirePortalConsent(
+    patientId,
+    tenantId,
+    PORTAL_DOCUMENT_CONSENT_LEVEL,
+    caller.user.role as UserRole,
+    caller.user.id,
+  )
+  if (!consent.allowed) return consent.response
   const input: CreateMessageInput = {
     threadId,
+    patientId,
     senderReference: `Patient/${patientId}`,
     recipientReference:
       (body['recipientReference'] as string | undefined) ?? '',

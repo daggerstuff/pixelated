@@ -14,12 +14,12 @@
  * @see ./state-rules/index.ts (Phase 1 in-memory fallback)
  */
 
-import { query } from '@/lib/db'
 import type { ConsentLevel } from '@/lib/research/types/research-types'
 
 import type { Consent } from '../types/consent'
 import {
   ConsentRepository,
+  type ConsentCaller,
   type ConsentRow,
   type CreateConsentInput,
 } from './repository'
@@ -62,10 +62,18 @@ export interface CreateConsentOptions {
 // ---------------------------------------------------------------------------
 
 export class ConsentService {
-  private readonly repository: ConsentRepository
+  private readonly injectedRepository?: ConsentRepository
 
   constructor(repository?: ConsentRepository) {
-    this.repository = repository ?? new ConsentRepository()
+    this.injectedRepository = repository
+  }
+
+  /**
+   * The repository runs as the caller whose identity the `ehr_consent` RLS
+   * policies evaluate, so it is built per call unless one was injected.
+   */
+  private repositoryFor(caller: ConsentCaller): ConsentRepository {
+    return this.injectedRepository ?? new ConsentRepository(caller)
   }
 
   /**
@@ -85,20 +93,22 @@ export class ConsentService {
     patientId: string,
     tenantId: string,
     minimumLevel: ConsentLevel,
+    caller: ConsentCaller,
     stateCode?: string,
     treatmentCategory?: string,
   ): Promise<ConsentVerificationResult> {
-    // Phase 1: delegate baseline check to SQL function. It RETURNS boolean
-    // (scalar), so alias the result to has_consent for a stable row shape.
-    const sqlResult = await query<{ has_consent: boolean }>(
-      `SELECT ehr_patient_has_consent($1, $2, $3) AS has_consent`,
-      [patientId, tenantId, minimumLevel],
+    // Delegate the baseline check to the repository's `hasConsent` so it runs
+    // inside the same RLS-context transaction.
+    const repository = this.repositoryFor(caller)
+    const hasConsent = await repository.hasConsent(
+      patientId,
+      tenantId,
+      minimumLevel,
     )
-    const hasConsent = sqlResult.rows[0]?.has_consent ?? false
 
     // Get consent level from the active consent record. When the SQL baseline
     // check says consent is insufficient, the effective level is 'none'.
-    const activeConsent = await this.repository.getActiveByPatient(
+    const activeConsent = await repository.getActiveByPatient(
       patientId,
       tenantId,
     )
@@ -117,6 +127,7 @@ export class ConsentService {
         treatmentCategory,
         tenantId,
         patientId,
+        callerRole: caller.role,
       }
 
       const engineResult = await stateConsentRulesEngine.evaluateConsent(
@@ -146,8 +157,10 @@ export class ConsentService {
   async getEffectiveConsentLevel(
     patientId: string,
     tenantId: string,
+    caller: ConsentCaller,
   ): Promise<ConsentLevel> {
-    const activeConsent = await this.repository.getActiveByPatient(
+    const repository = this.repositoryFor(caller)
+    const activeConsent = await repository.getActiveByPatient(
       patientId,
       tenantId,
     )
@@ -160,7 +173,11 @@ export class ConsentService {
   /**
    * Create a new consent record.
    */
-  async createConsent(options: CreateConsentOptions): Promise<ConsentRow> {
+  async createConsent(
+    options: CreateConsentOptions,
+    caller: ConsentCaller,
+  ): Promise<ConsentRow> {
+    const repository = this.repositoryFor(caller)
     const input: CreateConsentInput = {
       tenantId: options.tenantId,
       patientId: options.patientId,
@@ -171,7 +188,7 @@ export class ConsentService {
       periodEnd: options.periodEnd,
       fhirResource: options.fhirResource,
     }
-    return this.repository.create(input)
+    return repository.create(input)
   }
 
   /**
@@ -180,8 +197,10 @@ export class ConsentService {
   async revokeConsent(
     consentId: string,
     tenantId: string,
+    caller: ConsentCaller,
   ): Promise<ConsentRow | null> {
-    return this.repository.revoke(consentId, tenantId)
+    const repository = this.repositoryFor(caller)
+    return repository.revoke(consentId, tenantId)
   }
 
   /**
@@ -190,8 +209,10 @@ export class ConsentService {
   async getActiveConsent(
     patientId: string,
     tenantId: string,
+    caller: ConsentCaller,
   ): Promise<ConsentRow | null> {
-    return this.repository.getActiveByPatient(patientId, tenantId)
+    const repository = this.repositoryFor(caller)
+    return repository.getActiveByPatient(patientId, tenantId)
   }
 
   /**

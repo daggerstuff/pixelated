@@ -25,8 +25,7 @@ Thumbs.db
 .agent-runner/
 .antigravitycli/
 .art/
-.baselines/*
-!.baselines/astro-hints.json
+.baselines/
 .claude/
 .claude-octopus/
 .clawhub
@@ -45,7 +44,6 @@ Thumbs.db
 .geminiignore/
 .goose/
 .impeccable
-.Jules/
 .kilocode
 .kimiflare
 .kilo
@@ -87,6 +85,7 @@ openhands/
 .autobots-state/
 autobots.toml
 agents.toml
+tom-jerry-agents/
 CLAUDE.md
 !DESIGN.md
 hackathon/
@@ -228,6 +227,11 @@ nohup.out
 .dev.vars
 .dev.vars.*
 .flaskenv*
+# Modal CLI credentials. The real config lives at ~/.modal.toml, but
+# MODAL_CONFIG_PATH lets it be pointed into the checkout, so both names are
+# ignored rather than trusting the default location.
+modal.toml
+.modal.toml
 *.key
 *.p12
 *.pem
@@ -299,6 +303,12 @@ qualified_channels.json
 *.pt
 *.pth
 *.safetensors
+# A LoRA adapter's tokenizer copy is an 11 MB local artifact; the run manifest,
+# adapter config and README beside it are tracked (weights are *.safetensors).
+training/output/**/adapter-final/tokenizer.json
+# The adapter card is the untouched HuggingFace template ("Model Card for Model
+# ID", every field "[More Information Needed]"); ovh-run.json is the record.
+training/output/**/adapter-final/README.md
 .kaggle-outputs
 checkpoints/
 compiled_dataset/
@@ -356,6 +366,7 @@ apps/web/public/test-results/
 config/playwright-report/
 *_output.txt
 test_output.txt
+.review-*.txt
 security-scan-artifacts
 coverage/
 cover/
@@ -498,6 +509,10 @@ ai/PAL_MEDDIES_IMPLEMENTATION_PLAN.md
 /moe_ep_trial_output/
 /.worktrees/
 /worktrees/
+# Scratch checkout of the upstream repo used by the qfix tooling. It is a
+# nested git worktree, not source of record, and its files otherwise show up
+# in formatter and lint sweeps over the tree.
+/.qfixwt/
 /config/agent_runner_config.json
 !/config/agent_runner_config.example.json
 
@@ -645,3 +660,11 @@ apps/web/src/simulator/utils/__tests__/scenarios.test.ts
 
 # Cloudflare Wrangler local state (wrangler dev/deploy cache)
 .wrangler/
+
+# Ephemeral session/planning artifacts (one-off, not source)
+planning/
+codex-session-*.md
+conversation-*.txt
+thread-export-*.md
+trajectory-*.json
+training/output/**/tinker-dataset.json

@@ -74,7 +74,13 @@ const internalRouteGate: MiddlewareHandler = defineMiddleware(
 
 const normalizeRequestHeadersMiddleware: MiddlewareHandler = defineMiddleware(
   (context, next) => {
-    normalizeRequestHeaders(context.request as unknown as { headers?: unknown })
+    // Prerendered routes have no real request headers to normalize, and
+    // reading them during the build logs an Astro warning.
+    if (!context.isPrerendered) {
+      normalizeRequestHeaders(
+        context.request as unknown as { headers?: unknown },
+      )
+    }
     return next()
   },
 )
@@ -96,9 +102,10 @@ const wwwRedirect: MiddlewareHandler = defineMiddleware((context, next) => {
 // Sits before auth so an excluded route never spends the provider validation
 // budget; inert unless PILOT_EXCLUDED_SURFACE opts a release in.
 function excludedSurfaceEnabledFor(locals: unknown): boolean {
+  const buildEnv: Record<string, unknown> = { ...import.meta.env }
   return resolveExcludedSurfaceFlag({
     processEnv: typeof process === 'undefined' ? undefined : process.env,
-    buildEnv: import.meta.env as unknown as Record<string, unknown>,
+    buildEnv,
     runtimeEnv: readRuntimeEnv(locals),
   })
 }
@@ -192,7 +199,12 @@ function isSessionRequiredPage(pathname: string): boolean {
     pathname === '/dashboard' ||
     pathname.startsWith('/dashboard/') ||
     pathname === '/sessions' ||
-    pathname.startsWith('/sessions/')
+    pathname.startsWith('/sessions/') ||
+    pathname === '/profile' ||
+    pathname.startsWith('/profile/') ||
+    pathname.startsWith('/client/') ||
+    pathname === '/analytics' ||
+    pathname.startsWith('/analytics/')
   )
 }
 
@@ -333,6 +345,14 @@ async function resolveCookieSession(context: {
 const projectAuthMiddleware: MiddlewareHandler = defineMiddleware(
   async (context, next) => {
     const { request } = context
+
+    // Prerendered routes are built once with a synthetic request that carries
+    // no headers and no cookie, so neither the E2E bypass nor the cookie
+    // session can resolve anything for them. Reading request.headers here
+    // would log an Astro build warning for every prerendered page.
+    if (context.isPrerendered) {
+      return next()
+    }
 
     // E2E test-auth bypass — ONLY active when E2E_TEST_AUTH=1 (set exclusively
     // in the bias-detection CI workflow). Lets Playwright exercise the admin

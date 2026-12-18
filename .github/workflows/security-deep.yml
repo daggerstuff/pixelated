@@ -6,7 +6,7 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   GHA_LOCAL_RUN: 'false'
-  NODE_VERSION: 24.16.0
+  NODE_VERSION: 26.13.1
   PYTHON_VERSION: 3.14.7
 
 # The heavyweight security scanners — CodeQL, Trivy filesystem, Checkov
@@ -98,14 +98,15 @@ jobs:
         shell: bash
         run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
 
-      - name: Setup pnpm cache
+      - name: Restore pnpm store
+        id: pnpm-store-cache
         if: matrix.language == 'javascript'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-pnpm-store-v2-${{ hashFiles('**/pnpm-lock.yaml') }}
           restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+            ${{ runner.os }}-pnpm-store-v2-
 
       - name: Clean pnpm workspace artifacts
         if: matrix.language == 'javascript'
@@ -123,6 +124,16 @@ jobs:
         if: matrix.language == 'javascript'
         run: PNPM_CONFIG_TRUST_LOCKFILE=true pnpm install --no-frozen-lockfile
           --ignore-scripts
+
+      # Only staging publishes the store; branches restore the newest match.
+      # Saving after the install keeps the entry complete, and the key the restore
+      # looked up survives an install that rewrites the lockfile.
+      - name: Save pnpm store
+        if: matrix.language == 'javascript' && github.ref == 'refs/heads/staging' && steps.pnpm-store-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ steps.pnpm-store-cache.outputs.cache-primary-key }}
 
       - name: Autobuild JavaScript/TypeScript
         if: matrix.language == 'javascript'
@@ -206,7 +217,7 @@ jobs:
         with:
           name: codeql-sarif-${{ matrix.language }}
           path: ${{ steps.codeql-sarif.outputs.paths }}
-          retention-days: 30
+          retention-days: 7
 
   # -----------------------------------------------------------------------
   # Trivy filesystem scan + Checkov infrastructure/Helm scan
@@ -231,18 +242,6 @@ jobs:
 
       - name: Set up uv
         uses: ./.github/actions/setup-uv
-
-      - name: Prepare Helm dependencies for Checkov scan
-        if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
-        run: |
-          if ! command -v helm >/dev/null 2>&1; then
-            curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
-          fi
-          helm repo add bitnami https://charts.bitnami.com/bitnami --force-update
-          helm repo add traefik https://traefik.github.io/charts --force-update
-          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
-          helm repo add grafana https://grafana.github.io/helm-charts --force-update
-          helm dep update ai/inference/deployment/pixel-voice
 
       - name: Run Trivy vulnerability scanner
         if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
@@ -272,33 +271,21 @@ jobs:
       - name: Run Checkov infrastructure scan
         if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
         id: checkov_infra
-        uses: bridgecrewio/checkov-action@45edc9d8856b664db2ec251f5f8632361f0a67aa # v12.3139.0
+        uses: bridgecrewio/checkov-action@fbad74212186c2f7e34d7c9ca11520926da12d14 # v12.3150.0
         with:
           directory: .
           framework: terraform,terraform_plan,bicep
           output_format: sarif
           output_file_path: checkov-infra-results.sarif
-          skip_path: 'clusters,ai/training/defense_mechanisms,ai/inference/deployment/pixel-voice,infra/docker/traefik,ai/config,ai/monitoring,ai/training/configs,ai/training/ready_packages,ai/training_data_unified'
+          skip_path: 'clusters,ai/training/defense_mechanisms,infra/docker/traefik,ai/config,ai/monitoring,ai/training/configs,ai/training/ready_packages,ai/training_data_unified'
           log_level: WARNING
           container_user: 0
         continue-on-error: true
 
-      - name: Run Checkov Helm scan
-        if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
-        id: checkov_helm
-        uses: bridgecrewio/checkov-action@45edc9d8856b664db2ec251f5f8632361f0a67aa # v12.3139.0
-        with:
-          directory: ai/inference/deployment/pixel-voice
-          framework: kubernetes,helm
-          output_format: sarif
-          output_file_path: checkov-helm-results.sarif
-          log_level: WARNING
-          container_user: 0
-        continue-on-error: true
       - name: Run Checkov Helm scan (metoro-exporter)
         if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
         id: checkov_helm_metoro
-        uses: bridgecrewio/checkov-action@45edc9d8856b664db2ec251f5f8632361f0a67aa # v12.3139.0
+        uses: bridgecrewio/checkov-action@fbad74212186c2f7e34d7c9ca11520926da12d14 # v12.3150.0
         with:
           directory: infra/metoro-exporter
           framework: kubernetes,helm
@@ -327,15 +314,6 @@ jobs:
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Check for Checkov Helm SARIF
-        id: checkov_helm_sarif
-        run: |
-          if [ -s checkov-helm-results.sarif ]; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "found=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Check for Checkov Helm SARIF (metoro-exporter)
         id: checkov_helm_metoro_sarif
         run: |
@@ -358,6 +336,7 @@ jobs:
         with:
           name: trivy-sarif
           path: trivy-results.sarif
+          retention-days: 7
 
       - name: Upload Checkov infra SARIF to Security tab
         uses: github/codeql-action/upload-sarif@v4
@@ -365,13 +344,6 @@ jobs:
         with:
           sarif_file: checkov-infra-results.sarif
           category: checkov-infra
-
-      - name: Upload Checkov Helm SARIF to Security tab
-        uses: github/codeql-action/upload-sarif@v4
-        if: always() && steps.checkov_helm_sarif.outputs.found == 'true'
-        with:
-          sarif_file: checkov-helm-results.sarif
-          category: checkov-helm
 
       - name: Upload Checkov Helm (metoro-exporter) SARIF to Security tab
         uses: github/codeql-action/upload-sarif@v4
@@ -382,15 +354,14 @@ jobs:
 
       - name: Upload Checkov artifacts
         if: always() && (steps.checkov_infra_sarif.outputs.found == 'true' ||
-          steps.checkov_helm_sarif.outputs.found == 'true' ||
           steps.checkov_helm_metoro_sarif.outputs.found == 'true')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: checkov-sarif
           path: |
             checkov-infra-results.sarif
-            checkov-helm-results.sarif
             checkov-helm-metoro-results.sarif
+          retention-days: 7
 
       - name: Trivy security gate notice
         if: always() && steps.trivy_sarif.outputs.found == 'true'
@@ -414,7 +385,7 @@ jobs:
         run: bash scripts/devops/init-submodules.sh
 
       - name: Generate SBOM with Syft
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           format: cyclonedx-json
           output-file: sbom.cyclonedx.json
@@ -425,7 +396,7 @@ jobs:
         with:
           name: sbom-cyclonedx
           path: sbom.cyclonedx.json
-          retention-days: 30
+          retention-days: 7
 
       - name: Summarize SBOM
         if: github.event_name == 'pull_request'
@@ -444,7 +415,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: node:24-bookworm-slim
+          - image: node:26-bookworm-slim
             dockerfile: infra/Dockerfile
           - image: python:3.14-slim
             dockerfile: infra/docker/backend.Dockerfile
@@ -508,6 +479,7 @@ jobs:
         with:
           name: container-scan-${{ matrix.dockerfile }}
           path: trivy-image-${{ matrix.dockerfile }}.json
+          retention-days: 7
         continue-on-error: true
 
   # -----------------------------------------------------------------------
@@ -555,3 +527,4 @@ jobs:
         with:
           name: dockerfile-config-sarif
           path: dockerfile-config-results.sarif
+          retention-days: 7

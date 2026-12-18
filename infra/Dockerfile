@@ -1,6 +1,6 @@
 # Single, clean multi-stage Dockerfile for building and running Pixelated
 
-FROM node:24-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 
 # Apply OS-level security updates to patch known vulnerabilities
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
@@ -8,7 +8,7 @@ RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 # Builder stage: install deps and run the static build
 FROM base AS builder
 ENV NODE_ENV=production
-ARG PNPM_VERSION=12.18.0
+ARG PNPM_VERSION=12.29.0
 WORKDIR /app
 
 # Install build-time tools and enable pnpm

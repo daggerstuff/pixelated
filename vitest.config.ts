@@ -12,6 +12,7 @@ const memorySchemaAlias = {
   replacement: path.resolve(projectRoot, 'packages/memory-schema/src/index.ts'),
 }
 const baseNodeTestGlobs = [
+  'apps/web/src/tests/auth.test.ts',
   'apps/web/src/tests/health-monitor.test.ts',
   'apps/web/src/tests/hipaa-compliance.test.ts',
   'apps/web/src/lib/logging/__tests__/audit-logger.test.ts',
@@ -25,6 +26,7 @@ const baseNodeTestGlobs = [
   'apps/web/src/lib/services/product-memory-gateway.test.ts',
   'apps/web/src/lib/services/redis/__tests__/CacheInvalidation.integration.test.ts',
   'tests/unit/auth0/**/*.test.ts',
+  'tests/unit/ci/**/*.test.ts',
   'tests/integration/auth0/**/*.test.ts',
   'apps/web/src/lib/redis.test.ts',
   'apps/web/src/lib/services/notification/__tests__/NotificationService.test.ts',
@@ -38,6 +40,7 @@ const baseNodeTestGlobs = [
   'apps/web/src/lib/graphql/__tests__/client.test.ts',
   'apps/web/src/lib/utils/image-optimizer.test.ts',
   'apps/web/src/lib/admin/__tests__/**/*.test.ts',
+  'apps/web/src/lib/governance/__tests__/**/*.test.ts',
 ] as const
 
 const ciNodeTestGlobs = process.env['CI']
@@ -84,9 +87,48 @@ const targetedTestGlobs = process.env['VITEST_TARGET_TESTS']
 // them to node, where jsdom-dependent singletons are null (79 bucket failures).
 const targetedJsdomLibGlobs = ['/lib/providers/', '/lib/hooks/']
 
+const globToRegExp = (glob: string): RegExp => {
+  let out = '^'
+  for (let index = 0; index < glob.length; index += 1) {
+    const ch = glob[index]
+    if (ch === '*') {
+      if (glob[index + 1] === '*') {
+        if (glob[index + 2] === '/') {
+          out += '(?:.*/)?'
+          index += 2
+        } else {
+          out += '.*'
+          index += 1
+        }
+      } else {
+        out += '[^/]*'
+      }
+    } else if (ch === '?') {
+      out += '.'
+    } else if (ch === '{') {
+      const end = glob.indexOf('}', index)
+      const alternatives = glob
+        .slice(index + 1, end)
+        .split(',')
+        .map((alternative) =>
+          alternative.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        )
+      out += `(${alternatives.join('|')})`
+      index = end
+    } else {
+      out += ch.replace(/[.+^$()|[\]\\]/g, '\\$&')
+    }
+  }
+  return new RegExp(`${out}$`)
+}
+const nodeGlobMatchers = nodeTestGlobs.map((glob) => globToRegExp(glob))
+const matchesNodeGlob = (entry: string) =>
+  nodeGlobMatchers.some((pattern) => pattern.test(entry))
+
 const targetedNodeTestGlobs = targetedTestGlobs.filter(
   (entry) =>
-    (entry.includes('/api/') ||
+    (matchesNodeGlob(entry) ||
+      entry.includes('/api/') ||
       entry.includes('/lib/') ||
       entry.startsWith('agents/') ||
       // tests/unit/auth0 is pinned to the node project by baseNodeTestGlobs
@@ -172,13 +214,6 @@ export default defineConfig({
         classNameStrategy: 'non-scoped' as const,
       },
     },
-    include:
-      targetedTestGlobs.length > 0
-        ? targetedTestGlobs
-        : [
-            'apps/web/src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
-            'tests/integration/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
-          ],
     exclude: [
       '**/node_modules/**',
       'apps/web/src/tests/simple-browser-compatibility.test.ts',
@@ -196,12 +231,21 @@ export default defineConfig({
       'backups/**',
       'backups/**/*',
       'worktrees/**',
+      'planning/**',
+      'hackathon/**',
+      'ai/**',
+      'docs/**',
+      'foresight/**',
       'ai/.venv/**',
-      ...nodeTestGlobs,
     ],
     projects: [
       {
-        plugins: [react(), ...astroPlugins],
+        // Vitest 5 merges the root config into every project, so declaring
+        // `react()` and the Astro plugins again here applied each of them
+        // twice: the Astro transform ran on its own output and every `.astro`
+        // import died with "CompilerError: Unexpected token". The root
+        // `plugins` array already supplies both, so the jsdom project inherits
+        // them and declares none of its own.
         resolve: {
           alias: [
             memorySchemaAlias,
@@ -269,6 +313,7 @@ export default defineConfig({
           exclude: [
             '**/node_modules/**',
             ...nodeTestGlobs,
+            ...targetedNodeTestGlobs,
             'apps/web/src/lib/security/__tests__/**/*.test.ts',
             'apps/web/src/lib/ai/bias-detection/__tests__/**/*.test.ts',
             'apps/web/src/lib/security/threat-detection/**/*.test.ts',
@@ -323,7 +368,6 @@ export default defineConfig({
                   'apps/web/src/lib/ai/bias-detection/__tests__/**/*.test.ts',
                   'apps/web/src/lib/security/threat-detection/**/*.test.ts',
                   'apps/web/src/lib/ai/crisis/**/*.test.ts',
-                  'apps/web/src/tests/auth.test.ts',
                   'apps/web/src/tests/integration/dream-consolidation.integration.test.ts',
                 ],
           exclude: [
@@ -336,6 +380,7 @@ export default defineConfig({
             'worktrees/**',
             'ai/.venv/**',
             ...cpuBoundNodeTestExcludes,
+            ...targetedJsdomTestGlobs,
           ],
           environment: 'node',
           isolate: true,

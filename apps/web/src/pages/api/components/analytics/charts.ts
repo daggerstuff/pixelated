@@ -1,4 +1,3 @@
-import type { APIRoute } from 'astro'
 export const prerender = false
 
 import type { AuthAPIContext } from '@/lib/auth/apiRouteTypes'
@@ -22,7 +21,7 @@ interface ChartDataResponse {
     labels: string[]
     datasets: Array<{
       label: string
-      data: number[]
+      data: number[] | Array<{ x: number; y: number }>
       backgroundColor?: string | string[]
       borderColor?: string
       fill?: boolean
@@ -43,7 +42,7 @@ interface ChartDataResponse {
  *
  * Provides data for ChartComponent with various chart types and therapy-specific metrics
  */
-export const GET: APIRoute = protectRoute()(async (context: AuthAPIContext) => {
+export const GET = protectRoute()(async (context: AuthAPIContext) => {
   try {
     const { locals, request } = context
     const { user } = locals
@@ -309,7 +308,7 @@ async function generateEmotionChartData(params: {
           datasets: [
             {
               label: 'Valence vs Arousal',
-              data: scatterData as unknown[],
+              data: scatterData,
               backgroundColor: 'rgba(59, 130, 246, 0.6)',
             },
           ],
@@ -335,8 +334,6 @@ async function generateSessionChartData(params: {
   endDate: Date
   dataPoints: number
 }): Promise<ChartDataResponse> {
-  void params
-
   const sessionMetrics = [
     { metric: 'Engagement', value: 85 },
     { metric: 'Progress', value: 72 },

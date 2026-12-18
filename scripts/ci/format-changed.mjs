@@ -26,6 +26,17 @@ const OXFMT_APPLICABLE_EXTENSIONS = new Set([
   ".cjs",
   ".mts",
   ".cts",
+  ".astro",
+  // oxfmt also owns Markdown, JSON, YAML and HTML (see `pnpm format`, which
+  // formats the whole tree). Leaving them out here is why committed files in
+  // those types drifted while CI stayed green.
+  ".md",
+  ".mdx",
+  ".json",
+  ".jsonc",
+  ".yml",
+  ".yaml",
+  ".html",
 ]);
 
 /** Session dump markdown files are local artifacts and are not formatted. */
@@ -110,7 +121,10 @@ function readChangedFilesFromGit() {
     .filter((line) => line.length > 0);
 }
 
-const explicitFileListPath = process.argv[2];
+const explicitFileListPath = process.argv.find(
+  (arg, index) => index > 1 && !arg.startsWith("--"),
+);
+const writeMode = process.argv.includes("--write");
 const rawChangedFiles =
   typeof explicitFileListPath === "string"
     ? readFilesFromPath(explicitFileListPath)
@@ -118,22 +132,16 @@ const rawChangedFiles =
 const changedFiles = dedupeAndFilterExisting(rawChangedFiles);
 
 if (changedFiles.length === 0) {
-  console.log("No files to format-check.");
+  console.log(writeMode ? "No files to format." : "No files to format-check.");
   process.exit(0);
 }
 
-// oxfmt is the sole formatter for JS/TS code. Running prettier over the same
-// files caused formatter fights (the two disagree on union-type splitting and
-// other constructs), so prettier is used ONLY for .astro, which oxfmt cannot
-// format.
-const ASTRO_FILES = changedFiles.filter((filePath) =>
-  filePath.endsWith(".astro"),
-);
-
-if (ASTRO_FILES.length > 0) {
-  runCommand("prettier", ["--check", ...ASTRO_FILES]);
-}
-
+// oxfmt is the sole formatter for every file this repo owns, `.astro`
+// included: `.oxfmtrc.jsonc` sets `astro: true`, which makes oxfmt parse
+// `.astro` with `@astrojs/compiler-rs`. The compiler is not bundled with
+// oxfmt, so it is a direct devDependency here (astro and
+// astro-eslint-parser also request it). Prettier is retired as the `.astro`
+// formatter; running it here again would just fight oxfmt's output.
 const oxfmtFiles = changedFiles.filter((filePath) => {
   const extension = filePath.slice(filePath.lastIndexOf("."));
   return OXFMT_APPLICABLE_EXTENSIONS.has(extension);
@@ -141,7 +149,7 @@ const oxfmtFiles = changedFiles.filter((filePath) => {
 
 if (oxfmtFiles.length > 0) {
   runCommand("oxfmt", [
-    "--check",
+    writeMode ? "--write" : "--check",
     ...OXFMT_ARGS,
     "--no-error-on-unmatched-pattern",
     ...oxfmtFiles,

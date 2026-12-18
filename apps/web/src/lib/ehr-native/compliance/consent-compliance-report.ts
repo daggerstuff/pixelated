@@ -6,18 +6,26 @@
  * compliance rate computation.
  */
 
-import type { QueryResultRow } from 'pg'
-
-import { query } from '@/lib/db'
+import type { QueryResultRow } from '@/lib/db'
+import { transaction } from '@/lib/db'
 
 import type {
   ReportPeriod,
   ConsentComplianceReport,
+  ComplianceReportCaller,
   ConsentByState,
   ConsentByTreatment,
   ExpiringConsent,
   ConsentComplianceSummary,
 } from './types'
+
+export type { ComplianceReportCaller } from './types'
+
+/** Principal for scheduled (non-interactive) runs: a service identity, not a person. */
+export const SCHEDULED_REPORT_PRINCIPAL: ComplianceReportCaller = {
+  userId: 'system-scheduler',
+  role: 'complianceOfficer',
+}
 
 // ---------------------------------------------------------------------------
 // Consent row from PostgreSQL (matches ConsentRow from consent/repository.ts)
@@ -230,13 +238,29 @@ function buildSummary(
 export async function generateConsentComplianceReport(
   period: ReportPeriod,
   tenantId: string,
+  caller: ComplianceReportCaller,
 ): Promise<ConsentComplianceReport> {
-  // Query consent records from PostgreSQL
-  const result = await query<ConsentRecord>(BASE_QUERY, [
-    tenantId,
-    period.startDate,
-    period.endDate,
-  ])
+  // Query consent records from PostgreSQL. RLS is forced on `ehr_consent`, so
+  // the tenant and an authorized compliance claims context must be set for the
+  // transaction; a bare pooled query carries neither and is refused. The
+  // claims carry the caller's identity, so the report reads as that principal.
+  const result = await transaction(async (client) => {
+    await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [
+      tenantId,
+    ])
+    await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+      JSON.stringify({
+        sub: caller.userId,
+        role: caller.role,
+        break_glass: false,
+      }),
+    ])
+    return client.query<ConsentRecord>(BASE_QUERY, [
+      tenantId,
+      period.startDate,
+      period.endDate,
+    ])
+  })
 
   const consents = result.rows
   const now = new Date()

@@ -19,7 +19,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from ai.sourcing.dataset_adapters.mentalchat16k_adapter import MentalChat16KAdapter
+from ai.pipelines.data_processing.dataset_adapters.mentalchat16k_adapter import MentalChat16KAdapter
 
 DATA_ROOT = ROOT / "ai/data/curated/recovery/gold-20261017"
 PRIVATE_ROOT = DATA_ROOT / "private-source-origin-binding-20261019"

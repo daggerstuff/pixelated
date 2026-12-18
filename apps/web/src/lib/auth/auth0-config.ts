@@ -18,7 +18,7 @@ export interface Auth0Config {
   publicClientId: string
 }
 
-function getSecret(envVar: string, fileEnvVar: string): string {
+export function readAuth0Secret(envVar: string, fileEnvVar: string): string {
   // Priority 1: Direct environment variable
   const directValue = process.env[envVar]
   if (directValue) return directValue
@@ -40,15 +40,18 @@ function getSecret(envVar: string, fileEnvVar: string): string {
 }
 
 export const auth0Config: Auth0Config = {
-  domain: getSecret('AUTH0_DOMAIN', 'AUTH0_DOMAIN_FILE'),
-  clientId: getSecret('AUTH0_CLIENT_ID', 'AUTH0_CLIENT_ID_FILE'),
-  clientSecret: getSecret('AUTH0_CLIENT_SECRET', 'AUTH0_CLIENT_SECRET_FILE'),
-  audience: getSecret('AUTH0_AUDIENCE', 'AUTH0_AUDIENCE_FILE'),
-  managementClientId: getSecret(
+  domain: readAuth0Secret('AUTH0_DOMAIN', 'AUTH0_DOMAIN_FILE'),
+  clientId: readAuth0Secret('AUTH0_CLIENT_ID', 'AUTH0_CLIENT_ID_FILE'),
+  clientSecret: readAuth0Secret(
+    'AUTH0_CLIENT_SECRET',
+    'AUTH0_CLIENT_SECRET_FILE',
+  ),
+  audience: readAuth0Secret('AUTH0_AUDIENCE', 'AUTH0_AUDIENCE_FILE'),
+  managementClientId: readAuth0Secret(
     'AUTH0_MANAGEMENT_CLIENT_ID',
     'AUTH0_MANAGEMENT_CLIENT_ID_FILE',
   ),
-  managementClientSecret: getSecret(
+  managementClientSecret: readAuth0Secret(
     'AUTH0_MANAGEMENT_CLIENT_SECRET',
     'AUTH0_MANAGEMENT_CLIENT_SECRET_FILE',
   ),
@@ -63,7 +66,7 @@ export const auth0Config: Auth0Config = {
 /**
  * Check if the minimum required configuration for standard auth is present
  */
-export function isAuth0Configured(): boolean {
+function isAuth0Configured(): boolean {
   return !!(
     auth0Config.domain &&
     auth0Config.clientId &&
@@ -74,7 +77,7 @@ export function isAuth0Configured(): boolean {
 /**
  * Check if the configuration for Management API is present
  */
-export function isAuth0ManagementConfigured(): boolean {
+function isAuth0ManagementConfigured(): boolean {
   return !!(
     auth0Config.domain &&
     auth0Config.managementClientId &&
@@ -85,7 +88,7 @@ export function isAuth0ManagementConfigured(): boolean {
 /**
  * Log status of Auth0 configuration (safely)
  */
-export function logAuth0Status(): void {
+function logAuth0Status(): void {
   const status = {
     domain: !!auth0Config.domain,
     clientId: !!auth0Config.clientId,

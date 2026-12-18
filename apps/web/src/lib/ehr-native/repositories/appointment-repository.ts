@@ -1,5 +1,17 @@
+import { randomUUID } from 'node:crypto'
+
+import {
+  openFromStorage,
+  sealForStorage,
+} from '../../security/field-encryption'
 import { appointmentSchema, type Appointment } from '../types'
-import { BaseRepository, type RLSContext } from './base-repository'
+import {
+  BaseRepository,
+  type RLSContext,
+  type VersionedResource,
+  stampCreatedResource,
+} from './base-repository'
+import { fhirDateTimeToInstant } from './fhir-time'
 
 /**
  * Repository for EHR Appointment resources backed by the `ehr_appointment` table.
@@ -14,7 +26,6 @@ import { BaseRepository, type RLSContext } from './base-repository'
 export class AppointmentRepository extends BaseRepository<Appointment> {
   protected readonly tableName = 'ehr_appointment'
   protected readonly idColumn = 'appointment_id'
-  protected readonly resourceType = 'Appointment'
 
   constructor(rlsContext: RLSContext) {
     super(rlsContext)
@@ -25,6 +36,8 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
    */
   async create(appointment: unknown): Promise<Appointment> {
     const validated = appointmentSchema.parse(appointment)
+    const id = randomUUID()
+    const stamped = stampCreatedResource(validated, id)
     const patientId =
       validated.participant
         ?.find((p) => p.actor?.reference?.startsWith('Patient/'))
@@ -33,35 +46,40 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
       validated.participant
         ?.find((p) => p.actor?.reference?.startsWith('Practitioner/'))
         ?.actor?.reference?.replace('Practitioner/', '') ?? null
-    const startTime = validated.start ?? null
-    const endTime = validated.end ?? null
+    const startTime = fhirDateTimeToInstant(validated.start)
+    const endTime = fhirDateTimeToInstant(validated.end)
 
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
-        `INSERT INTO ehr_appointment (tenant_id, patient_id, practitioner_id, status, start_time, end_time, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO ehr_appointment (appointment_id, tenant_id, patient_id, practitioner_id, status, start_time, end_time, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING fhir_resource`,
         [
+          id,
           this.rlsContext.tenantId,
           patientId,
           practitionerId,
           validated.status ?? 'proposed',
           startTime,
           endTime,
-          JSON.stringify(validated),
+          sealForStorage(stamped),
         ],
       )
-      return res.rows[0].fhir_resource
+      return openFromStorage(res.rows[0].fhir_resource)
     })
   }
 
   /**
    * Updates an existing appointment's FHIR resource and denormalized columns.
+   *
+   * The write is guarded by the caller's `If-Match` precondition so a stale
+   * client cannot overwrite a concurrent change.
    */
   async update(
     id: string,
     appointment: Partial<Appointment>,
-  ): Promise<Appointment | null> {
+    ifMatch: string | null = null,
+  ): Promise<VersionedResource<Appointment> | null> {
     const existing = await this.findById(id)
     if (!existing) return null
     const merged = appointmentSchema.parse({
@@ -75,28 +93,21 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
       merged.participant
         ?.find((p) => p.actor?.reference?.startsWith('Practitioner/'))
         ?.actor?.reference?.replace('Practitioner/', '') ?? null
-    const startTime = merged.start ?? null
-    const endTime = merged.end ?? null
+    const startTime = fhirDateTimeToInstant(merged.start)
+    const endTime = fhirDateTimeToInstant(merged.end)
 
-    return this.withRLS(async (client) => {
-      const res = await client.query<{ fhir_resource: Appointment }>(
-        `UPDATE ehr_appointment
-         SET patient_id = $2, practitioner_id = $3, status = $4, start_time = $5, end_time = $6,
-             fhir_resource = $7, updated_at = NOW()
-         WHERE appointment_id = $1
-         RETURNING fhir_resource`,
-        [
-          id,
-          patientId,
-          practitionerId,
-          merged.status ?? 'proposed',
-          startTime,
-          endTime,
-          JSON.stringify(merged),
-        ],
-      )
-      return res.rows[0]?.fhir_resource ?? null
-    })
+    return this.updateVersioned(
+      id,
+      ifMatch,
+      [
+        { column: 'patient_id', value: patientId },
+        { column: 'practitioner_id', value: practitionerId },
+        { column: 'status', value: merged.status ?? 'proposed' },
+        { column: 'start_time', value: startTime },
+        { column: 'end_time', value: endTime },
+      ],
+      merged,
+    )
   }
 
   /**
@@ -110,12 +121,12 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE status = $1
+         WHERE status = $1 AND active = true
          ORDER BY start_time ASC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [status, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -131,12 +142,12 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE start_time >= $1 AND start_time <= $2
+         WHERE start_time >= $1 AND start_time <= $2 AND active = true
          ORDER BY start_time ASC
          LIMIT $3 OFFSET $4`,
         [start, end, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -151,12 +162,12 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE practitioner_id = $1 AND start_time >= NOW()
+         WHERE practitioner_id = $1 AND start_time >= NOW() AND active = true
          ORDER BY start_time ASC
          LIMIT $2 OFFSET $3`,
         [practitionerId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -171,12 +182,12 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE practitioner_id = $1
+         WHERE practitioner_id = $1 AND active = true
          ORDER BY start_time DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [practitionerId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -193,12 +204,12 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE practitioner_id = $1 AND start_time >= $2 AND start_time <= $3
+         WHERE practitioner_id = $1 AND start_time >= $2 AND start_time <= $3 AND active = true
          ORDER BY start_time ASC
          LIMIT $4 OFFSET $5`,
         [practitionerId, start, end, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
     })
   }
 
@@ -213,12 +224,26 @@ export class AppointmentRepository extends BaseRepository<Appointment> {
     return this.withRLS(async (client) => {
       const res = await client.query<{ fhir_resource: Appointment }>(
         `SELECT fhir_resource FROM ehr_appointment
-         WHERE patient_id = $1
+         WHERE patient_id = $1 AND active = true
          ORDER BY start_time DESC NULLS LAST
          LIMIT $2 OFFSET $3`,
         [patientId, limit, offset],
       )
-      return res.rows.map((r) => r.fhir_resource)
+      return res.rows.map((r) => openFromStorage(r.fhir_resource))
+    })
+  }
+
+  /**
+   * Counts active appointments for a patient.
+   */
+  override async countByPatient(patientId: string): Promise<number> {
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ count: string }>(
+        `SELECT COUNT(*)::text as count FROM ehr_appointment
+         WHERE patient_id = $1 AND active = true`,
+        [patientId],
+      )
+      return parseInt(res.rows[0]?.count ?? '0', 10)
     })
   }
 }

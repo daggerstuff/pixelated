@@ -56,7 +56,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
           # pnpm-version omitted — auto-detects from package.json packageManager field
           cache-key-prefix: '${{ env.PNPM_CACHE_VERSION }}'
 
@@ -78,6 +78,9 @@ jobs:
       - name: Lint code (type-aware)
         run: pnpm lint:ci
 
+      - name: Lint warning ratchet (no growth)
+        run: pnpm lint:oxlint-warnings
+
       - name: Type check
         env:
           NODE_OPTIONS: '--max-old-space-size=8192'
@@ -88,6 +91,9 @@ jobs:
 
       - name: Check for unused exports
         run: pnpm lint:ci:unused-exports
+
+      - name: No forbidden suppressions
+        run: pnpm lint:no-suppressions
 
       - name: Run unit tests
         run: |
@@ -149,7 +155,7 @@ jobs:
         with:
           name: Trivy Scan Results
           path: trivy-results.sarif
-          retention-days: 30
+          retention-days: 7
 
       - name: Summarize Trivy scan results
         if: always() && hashFiles('trivy-results.sarif') != ''

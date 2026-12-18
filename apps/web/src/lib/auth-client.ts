@@ -1,23 +1,27 @@
 /**
  * Custom Auth Client for Pixelated Empathy
- * Replaces Better-Auth client with a simplified fetch-based implementation
- * that communicates with our Auth0-backed backend API.
+ * Single reactive client-side session store backed by `/api/auth/*`.
  */
 
 import React from 'react'
 
+import { sanitizeAuthRedirectPath } from '@/lib/auth/auth0-redirect'
 import { createBuildSafeLogger } from '@/lib/logging/build-safe-logger'
+
 const logger = createBuildSafeLogger('auth-client')
 
-export interface User {
+const DEFAULT_SESSION_TTL_MS = 3_600_000
+
+interface User {
   id: string
   email: string
   role: string
+  roles?: string[]
   fullName?: string
   avatarUrl?: string
 }
 
-export interface Session {
+interface Session {
   user: User
   expiresAt: string
   token?: string
@@ -38,29 +42,125 @@ interface SignInRequest {
 interface SignUpRequest {
   email: string
   password: string
+  fullName?: string
   role?: string
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+function getString(record: Record<string, unknown>, key: string): string {
+  const value = record[key]
+  return typeof value === 'string' ? value : ''
+}
+
+function getOptionalString(
+  record: Record<string, unknown>,
+  key: string,
+): string | undefined {
+  const value = record[key]
+  return typeof value === 'string' && value.length > 0 ? value : undefined
+}
+
+function parseUserRecord(value: unknown): User | null {
+  const record = asRecord(value)
+  if (!record) return null
+
+  const id = getString(record, 'id')
+  const email = getString(record, 'email')
+  if (!id) return null
+
+  const profile = asRecord(record['profile'])
+  const rolesRaw = record['roles']
+  const roles = Array.isArray(rolesRaw)
+    ? rolesRaw.filter((r): r is string => typeof r === 'string' && r.length > 0)
+    : undefined
+
+  return {
+    id,
+    email,
+    role: getOptionalString(record, 'role') ?? 'user',
+    ...(roles ? { roles } : {}),
+    fullName:
+      getOptionalString(record, 'fullName') ??
+      (profile ? getOptionalString(profile, 'name') : undefined),
+    avatarUrl:
+      getOptionalString(record, 'avatarUrl') ??
+      (profile ? getOptionalString(profile, 'picture') : undefined),
+  }
+}
+
+async function readJsonRecord(
+  response: Response,
+): Promise<Record<string, unknown>> {
+  try {
+    const parsed: unknown = await response.json()
+    return asRecord(parsed) ?? {}
+  } catch {
+    return {}
+  }
+}
+
 class AuthClient {
-  private _session: Session | null = null
+  private currentSession: Session | null = null
+  private readonly listeners = new Set<(session: Session | null) => void>()
+  private inflightSession: Promise<{
+    data: { session: Session; user: User } | null
+    error: Error | null
+  }> | null = null
+
+  private setSession(session: Session | null): void {
+    this.currentSession = session
+    for (const listener of this.listeners) {
+      listener(session)
+    }
+  }
+
+  private isSessionFresh(session: Session | null): session is Session {
+    if (!session) return false
+    const expiresAtMs = Date.parse(session.expiresAt)
+    return Number.isFinite(expiresAtMs) && expiresAtMs > Date.now()
+  }
+
+  clearSessionCache(): void {
+    this.setSession(null)
+  }
 
   /**
-   * Note: In a real React app, you should use a Context Provider to avoid duplicate fetches.
+   * Subscribe to the shared client session store, deduplicating concurrent fetches.
    */
   useSession() {
-    const [session, setSession] = React.useState<Session | null>(this._session)
-    const [isLoading, setIsLoading] = React.useState(!this._session)
+    const [session, setSessionState] = React.useState<Session | null>(() =>
+      this.isSessionFresh(this.currentSession) ? this.currentSession : null,
+    )
+    const [isLoading, setIsLoading] = React.useState(
+      () => !this.isSessionFresh(this.currentSession),
+    )
 
     React.useEffect(() => {
-      if (!this._session) {
+      const listener = (nextSession: Session | null) => {
+        setSessionState(nextSession)
+      }
+      this.listeners.add(listener)
+
+      let active = true
+      if (!this.isSessionFresh(this.currentSession)) {
         void this.getSession().then(({ data }) => {
-          if (data?.session) {
-            setSession(data.session)
-          }
+          if (!active) return
+          setSessionState(data?.session ?? null)
           setIsLoading(false)
         })
       } else {
+        setSessionState(this.currentSession)
         setIsLoading(false)
+      }
+
+      return () => {
+        active = false
+        this.listeners.delete(listener)
       }
     }, [])
 
@@ -71,56 +171,68 @@ class AuthClient {
     }
   }
 
-  /**
-   */
-  async getSession(): Promise<{
+  async getSession(options?: { forceRefresh?: boolean }): Promise<{
     data: { session: Session; user: User } | null
     error: Error | null
   }> {
-    if (this._session) {
+    if (!options?.forceRefresh && this.isSessionFresh(this.currentSession)) {
       return {
         data: {
-          session: this._session,
-          user: this._session.user,
+          session: this.currentSession,
+          user: this.currentSession.user,
         },
         error: null,
       }
     }
 
-    try {
-      const response = await fetch('/api/auth/auth0-profile')
-      if (response.ok) {
-        const data = await response.json()
-        if (data.user) {
-          this._session = {
-            user: {
-              id: data.user.id,
-              email: data.user.email,
-              role: data.user.role,
-              fullName: data.user.fullName,
-              avatarUrl: data.user.profile?.picture,
-            },
-            expiresAt: new Date(Date.now() + 3600000).toISOString(), // Estimated
-            token: 'cookie-based',
-          }
+    if (!options?.forceRefresh && this.inflightSession) {
+      return this.inflightSession
+    }
 
-          return {
-            data: {
-              session: this._session,
-              user: this._session.user,
-            },
-            error: null,
+    const requestPromise = (async () => {
+      try {
+        const response = await fetch('/api/auth/auth0-profile', {
+          credentials: 'same-origin',
+        })
+        if (response.ok) {
+          const data = await readJsonRecord(response)
+          const user = parseUserRecord(data['user'])
+          if (user) {
+            const nextSession: Session = {
+              user,
+              expiresAt: new Date(
+                Date.now() + DEFAULT_SESSION_TTL_MS,
+              ).toISOString(),
+              token: 'cookie-based',
+            }
+            this.setSession(nextSession)
+            return {
+              data: {
+                session: nextSession,
+                user: nextSession.user,
+              },
+              error: null,
+            }
           }
+        } else if (response.status === 401 || response.status === 403) {
+          this.setSession(null)
         }
+      } catch {
+        // Ignore transient network errors and fall through to null session
       }
-    } catch {
-      // Ignore error, just no session
-    }
 
-    return {
-      data: null,
-      error: null,
-    }
+      return {
+        data: null,
+        error: null,
+      }
+    })().finally(() => {
+      if (this.inflightSession === requestPromise) {
+        this.inflightSession = null
+      }
+    })
+
+    this.inflightSession = requestPromise
+    return requestPromise
   }
 
   /**
@@ -128,11 +240,14 @@ class AuthClient {
    */
   private async fetchCsrfToken(): Promise<string> {
     try {
-      const response = await fetch('/api/auth/csrf')
+      const response = await fetch('/api/auth/csrf', {
+        credentials: 'same-origin',
+      })
       if (response.ok) {
-        const data = await response.json()
-        if (typeof data.csrfToken === 'string' && data.csrfToken) {
-          return data.csrfToken
+        const data = await readJsonRecord(response)
+        const token = getOptionalString(data, 'csrfToken')
+        if (token) {
+          return token
         }
       }
     } catch {
@@ -159,19 +274,34 @@ class AuthClient {
         body: JSON.stringify({ email, password, rememberMe }),
       })
 
-      const data = await response.json()
+      const data = await readJsonRecord(response)
 
       if (!response.ok) {
-        return { data: null, error: new Error(data.error ?? 'Login failed') }
+        return {
+          data: null,
+          error: new Error(getOptionalString(data, 'error') ?? 'Login failed'),
+        }
       }
 
-      this._session = {
-        user: data.user,
-        expiresAt: new Date(Date.now() + 3600000).toISOString(), // 1 hour
-        token: data.token,
+      const user = parseUserRecord(data['user'])
+      const token = getOptionalString(data, 'token')
+      if (user) {
+        this.setSession({
+          user,
+          expiresAt: new Date(
+            Date.now() + DEFAULT_SESSION_TTL_MS,
+          ).toISOString(),
+          ...(token ? { token } : {}),
+        })
       }
 
-      return { data, error: null }
+      return {
+        data: {
+          ...(user ? { user } : {}),
+          ...(token ? { token } : {}),
+        },
+        error: null,
+      }
     } catch (error) {
       return {
         data: null,
@@ -186,7 +316,12 @@ class AuthClient {
   /**
    * Sign up a new user
    */
-  async signUpEmail({ email, password, role }: SignUpRequest): Promise<{
+  async signUpEmail({
+    email,
+    password,
+    fullName,
+    role,
+  }: SignUpRequest): Promise<{
     data: AuthResponse | null
     error: Error | null
   }> {
@@ -198,19 +333,27 @@ class AuthClient {
           'Content-Type': 'application/json',
           'X-CSRF-Token': csrfToken,
         },
-        body: JSON.stringify({ email, password, role }),
+        body: JSON.stringify({ email, password, fullName, role }),
       })
 
-      const data = await response.json()
+      const data = await readJsonRecord(response)
 
       if (!response.ok) {
         return {
           data: null,
-          error: new Error(data.error ?? 'Registration failed'),
+          error: new Error(
+            getOptionalString(data, 'error') ?? 'Registration failed',
+          ),
         }
       }
 
-      return { data, error: null }
+      const user = parseUserRecord(data['user'])
+      return {
+        data: {
+          ...(user ? { user } : {}),
+        },
+        error: null,
+      }
     } catch (error) {
       return {
         data: null,
@@ -227,22 +370,18 @@ class AuthClient {
    */
   async signOut(): Promise<void> {
     try {
-      // Clear cookie
-      document.cookie =
-        'auth-token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;'
-      document.cookie =
-        'refresh-token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;'
-
-      this._session = null
-      window.location.href = '/'
+      await fetch('/api/auth/signout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      })
     } catch (error: unknown) {
-      logger.error('Sign out failed:', error)
+      logger.error('Sign out request failed:', error)
+    } finally {
+      this.setSession(null)
+      window.location.href = '/'
     }
   }
 
-  /**
-   * Initializing method to be added as a bridge
-   */
   get signIn() {
     return {
       email: this.signInEmail.bind(this),
@@ -253,24 +392,32 @@ class AuthClient {
         provider: string
         callbackURL?: string
       }) => {
-        // Implementation for social login using server-side flow
         logger.info(`Social login with ${provider} initiated`)
-        const returnTo = callbackURL ?? window.location.pathname
-        window.location.href = `/api/auth/login?connection=${provider === 'google' ? 'google-oauth2' : provider}&returnTo=${encodeURIComponent(returnTo)}`
+        const origin =
+          typeof window !== 'undefined'
+            ? window.location.origin
+            : 'https://pixelatedempathy.com'
+        const fallback =
+          typeof window !== 'undefined'
+            ? window.location.pathname
+            : '/dashboard'
+        const returnTo = sanitizeAuthRedirectPath(
+          callbackURL ?? fallback,
+          origin,
+          '/dashboard',
+        )
+        const connection = provider === 'google' ? 'google-oauth2' : provider
+        window.location.href = `/api/auth/login?connection=${encodeURIComponent(connection)}&returnTo=${encodeURIComponent(returnTo)}`
       },
     }
   }
 
-  /**
-   */
   get signUp() {
     return {
       email: this.signUpEmail.bind(this),
     }
   }
 
-  /**
-   */
   async forgetPassword({
     email,
     redirectTo,
@@ -278,15 +425,27 @@ class AuthClient {
     email: string
     redirectTo?: string
   }): Promise<{ success: boolean }> {
-    logger.info(
-      `Password reset for ${email} requested, redirect to ${redirectTo}`,
-    )
-    // This would Normally hit another endpoint, e.g., /api/auth/forgot-password
-    return { success: true }
+    const csrfToken = await this.fetchCsrfToken()
+    const response = await fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken,
+      },
+      body: JSON.stringify({ email, redirectTo }),
+    })
+
+    const data = await readJsonRecord(response)
+    if (!response.ok) {
+      throw new Error(
+        getOptionalString(data, 'error') ??
+          'Failed to send password reset email',
+      )
+    }
+
+    return { success: data['success'] !== false }
   }
 
-  /**
-   */
   get resetPassword() {
     return {
       send: this.forgetPassword.bind(this),
@@ -294,51 +453,4 @@ class AuthClient {
   }
 }
 
-// Export a singleton instance
 export const authClient = new AuthClient()
-
-// Export some types for convenience
-export const createAuthClient = () => authClient
-
-// React hook for using session in components
-export function useSession() {
-  const [session, setSession] = React.useState<Session | null>(null)
-  const [isLoading, setIsLoading] = React.useState(true)
-  const [error, setError] = React.useState<Error | null>(null)
-
-  React.useEffect(() => {
-    let mounted = true
-
-    const fetchSession = async () => {
-      try {
-        const result = await authClient.getSession()
-        if (mounted) {
-          if (result.data?.session) {
-            setSession(result.data.session)
-          }
-          setError(result.error)
-        }
-      } catch (e) {
-        if (mounted) {
-          setError(e as Error)
-        }
-      } finally {
-        if (mounted) {
-          setIsLoading(false)
-        }
-      }
-    }
-
-    void fetchSession()
-
-    return () => {
-      mounted = false
-    }
-  }, [])
-
-  return {
-    data: session,
-    isPending: isLoading,
-    error,
-  }
-}

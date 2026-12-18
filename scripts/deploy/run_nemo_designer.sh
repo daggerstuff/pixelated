@@ -45,7 +45,7 @@ if [[ -z "${NVIDIA_API_KEY:-}" ]]; then
   exit 1
 fi
 
-mkdir -p ai/dataset_pipeline/prompt_corpus
+mkdir -p ai/pipelines/data_processing/prompt_corpus
 mkdir -p ai/pipelines/edge_case_pipeline_standalone/output
 mkdir -p ai/training_data_consolidated/final
 

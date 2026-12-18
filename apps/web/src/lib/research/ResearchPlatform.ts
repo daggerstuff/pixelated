@@ -780,7 +780,7 @@ export class ResearchPlatform {
           } catch (error: unknown) {
             const message = error instanceof Error ? error.message : ''
             if (message.includes('No consent record found')) {
-              const initialized = await this.consentService.initializeConsent(
+              await this.consentService.initializeConsent(
                 clientId,
                 this.mapConsentLevel(
                   typeof consentData['level'] === 'string'
@@ -789,7 +789,6 @@ export class ResearchPlatform {
                 ),
                 metadata,
               )
-              void initialized
 
               result = await this.consentService.requestWithdrawal(
                 clientId,

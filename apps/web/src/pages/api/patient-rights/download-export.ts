@@ -1,8 +1,7 @@
 import { z } from 'zod'
 
+import { getSession } from '@/lib/auth/session'
 import { createBuildSafeLogger } from '@/lib/logging/build-safe-logger'
-
-import { getUser } from '../../../lib/auth/sessionUtils'
 
 // Initialize logger
 const logger = createBuildSafeLogger('patient-rights-export')
@@ -44,8 +43,9 @@ export const GET = async ({ request }: { request: Request }) => {
     // At this point, validationResult.success is true, so validationResult.data exists
     const validatedData = validationResult.data
 
-    // Get current user
-    const user = await getUser(request)
+    // Get current user via canonical session resolver
+    const session = await getSession(request)
+    const user = session?.user
 
     if (!user) {
       return new Response(

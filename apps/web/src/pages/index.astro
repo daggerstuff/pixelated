@@ -1,8 +1,9 @@
 ---
-import BaseLayout from '@/layouts/BaseLayout.astro'
 import SimulationWorkstation from '@/components/landing/SimulationWorkstation.astro'
-import '@/styles/np-landing.css'
+import BaseLayout from '@/layouts/BaseLayout.astro'
 import { withBasePath } from '@/utils/path'
+
+import '@/styles/np-landing.css'
 
 const metaTitle = 'AI clinical simulation for therapist training programs'
 const metaDescription =
@@ -182,7 +183,7 @@ const clinicalTriad = [
                 <div class="np-scenario-badge">{scenario.badge}</div>
                 <h3 class="np-card-title">{scenario.title}</h3>
               </div>
-              <p class="np-prose" style="margin-top: 0.75rem;">
+              <p class="np-prose" style="margin-top: 0.75rem">
                 {scenario.description}
               </p>
             </div>
@@ -263,11 +264,11 @@ const clinicalTriad = [
           <div class="np-pilot-content">
             <h3
               class="np-card-title"
-              style="font-size: 1.5rem; margin-bottom: 0.5rem;"
+              style="font-size: 1.5rem; margin-bottom: 0.5rem"
             >
               Start with one case your team already finds hard to coach.
             </h3>
-            <p class="np-prose" style="margin-bottom: 0;">
+            <p class="np-prose" style="margin-bottom: 0">
               Bring one difficult session and a supervisor. Look at the
               transcript together, and judge whether the coaching got sharper.
             </p>

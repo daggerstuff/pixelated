@@ -19,6 +19,7 @@ import { logSecurityEvent, SecurityEventType } from '../security/index'
 import { auth0UserService } from '../services/auth0.service'
 // Auth0 Configuration
 import { auth0Config } from './auth0-config'
+import { throwIfInsufficientScope } from './auth0-management-scopes'
 import { retry } from './utils'
 const logger = createBuildSafeLogger('auth0-adaptive-mfa-service')
 
@@ -259,6 +260,7 @@ export class Auth0AdaptiveMFAService {
         recommendedAction,
       }
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'calculateRiskScore')
       logger.error('Failed to calculate risk score:', error)
 
       // In case of error, default to medium risk requiring MFA
@@ -297,10 +299,12 @@ export class Auth0AdaptiveMFAService {
           const management = auth0Management
           const logs = await retry(
             async () =>
-              management.getLogs({
-                per_page: 10,
-                q: `ip:${ipAddress} AND type:f`,
-              }),
+              (
+                await management.logs.list({
+                  per_page: 10,
+                  search: `ip:${ipAddress} AND type:f`,
+                })
+              ).data,
             2,
             500,
           )
@@ -318,6 +322,7 @@ export class Auth0AdaptiveMFAService {
         // log check above is the only IP signal we can honestly report.
       }
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'logs.list (analyzeIPAddress)')
       logger.warn('Failed to analyze IP address:', error)
     }
 
@@ -447,10 +452,12 @@ export class Auth0AdaptiveMFAService {
           const management = auth0Management
           const recentLogs = await retry(
             async () =>
-              management.getLogs({
-                per_page: 20,
-                q: `user_id:${userId} AND type:f AND date:[${new Date(Date.now() - 3600000).toISOString()} TO *]`,
-              }),
+              (
+                await management.logs.list({
+                  per_page: 20,
+                  search: `user_id:${userId} AND type:f AND date:[${new Date(Date.now() - 3600000).toISOString()} TO *]`,
+                })
+              ).data,
             2,
             500,
           )
@@ -490,6 +497,7 @@ export class Auth0AdaptiveMFAService {
         }
       }
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'logs.list (analyzeUserBehavior)')
       logger.warn('Failed to analyze user behavior:', error)
     }
 

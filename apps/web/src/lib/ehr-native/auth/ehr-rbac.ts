@@ -120,6 +120,7 @@ function requiresConsentCheck(permission: EHRPermission): boolean {
  * @param permission - The permission being exercised.
  * @param tenantId - Optional tenant ID for EHR-native consent verification.
  * @param stateCode - Optional U.S. state code for state-specific rules.
+ * @param role - Optional clinical role of the caller, forwarded as the RLS identity for the EHR-native consent check.
  * @returns A consent verification result, or `null` if not applicable.
  */
 export async function verifyPatientConsent(
@@ -127,6 +128,7 @@ export async function verifyPatientConsent(
   permission: EHRPermission,
   tenantId?: string,
   stateCode?: string,
+  role?: string,
 ): Promise<boolean | null> {
   if (!requiresConsentCheck(permission)) {
     return null
@@ -135,10 +137,16 @@ export async function verifyPatientConsent(
   const required = MINIMUM_CONSENT[permission]
 
   if (tenantId) {
+    if (!role) {
+      throw new Error(
+        'EHR-native consent verification requires the caller role.',
+      )
+    }
     const result = await consentService.verifyConsent(
       patientId,
       tenantId,
       required,
+      { role },
       stateCode,
     )
     return result.verified
@@ -199,13 +207,14 @@ export async function checkPermission(
       permission,
       tenantId,
       stateCode,
+      role,
     )
 
     if (consentVerified === false) {
+      // Do not log patientId: patient identifiers must not reach logs.
       logger.debug('Permission denied by consent check', {
         role,
         permission,
-        patientId,
       })
       return {
         granted: false,
@@ -267,7 +276,6 @@ export async function activateBreakGlass(
     logger.warn('Break-glass denied — role lacks break_glass permission', {
       userId,
       role,
-      patientId,
       permission,
     })
 
@@ -301,7 +309,6 @@ export async function activateBreakGlass(
     logger.warn('Break-glass denied — role lacks requested permission', {
       userId,
       role,
-      patientId,
       permission,
     })
 
@@ -333,7 +340,6 @@ export async function activateBreakGlass(
     logger.warn('Break-glass denied — no reason provided', {
       userId,
       role,
-      patientId,
       permission,
     })
 
@@ -375,13 +381,14 @@ export async function activateBreakGlass(
       reason,
       consentBypassed: true,
     },
-    notes: `Break-glass: ${permission} for patient ${patientId}. Reason: ${reason}`,
+    // The patientId lives in the structured audit row (same table); the
+    // free-text note stays free of identifiers.
+    notes: `Break-glass: ${permission}. Reason: ${reason}`,
   })
 
   logger.warn('Break-glass access granted', {
     userId,
     role,
-    patientId,
     permission,
     auditLogId: auditLog.id,
   })

@@ -1,7 +1,7 @@
-FROM node:24.16.0-bookworm-slim AS builder
+FROM node:26.13.1-bookworm-slim AS builder
 
 ARG AGENT_DIR
-ARG PNPM_VERSION=12.18.0
+ARG PNPM_VERSION=12.29.0
 
 ENV CI=true
 
@@ -14,7 +14,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && npm install -g pnpm@${PNPM_VERSION} \
     && rm -rf /var/lib/apt/lists/*
 
-COPY ${AGENT_DIR}/package.json ${AGENT_DIR}/pnpm-workspace.yaml ./
+COPY ${AGENT_DIR}/package.json ./
+# The image is its own install root, so it carries the workspace policy that
+# governs install scripts; the per-agent workspace files it used are gone.
+RUN printf 'minimumReleaseAge: 0\noverrides:\n  "@ai-sdk/provider": 4.0.37\nallowBuilds:\n  protobufjs: false\n  sharp: false\n  "@mongodb-js/zstd": true\n  node-liblzma: false\n' > pnpm-workspace.yaml
 RUN pnpm install --no-frozen-lockfile
 
 COPY ${AGENT_DIR}/ ./
@@ -30,7 +33,7 @@ COPY ${AGENT_DIR}/ ./
  COPY apps/web/src/lib/context/ /src/lib/context/
  RUN pnpm build
 
-FROM node:24.16.0-bookworm-slim AS runtime
+FROM node:26.13.1-bookworm-slim AS runtime
 
 WORKDIR /agent
 

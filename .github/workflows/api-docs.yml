@@ -44,12 +44,12 @@ jobs:
         env:
           PYTHONPATH: '.:..'
         run: uv run python ../../scripts/ci/generate_pe_openapi.py
-      # api-docs/ is in .prettierignore: the file is machine-generated and its
+      # api-docs/ is ignored in .oxfmtrc.jsonc: the file is machine-generated and its
       # shape belongs to the generator, not to the formatter.
       - name: Verify no formatter drift
         run: node scripts/ci/format-changed.mjs <(echo api-docs/pe-openapi.json)
       - name: Open PR on drift
-        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
           branch: chore/api-docs-openapi-drift
           delete-branch: true

@@ -16,8 +16,8 @@ environment for the Pixelated Empathy project.
 
 ## Prerequisites
 
-- **Node.js:** v18.x or later (v22.x recommended)
-- **Package Manager:** pnpm 12.18.0+ (required)
+- **Node.js:** v26.x or later (v26.13.1 recommended)
+- **Package Manager:** pnpm 12.29.0+ (required)
 - **Git:** Latest version
 
 ## Initial Setup

@@ -146,6 +146,18 @@ if [ ${#CLI_FILES[@]} -gt 0 ]; then
         [[ -n "${file}" ]] && SCAN_FILES+=("${file}")
     done < <(printf '%s\n' "${CLI_FILES[@]}" | sort -u)
 else
+    # Prune heavy/excluded directories before descending so find does not walk
+    # nested node_modules or .venv trees under agents/, packages/, or tools/.
+    prune_dirs=(
+        node_modules .pnpm-store .pnpm .venv venv __pycache__
+        dist build .next .turbo coverage .astro .git foresight-mcp
+    )
+    prune_args=()
+    for d in "${prune_dirs[@]}"; do
+        prune_args+=(-name "$d" -o)
+    done
+    unset "prune_args[$((${#prune_args[@]} - 1))]"
+
     # Build `-name` OR-list (one entry per extension), wrapped in a
     # single grouping. Strip the trailing `-o` so find treats the group
     # as a single argument.
@@ -157,13 +169,15 @@ else
         unset "name_args[$((${#name_args[@]} - 1))]"
     fi
 
-    find_args=()
-    if [ ${#name_args[@]} -gt 0 ]; then
-        find_args+=( -type f \( "${name_args[@]}" \) )
-    fi
+    find_args=(
+        \( -type d \( "${prune_args[@]}" \) -prune \)
+        -o
+        \( -type f \( "${name_args[@]}" \)
+    )
     for excl in "${EXCLUDE_GLOBS[@]}"; do
         find_args+=( -not -path "$excl" )
     done
+    find_args+=( -print \) )
 
     SCAN_FILES=()
     while IFS= read -r file; do

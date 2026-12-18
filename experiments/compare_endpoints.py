@@ -3,12 +3,14 @@
 # Compares best-eval step endpoint (A) vs final-step endpoint (B)
 
 import os
+from typing import Any
+
 import wandb
 from openai import AsyncOpenAI
-from typing import Any
 
 
 async def compare_best_vs_final(
+    *,
     entity: str,
     project: str,
     model_name: str,
@@ -31,7 +33,7 @@ async def compare_best_vs_final(
         Dict containing comparison results for both endpoints
     """
     api = wandb.Api(api_key=os.environ.get("WANDB_API_KEY"))  # type: ignore[attr-defined]
-    
+
     # Construct artifact names for the two endpoints
     # Based on the serverless backend pattern: wandb-artifact://{entity}/{project}/{model}:{step}
     artifact_a_name = f"{entity}/{project}/{model_name}:step-{best_step}"
@@ -46,7 +48,7 @@ async def compare_best_vs_final(
         _ = artifact_a.get_path("model").download()
         results["endpoint_a"] = {"artifact": artifact_a_name, "status": "retrieved"}
     except Exception as e:
-        results["endpoint_a"] = {"error": f"Failed to retrieve artifact A: {str(e)}"}
+        results["endpoint_a"] = {"error": f"Failed to retrieve artifact A: {e!s}"}
 
     try:
         artifact_b = api.artifact(artifact_b_name)
@@ -54,10 +56,15 @@ async def compare_best_vs_final(
         _ = artifact_b.get_path("model").download()
         results["endpoint_b"] = {"artifact": artifact_b_name, "status": "retrieved"}
     except Exception as e:
-        results["endpoint_b"] = {"error": f"Failed to retrieve artifact B: {str(e)}"}
+        results["endpoint_b"] = {"error": f"Failed to retrieve artifact B: {e!s}"}
 
     # If both artifacts retrieved successfully, run comparison
-    if results["endpoint_a"] and results["endpoint_b"] and "error" not in results["endpoint_a"] and "error" not in results["endpoint_b"]:
+    if (
+        results["endpoint_a"]
+        and results["endpoint_b"]
+        and "error" not in results["endpoint_a"]
+        and "error" not in results["endpoint_b"]
+    ):
         # Use OpenAI-compatible endpoint to run inference
         # The serverless backend serves via wandb-artifact:// endpoints
         client = AsyncOpenAI(
@@ -105,6 +112,7 @@ async def compare_best_vs_final(
 
 
 async def compare_experiment_5_endpoints(
+    *,
     entity: str = "default-entity",
     project: str = "serverless-ab",
     model_name: str = "Qwen/Qwen3-30B-A3B-Instruct-2507",
@@ -114,7 +122,7 @@ async def compare_experiment_5_endpoints(
 ) -> dict[str, Any]:
     """
     Convenience function to compare Experiment #5 endpoints with defaults.
-    
+
     Experiment #5: SFT → endpoint
     - A: best-eval step endpoint
     - B: final-step endpoint
@@ -131,10 +139,10 @@ async def compare_experiment_5_endpoints(
 
 if __name__ == "__main__":
     import asyncio
-    
+
     # Example usage
     async def main():
         result = await compare_experiment_5_endpoints()
         print(result)
-    
+
     asyncio.run(main())

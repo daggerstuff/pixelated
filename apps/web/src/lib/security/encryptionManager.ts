@@ -314,20 +314,6 @@ class EncryptionManager {
     return this.arrayBufferToBase64(tag)
   }
 
-  private combineCiphertextAndTag(
-    ciphertext: ArrayBuffer,
-    tag: ArrayBuffer,
-  ): ArrayBuffer {
-    const cipherBytes = new Uint8Array(ciphertext)
-    const tagBytes = new Uint8Array(tag)
-    const combined = new Uint8Array(cipherBytes.length + tagBytes.length)
-
-    combined.set(cipherBytes, 0)
-    combined.set(tagBytes, cipherBytes.length)
-
-    return combined.buffer
-  }
-
   /**
    * Rotate encryption keys
    */

@@ -1049,7 +1049,7 @@ def load_sync_state(path: Path = SYNC_STATE_PATH) -> dict[str, Any]:
 
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except OSError, json.JSONDecodeError:
         return {"records": {}}
 
     if not isinstance(state, dict):

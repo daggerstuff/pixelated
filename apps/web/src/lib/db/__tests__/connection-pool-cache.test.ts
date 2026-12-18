@@ -24,7 +24,6 @@ const { FakePool } = vi.hoisted(() => {
     static instances: FakePool[] = []
     readonly options: unknown
     ended = false
-    private errorListener: ((error: unknown) => void) | null = null
 
     constructor(options: unknown) {
       this.options = options
@@ -32,7 +31,6 @@ const { FakePool } = vi.hoisted(() => {
     }
 
     on(event: string, listener: (error: unknown) => void): this {
-      if (event === 'error') this.errorListener = listener
       return this
     }
 

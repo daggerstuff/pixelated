@@ -30,7 +30,7 @@ interface ChartDataResponse {
     labels: string[]
     datasets: Array<{
       label: string
-      data: number[]
+      data: number[] | Array<{ x: number; y: number }>
       backgroundColor?: string | string[]
       borderColor?: string
       fill?: boolean
@@ -134,14 +134,7 @@ export const GET: APIRoute = async ({ request }) => {
         break
 
       case 'sessions':
-        chartData = await generateSessionChartData({
-          type,
-          repository,
-          clientId,
-          startDate,
-          endDate,
-          dataPoints,
-        })
+        chartData = await generateSessionChartData()
         break
 
       case 'outcomes':
@@ -371,7 +364,7 @@ async function generateEmotionChartData(params: {
           datasets: [
             {
               label: 'Valence vs Arousal',
-              data: scatterData as unknown[],
+              data: scatterData,
               backgroundColor: 'rgba(59, 130, 246, 0.6)',
             },
           ],
@@ -389,16 +382,7 @@ async function generateEmotionChartData(params: {
   }
 }
 
-async function generateSessionChartData(params: {
-  type: string
-  repository: AIRepository
-  clientId?: string | null
-  startDate: Date
-  endDate: Date
-  dataPoints: number
-}): Promise<ChartDataResponse> {
-  void params
-
+async function generateSessionChartData(): Promise<ChartDataResponse> {
   const sessionMetrics = [
     { metric: 'Engagement', value: 85 },
     { metric: 'Progress', value: 72 },

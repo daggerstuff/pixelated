@@ -25,7 +25,7 @@ export const POST = withV1Contract(
       return ehrValidationError('Tenant association required for EHR access.')
     }
 
-    const raw = await ctx.request.json().catch(() => null)
+    const raw: unknown = await ctx.request.json().catch(() => null)
     if (!raw) {
       return ehrValidationError('Request body must be valid JSON.')
     }
@@ -74,16 +74,18 @@ export const POST = withV1Contract(
         type: type as ReportType,
         period: { startDate: start, endDate: end },
         tenantId,
+        caller: { userId: caller.user.id, role: caller.user.role },
         format: 'pdf',
         requestedBy: caller.user.id,
       })
 
-      // Export to PDF
+      // Export to PDF. A Node Buffer is not a `BodyInit` in this runtime's
+      // types, so hand Response a Uint8Array over the same bytes.
       const pdfBuffer = await exportReportToPDF(report, metadata)
 
       const filename = `compliance-${type}-${start.slice(0, 10)}.pdf`
 
-      return new Response(pdfBuffer, {
+      return new Response(new Uint8Array(pdfBuffer), {
         status: 200,
         headers: {
           'Content-Type': 'application/pdf',

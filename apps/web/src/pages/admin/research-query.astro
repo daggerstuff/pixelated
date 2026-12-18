@@ -1,8 +1,24 @@
 ---
-import DashboardLayout from '@/layouts/DashboardLayout.astro'
-import { requirePageAuth } from '@/lib/auth/serverAuth'
+export const prerender = false
 
-await requirePageAuth(Astro, 'admin')
+import DashboardLayout from '@/layouts/DashboardLayout.astro'
+import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
+import { resolvePageSession } from '@/lib/auth/session'
+
+const { session, providerUnavailable } = await resolvePageSession(
+  Astro.request,
+  Astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(Astro.url.pathname)
+}
+if (!session) {
+  return Astro.redirect('/login?redirect=/admin/research-query')
+}
+const userRoles = session.user.roles ?? [session.user.role]
+if (session.user.role !== 'admin' && !userRoles.includes('admin')) {
+  return Astro.redirect('/unauthorized')
+}
 ---
 
 <DashboardLayout title="Research Query Engine">

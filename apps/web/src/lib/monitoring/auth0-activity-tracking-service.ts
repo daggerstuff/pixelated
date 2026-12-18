@@ -7,6 +7,7 @@ import { ManagementClient } from 'auth0'
 import { Db } from 'mongodb'
 
 import { mongodb } from '../../config/mongodb.config'
+import { throwIfInsufficientScope } from '../auth/auth0-management-scopes'
 import { updatePhase6AuthenticationProgress } from '../mcp/phase6-integration'
 import { logSecurityEvent, SecurityEventType } from '../security/index'
 import { createBuildSafeLogger } from '../logging/build-safe-logger'
@@ -85,9 +86,12 @@ function initializeAuth0Management() {
     !AUTH0_CONFIG.managementClientId ||
     !AUTH0_CONFIG.managementClientSecret
   ) {
-    throw new Error(
-      'Auth0 management configuration is incomplete. Please check environment variables.',
-    )
+    if (process.env['NODE_ENV'] !== 'test') {
+      logger.warn(
+        'Auth0 management configuration is incomplete. Activity tracking will be disabled.',
+      )
+    }
+    return
   }
 
   auth0Management ??= new ManagementClient({
@@ -165,8 +169,10 @@ export class Auth0ActivityTrackingService {
   private lastLogId: string | null = null
 
   constructor() {
-    if (!AUTH0_CONFIG.domain) {
-      throw new Error('Auth0 is not properly configured')
+    if (!AUTH0_CONFIG.domain && process.env['NODE_ENV'] !== 'test') {
+      logger.warn(
+        'Auth0 domain is not configured. Activity tracking will remain inactive.',
+      )
     }
 
     // Default configuration
@@ -177,17 +183,24 @@ export class Auth0ActivityTrackingService {
       logRetentionDays: 90, // 90 days
     }
 
-    // Start real-time tracking if enabled
-    if (this.config.enableRealTime) {
+    // Start real-time tracking only when management client is configured outside tests
+    if (
+      this.config.enableRealTime &&
+      auth0Management &&
+      process.env['NODE_ENV'] !== 'test'
+    ) {
       this.startRealTimeTracking()
     }
 
-    // Periodically clean up old logs
-    setInterval(() => {
-      this.cleanupOldLogs().catch((error) => {
-        logger.error('Error during log cleanup:', error)
-      })
-    }, 86400000) // Every 24 hours
+    if (auth0Management && process.env['NODE_ENV'] !== 'test') {
+      // Periodically clean up old logs
+      const cleanupTimer = setInterval(() => {
+        this.cleanupOldLogs().catch((error) => {
+          logger.error('Error during log cleanup:', error)
+        })
+      }, 86400000) // Every 24 hours
+      cleanupTimer.unref?.()
+    }
   }
 
   /**
@@ -248,9 +261,7 @@ export class Auth0ActivityTrackingService {
       }
 
       // Fetch logs from Auth0
-      const logsPage = await auth0Management.logs.list(
-        queryParams as Record<string, unknown>,
-      )
+      const logsPage = await auth0Management.logs.list(queryParams)
       const logs = logsPage.data
 
       if (logs.length === 0) {
@@ -295,6 +306,7 @@ export class Auth0ActivityTrackingService {
       // Process security events
       await this.processSecurityEvents(logs as unknown as Auth0Log[])
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'logs.list (fetchAndStoreRecentActivities)')
       logger.error('Failed to fetch and store recent activities:', error)
     }
   }
@@ -656,6 +668,7 @@ export class Auth0ActivityTrackingService {
         }),
       )
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'getUserSessions')
       logger.error('Failed to get user sessions:', error)
       return []
     }
@@ -695,6 +708,7 @@ export class Auth0ActivityTrackingService {
 
       return true
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'deleteUserSessions')
       logger.error('Failed to terminate user session:', error)
 
       // Log session termination error

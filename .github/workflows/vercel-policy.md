@@ -8,7 +8,7 @@ URL, keeps its proxied apex records in place, and keeps issuing the
 retired. Vercel provides:
 
 - Standby production builds from staging (path-filtered)
-- Preview URLs on PRs targeting staging (fast feedback)
+- Preview URLs on PRs targeting staging, only with the `vercel-preview` label (opt-in)
 - The `www` redirect target and an origin to fail back to
 
 ## Branch Roles
@@ -21,12 +21,38 @@ retired. Vercel provides:
 
 ## Trigger Rules
 
-| Event                    | Vercel Build?                          | Notes                                       |
-| ------------------------ | -------------------------------------- | ------------------------------------------- |
-| Push to `staging`        | Yes, **only on frontend path changes** | Image publishes cover backend/agent changes |
-| PR to `staging`          | Yes (preview)                          | Only when frontend files change             |
-| Push to feature branches | No                                     | Use `staging` for previews                  |
-| Manual dispatch          | Yes                                    | `workflow_dispatch` always allowed          |
+| Event                    | Vercel Build?                          | Notes                                                                                  |
+| ------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| Push to `staging`        | Yes, **only on frontend path changes** | Image publishes cover backend/agent changes                                            |
+| PR to `staging`          | Yes (preview)                          | Only with the `vercel-preview` label, only on frontend paths, never for Dependabot PRs |
+| Push to feature branches | No                                     | Use `staging` for previews                                                             |
+| Manual dispatch          | Only from `staging`                    | The preview job is gated on `pull_request`; a dispatch elsewhere runs no job           |
+
+## One Deployer Only
+
+`vercel.json` sets `git.deploymentEnabled: false`. Vercel's own GitHub Git
+integration used to build a deployment for **every** push and PR, ignoring the
+path filters below, which burned the account build quota and surfaced as
+`Deployment rate limited` checks on unrelated PRs (Dependabot bumps included).
+It is off, so the only deployer is `.github/workflows/vercel.yml`, which
+path-filters and skips Dependabot previews. Re-enable the integration only if
+the workflow is retired.
+
+## Known Trade-offs (Git integration off)
+
+- **Fork PRs get no preview.** Vercel's approval-based fork authorization ships
+  with the GitHub integration, and GitHub withholds the token the workflow
+  needs on a fork pull request. A manual dispatch run does **not** help: the
+  preview job is gated on the `pull_request` event, so a dispatch only reaches
+  the production job. To preview fork work, push its commits to a same-repo
+  branch and open a pull request from it, or re-enable the integration.
+- **Vercel may still post a status.** The `Vercel Deployments - <project>`
+  context can appear on a PR even when no build is created; it is not evidence
+  a deployment ran, and it is not a required check.
+- **Workspace packages are part of the build.** The path filters cover
+  `packages/**` because the web build imports workspace sources
+  (`@pixelated/memory-schema`), so a package-only change must still refresh the
+  standby.
 
 ## Path Filtering
 
@@ -37,14 +63,14 @@ Vercel.
 ### Frontend-relevant paths (Vercel):
 
 ```
-apps/web/src/**
-apps/web/public/**
+apps/web/**
 astro.config.*
-apps/web/tailwind.config.*
-packages/ui/**
-packages/components/**
+packages/**
 vercel.json
 .vercelignore
+package.json
+pnpm-lock.yaml
+.github/workflows/vercel.yml
 ```
 
 ### NOT Vercel paths (handled elsewhere):
@@ -60,6 +86,7 @@ vercel.json
 - All Vercel jobs use `concurrency` group to cancel stale runs
 - `continue-on-error: true` on preview deploys (don't block PRs)
 - Vercel only builds on frontend path changes — no wasted builds on staging
+- Preview builds are opt-in via the `vercel-preview` label; routine PR pushes no longer build one
 - `workflow_dispatch` is the only way to force a Vercel build on demand
 
 ## Pipeline on staging pushes

@@ -169,7 +169,7 @@ executing==2.2.1
     #   stack-data
 fairlearn==0.14.0
     # via -r requirements.txt
-filelock==4.2.5
+filelock==4.3.0
     # via
     #   -r requirements.txt
     #   datasets
@@ -407,7 +407,7 @@ mdurl==0.1.2
     # via
     #   -r requirements.txt
     #   markdown-it-py
-mistune==3.3.3
+mistune==3.3.4
     # via
     #   -r requirements.txt
     #   great-expectations
@@ -970,7 +970,7 @@ toolz==1.1.0
     #   altair
 torch==2.13.0
     # via -r requirements.txt
-tornado==6.6
+tornado==6.6.1
     # via -r requirements.txt
 tqdm==4.67.1
     # via

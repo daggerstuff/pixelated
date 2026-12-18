@@ -131,12 +131,10 @@ const TREATMENT_PLAN_TIMEOUT_MS = Number(
  * suggestions before adoption.
  */
 export class TreatmentPlanService {
-  private readonly rlsContext: RLSContext
   private readonly apiUrl: string
   private readonly timeoutMs: number
 
   constructor(rlsContext: RLSContext) {
-    this.rlsContext = rlsContext
     this.apiUrl = TREATMENT_PLAN_API_URL
     this.timeoutMs = TREATMENT_PLAN_TIMEOUT_MS
   }

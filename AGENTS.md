@@ -35,6 +35,20 @@ deployment has been retired.** `staging` is the main branch.
 - `.github/branch-pipeline.md` — branch roles diagram
 - `scripts/ci/get-changed-frontend-files.sh` — path filter helper
 
+## Skill Home
+
+Shared agent skills live in `~/.agents/skills` (single source of truth for user-scope skills),
+declared in `~/.agents/agents.toml` and locked in `~/.agents/agents.lock`; `npx
+@sentry/dotagents install` links each declared skill into the agents that manifest names.
+Project-scoped skills stay in the repository's own `.agents/skills` and are not moved into the
+home. `~/.claude/skills` and `~/.omo/agent/skills` are single directory symlinks to the home.
+`~/.codex/skills` is a real directory holding one symlink per skill beside Codex's own hidden
+`.system` bundle, so Codex is linked rather than copied; `~/.cursor/skills` and `~/.vscode/skills`
+exist only where those tools are installed. Never copy a skill's files: add or edit shared
+skills in the home and let `install` relink. Remove a declared skill with `npx
+@sentry/dotagents remove <name>`, which edits `agents.toml` as well; deleting its directory
+alone is undone by the next `install`, which restores every skill the manifest still declares.
+
 ## 1. ⚡ Mandatory Session Lifecycle (Foresight Memory Protocol)
 
 Every agent session touching real work must follow this streamlined continuity
@@ -101,29 +115,48 @@ phase:
 ### Stack
 
 - **Frontend / SSR**: Astro 6 + React 19 (TypeScript, Tailwind CSS)
-- **Backend / AI Services**: FastAPI / Express / Flask (Python 3.12+ via `uv`,
-  Node v24 via `pnpm`)
+- **Backend / AI Services**: FastAPI / Express / Flask (Python 3.14 via `uv`,
+  Node v26 via `pnpm`)
 - **Databases**: PostgreSQL 17 + pgvector (`5432`), MongoDB (`27017`), Redis
   (`6379`)
 
 ### Essential Execution Matrix
 
-| Domain         | Action                   | Command                                                |
-| -------------- | ------------------------ | ------------------------------------------------------ |
-| **Submodules** | Init & sync (first step) | `git submodule update --init --recursive`              |
-| **Node / TS**  | Dev Server               | `pnpm dev` _(port 5173)_ or `pnpm dev:all-services`    |
-|                | Lint (type-aware)        | `pnpm lint` (oxlint)                                   |
-|                | Format                   | `pnpm format`                                          |
-|                | Code-quality audits      | `pnpm lint:quality` (see `CONTRIBUTING.md`)            |
-|                | Unit & Integration Tests | `pnpm vitest run -c config/vitest.config.ts`           |
-|                | Test performance         | `pnpm test:perf` (slowest tests + regression gate)     |
-|                | Production Build         | `pnpm build`                                           |
-| **Python**     | Run script / module      | `uv run python <script.py>` / `uv run python -m <pkg>` |
-|                | Pytest Test Suite        | `uv run pytest`                                        |
-|                | Lint & Format            | `uv run ruff check .` / `uv run ruff format .`         |
-|                | Strict types (mypy)      | `pnpm typecheck:python`                                |
-| **Foresight**  | System Health            | `foresight doctor` / `foresight security status`       |
-|                | Run Proof Benchmark      | `foresight prove`                                      |
+| Domain         | Action                   | Command                                                                              |
+| -------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| **Submodules** | Init & sync (first step) | `git submodule update --init --recursive`                                            |
+| **Node / TS**  | Dev Server               | `pnpm dev` _(port 5173)_ or `pnpm dev:all-services`                                  |
+|                | Lint (type-aware)        | `pnpm lint` (oxlint)                                                                 |
+|                | Format                   | `pnpm format`                                                                        |
+|                | Code-quality audits      | `pnpm lint:quality` (see `CONTRIBUTING.md`)                                          |
+|                | Unit & Integration Tests | `pnpm vitest run -c config/vitest.config.ts`                                         |
+|                | Test performance         | `pnpm test:perf` (slowest tests + regression gate)                                   |
+|                | Production Build         | `pnpm build`                                                                         |
+| **Python**     | Run script / module      | `uv run python <script.py>` / `uv run python -m <pkg>`                               |
+|                | Pytest Test Suite        | `uv run pytest`                                                                      |
+|                | Lint & Format            | `uv run ruff check .` / `uv run ruff format .`                                       |
+|                | Strict types (mypy)      | `pnpm typecheck:python`                                                              |
+| **Foresight**  | System Health            | `foresight doctor` / `foresight security status`                                     |
+|                | Run Proof Benchmark      | `foresight prove`                                                                    |
+| **Modal**      | Status / smoke check     | `make modal-status` / `make modal-check`                                             |
+|                | Workload targets         | `make modal-targets`; `modal-dataset` / `modal-train` / `modal-test` / `modal-embed` |
+|                | Deploy GPU/CPU apps      | `make modal-deploy` (needs `uv run modal setup`)                                     |
+
+### Headless MCP Auth (Vercel)
+
+`https://mcp.vercel.com` is OAuth-only: a missing or expired bearer token gets a
+`401 invalid_token` + `resource_metadata` challenge, and the client then opens a
+browser to finish the login — which never completes on a headless box. Do not
+hand-edit tokens; reuse the one the Vercel CLI already holds:
+
+```bash
+scripts/devops/vercel-mcp-headless.sh check   # probe the CLI token against the server
+scripts/devops/vercel-mcp-headless.sh sync    # write it into the user-level MCP configs
+```
+
+`sync` is idempotent, keeps tokens out of the repo, and also disables the
+OAuth-only server shipped by the Vercel Claude plugin (`plugin:vercel:vercel`)
+so it stops prompting. Re-run it after `vercel login` or a plugin update.
 
 ---
 

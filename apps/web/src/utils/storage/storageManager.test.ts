@@ -50,10 +50,7 @@ describe('StorageManager - Quota Estimation Fallback', () => {
     })
 
     // To catch unhandled rejections in Node.js/Vitest during the test
-    const listener = (reason: unknown) => {
-      // reason is caught for diagnostic purposes
-      void reason
-    }
+    const listener = () => {}
     process.on('unhandledRejection', listener)
 
     try {

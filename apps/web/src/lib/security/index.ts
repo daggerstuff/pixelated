@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import { Buffer } from 'node:buffer'
 
-import { initializeSecurityDatabase } from '../../db/security/initialize'
+import { initializeSecurityDatabase } from '../db/security/initialize'
 import { createBuildSafeLogger } from '../logging/build-safe-logger'
 import type { SecurityEventType } from './monitoring'
 import { SecurityEventSeverity, SecurityMonitoringService } from './monitoring'
@@ -270,14 +270,7 @@ async function simulateHomomorphicOperation(
 }
 
 // Export security types and utilities
-export {
-  SecurityEventSeverity,
-  SecurityEventType,
-  SecurityMonitoringService,
-} from './monitoring'
+export { SecurityEventType, SecurityMonitoringService } from './monitoring'
 
 // Export PII detection functionality
 export * from './pii'
-export { default as piiDetection } from './pii'
-export { default as piiMiddleware } from './pii/middleware'
-export { default as piiRegister } from './pii/register'

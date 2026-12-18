@@ -402,6 +402,22 @@ describe('Auth0UserService', () => {
 
       expect(result).toBeNull()
     })
+
+    it('should fail loudly on 403 insufficient_scope in findUserByEmail and getAllUsers', async () => {
+      const forbiddenError = Object.assign(new Error('Forbidden'), {
+        statusCode: 403,
+        body: { error: 'insufficient_scope', message: 'Insufficient scope' },
+      })
+      mockManagementUserMethods.listUsersByEmail.mockRejectedValueOnce(
+        forbiddenError,
+      )
+      mockManagementUserMethods.list.mockRejectedValueOnce(forbiddenError)
+
+      await expect(
+        auth0UserService.findUserByEmail('test@example.com'),
+      ).rejects.toThrow('Forbidden')
+      await expect(auth0UserService.getAllUsers()).rejects.toThrow('Forbidden')
+    })
   })
 
   describe('updateUser', () => {
@@ -623,9 +639,9 @@ describe('Auth0UserService', () => {
         ticket: 'https://test-domain.auth0.com/lo/reset?ticket=abc123',
       }
 
-      mockManagementClient.createPasswordChangeTicket.mockResolvedValue({
-        data: mockTicket,
-      })
+      mockManagementClient.createPasswordChangeTicket.mockResolvedValue(
+        mockTicket,
+      )
 
       const result = await auth0UserService.createPasswordResetTicket(
         'auth0|123456',

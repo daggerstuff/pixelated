@@ -2,6 +2,10 @@ import { promises as fsPromises } from 'fs'
 import os from 'os'
 import { performance } from 'perf_hooks'
 
+import {
+  auditAuth0ManagementScopes,
+  REQUIRED_AUTH0_MANAGEMENT_SCOPES,
+} from '../auth/auth0-management-scopes'
 import { createBuildSafeLogger } from '../logging/build-safe-logger'
 const logger = createBuildSafeLogger('health-monitor')
 
@@ -44,6 +48,10 @@ export class HealthMonitor {
     this.registerCheck('system', this.checkSystem.bind(this))
     this.registerCheck('memory', this.checkMemory.bind(this))
     this.registerCheck('disk', this.checkDisk.bind(this))
+    this.registerCheck(
+      'auth0-management-scopes',
+      this.checkAuth0ManagementScopes.bind(this),
+    )
   }
 
   registerCheck(name: string, checkFn: () => Promise<HealthCheck>): void {
@@ -235,6 +243,59 @@ export class HealthMonitor {
         status: 'unhealthy',
         message: error instanceof Error ? String(error) : 'Disk check failed',
       }
+    }
+  }
+
+  private async checkAuth0ManagementScopes(): Promise<HealthCheck> {
+    const audit = await auditAuth0ManagementScopes()
+    if (audit.status === 'unconfigured') {
+      return {
+        name: 'auth0-management-scopes',
+        status: 'healthy',
+        message: 'Auth0 management client not configured',
+        details: { configured: false },
+      }
+    }
+
+    if (audit.status === 'ok') {
+      return {
+        name: 'auth0-management-scopes',
+        status: 'healthy',
+        message: 'All required Auth0 management scopes granted',
+        details: {
+          configured: true,
+          grantedCount: audit.grantedScopes.length,
+          requiredCount: REQUIRED_AUTH0_MANAGEMENT_SCOPES.length,
+          checkedAt: audit.checkedAt,
+        },
+      }
+    }
+
+    if (audit.status === 'missing_scopes') {
+      return {
+        name: 'auth0-management-scopes',
+        status: 'unhealthy',
+        message:
+          audit.error ??
+          `Missing Auth0 management scopes: ${audit.missingScopes.map((s) => s.scope).join(', ')}`,
+        details: {
+          configured: true,
+          missingScopes: audit.missingScopes.map((s) => s.scope),
+          grantedCount: audit.grantedScopes.length,
+          checkedAt: audit.checkedAt,
+        },
+      }
+    }
+
+    return {
+      name: 'auth0-management-scopes',
+      status: 'unhealthy',
+      message: audit.error ?? 'Auth0 management scope audit failed',
+      details: {
+        configured: audit.configured,
+        partial: audit.partial,
+        checkedAt: audit.checkedAt,
+      },
     }
   }
 

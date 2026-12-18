@@ -20,8 +20,9 @@ async function ensureDatabase() {
   // Prefer DATABASE_URL when present (CI sets it from secrets); otherwise
   // fall back to the DB_* environment variables used by the app.
   const databaseUrl = process.env['DATABASE_URL']
-  if (databaseUrl) initializeDatabase(parseDatabaseUrl(databaseUrl))
-  else initializeDatabase()
+  if (databaseUrl)
+    initializeDatabase({ ...parseDatabaseUrl(databaseUrl), allowOwnerRole: true })
+  else initializeDatabase({ allowOwnerRole: true })
 }
 
 async function runMigrate(): Promise<number> {

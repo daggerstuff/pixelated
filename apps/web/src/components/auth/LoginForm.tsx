@@ -3,6 +3,7 @@ import { useEffect, useState, SyntheticEvent } from 'react'
 import { Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { authClient } from '@/lib/auth-client'
+import { sanitizeAuthRedirectPath } from '@/lib/auth/auth0-redirect'
 
 interface LoginFormProps {
   readonly redirectTo?: string
@@ -54,14 +55,20 @@ export function LoginForm({
     password?: string
   }>({})
 
+  const safeRedirectTo = sanitizeAuthRedirectPath(
+    redirectTo,
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : 'https://pixelatedempathy.com',
+    '/dashboard',
+  )
+
   // Redirect if already authenticated
   useEffect(() => {
-    if (session?.user && redirectTo) {
-      window.location.href = redirectTo
-    } else if (session?.user) {
-      window.location.href = '/dashboard'
+    if (session?.user) {
+      window.location.href = safeRedirectTo
     }
-  }, [session, redirectTo])
+  }, [session, safeRedirectTo])
 
   // Validation functions
   const validateEmail = (email: string): string | undefined => {
@@ -151,11 +158,7 @@ export function LoginForm({
       toast.success('Successfully signed in!')
 
       // Redirect will happen via useEffect when session updates
-      if (redirectTo) {
-        window.location.href = redirectTo
-      } else {
-        window.location.href = '/dashboard'
-      }
+      window.location.href = safeRedirectTo
     } catch (error: unknown) {
       const errorMessage =
         error instanceof Error
@@ -227,7 +230,7 @@ export function LoginForm({
     try {
       await authClient.signIn.social({
         provider: 'google',
-        callbackURL: redirectTo ?? '/dashboard',
+        callbackURL: safeRedirectTo,
       })
       // OAuth redirect will happen automatically
       toast.info('Redirecting to Google authentication...')

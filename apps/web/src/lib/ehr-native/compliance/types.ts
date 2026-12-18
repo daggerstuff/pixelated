@@ -332,10 +332,17 @@ export interface ReportMetadata {
 // Report Generation Request
 // ---------------------------------------------------------------------------
 
+/** The principal a report is generated on behalf of, stamped into the RLS claims. */
+export interface ComplianceReportCaller {
+  userId: string
+  role: string
+}
+
 export interface ReportRequest {
   type: ReportType
   period: ReportPeriod
   tenantId: string
+  caller: ComplianceReportCaller
   format?: ReportFormat
   schedule?: ReportSchedule
   requestedBy: string

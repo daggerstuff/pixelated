@@ -8,6 +8,7 @@ import type { AstroCookies } from 'astro'
 import { authConfig } from '../../config/auth.config'
 import { createBuildSafeLogger } from '../logging/build-safe-logger'
 import { getUserById as getAuth0UserById } from '../services/auth0.service'
+import { assertAuth0ManagementScopes } from './auth0-management-scopes'
 import { extractTokenFromRequest } from './auth0-middleware'
 import { validateSessionToken, type Session } from './session'
 const logger = createBuildSafeLogger('index')
@@ -205,6 +206,8 @@ export async function initializeAuthSystem(): Promise<void> {
     // Start token cleanup scheduler
     const { startTokenCleanupScheduler } = await import('./auth0-jwt-service')
     startTokenCleanupScheduler()
+
+    await assertAuth0ManagementScopes()
 
     logger.info(
       '✅ Authentication system initialized successfully (Auth0-native)',

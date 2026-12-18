@@ -79,7 +79,6 @@ export class ThreatDetectionService {
   private readonly rateLimitingBridge: RateLimitingBridge
   private readonly middleware: ThreatDetectionMiddleware
   private readonly config: ThreatDetectionConfig
-  private readonly rateLimiter: DistributedRateLimiter
 
   constructor(
     orchestrator: AdvancedResponseOrchestrator,
@@ -87,7 +86,6 @@ export class ThreatDetectionService {
     config: ThreatDetectionConfig,
   ) {
     this.orchestrator = orchestrator
-    this.rateLimiter = rateLimiter
     this.config = config
 
     // Initialize rate limiting bridge

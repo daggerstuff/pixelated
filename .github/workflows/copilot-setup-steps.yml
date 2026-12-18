@@ -27,7 +27,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
 
       - name: Lint code
         continue-on-error: true
@@ -37,8 +37,8 @@ jobs:
         continue-on-error: true
         run: pnpm lint:markdown:ci
 
-      - name: Format check (Prettier)
-        run: pnpm exec prettier --check . || true
+      - name: Format check (oxfmt)
+        run: pnpm format:check || true
 
       - name: Run tests
         continue-on-error: true
@@ -59,7 +59,7 @@ jobs:
           echo "=== Code Quality Check Summary ==="
           echo "Lint: Oxlint completed (non-blocking)"
           echo "Markdown lint completed (non-blocking)"
-          echo "Format: Prettier check completed"
+          echo "Format: oxfmt check completed"
           echo "Tests: Unit tests completed (non-blocking)"
           echo "Type Check: TypeScript validation completed"
           echo "Code quality checks completed. Review log output for any failures."

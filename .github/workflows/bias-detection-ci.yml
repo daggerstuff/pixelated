@@ -30,7 +30,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   GHA_LOCAL_RUN: 'false'
   TRACE_TRIVY_DEPRECATION: ${{ vars.TRACE_TRIVY_DEPRECATION || 'false' }}
-  NODE_VERSION: 24.16.0
+  NODE_VERSION: 26.13.1
   PYTHON_VERSION: 3.14.7
   REDIS_URL: ${{ secrets['REDIS_URL'] }}
   UPSTASH_REDIS_REST_URL: ${{ secrets['UPSTASH_REDIS_REST_URL'] }}
@@ -60,8 +60,7 @@ jobs:
           helm repo add traefik https://traefik.github.io/charts --force-update
           helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
           helm repo add grafana https://grafana.github.io/helm-charts --force-update
-          helm dep update ai/inference/deployment/pixel-voice
-          helm dep update ai/inference/deployment/helm/pixelated-empathy
+          helm dep update ai/infrastructure/helm/pixelated-empathy
 
       - name: Run Trivy vulnerability scanner
         if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
@@ -254,7 +253,7 @@ jobs:
       - name: Upload coverage to Qlty
         if: hashFiles('coverage/lcov.info') != ''
         continue-on-error: true
-        uses: qltysh/qlty-action/coverage@ebcd284bf32e36a030afe15f1e136c7be08b9506 # v2
+        uses: qltysh/qlty-action/coverage@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2
         with:
           token: ${{ secrets.QLTY_COVERAGE_TOKEN }}
           files: coverage/lcov.info
@@ -626,3 +625,4 @@ jobs:
           path: |
             test-results/
             playwright-report/
+          retention-days: 7

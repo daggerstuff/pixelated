@@ -39,6 +39,7 @@ import { createBuildSafeLogger } from '../logging/build-safe-logger'
 import { updatePhase6AuthenticationProgress } from '../mcp/phase6-integration'
 import { logSecurityEvent, SecurityEventType } from '../security/index'
 import { auth0Config } from './auth0-config'
+import { throwIfInsufficientScope } from './auth0-management-scopes'
 const logger = createBuildSafeLogger('auth0-mfa-service')
 
 const shouldWarnAuth0Configuration = process.env['NODE_ENV'] !== 'test'
@@ -204,7 +205,7 @@ class Auth0MFAService {
 
       // Get all available factors
       const availableFactors = parseGuardianFactors(
-        await auth0Management.getGuardianFactors(),
+        await auth0Management.guardian.factors.list(),
       )
 
       // Filter out already enrolled factors
@@ -245,7 +246,7 @@ class Auth0MFAService {
         case 'otp':
           // For OTP, we generate a QR code for authenticator apps
           const otpEnrollment = parseEnrollmentTicket(
-            await auth0Management.createGuardianEnrollmentTicket({
+            await auth0Management.guardian.enrollments.createTicket({
               user_id: userId,
               send_mail: false,
             }),
@@ -362,6 +363,7 @@ class Auth0MFAService {
 
       return factors
     } catch (error: unknown) {
+      throwIfInsufficientScope(error, 'users.enrollments.get')
       logger.error('Failed to get user MFA factors:', error)
       return []
     }
@@ -376,7 +378,7 @@ class Auth0MFAService {
     }
 
     try {
-      await auth0Management.deleteGuardianEnrollment({ id: factorId })
+      await auth0Management.guardian.enrollments.delete(factorId)
 
       // Log factor deletion event
       logSecurityEvent(SecurityEventType.MFA_FACTOR_DELETED, null, {

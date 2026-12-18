@@ -42,8 +42,8 @@ unlock new paradigms for training, healing, and connection.
 
 | Requirement | Version | Check                 |
 | ----------- | ------- | --------------------- |
-| Node.js     | >= 24   | `node --version`      |
-| pnpm        | 12.18.0 | `pnpm --version`      |
+| Node.js     | >= 26   | `node --version`      |
+| pnpm        | 12.29.0 | `pnpm --version`      |
 | Python      | 3.14    | `python3 --version`   |
 | uv          | latest  | `uv --version`        |
 | PostgreSQL  | 17+     | `psql --version`      |
@@ -133,7 +133,7 @@ pnpm dev                  # Start dev server (port 5173)
 pnpm dev:all-services     # Start all services concurrently
 pnpm build                # Production build
 pnpm lint                 # Lint (oxlint, type-aware)
-pnpm format               # Format code (oxfmt + prettier)
+pnpm format               # Format with oxfmt (prettier: agent TS)
 pnpm test:unit            # Unit tests (Vitest)
 pnpm test:integration     # Integration tests
 pnpm e2e                  # End-to-end tests (Playwright)
@@ -223,8 +223,8 @@ and customer launch are not authorized.
 | Database        | PostgreSQL 17 + pgvector                         |
 | Caching         | Redis                                            |
 | State           | Zustand                                          |
-| Package Manager | pnpm 12.18.0                                     |
-| Runtime         | Node.js >= 24                                    |
+| Package Manager | pnpm 12.29.0                                     |
+| Runtime         | Node.js >= 26                                    |
 
 ---
 

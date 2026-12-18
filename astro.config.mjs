@@ -273,7 +273,7 @@ export default defineConfig({
     build: {
       // Enable hidden source maps in production for Sentry upload (not served to users)
       sourcemap: !isProduction || hasSentryDSN ? 'hidden' : false,
-      target: 'node24',
+      target: 'node26',
       chunkSizeWarningLimit: isProduction ? 500 : 1500,
       // Re-enable minification for production to reduce chunk sizes
       minify: isProduction ? 'terser' : false,
@@ -364,11 +364,13 @@ export default defineConfig({
           if (id === 'virtual:dummy-ssr-entry') {
             return '\0virtual:dummy-ssr-entry'
           }
+          return undefined
         },
         load(id) {
           if (id === '\0virtual:dummy-ssr-entry') {
             return 'export default {}'
           }
+          return undefined
         },
         config(config) {
           if (config.environments) {

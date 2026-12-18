@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/// <reference types="node" />
 
 /**
  * Deployment Rollback Scrip
@@ -9,7 +10,7 @@
 
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
-// Native fetch is available in Node.js 18+ (project requires Node.js 24+)
+// Native fetch is available in Node.js 18+ (project requires Node.js 26+)
 
 interface RollbackOptions {
   environment: string;

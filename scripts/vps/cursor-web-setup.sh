@@ -3,7 +3,7 @@
 # Cursor Web & Cloud VM Environment Setup Script - Pixelated Empathy
 #
 # This script provisions a clean Ubuntu 22.04 / 24.04 Cloud VM for remote development,
-# installs all required runtimes (Node 24.16.0, pnpm 12.18.0, python 3.14, uv),
+# installs all required runtimes (Node 26.13.1, pnpm 12.29.0, python 3.14, uv),
 # boots up the required database containers (Mongo, Redis, Postgres),
 # installs the Cursor CLI Tunnel daemon, and sets up a systemd service for persistent access.
 #
@@ -142,21 +142,21 @@ install_node_stack() {
         sudo -u "$REAL_USER" bash -c "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash"
     fi
 
-    # Load NVM and install Node.js 24.16.0 (matching .nvmrc)
-    log_info "Installing Node.js 24.16.0..."
+    # Load NVM and install Node.js 26.13.1 (matching .nvmrc)
+    log_info "Installing Node.js 26.13.1..."
     sudo -u "$REAL_USER" bash -c "
         export NVM_DIR=\"\$HOME/.nvm\"
         [ -s \"\$NVM_DIR/nvm.sh\" ] && \. \"\$NVM_DIR/nvm.sh\"
-        nvm install 24.16.0
-        nvm alias default 24.16.0
+        nvm install 26.13.1
+        nvm alias default 26.13.1
     "
 
-  # Install pnpm 12.18.0 globally
-    log_info "Installing pnpm 12.18.0..."
+  # Install pnpm 12.29.0 globally
+    log_info "Installing pnpm 12.29.0..."
     sudo -u "$REAL_USER" bash -c "
         export NVM_DIR=\"\$HOME/.nvm\"
         [ -s \"\$NVM_DIR/nvm.sh\" ] && \\. \"\$NVM_DIR/nvm.sh\"
-        npm install -g pnpm@12.18.0
+        npm install -g pnpm@12.29.0
     "
 
     # Install Bun
@@ -301,7 +301,7 @@ WorkingDirectory=/home/$REAL_USER
 ExecStart=/usr/local/bin/cursor tunnel --accept-server-license-terms
 Restart=always
 RestartSec=10
-Environment=PATH=/home/$REAL_USER/.local/bin:/home/$REAL_USER/.nvm/versions/node/v24.16.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=PATH=/home/$REAL_USER/.local/bin:/home/$REAL_USER/.nvm/versions/node/v26.13.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 Environment=HOME=/home/$REAL_USER
 
 [Install]

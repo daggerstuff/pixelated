@@ -6,6 +6,7 @@
     "scripts/**/*.mjs",
     "scripts/**/*.ts",
     "apps/web/public/polyfills/**/*.js",
+    "packages/sdk-typescript/src",
     ".github/cookbook/**/*.ts",
     ".github/cookbook/**/*.tsx",
     "apps/web/src/lib/export/index.node.ts",
@@ -13,8 +14,9 @@
     "apps/web/src/scripts/task-manager-cli.ts",
     "tests/pending-implementation/**/*.tsx",
     "vitest.config.ts",
-    "foresight/apps/docs/tsconfig.json",
-    "foresight/apps/docs/**"
+    "ai/**",
+    "docs/**",
+    "foresight/**"
   ],
   "env": {
     "browser": true,
@@ -279,7 +281,8 @@
           "_auditLog",
           "_patterns",
           "_userTriggers",
-          "_reset"
+          "_reset",
+          "_meta"
         ]
       }
     ]

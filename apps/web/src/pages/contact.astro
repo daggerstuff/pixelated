@@ -117,7 +117,11 @@ const organizationSchema = {
             <div
               id="error-message"
               class="hidden rounded-lg p-4"
-              style="background: var(--np-elevated); border: 1px solid var(--np-line-strong); color: var(--np-text);"
+              style="
+                background: var(--np-elevated);
+                border: 1px solid var(--np-line-strong);
+                color: var(--np-text);
+              "
               role="alert"
               aria-live="assertive"
             >
@@ -127,7 +131,7 @@ const organizationSchema = {
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label for="name" class="marketing-eyebrow">
-                  Name <span style="color: var(--accent-primary);">*</span>
+                  Name <span style="color: var(--accent-primary)">*</span>
                 </label>
                 <input
                   type="text"
@@ -139,14 +143,14 @@ const organizationSchema = {
                   placeholder="Your name"
                 />
                 <div
-                  class="mt-1 hidden text-xs form-error-text"
+                  class="form-error-text mt-1 hidden text-xs"
                   id="name-error"
                 ></div>
               </div>
 
               <div>
                 <label for="email" class="marketing-eyebrow">
-                  Email <span style="color: var(--accent-primary);">*</span>
+                  Email <span style="color: var(--accent-primary)">*</span>
                 </label>
                 <input
                   type="email"
@@ -158,7 +162,7 @@ const organizationSchema = {
                   placeholder="info@pixelatedempathy.com"
                 />
                 <div
-                  class="mt-1 hidden text-xs form-error-text"
+                  class="form-error-text mt-1 hidden text-xs"
                   id="email-error"
                 ></div>
               </div>
@@ -166,7 +170,7 @@ const organizationSchema = {
 
             <div>
               <label for="subject" class="marketing-eyebrow">
-                Subject <span style="color: var(--accent-primary);">*</span>
+                Subject <span style="color: var(--accent-primary)">*</span>
               </label>
               <input
                 type="text"
@@ -178,14 +182,14 @@ const organizationSchema = {
                 placeholder="Pilot, demo, trust review, or something else"
               />
               <div
-                class="mt-1 hidden text-xs form-error-text"
+                class="form-error-text mt-1 hidden text-xs"
                 id="subject-error"
               ></div>
             </div>
 
             <div>
               <label for="message" class="marketing-eyebrow">
-                Message <span style="color: var(--accent-primary);">*</span>
+                Message <span style="color: var(--accent-primary)">*</span>
               </label>
               <textarea
                 id="message"
@@ -198,10 +202,10 @@ const organizationSchema = {
               ></textarea>
               <div class="mt-1 flex items-center justify-between">
                 <div
-                  class="hidden text-xs form-error-text"
+                  class="form-error-text hidden text-xs"
                   id="message-error"
                 ></div>
-                <div class="text-xs" style="color: var(--text-muted);">
+                <div class="text-xs" style="color: var(--text-muted)">
                   <span id="message-count">0</span>/2000
                 </div>
               </div>
@@ -236,7 +240,7 @@ const organizationSchema = {
                   ></path>
                 </svg>
               </button>
-              <span class="text-xs" style="color: var(--text-muted);">
+              <span class="text-xs" style="color: var(--text-muted)">
                 * Required
               </span>
             </div>
@@ -245,19 +249,19 @@ const organizationSchema = {
           <div
             id="success-message"
             class="mt-6 hidden rounded-lg p-6"
-            style="background: var(--np-elevated); border: 1px solid var(--np-line-strong);"
+            style="
+              background: var(--np-elevated);
+              border: 1px solid var(--np-line-strong);
+            "
             role="alert"
             aria-live="polite"
           >
-            <h3
-              class="mb-2 font-semibold"
-              style="color: var(--accent-primary);"
-            >
+            <h3 class="mb-2 font-semibold" style="color: var(--accent-primary)">
               Message sent successfully!
             </h3>
             <p
               class="text-sm"
-              style="color: var(--text-secondary);"
+              style="color: var(--text-secondary)"
               id="success-text"
             ></p>
           </div>

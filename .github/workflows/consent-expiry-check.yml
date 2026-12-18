@@ -22,7 +22,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
 
       - name: Verify DATABASE_URL secret is configured
         if: env.DATABASE_URL == ''

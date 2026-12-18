@@ -1,3 +1,7 @@
+import {
+  openFromStorage,
+  sealForStorage,
+} from '../../security/field-encryption.js'
 import type { MeasureConfig } from '../types/index.js'
 import { BaseRepository, type RLSContext } from './base-repository.js'
 
@@ -8,7 +12,9 @@ import { BaseRepository, type RLSContext } from './base-repository.js'
  * Questionnaire-derived JSONB resource. The table follows the `ehr_<resource>`
  * convention with RLS enforced at the database layer.
  */
-export class MeasureConfigRepository extends BaseRepository<MeasureConfig> {
+export class MeasureConfigRepository extends BaseRepository<
+  MeasureConfig & { id?: string }
+> {
   protected readonly tableName = 'ehr_measure_config'
   protected readonly idColumn = 'measure_config_id'
   protected readonly resourceType = 'MeasureConfig'
@@ -36,9 +42,11 @@ export class MeasureConfigRepository extends BaseRepository<MeasureConfig> {
         config.measureType,
         config.cadence,
         config.active,
-        JSON.stringify(fhirResource),
+        sealForStorage(fhirResource),
       ])
-      return (res.rows as { fhir_resource: MeasureConfig }[])[0]?.fhir_resource
+      return openFromStorage(
+        (res.rows as { fhir_resource: MeasureConfig }[])[0]?.fhir_resource,
+      )
     })
     if (!result) throw new Error('Failed to create measure configuration.')
     return result
@@ -55,8 +63,8 @@ export class MeasureConfigRepository extends BaseRepository<MeasureConfig> {
     `
     return this.withRLS(async (client) => {
       const res = await client.query(query, [patientId])
-      return (res.rows as { fhir_resource: MeasureConfig }[]).map(
-        (row) => row.fhir_resource,
+      return (res.rows as { fhir_resource: MeasureConfig }[]).map((row) =>
+        openFromStorage(row.fhir_resource),
       )
     })
   }
@@ -75,7 +83,9 @@ export class MeasureConfigRepository extends BaseRepository<MeasureConfig> {
     `
     const result = await this.withRLS(async (client) => {
       const res = await client.query(query, [patientId, measureType])
-      return (res.rows as { fhir_resource: MeasureConfig }[])[0]?.fhir_resource
+      return openFromStorage(
+        (res.rows as { fhir_resource: MeasureConfig }[])[0]?.fhir_resource,
+      )
     })
     return result ?? null
   }
@@ -104,9 +114,11 @@ export class MeasureConfigRepository extends BaseRepository<MeasureConfig> {
         config.measureType,
         config.cadence,
         config.active,
-        JSON.stringify(config),
+        sealForStorage(config),
       ])
-      return (res.rows as { fhir_resource: MeasureConfig }[])[0]?.fhir_resource
+      return openFromStorage(
+        (res.rows as { fhir_resource: MeasureConfig }[])[0]?.fhir_resource,
+      )
     })
     if (!result) throw new Error('Failed to upsert measure configuration.')
     return result

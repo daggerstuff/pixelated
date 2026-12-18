@@ -11,6 +11,8 @@
  * All data is synthetic. No real PHI is used.
  */
 
+import { sealForStorage } from '@/lib/security/field-encryption'
+
 import { transaction } from '../../db'
 import type { RLSContext } from '../repositories'
 import { encounterSchema } from '../types/encounter'
@@ -334,8 +336,20 @@ async function setRLSContext(
     role: rlsContext.role,
     break_glass: rlsContext.breakGlass ?? false,
   })
-  await client.query(`SET LOCAL app.tenant_id = $1`, [rlsContext.tenantId])
-  await client.query(`SET LOCAL request.jwt.claims = $1`, [claims])
+  await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [
+    rlsContext.tenantId,
+  ])
+  await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+    claims,
+  ])
+}
+
+function sandboxRlsContext(tenantId: string): RLSContext {
+  return {
+    tenantId,
+    userId: 'system-sandbox-seeder',
+    role: 'systemAdmin',
+  }
 }
 
 // ─── Seed Function ─────────────────────────────────────
@@ -367,11 +381,7 @@ export async function seedSandboxTenant(
     observationIds: [],
   }
 
-  const rlsContext: RLSContext = {
-    tenantId,
-    userId: 'system-sandbox-seeder',
-    role: 'system',
-  }
+  const rlsContext = sandboxRlsContext(tenantId)
 
   await transaction(async (client) => {
     await setRLSContext(client, rlsContext)
@@ -408,7 +418,7 @@ export async function seedSandboxTenant(
           validated.name?.[0]?.given?.[0] ?? null,
           validated.birthDate ?? null,
           validated.gender ?? null,
-          JSON.stringify(validated),
+          sealForStorage(validated),
         ],
       )
       const patientId = res.rows[0].patient_id
@@ -440,7 +450,7 @@ export async function seedSandboxTenant(
           validated.class?.code ?? null,
           validated.period?.start ?? null,
           validated.period?.end ?? null,
-          JSON.stringify(validated),
+          sealForStorage(validated),
         ],
       )
       const encounterId = res.rows[0].encounter_id
@@ -470,7 +480,7 @@ export async function seedSandboxTenant(
           validated.status ?? 'final',
           code,
           validated.effectiveDateTime ?? null,
-          JSON.stringify(validated),
+          sealForStorage(validated),
         ],
       )
       const observationId = res.rows[0].observation_id
@@ -488,6 +498,7 @@ export async function seedSandboxTenant(
 export async function clearSandboxData(tenantId: string): Promise<number> {
   let deleted = 0
   await transaction(async (client) => {
+    await setRLSContext(client, sandboxRlsContext(tenantId))
     const obsRes = await client.query(
       `DELETE FROM ehr_observation WHERE tenant_id = $1`,
       [tenantId],
@@ -514,11 +525,12 @@ export async function clearSandboxData(tenantId: string): Promise<number> {
 export async function isSandboxSeeded(tenantId: string): Promise<boolean> {
   let exists = false
   await transaction(async (client) => {
-    const res = await client.query(
+    await setRLSContext(client, sandboxRlsContext(tenantId))
+    const res = await client.query<{ exists: boolean }>(
       `SELECT EXISTS(SELECT 1 FROM ehr_patient WHERE tenant_id = $1 LIMIT 1)`,
       [tenantId],
     )
-    exists = Boolean(res.rows[0]?.exists)
+    exists = res.rows[0]?.exists ?? false
   })
   return exists
 }

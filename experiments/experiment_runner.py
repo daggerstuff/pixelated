@@ -2,12 +2,22 @@
 import asyncio
 import json
 import os
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any
 
+from art import TrainableModel, TrainSFTConfig, Trajectory, TrajectoryGroup
 from art.serverless.backend import ServerlessBackend
-from art import TrainableModel, Trajectory, TrajectoryGroup, TrainSFTConfig
+
+from experiments.config_experiment_1 import run_exp_1
+from experiments.config_experiment_3 import run_exp_3
+from experiments.config_experiments_2_4_5_6 import (
+    run_exp_2,
+    run_exp_4,
+    run_exp_5,
+    run_exp_6,
+)
 
 WANDB_API_KEY = os.environ.get("WANDB_API_KEY")
 
@@ -15,6 +25,7 @@ WANDB_API_KEY = os.environ.get("WANDB_API_KEY")
 @dataclass
 class LabeledModel:
     """TrainableModel with A/B tags attached."""
+
     model: TrainableModel
     tags: list[str]
 
@@ -148,20 +159,13 @@ async def run_experiment_pair(
 
 async def launch_parallel_start():
     """Launch #1 and #3 A/B pairs in parallel (4 runs)."""
-    from experiments.config_experiment_1 import run_exp_1
-    from experiments.config_experiment_3 import run_exp_3
-
-    results = await asyncio.gather(
+    # results[0] = (model_1a, model_1b), results[1] = (model_3a, model_3b)
+    return await asyncio.gather(
         run_exp_1(),  # returns (model_1a, model_1b)
         run_exp_3(),
     )
-    # results[0] = (model_1a, model_1b), results[1] = (model_3a, model_3b)
-    return results
 
 
 async def launch_remaining_batch():
     """Launch remaining 4 pairs = 8 runs."""
-    from experiments.config_experiments_2_4_5_6 import run_exp_2, run_exp_4, run_exp_5, run_exp_6
-
-    results = await asyncio.gather(run_exp_2(), run_exp_4(), run_exp_5(), run_exp_6())
-    return results  # 4 tuples of (A, B)
+    return await asyncio.gather(run_exp_2(), run_exp_4(), run_exp_5(), run_exp_6())

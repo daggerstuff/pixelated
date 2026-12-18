@@ -1,9 +1,25 @@
 import { logGovernanceDecision } from '@/lib/audit/log'
 
 import { getLogger } from '../logging'
+import type { PolicyEvaluationResult } from './types'
 import type { UnifiedMonitor } from './unified-monitor'
 
-const logger = getLogger('compliance-validator')
+const logger = getLogger({ prefix: 'compliance-validator' })
+
+interface ComplianceEvidence {
+  operation: string
+  resourceId: string
+  userId?: string
+  policyId?: string
+  ruleId?: string
+  checks: {
+    fheActive: boolean
+    auditEnabled: boolean
+    consentVerified: boolean
+    policyAllowed?: boolean
+  }
+  details?: Record<string, unknown>
+}
 
 export interface ComplianceContext {
   operation: string
@@ -14,6 +30,10 @@ export interface ComplianceContext {
   userId?: string
   /** Resource the operation targets; defaults to `operation` when omitted. */
   resourceId?: string
+  /** Optional policy evaluation result to enforce and capture in audit evidence. */
+  policyResult?: PolicyEvaluationResult
+  /** Additional structured evidence to attach to the audit record. */
+  evidence?: Record<string, unknown>
   [key: string]: unknown
 }
 
@@ -21,6 +41,7 @@ export interface ComplianceResult {
   compliant: boolean
   reasons: string[]
   timestamp: string
+  evidence?: ComplianceEvidence
 }
 
 export class ComplianceValidator {
@@ -28,6 +49,10 @@ export class ComplianceValidator {
 
   async validate(ctx: ComplianceContext): Promise<ComplianceResult> {
     const reasons: string[] = []
+
+    if (ctx.policyResult && !ctx.policyResult.allowed) {
+      reasons.push(ctx.policyResult.reason)
+    }
 
     // HIPAA++ required conditions
     if (!ctx.fheActive) {
@@ -41,6 +66,27 @@ export class ComplianceValidator {
     }
 
     const compliant = reasons.length === 0
+    const resourceId = ctx.resourceId ?? ctx.operation
+    const evidence: ComplianceEvidence = {
+      operation: ctx.operation,
+      resourceId,
+      ...(ctx.userId !== undefined ? { userId: ctx.userId } : {}),
+      ...(ctx.policyResult?.policyId !== undefined
+        ? { policyId: ctx.policyResult.policyId }
+        : {}),
+      ...(ctx.policyResult?.ruleId !== undefined
+        ? { ruleId: ctx.policyResult.ruleId }
+        : {}),
+      checks: {
+        fheActive: ctx.fheActive,
+        auditEnabled: ctx.auditEnabled,
+        consentVerified: ctx.consentVerified,
+        ...(ctx.policyResult !== undefined
+          ? { policyAllowed: ctx.policyResult.allowed }
+          : {}),
+      },
+      ...(ctx.evidence !== undefined ? { details: ctx.evidence } : {}),
+    }
 
     logger.info(
       `Compliance validation for ${ctx.operation}: ${compliant ? 'PASS' : 'FAIL'}`,
@@ -54,17 +100,24 @@ export class ComplianceValidator {
     // validation result. Only emit when we know the actor (userId).
     if (ctx.userId) {
       try {
-        await logGovernanceDecision(
-          ctx.userId,
-          ctx.resourceId ?? ctx.operation,
-          compliant,
-          {
-            operation: ctx.operation,
-            reasons,
+        await logGovernanceDecision(ctx.userId, resourceId, compliant, {
+          operation: ctx.operation,
+          reasons,
+          ...(ctx.policyResult?.policyId !== undefined
+            ? { policyId: ctx.policyResult.policyId }
+            : {}),
+          ...(ctx.policyResult?.ruleId !== undefined
+            ? { ruleId: ctx.policyResult.ruleId }
+            : {}),
+          evidence: {
+            checks: evidence.checks,
+            ...(ctx.evidence ?? {}),
           },
-        )
+        })
       } catch (err) {
-        logger.warn('Failed to emit governance audit event', { error: err })
+        logger.warn('Failed to emit governance audit event', {
+          error: err instanceof Error ? err.message : String(err),
+        })
       }
     }
 
@@ -79,7 +132,7 @@ export class ComplianceValidator {
         })
       } catch (err) {
         logger.warn('Failed to record governance event to monitor', {
-          error: err,
+          error: err instanceof Error ? err.message : String(err),
         })
       }
     }
@@ -88,6 +141,7 @@ export class ComplianceValidator {
       compliant,
       reasons,
       timestamp: new Date().toISOString(),
+      evidence,
     }
   }
 }

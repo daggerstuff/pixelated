@@ -9,6 +9,7 @@ import { createBuildSafeLogger } from '../logging/build-safe-logger'
 import { updatePhase6AuthenticationProgress } from '../mcp/phase6-integration'
 import { logSecurityEvent, SecurityEventType } from '../security/index'
 import { auth0Config } from './auth0-config'
+import { throwIfInsufficientScope } from './auth0-management-scopes'
 const logger = createBuildSafeLogger('auth0-rbac-service')
 
 // Type alias for auth0 v5+ compatibility
@@ -530,6 +531,7 @@ export async function initializeAuth0RolesAndPermissions(): Promise<void> {
           logger.info(`Role already exists: ${roleName}`)
         }
       } catch (error: unknown) {
+        throwIfInsufficientScope(error, `roles.create(${roleName})`)
         logger.warn(`Failed to create role ${roleName}:`, error)
       }
     }
@@ -553,9 +555,7 @@ export async function assignRoleToUser(
   try {
     // Get role ID
     const roles = toAuth0ManagementRoles(
-      await management.getRoles({
-        name_filter: roleName,
-      }),
+      (await management.roles.list({ name_filter: roleName })).data,
     )
     if (roles.length === 0) {
       throw new Error(`Role ${roleName} not found`)
@@ -567,7 +567,7 @@ export async function assignRoleToUser(
     }
 
     // Assign role to user
-    await management.assignRolestoUser({ id: userId, roles: [roleId] })
+    await management.users.roles.assign(userId, { roles: [roleId] })
 
     // Log role assignment
     logSecurityEvent(SecurityEventType.ROLE_ASSIGNED, null, {
@@ -599,9 +599,7 @@ export async function removeRoleFromUser(
   try {
     // Get role ID
     const roles = toAuth0ManagementRoles(
-      await management.getRoles({
-        name_filter: roleName,
-      }),
+      (await management.roles.list({ name_filter: roleName })).data,
     )
     if (roles.length === 0) {
       throw new Error(`Role ${roleName} not found`)
@@ -613,7 +611,7 @@ export async function removeRoleFromUser(
     }
 
     // Remove role from user
-    await management.removeRolesFromUser({ id: userId, roles: [roleId] })
+    await management.users.roles.delete(userId, { roles: [roleId] })
 
     // Log role removal
     logSecurityEvent(SecurityEventType.ROLE_REMOVED, null, {
@@ -641,12 +639,13 @@ export async function getUserRoles(userId: string): Promise<UserRole[]> {
 
   try {
     const userRoles = toAuth0UserRoles(
-      await management.getUserRoles({ id: userId }),
+      (await management.users.roles.list(userId)).data,
     )
     return userRoles
       .map((role) => (typeof role.name === 'string' ? role.name : undefined))
       .filter((roleName): roleName is UserRole => isUserRole(roleName))
   } catch (error: unknown) {
+    throwIfInsufficientScope(error, 'users.roles.list')
     logger.error(`Failed to get roles for user ${userId}:`, error)
     return []
   }
@@ -694,6 +693,7 @@ export async function userHasPermission(
 
     return false
   } catch (error: unknown) {
+    throwIfInsufficientScope(error, `userHasPermission(${permission})`)
     logger.error(
       `Failed to check permission ${permission} for user ${userId}:`,
       error,
@@ -734,6 +734,7 @@ export async function getUserPermissions(userId: string): Promise<string[]> {
 
     return Array.from(permissions)
   } catch (error: unknown) {
+    throwIfInsufficientScope(error, 'getUserPermissions')
     logger.error(`Failed to get permissions for user ${userId}:`, error)
     return []
   }

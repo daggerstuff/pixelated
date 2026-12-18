@@ -82,6 +82,7 @@ allowBuilds:
 # need day-one installs are exempted in minimumReleaseAgeExclude below.
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
+  - eve
   - '@openai/*'
   - '@ai-sdk/*'
   - '@cloudflare/*'
@@ -204,47 +205,72 @@ minimumReleaseAgeExclude:
   - vue@3.5.38
   - yaml@2.8.3
 
-peerDependencyRules:
-  ignoreMissing:
-    - '@capacitor/core'
-    - '@capacitor/preferences'
-    - '@netlify/blobs'
-    - typescript
-    - zod
-    - eslint-plugin-jsx-a11y
-    - tsconfck
-  allowedVersions:
-    '@ai-sdk/anthropic': '4'
-    '@ai-sdk/provider': '4'
-    '@aws-sdk/client-s3': '*'
-    '@babel/core': '>=7.29.1'
-    '@emnapi/core': ^1.10.0
-    '@emnapi/runtime': ^1.10.0
-    '@opentelemetry/api': '*'
-    '@radix-ui/react-popover': '*'
-    '@types/pg': 8.16.0
-    '@vitest/coverage-v8': '*'
-    ai: '7'
-    astro: '7'
-    drizzle-orm: ^0.45.2
-    eslint: ^10.4.1
-    graphql: '*'
-    mongodb: ^6.14.0
-    msw: '*'
-    pg: 8.18.0
-    react: '19'
-    react-dom: '19'
-    redis: 5.10.0
-    typescript: '*'
-    vitest: '*'
-    zod: '*'
+# peerDependencyRules was removed here: pnpm 13 drops the setting, and it never
+# affected resolution. ignoreMissing and allowedVersions only change how
+# missing/mismatched peers are reported, so removing it leaves the lockfile
+# byte-identical (verified by a full --strict-peer-dependencies re-resolution).
+# The ":peer" overrides pnpm recommends are not a replacement: they rewrite
+# declared peer ranges, which strips peer suffixes from the lockfile.
 overrides:
+  # workers-ai-provider floats on ^4.0.0 while every agent pins ai@7.0.141
+  # (which requires exactly @ai-sdk/provider 4.0.27); the split resolution makes
+  # WorkersAIChatLanguageModel structurally incompatible with ai's LanguageModel.
+  # Pin one provider version so the types unify.
+  '@ai-sdk/provider': 4.0.37
   # Drift consolidation (#6050): pin newest to collapse duplicate resolutions.
-  '@opentelemetry/instrumentation-mongodb': 0.72.0
-  '@oxc-project/types': 0.151.0
+  # auto-instrumentations-node 0.81.2 wants 0.76.0; @sentry/node 8.55.2 still
+  # asks 0.51.0 for its bundled spotlights chain, so pin the newest single copy.
+  '@opentelemetry/instrumentation-mongodb': 0.76.0
+  # Drift consolidation: typescript-operations 7.0.3 moved to
+  # visitor-plugin-common ^8.0.3 while typescript (^8.0.1) and
+  # typed-document-node (^8.0.0) stayed below it, so codegen resolved three
+  # copies. Pin the newest; every range above accepts it.
+  '@graphql-codegen/visitor-plugin-common': 8.0.3
+  # Drift consolidation: move the older consumers onto dependency-cruiser's
+  # enhanced-resolve 5.27.2 and ignore 7.0.17.
+  'eslint-plugin-n>enhanced-resolve': 5.27.2
+  '@typescript-eslint/eslint-plugin>ignore': 7.0.17
+  'globby>ignore': 7.0.17
+  'markdownlint-cli>ignore': 7.0.17
+  # Drift consolidation: eslint 10.17.0 resolves eslint-scope 9.1.3 while
+  # astro-eslint-parser still resolved 9.1.2; move it to the same patch.
+  'astro-eslint-parser>eslint-scope': 9.1.3
+  # Drift consolidation for the production-minor group: astro 7.5.0 and
+  # vite 8.4.2 pull rolldown 1.4.0, internal-helpers 0.14.0 and
+  # package-manager-detector 1.10.0 next to the older copies.
+  rolldown: 1.4.0
+  # The production-minor group pins astro 7.5.1 (the patch target) and
+  # vite 8.4.2; keep the resolver from drifting the pair on a rebase.
+  astro: 7.5.1
+  vite: 8.4.2
+  package-manager-detector: 1.10.0
+  '@rolldown/pluginutils': 1.1.2
+  '@astrojs/node>@astrojs/internal-helpers': 0.13.3
+  '@astrojs/react>@astrojs/internal-helpers': 0.13.3
+  '@astrojs/react-renderer>@astrojs/internal-helpers': 0.13.3
+  # Drift consolidation: @composio/core 0.33.0 pins 0.4.3 while
+  # @composio/vercel 0.14.0 pins 0.5.0; both have identical dependencies.
+  '@composio/json-schema-to-zod': 0.5.0
+  # Drift consolidation: knip pins get-tsconfig 4.14.7 and jsdom 31.2.0
+  # needs lru-cache ^11.6.0; move the older 4.14.3/11.5.3 consumers
+  # onto the same versions instead of adding a copy of each.
+  'eslint-plugin-n>get-tsconfig': 4.14.7
+  '@mastra/core>lru-cache': 11.6.0
+  '@unocss/autocomplete>lru-cache': 11.6.0
+  'unstorage>lru-cache': 11.6.0
+  # Drift consolidation: @vitejs/plugin-react 6.3.1 (via @astrojs/react 7.1.10)
+  # wants @rolldown/pluginutils 1.1.2 while rolldown 1.3.x still resolves 1.0.1;
+  # every range above accepts 1.1.2.
+  # Drift consolidation: @astrojs/node still resolved internal-helpers
+  # 0.13.2 while its range (^0.13.3) and the rest of the tree use 0.13.3.
+  '@oxc-project/types': 0.162.0
   aria-query: 5.3.2
   cluster-key-slot: 1.1.2
   cookie-signature: 1.2.2
+  # CVE-2026-137197 (HIGH): cross-spawn 7.1.0 ships in the image and is
+  # flagged by the Trivy security gate; fixed in 7.1.1. (Also supersedes the
+  # CVE-2026-137199 pin to 7.1.0.)
+  cross-spawn: 7.1.1
   csp_evaluator: 1.1.8
   devtools-protocol: 0.0.1687809
   dom-accessibility-api: 0.6.3
@@ -253,10 +279,16 @@ overrides:
   html-entities: 2.6.0
   lighthouse-stack-packs: 1.12.3
   mime-db: 1.54.0
-  mongodb: 7.6.0
-  oxc-parser: 0.151.0
+  mongodb: 7.10.0
+  oxc-parser: 0.162.0
   webdriver-bidi-protocol: 0.4.3
   '@cloudflare/workers-types': 4.20260611.1
+  # Drift consolidation: wrangler 4.171.1 moved to miniflare 5.20261203.0-beta
+  # and workerd 1.20261203.1 while @cloudflare/vite-plugin 1.72.1 still pins the
+  # 20261201 pair, so two copies of each resolved. Pin the newest; the plugin's
+  # exact pin is overridden to it so the dev runtime matches wrangler's.
+  miniflare: 5.20261203.0-beta
+  workerd: 1.20261203.1
   'eslint-plugin-jsx-a11y>minimatch': 3.1.5
   '@astrojs/react>devalue': ^5.6.4
   '@astrojs/react>rollup': ^4.59.0
@@ -276,7 +308,7 @@ overrides:
   gaxios>uuid: '>=11.1.1'
   retry-request>uuid: '>=11.1.1'
   teeny-request>uuid: '>=11.1.1'
-  '@grpc/proto-loader>protobufjs': '>=8.0.2'
+  '@grpc/proto-loader>protobufjs': '>=8.4.1'
   '@hono/node-server': ^2.0.12
   'sharp': ^0.35.3
   '@babel/core': ^7.29.7
@@ -284,8 +316,7 @@ overrides:
   '@opentelemetry/api': ^1.9.0
   '@opentelemetry/otlp-proto-exporter-base': ^0.51.1
   '@opentelemetry/propagator-jaeger': ^2.10.0
-  '@opentelemetry/otlp-transformer>protobufjs': 8.0.2
-  '@opentelemetry/otlp-transformer@0.217.0>protobufjs': 8.0.2
+  '@opentelemetry/otlp-transformer>protobufjs': '>=8.4.1'
   '@tootallnate/once': ^3.0.1
   '@typescript-eslint/typescript-estree>minimatch': ^9.0.9
   '@unocss/astro': ^66.7.0
@@ -293,11 +324,10 @@ overrides:
   '@unocss/reset': ^66.7.0
   '@unocss/vite': ^66.7.0
   # astro 7.3.5 ships @astrojs/compiler-rs 0.5.1; the astro lint tooling
-  # (astro-eslint-parser 3.1.0, prettier-plugin-astro 1.1.0) still requests
-  # ^0.4.0. Override to a single 0.5.x copy — parse API ({ast, diagnostics}) is
-  # compatible; verified via live prettier format. Drop when the tooling
-  # publishes ^0.5 ranges.
-  '@astrojs/compiler-rs': ^0.5.1
+  # (astro-eslint-parser 3.1.0) still requests ^0.4.0. Override to a single
+  # 0.5.x copy — parse API ({ast, diagnostics}) is compatible; verified via
+  # live oxfmt format. Drop when the tooling publishes ^0.5 ranges.
+  '@astrojs/compiler-rs': ^0.5.3
   # astro 7.3.5 depends on obug ^3.0.0 while @babel/traverse 8.0.6 requests
   # ^2.1.1. Both expose createDebug with the same signature; pin the newer.
   obug: ^3.0.0
@@ -307,6 +337,9 @@ overrides:
 
   '@vercel/routing-utils@5.3.3>path-to-regexp': npm:path-to-regexp@6.3.0
   '@vercel/routing-utils@5.3.3>path-to-regexp@6.1.0': npm:path-to-regexp@6.3.0
+  # @vercel/connect peers eve; the root now requires eve 1.8.0. Pin the peer so
+  # it does not hold a second copy at 1.6.0.
+  eve: 1.8.0
   astro>devalue: ^5.9.4
   axios: '>=1.15.1'
   adm-zip: 0.6.0
@@ -320,7 +353,7 @@ overrides:
   micromark-extension-gfm-table: 2.1.2
   '@colors/colors': 1.6.1
   diff: ^5.2.2
-  dompurify: ^3.4.3
+  dompurify: ^3.5.0
   drizzle-orm: ^0.45.2
   effect: '>=3.20.0'
   esbuild: ^0.28.1
@@ -329,8 +362,8 @@ overrides:
   eslint>minimatch: ^3.1.4
   express: '>=4.20.0'
   fast-xml-parser: 5.7.0
-  follow-redirects: '>=1.16.2'
-  glob: ^14.0.2
+  follow-redirects: '>=1.16.3'
+  glob: ^15.0.2
   h3: '>=1.15.9'
   # Exact pin, not a caret range: prerelease ranges (^x-rc.N) re-resolve to
   # every newly published RC and drift pnpm-lock.yaml on every commit hook
@@ -346,19 +379,19 @@ overrides:
   # CVE-2026-84375 (HIGH, fixed in 4.3.2).
   js-yaml: 4.3.2
   markdown-it: 14.2.0
-  '@opentelemetry/core': 2.8.0
+  '@opentelemetry/core': 2.12.1
   joi: 17.13.9
   # Version-drift ratchet: consolidate duplicate resolutions introduced by
   # the Dependabot major-updates merge (#6053) — single-version pins, all
   # semver-compatible with their requesters.
   '@sentry/core@^10': 10.75.3
   dotenv: 18.0.1
-  tsx: 4.23.15
+  tsx: 4.23.16
   jsonwebtoken: ^9.0.0
   jws: '>=4.0.1'
   kerberos: ^7.0.0
   kysely: '>=0.28.14'
-  langsmith: '>=0.4.6'
+  langsmith: 0.14.0
   lodash: ^4.18.0
   multer: ^2.1.1
   basic-ftp: '>=5.2.0'
@@ -382,7 +415,7 @@ overrides:
   openai: npm:openai@6.37.0
   path-to-regexp: 6.3.0
   picomatch: '>=4.0.4'
-  protobufjs: 8.0.2
+  protobufjs: '>=8.4.1'
   qs: ^6.14.2
   react: ^19.2.4
   react-dom: ^19.2.4
@@ -390,11 +423,16 @@ overrides:
   sitemap: ^9.0.0
   socket.io-parser: '>=4.2.6'
   systeminformation: ^5.33.16
-  tar: ^7.5.11
+  # tar 8 drops the callback and Node stream API. The root devDependency moved
+  # to ^8.1.2 (development-dependencies group), and @mapbox/node-pre-gyp (pulled in by
+  # @vercel/nft) declares ^7.4.0, so one override carries both to a single 8.x
+  # copy: its extract() is promise-based and its onentry option survives as an
+  # alias, and the duplicate-version ratchet forbids two tar copies anyway.
+  tar: ^8.1.2
   tmp: '>=0.2.4'
   undici: ^7.30.1
   unocss: ^66.7.0
-  wrangler: ^4.59.1
+  wrangler: ^4.166.0
   yaml: npm:yaml@2.8.4
   yaml@2.7.1: npm:yaml@2.8.4
   yaml@>=2.0.0 <2.8.3: ^2.8.3
@@ -419,6 +457,9 @@ overrides:
   # lines. Force the patched versions; drop when the agents peer ranges move.
   '@modelcontextprotocol/node': ^2.1.0
   '@modelcontextprotocol/server': ^2.3.0
+  # seroval 1.5.6 carries five advisories that 1.6.8 fixes, while solid-js
+  # pins ~1.5.0 and the plugin's own range is ^1.0: authorize one version.
+  seroval: 1.6.8
 patchedDependencies:
   # Patched for URL-unsafe characters in file paths. 0.10–0.12 retired; 0.13.1 pinned.
   '@astrojs/internal-helpers@0.13.1': patches/@astrojs__internal-helpers@0.13.0.patch

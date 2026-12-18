@@ -56,13 +56,16 @@ export const GET = async ({ request, cookies }: BaseAPIContext) => {
 
     const status = statusParam as RuleStatus | undefined
 
-    const rules = await stateConsentRulesRepository.list({
-      stateCode,
-      status,
-      tenantId: tenantId ?? undefined,
-      page,
-      limit,
-    })
+    const rules = await stateConsentRulesRepository.list(
+      {
+        stateCode,
+        status,
+        tenantId: tenantId ?? undefined,
+        page,
+        limit,
+      },
+      buildActor(admin),
+    )
 
     return new Response(
       JSON.stringify({
@@ -106,7 +109,7 @@ export const POST = async ({ request, cookies }: BaseAPIContext) => {
   }
 
   try {
-    const body = await request.json()
+    const body: unknown = await request.json()
 
     const parsed = CreateStateRuleInputSchema.safeParse(body)
     if (!parsed.success) {

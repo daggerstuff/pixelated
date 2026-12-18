@@ -12,6 +12,8 @@
  * - NoteTemplateService (F1.8) — modality-specific note templates
  * - SchedulingService (F1.9) — appointment management
  * - ClaimsService (F1.10) — clearinghouse API claims tracking
+ * - ClaimService (F1.10) — persisted FHIR Claim storage + soft delete
+ * - ServiceRequestService — persisted FHIR ServiceRequest soft delete
  * - PortalMessagingService (F1.11) — secure patient messaging
  * - PortalHomeworkService (F1.11) — therapy homework assignments
  * - PortalStatementService (F1.11) — patient financial statements
@@ -28,9 +30,20 @@ export {
   noteTemplateService,
 } from './note-template-service'
 
-export { SchedulingService } from './scheduling-service'
+export {
+  SchedulingService,
+  type UpdateAppointmentInput,
+} from './scheduling-service'
 
-export { ClaimsService, claimsService } from './claims-service'
+export {
+  ClaimsService,
+  claimsService,
+  type ClaimStatus,
+} from './claims-service'
+
+export { ClaimService, type ClaimSearchParams } from './claim-service'
+
+export { ServiceRequestService } from './service-request-service'
 
 export {
   PortalMessagingService,

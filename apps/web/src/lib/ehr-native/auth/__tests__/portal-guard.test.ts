@@ -13,10 +13,27 @@ vi.mock('@/lib/ehr-native/api', () => ({
       breakGlass,
     }),
   ),
+  ehrForbidden: vi.fn(
+    (message: string) =>
+      new Response(JSON.stringify({ error: { code: 'forbidden', message } }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+  ),
 }))
 
-const { requirePortalClient, resolvePortalPatientId, PORTAL_CLIENT_ROLE } =
-  await import('@/lib/ehr-native/auth/portal-guard')
+vi.mock('@/lib/ehr-native/consent', () => ({
+  consentService: { verifyConsent: vi.fn() },
+}))
+
+const {
+  requirePortalClient,
+  requirePortalConsent,
+  resolvePortalPatientId,
+  PORTAL_CLIENT_ROLE,
+  PORTAL_DOCUMENT_CONSENT_LEVEL,
+  PORTAL_STATEMENT_CONSENT_LEVEL,
+} = await import('@/lib/ehr-native/auth/portal-guard')
 
 describe('portal-guard', () => {
   const userId = 'patient-uuid-1234'
@@ -129,5 +146,56 @@ describe('portal-guard', () => {
         expect(result.allowed).toBe(allowedRoles.includes(role))
       })
     }
+  })
+
+  describe('requirePortalConsent', () => {
+    it('admits when the consent service verifies', async () => {
+      const { consentService } = await import('@/lib/ehr-native/consent')
+      vi.spyOn(consentService, 'verifyConsent').mockResolvedValue({
+        verified: true,
+        consentLevel: 'full',
+        expired: false,
+        reason: 'Consent verified',
+      } as never)
+      const result = await requirePortalConsent(
+        userId,
+        tenantId,
+        PORTAL_DOCUMENT_CONSENT_LEVEL,
+        'patient',
+        userId,
+      )
+      expect(result.allowed).toBe(true)
+    })
+
+    it('answers 403 with a consent message when consent is missing', async () => {
+      const { consentService } = await import('@/lib/ehr-native/consent')
+      vi.spyOn(consentService, 'verifyConsent').mockResolvedValue({
+        verified: false,
+        consentLevel: 'none',
+        expired: false,
+        reason: 'Patient does not have sufficient consent',
+      } as never)
+      const result = await requirePortalConsent(
+        userId,
+        tenantId,
+        PORTAL_DOCUMENT_CONSENT_LEVEL,
+        'patient',
+        userId,
+      )
+      expect(result.allowed).toBe(false)
+      if (!result.allowed) {
+        expect(result.response.status).toBe(403)
+        const body = (await result.response.json()) as {
+          error?: { code?: string; message?: string }
+        }
+        expect(body.error?.code).toBe('forbidden')
+        expect(body.error?.message).toContain('consent')
+      }
+    })
+
+    it('exports the portal consent level constants', () => {
+      expect(PORTAL_DOCUMENT_CONSENT_LEVEL).toBe('limited')
+      expect(PORTAL_STATEMENT_CONSENT_LEVEL).toBe('minimal')
+    })
   })
 })

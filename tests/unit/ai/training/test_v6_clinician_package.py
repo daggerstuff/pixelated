@@ -8,6 +8,14 @@ import pytest
 
 from scripts.training.repackage_v6_clinician_review import TARGET, build, digest
 
+# The review packets are internal policy data and are deliberately untracked
+# (docs commit 03f88d7), so a fresh clone has no fixture to package. Skip
+# rather than fail: the code path is exercised wherever the data exists.
+pytestmark = pytest.mark.skipif(
+    not (TARGET / "qualified-review").is_dir(),
+    reason="clinician review packets are untracked internal policy data",
+)
+
 
 def test_package_preserves_evidence_and_contains_blank_complete_form(tmp_path):
     shutil.copytree(TARGET / "qualified-review", tmp_path / "qualified-review")

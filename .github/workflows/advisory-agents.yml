@@ -35,7 +35,7 @@ jobs:
       - name: Setup Node / pnpm
         uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: '24.16.0'
+          node-version: '26.13.1'
       - name: Run advisory suite (agents)
         id: test-run
         # Blocking: advisory suites now fail CI. They were silently
@@ -51,4 +51,4 @@ jobs:
         with:
           name: advisory-test-log-agents
           path: advisory-test-agents.log
-          retention-days: 14
+          retention-days: 7

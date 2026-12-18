@@ -110,7 +110,7 @@ class PullRequestBridge:
             try:
                 with open(checkpoint_path, encoding="utf-8") as f:
                     existing = json.load(f)
-            except (OSError, json.JSONDecodeError):
+            except OSError, json.JSONDecodeError:
                 existing = {}
 
         existing[ticket_identifier] = {

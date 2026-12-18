@@ -14,6 +14,10 @@ import {
   documentReferenceSchema,
   type DocumentReference,
 } from '@/lib/ehr-native/types'
+import {
+  openFromStorage,
+  sealForStorage,
+} from '@/lib/security/field-encryption'
 
 // ── Validation helpers (local, matching pattern in scheduling-service.ts) ──
 
@@ -35,6 +39,33 @@ function sanitizeLimit(value: number | undefined, max = 100): number {
 
 function sanitizeOffset(value: number | undefined): number {
   return Math.max(0, Math.floor(value ?? 0))
+}
+
+function isHomework(docRef: DocumentReference): boolean {
+  return (docRef.category ?? []).some((c) =>
+    (c.coding ?? []).some((cod) => cod.code === 'homework'),
+  )
+}
+
+function homeworkStatus(docRef: DocumentReference): string | undefined {
+  const data = docRef.content?.[0]?.attachment?.data
+  if (!data) return undefined
+  try {
+    const parsed = JSON.parse(Buffer.from(data, 'base64').toString('utf8')) as {
+      status?: unknown
+    }
+    return typeof parsed.status === 'string' ? parsed.status : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function matchesStatus(
+  docRef: DocumentReference,
+  statusFilter?: string,
+): boolean {
+  if (!statusFilter) return true
+  return homeworkStatus(docRef) === statusFilter
 }
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -78,7 +109,7 @@ class HomeworkRepository extends BaseRepository<
   DocumentReference & { id?: string }
 > {
   protected readonly tableName = 'ehr_document_reference'
-  protected readonly idColumn = 'document_reference_id'
+  protected readonly idColumn = 'document_id'
   protected readonly resourceType = 'DocumentReference'
 
   async createAssignment(
@@ -144,19 +175,21 @@ class HomeworkRepository extends BaseRepository<
     return this.withRLS(async (client) => {
       const result = await client.query(
         `INSERT INTO ${this.tableName}
-          (tenant_id, patient_id, status, date, fhir_resource)
-         VALUES ($1, $2, $3, $4, $5)
+          (tenant_id, patient_id, status, type, created_date, fhir_resource)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING fhir_resource`,
         [
           this.rlsContext.tenantId,
           patientId,
           'current',
+          'homework',
           now,
-          JSON.stringify(parsed),
+          sealForStorage(parsed),
         ],
       )
-      return (result.rows[0] as { fhir_resource: DocumentReference })
-        .fhir_resource
+      return openFromStorage(
+        (result.rows[0] as { fhir_resource: DocumentReference }).fhir_resource,
+      )
     })
   }
 
@@ -204,12 +237,12 @@ class HomeworkRepository extends BaseRepository<
          SET fhir_resource = $2, updated_at = NOW()
          WHERE ${this.idColumn} = $1
          RETURNING fhir_resource`,
-        [id, JSON.stringify(parsed)],
+        [id, sealForStorage(parsed)],
       )
-      return (
-        (result.rows[0] as { fhir_resource?: DocumentReference } | undefined)
-          ?.fhir_resource ?? null
-      )
+      const row = (
+        result.rows as Array<{ fhir_resource?: DocumentReference }>
+      )[0]
+      return row?.fhir_resource ? openFromStorage(row.fhir_resource) : null
     })
   }
 
@@ -220,24 +253,20 @@ class HomeworkRepository extends BaseRepository<
     statusFilter?: string,
   ): Promise<DocumentReference[]> {
     return this.withRLS(async (client) => {
-      let query = `SELECT fhir_resource FROM ${this.tableName}
-        WHERE patient_id = $1
-          AND fhir_resource->'category' @> '[{"coding":[{"code":"homework"}]}]'`
-      const params: unknown[] = [patientId]
-      let paramIdx = 2
-
-      if (statusFilter) {
-        query += ` AND convert_from(decode(fhir_resource->'content'->0->'attachment'->>'data', 'base64'), 'UTF8')::jsonb->>'status' = $${paramIdx}`
-        params.push(statusFilter)
-        paramIdx += 1
-      }
-
-      query += ` ORDER BY updated_at DESC LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`
-      params.push(limit, offset)
-      const result = await client.query(query, params)
-      return (result.rows as Array<{ fhir_resource: DocumentReference }>).map(
-        (r) => r.fhir_resource,
+      // The stored fhir_resource may be sealed; filter in application code.
+      const result = await client.query(
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE patient_id = $1 AND active = true AND type = 'homework'
+         ORDER BY updated_at DESC`,
+        [patientId],
       )
+      const all = (
+        result.rows as Array<{ fhir_resource: DocumentReference }>
+      ).map((r) => openFromStorage(r.fhir_resource, 'portal-homework'))
+      const filtered = all.filter(
+        (doc) => isHomework(doc) && matchesStatus(doc, statusFilter),
+      )
+      return filtered.slice(offset, offset + limit)
     })
   }
 
@@ -246,28 +275,46 @@ class HomeworkRepository extends BaseRepository<
     statusFilter?: string,
   ): Promise<number> {
     return this.withRLS(async (client) => {
-      let query = `SELECT COUNT(*)::int as count FROM ${this.tableName}
-         WHERE patient_id = $1
-           AND fhir_resource->'category' @> '[{"coding":[{"code":"homework"}]}]'`
-      const params: unknown[] = [patientId]
-      if (statusFilter) {
-        query += ` AND convert_from(decode(fhir_resource->'content'->0->'attachment'->>'data', 'base64'), 'UTF8')::jsonb->>'status' = $2`
-        params.push(statusFilter)
-      }
-      const result = await client.query(query, params)
-      return (result.rows[0] as { count?: number } | undefined)?.count ?? 0
+      // The stored fhir_resource may be sealed; filter in application code.
+      const result = await client.query(
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE patient_id = $1 AND active = true AND type = 'homework'`,
+        [patientId],
+      )
+      return (result.rows as Array<{ fhir_resource: DocumentReference }>)
+        .map((r) => openFromStorage(r.fhir_resource, 'portal-homework'))
+        .filter((doc) => isHomework(doc) && matchesStatus(doc, statusFilter))
+        .length
     })
   }
 
+  /**
+   * Resolves an assignment by id, hiding soft-deleted rows and rows outside
+   * this repository's `homework` category, so `getAssignment`,
+   * `updateAssignment` and `deleteAssignment` cannot reach a document homework
+   * does not own.
+   */
   override async findById(id: string): Promise<DocumentReference | null> {
-    return super.findById(id)
+    return this.withRLS(async (client) => {
+      const res = await client.query<{ fhir_resource: DocumentReference }>(
+        `SELECT fhir_resource FROM ${this.tableName}
+         WHERE ${this.idColumn} = $1 AND active = true AND type = 'homework'`,
+        [id],
+      )
+      const row = res.rows[0]
+      if (!row) return null
+      const doc = openFromStorage(row.fhir_resource)
+      return isHomework(doc) ? doc : null
+    })
   }
 
   private extractPayload(docRef: DocumentReference): Record<string, unknown> {
     const data = docRef.content?.[0]?.attachment?.data
     if (!data) return {}
     try {
-      return JSON.parse(Buffer.from(data, 'base64').toString('utf-8'))
+      return JSON.parse(
+        Buffer.from(data, 'base64').toString('utf-8'),
+      ) as Record<string, unknown>
     } catch {
       return {}
     }
@@ -305,6 +352,10 @@ export class PortalHomeworkService {
 
   /**
    * Get a single homework assignment.
+   *
+   * @returns the assignment, or null when it does not exist or belongs to
+   *   another patient. A foreign assignment is reported as absent so the API
+   *   answers 404 instead of leaking its existence.
    */
   async getAssignment(
     assignmentId: string,
@@ -317,9 +368,7 @@ export class PortalHomeworkService {
     if (!docRef) return null
 
     const assignment = this.toAssignment(docRef)
-    if (assignment.patientId !== patientId) {
-      throw new Error('Assignment does not belong to this patient')
-    }
+    if (assignment.patientId !== patientId) return null
 
     return assignment
   }
@@ -349,6 +398,24 @@ export class PortalHomeworkService {
     if (!updated) return null
 
     return this.toAssignment(updated)
+  }
+
+  /**
+   * Soft-deletes a homework assignment by setting active = false.
+   * The record remains for audit purposes and is excluded from default reads.
+   */
+  async deleteAssignment(
+    assignmentId: string,
+    patientId: string,
+  ): Promise<boolean> {
+    validateId(assignmentId, 'assignmentId')
+    validateId(patientId, 'patientId')
+
+    const existing = await this.getAssignment(assignmentId, patientId)
+    if (!existing) return false
+
+    const deactivated = await this.homeworkRepo.deactivate(assignmentId)
+    return deactivated !== null
   }
 
   /**
@@ -424,7 +491,9 @@ export class PortalHomeworkService {
     const data = docRef.content?.[0]?.attachment?.data
     if (!data) return {}
     try {
-      return JSON.parse(Buffer.from(data, 'base64').toString('utf-8'))
+      return JSON.parse(
+        Buffer.from(data, 'base64').toString('utf-8'),
+      ) as Record<string, unknown>
     } catch {
       return {}
     }

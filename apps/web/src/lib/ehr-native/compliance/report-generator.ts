@@ -10,11 +10,15 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { AuditEventType, AuditSeverity } from '@/lib/audit/events'
 import type { AuditEvent } from '@/lib/audit/events'
 import { AuditLogger } from '@/lib/audit/logger'
 
 import { generateAccessReviewReport } from './access-review-report'
-import { generateConsentComplianceReport } from './consent-compliance-report'
+import {
+  generateConsentComplianceReport,
+  SCHEDULED_REPORT_PRINCIPAL,
+} from './consent-compliance-report'
 import { generateHIPAAAuditReport } from './hipaa-report'
 import {
   generateSOC2SecurityReport,
@@ -80,6 +84,36 @@ export async function verifyAuditChain(): Promise<ChainVerificationResult> {
 }
 
 /**
+ * The subset of an `audit_logs` MongoDB document this module reads. Declaring
+ * it explicitly keeps the field access checked: an untyped document type is an
+ * index signature, which forbids dot access and turns every field into
+ * `unknown`.
+ */
+interface AuditLogDocument {
+  _id?: unknown
+  id?: string
+  timestamp?: Date | string
+  userId?: string
+  type?: AuditEvent['type']
+  action?: string
+  severity?: AuditEvent['severity']
+  resourceId?: string
+  resourceType?: string
+  metadata?: Record<string, unknown>
+  ipAddress?: string
+  userAgent?: string
+  tenantId?: string
+  status?: AuditEvent['status']
+  errorMessage?: string
+  previousHash?: string
+  hash?: string
+}
+
+export type AuditEventWithIsoTimestamp = Omit<AuditEvent, 'timestamp'> & {
+  timestamp: string
+}
+
+/**
  * Query audit events from MongoDB within a date range.
  * The base AuditLogger doesn't expose date-range queries, so we
  * access the MongoDB collection directly.
@@ -88,10 +122,10 @@ export async function queryAuditEvents(
   startDate: string,
   endDate: string,
   tenantId?: string,
-): Promise<AuditEvent[]> {
+): Promise<AuditEventWithIsoTimestamp[]> {
   const { mongodb } = await import('@/config/mongodb.config')
   const db = await mongodb.connect()
-  const collection = db.collection('audit_logs')
+  const collection = db.collection<AuditLogDocument>('audit_logs')
 
   const filter: Record<string, unknown> = {
     timestamp: {
@@ -107,16 +141,16 @@ export async function queryAuditEvents(
   const events = await collection.find(filter).sort({ _id: 1 }).toArray()
 
   // Map MongoDB docs to AuditEvent shape
-  return events.map((doc) => ({
+  return events.map((doc): AuditEventWithIsoTimestamp => ({
     id: doc.id ?? String(doc._id),
     timestamp:
       doc.timestamp instanceof Date
         ? doc.timestamp.toISOString()
         : String(doc.timestamp),
     userId: doc.userId ?? '',
-    type: doc.type,
-    action: doc.action,
-    severity: doc.severity,
+    type: doc.type ?? AuditEventType.SYSTEM,
+    action: doc.action ?? '',
+    severity: doc.severity ?? AuditSeverity.INFO,
     resourceId: doc.resourceId,
     resourceType: doc.resourceType,
     metadata: doc.metadata,
@@ -127,7 +161,7 @@ export async function queryAuditEvents(
     errorMessage: doc.errorMessage,
     previousHash: doc.previousHash,
     hash: doc.hash,
-  })) as AuditEvent[]
+  }))
 }
 
 // ---------------------------------------------------------------------------
@@ -188,14 +222,18 @@ export async function generateReport(
       report = await generateSOC2AvailabilityReport(period, tenantId)
       break
     case 'consent_compliance':
-      report = await generateConsentComplianceReport(period, tenantId)
+      report = await generateConsentComplianceReport(
+        period,
+        tenantId,
+        request.caller,
+      )
       break
     case 'access_review':
       report = await generateAccessReviewReport(period, tenantId)
       break
     default: {
       const exhaustive: never = type
-      throw new Error(`Unsupported report type: ${exhaustive}`)
+      throw new Error(`Unsupported report type: ${String(exhaustive)}`)
     }
   }
 
@@ -205,7 +243,7 @@ export async function generateReport(
   const metadata: ReportMetadata = {
     reportId,
     type,
-    status: 'completed' as ReportStatus,
+    status: 'completed',
     format: request.format ?? 'json',
     period,
     tenantId,
@@ -238,6 +276,7 @@ export async function runScheduledReport(
     type: config.type,
     period,
     tenantId: config.tenantId,
+    caller: SCHEDULED_REPORT_PRINCIPAL,
     format: config.format,
     schedule: config.schedule,
     requestedBy: 'system-scheduler',
@@ -281,7 +320,7 @@ export function computePeriodForSchedule(
     }
     default: {
       const exhaustive: never = schedule
-      throw new Error(`Unsupported schedule: ${exhaustive}`)
+      throw new Error(`Unsupported schedule: ${String(exhaustive)}`)
     }
   }
 

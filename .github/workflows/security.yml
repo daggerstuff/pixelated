@@ -5,7 +5,7 @@ permissions:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  NODE_VERSION: 24.16.0
+  NODE_VERSION: 26.13.1
   PYTHON_VERSION: 3.14.7
 
 # Fast security lane — runs on every push and PR. Holds the checks that gate
@@ -89,6 +89,7 @@ jobs:
         with:
           name: security-audit-results
           path: audit-results.json
+          retention-days: 7
 
       - name: Summarize dependency vulnerabilities
         if: github.event_name == 'pull_request'
@@ -175,6 +176,7 @@ jobs:
             pip-audit-ai.json
             pip-audit-bias.json
             pip-audit-multimodal.json
+          retention-days: 7
         continue-on-error: true
 
   # -----------------------------------------------------------------------

@@ -1,13 +1,13 @@
 # Pixelated Empathy — Express API Server (apps/web Express routes on port 5000)
 
-FROM node:24-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 
 ENV NODE_ENV=production
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl python3 make g++ \
     && rm -rf /var/lib/apt/lists/* \
-    && npm install -g pnpm@12.18.0
+    && npm install -g pnpm@12.29.0
 
 WORKDIR /app
 

@@ -63,7 +63,11 @@ export {
   generateSOC2SecurityReport,
   generateSOC2AvailabilityReport,
 } from './soc2-report'
-export { generateConsentComplianceReport } from './consent-compliance-report'
+export {
+  generateConsentComplianceReport,
+  SCHEDULED_REPORT_PRINCIPAL,
+} from './consent-compliance-report'
+export type { ComplianceReportCaller } from './consent-compliance-report'
 export { generateAccessReviewReport } from './access-review-report'
 
 // Export

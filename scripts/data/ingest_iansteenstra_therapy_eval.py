@@ -74,7 +74,7 @@ def to_float(x: object | None) -> float | None:
         return None
     try:
         return float(str(x))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

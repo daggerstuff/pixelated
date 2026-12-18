@@ -35,16 +35,8 @@ def compute_signals(text: str) -> Signals:
     - domain: look for therapy-related keywords
     - harm: detect simple toxic/unsafe tokens
     """
-    # Production-quality signal computation using quality assessment frameworks
-    # Fallback to heuristics when production validators unavailable (per README)
-    try:
-        import importlib.util
-
-        importlib.util.find_spec("ai.dataset_pipeline.quality.validators")
-        # Production validator path (KAN-12) — invoked when installed
-    except ImportError:
-        # Production validators unavailable; heuristics apply (README §Production Features)
-        pass
+    # Heuristic signals. The production validator tree retired with
+    # ai/dataset_pipeline (daggerstuff/ai#695); heuristics are the implementation.
     lower = text.lower()
     supportive = ["i understand", "it makes sense", "thank you for sharing", "you are not alone"]
     therapy_terms = [

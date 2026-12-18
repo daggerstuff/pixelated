@@ -6,7 +6,6 @@ from typing import Any
 
 from experiments.experiment_runner import run_experiment_pair, run_sft_then_rl
 
-
 CONFIG_EXP_1_A: dict[str, Any] = {
     "base_model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
     "sft_epochs": 1,

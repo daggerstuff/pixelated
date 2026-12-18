@@ -6,7 +6,6 @@ from typing import Any
 from ai.training.contextual_support_policy import (
     IRRELEVANT_BOILERPLATE,
     ROUTES,
-    UNIVERSAL,
     UNSOLICITED_RISK_FRAMING,
     UNSUPPORTED_REASSURANCE,
     ContextualSupportTransport,
@@ -41,7 +40,11 @@ class ConversationalRevisionTransport:
     def complete(
         self, arm: dict[str, Any], messages: list[dict[str, Any]], tools: list[dict[str, Any]], decoding: dict[str, Any]
     ) -> dict[str, Any]:
-        marker = UNIVERSAL + "\n" + ROUTES["ordinary"]
+        # routed_messages() joins UNIVERSAL and the route text with
+        # STYLE_GATE_INSTRUCTION between them, so matching on the two joined
+        # directly never hits. Key on the route text alone, which is what
+        # identifies the route.
+        marker = ROUTES["ordinary"]
         feedback_marker = "\nAutomated nonclinical completion check, with no new user facts: "
         ordinary = not tools and messages and marker in messages[0].get("content", "")
         if ordinary and feedback_marker in messages[0]["content"]:

@@ -9,7 +9,7 @@ requires-python = ">=3.14, <3.15"
 dependencies = [
   "flask[async]",
   "flask-cors>=6.0.5", # Updated to latest secure version
-  "pandas",
+  "pandas<3", # nemoguardrails 0.22 caps pandas<3; 0.23+ needs jsonschema>=4.26
   "numpy",
   "scikit-learn",
   "pyjwt",
@@ -106,7 +106,7 @@ dependencies = [
   "lancedb>=0.30.2",
   "openai-whisper>=20250625",
   "faster-whisper>=1.2.0",
-  "kernels>=0.12.1,<0.19",
+  "kernels>=0.12.1,<0.20",
   "peft>=0.10.0",
   "accelerate>=0.28.0",
   "bitsandbytes>=0.43.0",
@@ -120,7 +120,7 @@ dependencies = [
   "virtualenv>=21.2.0",
   "voyageai>=0.3.7",
   "aiosqlite>=0.22.1",
-  "semgrep>=1.60.0",
+  "semgrep>=1.185.0",
   "webdriver-manager>=4.0.2",
   "selenium>=4.43.0",
   "undetected-chromedriver>=3.5.5",
@@ -128,7 +128,9 @@ dependencies = [
   "python-telegram-bot>=22.7",
   "anthropic>=0.107.1",
   "libcst>=1.8.6",
-  "nemoguardrails>=0.22.0",
+  # 0.23+ requires jsonschema>=4.26, which semgrep>=1.185.0 caps at <4.26.
+  # Keep the resolver inside the region that can actually satisfy both.
+  "nemoguardrails>=0.22.0,<0.23.0",
   "pinecone-client>=6.0.0",
   "ruff>=0.15.17",
   "beautifulsoup4>=4.15.0",
@@ -159,7 +161,7 @@ dev = [
   "pytest-mock",
   "coverage",
   "flake8",
-  "semgrep>=1.60.0",
+  "semgrep>=1.185.0",
   "pyright",
   "sourcery; sys_platform == 'darwin'",
   "types-requests",
@@ -227,9 +229,21 @@ exclude = [
   "dist",
   ".coveragerc",
   ".git",
-  "dist",
   "**/__pycache__",
   "**/.*",
+  # Git submodules own their own lint config; ruff runs inside their repos,
+  # not from here (mirrors .oxfmtrc.jsonc). The `./` directory form prunes the
+  # submodule while traversing, which a `/**` pattern does not: the glob only
+  # matches files inside it, so ruff still loads `ai/pyproject.toml` and its
+  # `required-version` pin fails the whole run. A bare `ai` would prune every
+  # directory of that name at any depth (apps/web/src/lib/ai); `./` prunes the
+  # root one only and leaves the authored trees linted.
+  "./ai/",
+  "./docs/",
+  "./foresight/",
+  # Generated OpenAPI output. The generator emits its own suppression headers,
+  # so linting it here measures the generator, not authored code.
+  "packages/sdk-python/pixelated_empathy_sdk",
 ]
 [tool.ruff.lint]
 select = [
@@ -270,7 +284,25 @@ ignore = ["E501", "UP017", "PLR2004"]
 # suppressed inline.
 "apps/web/src/pe/api/**" = ["PLC0415"]
 "apps/web/src/pe/tasks/**" = ["PLC0415"]
+# Modal app modules import heavy runtime deps (torch, via
+# sentence-transformers) inside the container-side function instead of at
+# module scope — Modal's documented pattern, so building the app object locally
+# never loads them. By-design exemption, documented here rather than
+# suppressed inline.
+"infra/modal/apps/**" = ["PLC0415"]
+# The training workload's entrypoints are a flat flag surface (dataset, model,
+# epochs, learning rate, batch size, output dir): Modal derives its CLI options
+# from parameter names, so grouping them into an object would hide the flags.
+"infra/modal/apps/train.py" = ["PLR0913", "PLR0917"]
 "tests/python/test_*.py" = ["ARG005"]
+# Experiment drivers are linear narratives over network/LLM side effects that
+# cannot be executed in tests, so extracting helpers adds churn without a
+# regression net. print() is their stdout interface as __main__ tools.
+# compare_endpoints' two entrypoints are a flat flag surface (entity, project,
+# model, steps, prompt); grouping them into an object would hide the call shape
+# the endpoint comparison is defined by.
+"experiments/compare_endpoints.py" = ["PLR0913", "T201"]
+"experiments/experiment_runner.py" = ["T201"]
 "Stage1_Training_Notebook.ipynb" = ["E402", "PLC0415", "Q000", "I001", "T201"]
 "foresight-mcp/foresight_mcp/server.py" = [
   "PLR0911",
@@ -346,7 +378,7 @@ ignore = ["E501", "UP017", "PLR2004"]
 "tools/skillreducer/src/skillrevise/method/diagnosis.py" = ["BLE001"]
 "tools/skillreducer/src/skillrevise/method/principles.py" = ["BLE001"]
 [tool.ruff.lint.isort]
-known-first-party = ["ai", "src"]
+known-first-party = ["ai", "src", "infra"]
 combine-as-imports = true
 force-single-line = false
 [tool.black]
@@ -356,13 +388,26 @@ skip-string-normalization = false
 [tool.isort]
 profile = "black"
 line_length = 120
-known_first_party = ["ai", "src"]
+known_first_party = ["ai", "src", "infra"]
 combine_as_imports = true
 force_single_line = false
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --durations=25"
 testpaths = ["tests", "ai/core/tests"]
-norecursedirs = ["ai/core/pipelines/tests", "ai/lab/tests", "ai/infra"]
+norecursedirs = [
+  ".*",
+  "build",
+  "dist",
+  "node_modules",
+  "*.egg",
+  "venv",
+  ".venv",
+  "worktrees",
+  "planning",
+  "ai/core/pipelines/tests",
+  "ai/lab/tests",
+  "ai/infra",
+]
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
   # PyTorch 2.x emits this from its own torch/jit/_script.py:365 — third-party,

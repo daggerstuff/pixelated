@@ -1,4 +1,4 @@
-import { requirePageAuth } from '@/lib/auth/serverAuth'
+import { getSession } from '@/lib/auth/session'
 import { EventType } from '@/lib/services/analytics/analytics-types'
 import { AnalyticsService } from '@/lib/services/analytics/AnalyticsService'
 
@@ -7,7 +7,6 @@ import type {
   ChartData,
   InteractionMetric,
   ActivityEntry,
-  AnalyticsError,
 } from './types'
 
 // Disable prerendering since this API route uses request.headers
@@ -15,12 +14,16 @@ export const prerender = false
 
 export const GET = async ({ request }: { request: Request }) => {
   try {
-    // Enforce authentication. requirePageAuth RETURNS a redirect Response on
-    // failure (it does NOT throw), so we must short-circuit on the result.
-    const authRes = await requirePageAuth({
-      request,
-    })
-    if (authRes) return authRes
+    const session = await getSession(request)
+    if (!session) {
+      return new Response(
+        JSON.stringify({ error: 'Authentication required' }),
+        {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      )
+    }
 
     const analyticsService = new AnalyticsService()
     const endTime = Date.now()
@@ -176,11 +179,14 @@ export const GET = async ({ request }: { request: Request }) => {
 
     const recentActivity: ActivityEntry[] = allRecentEvents.map((event) => {
       const isSession = event.type === EventType.THERAPY_SESSION
+      const rawActionType = event.properties?.['actionType']
       return {
         user: event.userId ?? 'Anonymous',
         action: isSession
           ? 'Session Completed'
-          : String(event.properties?.['actionType'] ?? 'Action Performed'),
+          : typeof rawActionType === 'string' && rawActionType.length > 0
+            ? rawActionType
+            : 'Action Performed',
         duration:
           typeof event.properties?.['duration'] === 'number'
             ? event.properties['duration']
@@ -244,14 +250,14 @@ export const GET = async ({ request }: { request: Request }) => {
   } catch (error: unknown) {
     // Log error securely (avoid leaking sensitive info)
 
-    const apiError: AnalyticsError = {
+    const apiError = {
       code: 'PROCESSING_ERROR',
       errorMessage: 'Failed to fetch engagement metrics',
       details: {
         source: 'engagement',
         message: error instanceof Error ? error.message : 'Unknown error',
       },
-    } as Record<string, unknown>
+    }
 
     const status =
       error && typeof error === 'object' && 'status' in error

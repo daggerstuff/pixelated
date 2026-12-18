@@ -12,12 +12,14 @@ import {
   isValidPassword,
 } from '../../../lib/auth/utils'
 import { logSecurityEvent, SecurityEventType } from '../../../lib/security'
+import { resolveCsrfStore } from '../../../lib/security/csrf-store'
 import { auth0UserService } from '../../../lib/services/auth0.service'
 import { validateRequestBody } from '../../../lib/validation/validateRequestBody'
 
 const signupSchema = z.object({
   email: z.string().min(1, 'Email is required'),
   password: z.string().min(1, 'Password is required'),
+  fullName: z.string().optional(),
   role: z.string().optional(),
 })
 
@@ -28,9 +30,11 @@ const signupSchema = z.object({
 export const POST = async ({
   request,
   clientAddress,
+  locals,
 }: {
   request: Request
   clientAddress: string
+  locals?: unknown
 }) => {
   let clientInfo
   try {
@@ -43,8 +47,9 @@ export const POST = async ({
       deviceId,
     }
 
-    // Apply CSRF protection
-    const csrfResult = await csrfProtection(request)
+    // Apply CSRF protection using the adapter-resolved CSRF store (KV or Redis)
+    const csrfStore = await resolveCsrfStore(locals)
+    const csrfResult = await csrfProtection(request, { csrfStore })
     if (!csrfResult.success) {
       return csrfResult.response!
     }
@@ -66,9 +71,9 @@ export const POST = async ({
       request,
       signupSchema,
     )
-    if (validationError) {
+    if (validationError || !body) {
       const firstError =
-        Object.values(validationError.details)[0] ??
+        (validationError && Object.values(validationError.details)[0]) ??
         'Email and password are required'
       return new Response(JSON.stringify({ error: firstError }), {
         status: 400,
@@ -78,6 +83,7 @@ export const POST = async ({
 
     // Sanitize input
     const email = sanitizeInput(body.email)
+    const fullName = body.fullName ? sanitizeInput(body.fullName) : undefined
     const { password, role = 'user' } = body
 
     // Validate email
@@ -104,7 +110,14 @@ export const POST = async ({
     }
 
     // Create user with Auth0
-    const user = await auth0UserService.createUser(email, password, role)
+    const createdUser = await auth0UserService.createUser(email, password, role)
+    const user =
+      fullName && createdUser.id
+        ? ((await auth0UserService.updateUser(createdUser.id, {
+            fullName,
+            name: fullName,
+          })) ?? createdUser)
+        : createdUser
 
     // Log security event
     logSecurityEvent(SecurityEventType.USER_CREATED, user.id, {

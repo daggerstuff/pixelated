@@ -25,7 +25,7 @@ export const POST = withV1Contract(
       return ehrValidationError('Tenant association required for EHR access.')
     }
 
-    const raw = await ctx.request.json().catch(() => null)
+    const raw: unknown = await ctx.request.json().catch(() => null)
     if (!raw) {
       return ehrValidationError('Request body must be valid JSON.')
     }
@@ -73,6 +73,7 @@ export const POST = withV1Contract(
         type: type as ReportType,
         period: { startDate: start, endDate: end },
         tenantId,
+        caller: { userId: caller.user.id, role: caller.user.role },
         format: 'csv',
         requestedBy: caller.user.id,
       })

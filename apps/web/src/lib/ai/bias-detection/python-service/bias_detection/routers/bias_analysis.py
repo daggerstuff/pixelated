@@ -5,7 +5,7 @@ Bias analysis API endpoints.
 import time
 
 import structlog
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from bias_detection.deps import (
     AuthenticatedUser,
@@ -22,6 +22,7 @@ router = APIRouter(prefix="/api/bias-analysis", tags=["bias-analysis"])
 _DEP_ORCHESTRATOR = Depends(get_analysis_orchestrator)
 _DEP_DATABASE = Depends(get_database_service)
 _DEP_RATE_LIMIT = Depends(require_rate_limit)
+_DEP_AUTH_USER = Depends(require_authenticated_user)
 logger = structlog.get_logger(__name__)
 
 
@@ -51,21 +52,16 @@ async def analyze_bias(
 @router.get("/{analysis_id}", response_model=BiasAnalysisResponse)
 async def get_analysis(
     analysis_id: str,
-    response: Response,
-    current_user: AuthenticatedUser = Depends(require_authenticated_user),
+    current_user: AuthenticatedUser = _DEP_AUTH_USER,
     db=_DEP_DATABASE,
 ):
     """Get analysis by ID. Authentication required."""
-    from fastapi import HTTPException
-
     # current_user is guaranteed by AuthenticatedUser dependency
     current_user_id = current_user.get("user_id")
 
     analysis = await db.get_analysis_by_id(analysis_id)
     if not analysis:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
 
     # Authorization check: user must own the analysis
     analysis_user_id = analysis.get("user_id")
@@ -81,15 +77,12 @@ async def get_analysis(
 @router.get("/user/{user_id}")
 async def get_user_analyses(
     user_id: str,
-    response: Response,
     limit: int = 100,
     offset: int = 0,
-    current_user: AuthenticatedUser = Depends(require_authenticated_user),
+    current_user: AuthenticatedUser = _DEP_AUTH_USER,
     db=_DEP_DATABASE,
 ):
     """Get analyses for a user. Authentication required; users can only access their own analyses."""
-    from fastapi import HTTPException
-
     # current_user is guaranteed by AuthenticatedUser dependency
     current_user_id = current_user.get("user_id")
 
