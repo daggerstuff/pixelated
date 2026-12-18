@@ -4,6 +4,7 @@ import {
   ResearchQuery,
   QueryResult,
   QueryApproval,
+  ResearchDataPoint,
 } from '@/lib/research/types/research-types'
 import { getLogger } from '@/lib/utils/logger'
 
@@ -38,7 +39,6 @@ export class ResearchQueryEngine {
   private readonly config: QueryEngineConfig
   private readonly anonymizationService: AnonymizationService
   private readonly consentService: ConsentManagementService
-  private readonly _hipaaService: HIPAADataService
   private readonly queryCache: Map<
     string,
     { result: QueryResult; timestamp: Date }
@@ -60,7 +60,6 @@ export class ResearchQueryEngine {
     this.config = config
     this.anonymizationService = anonymizationService
     this.consentService = consentService
-    this._hipaaService = _hipaaService
   }
 
   /**
@@ -679,7 +678,7 @@ export class ResearchQueryEngine {
     // Apply anonymization based on level
     const anonymizedData =
       await this.anonymizationService.anonymizeResearchData(
-        result.data as Record<string, unknown>,
+        result.data as ResearchDataPoint[],
         consentLevel,
       )
 

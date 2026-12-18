@@ -36,7 +36,7 @@ export class ThreatHuntingService extends EventEmitter {
 
   constructor(
     private readonly redis: IRedisClient,
-    private readonly aiService: any,
+    aiService: any,
     private readonly mongoClient: IMongoClient,
     private readonly behavioralService: any,
     private readonly config: ThreatHuntingConfig,

@@ -112,16 +112,12 @@ export interface ScheduleSummary {
 
 export class SchedulingService {
   private readonly appointmentRepo: AppointmentRepository
-  private readonly patientRepo: PatientRepository
-  private readonly encounterRepo: EncounterRepository
 
   /**
    * @param rlsContext - RLS context for tenant isolation and consent enforcement
    */
   constructor(rlsContext: RLSContext) {
     this.appointmentRepo = new AppointmentRepository(rlsContext)
-    this.patientRepo = new PatientRepository(rlsContext)
-    this.encounterRepo = new EncounterRepository(rlsContext)
   }
 
   /**

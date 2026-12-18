@@ -96,11 +96,6 @@ export class GlobalThreatIntelligenceNetworkCore
   private validationSystem!: ThreatValidationSystem
 
   private readonly existingResponseOrchestrator?: AdvancedResponseOrchestrator
-  private readonly _existingIntelligenceService?: ExternalThreatIntelligenceService
-  private readonly _existingPredictiveService?: AdvancedPredictiveThreatIntelligence
-
-  private isInitialized = false
-
   private healthCheckInterval: NodeJS.Timeout | null = null
   private readonly threatProcessingQueue: string[] = []
   private readonly regionStatus: Map<string, RegionStatus> = new Map()
@@ -136,7 +131,6 @@ export class GlobalThreatIntelligenceNetworkCore
       // Initialize region status tracking
       await this.initializeRegionTracking()
 
-      this.isInitialized = true
       this.emit('network_initialized')
       logger.info('Global Threat Intelligence Network initialized successfully')
     } catch (error: unknown) {
@@ -1052,7 +1046,6 @@ export class GlobalThreatIntelligenceNetworkCore
         await this.redis.quit()
       }
 
-      this.isInitialized = false
       this.emit('network_shutdown')
       logger.info('Global Threat Intelligence Network shutdown completed')
     } catch (error: unknown) {

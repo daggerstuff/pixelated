@@ -53,7 +53,7 @@ function percentile(sorted: number[], p: number): number {
 // Types
 // ---------------------------------------------------------------------------
 
-export interface EndpointMetrics {
+interface EndpointMetrics {
   requestCount: number;
   errorCount: number;
   p50: number;
@@ -61,9 +61,9 @@ export interface EndpointMetrics {
   p99: number;
 }
 
-export type EndpointBreakdown = Record<string, EndpointMetrics>;
+type EndpointBreakdown = Record<string, EndpointMetrics>;
 
-export type HealthStatus = "healthy" | "degraded" | "unhealthy";
+type HealthStatus = "healthy" | "degraded" | "unhealthy";
 
 // ---------------------------------------------------------------------------
 // Main class
@@ -71,10 +71,6 @@ export type HealthStatus = "healthy" | "degraded" | "unhealthy";
 
 class PerformanceMonitor {
   private readonly startTime = Date.now();
-
-  private requestCount = 0;
-  private errorCount = 0;
-  private totalResponseTime = 0;
 
   private readonly requestDetails: {
     endpoint: string;
@@ -161,11 +157,7 @@ class PerformanceMonitor {
     duration: number,
     statusCode: number,
   ): void {
-    this.requestCount++;
-    this.totalResponseTime += duration;
-
     if (statusCode >= 400) {
-      this.errorCount++;
       this.consecutiveErrors++;
     } else {
       this.consecutiveErrors = 0;
@@ -191,9 +183,6 @@ class PerformanceMonitor {
    * Record bias analysis performance.
    */
   recordAnalysis(duration: number, biasScore: number): void {
-    this.requestCount++;
-    this.totalResponseTime += duration;
-
     if (this.analysisDetails.length >= MAX_RECORDED_ANALYSES) {
       this.analysisDetails.shift();
     }

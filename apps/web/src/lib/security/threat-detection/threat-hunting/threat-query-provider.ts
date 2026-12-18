@@ -18,7 +18,7 @@ export class ThreatQueryProvider {
 
   constructor(
     private readonly redis: IRedisClient,
-    private readonly mongoClient: IMongoClient,
+    mongoClient: IMongoClient,
   ) {}
 
   /**
