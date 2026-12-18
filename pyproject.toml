@@ -229,7 +229,6 @@ exclude = [
   "dist",
   ".coveragerc",
   ".git",
-  "dist",
   "**/__pycache__",
   "**/.*",
   # Git submodules own their own lint config; ruff runs inside their repos,
@@ -395,7 +394,20 @@ force_single_line = false
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --durations=25"
 testpaths = ["tests", "ai/core/tests"]
-norecursedirs = ["ai/core/pipelines/tests", "ai/lab/tests", "ai/infra"]
+norecursedirs = [
+  ".*",
+  "build",
+  "dist",
+  "node_modules",
+  "*.egg",
+  "venv",
+  ".venv",
+  "worktrees",
+  "planning",
+  "ai/core/pipelines/tests",
+  "ai/lab/tests",
+  "ai/infra",
+]
 asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
   # PyTorch 2.x emits this from its own torch/jit/_script.py:365 — third-party,

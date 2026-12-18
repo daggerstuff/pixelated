@@ -41,11 +41,11 @@ class VerificationEngine:
             )
             files = [line.strip().split()[-1] for line in status_res.stdout.splitlines() if line.strip()]
 
-            # Auto-format modified files with prettier before linting
+            # Auto-format modified files with oxfmt before linting
             ts_files = [f for f in files if f.endswith((".ts", ".tsx", ".astro", ".js", ".jsx", ".json"))]
             if ts_files:
                 subprocess.run(
-                    ["pnpm", "exec", "prettier", "--write", *ts_files],
+                    ["pnpm", "exec", "oxfmt", "--write", "--ignore-path", ".gitignore", *ts_files],
                     cwd=workdir,
                     capture_output=True,
                     check=False,

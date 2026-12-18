@@ -14,8 +14,9 @@
     "apps/web/src/scripts/task-manager-cli.ts",
     "tests/pending-implementation/**/*.tsx",
     "vitest.config.ts",
-    "foresight/apps/docs/tsconfig.json",
-    "foresight/apps/docs/**"
+    "ai/**",
+    "docs/**",
+    "foresight/**"
   ],
   "env": {
     "browser": true,

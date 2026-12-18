@@ -158,6 +158,10 @@ install: ## Install all dependencies
 # ── Cleanup ─────────────────────────────────────────────
 
 clean: ## Remove build artifacts and caches
-	rm -rf dist/ node_modules/.vite/ .tsbuildinfo coverage/ playwright-report/
+	rm -rf dist/ node_modules/.vite/ .tsbuildinfo config/.tsbuildinfo .coverage \
+		coverage/ html-report/ playwright-report/ test-results/ \
+		config/playwright-report/ config/test-results/ \
+		.jscpd-report/ scan-out/ .test-perf/ .test-reliability/ \
+		.build-perf/ .deps-audit/ .pytest_cache/ .hypothesis/
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 	find . -type d -name .ruff_cache -exec rm -rf {} + 2>/dev/null || true

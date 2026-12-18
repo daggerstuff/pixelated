@@ -25,8 +25,7 @@ Thumbs.db
 .agent-runner/
 .antigravitycli/
 .art/
-.baselines/*
-!.baselines/astro-hints.json
+.baselines/
 .claude/
 .claude-octopus/
 .clawhub

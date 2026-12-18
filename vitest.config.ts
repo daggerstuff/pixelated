@@ -231,6 +231,11 @@ export default defineConfig({
       'backups/**',
       'backups/**/*',
       'worktrees/**',
+      'planning/**',
+      'hackathon/**',
+      'ai/**',
+      'docs/**',
+      'foresight/**',
       'ai/.venv/**',
     ],
     projects: [
