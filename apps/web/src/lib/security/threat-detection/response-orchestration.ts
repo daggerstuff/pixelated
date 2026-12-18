@@ -892,7 +892,7 @@ abstract class NotificationManager {
 
 // Concrete implementations
 class ConcurrentResponseExecutor extends ResponseExecutor {
-  constructor(private readonly config: OrchestrationConfig) {
+  constructor(config: OrchestrationConfig) {
     super()
   }
 

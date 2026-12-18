@@ -5,7 +5,7 @@ import { IRedisClient, ThreatHuntingConfig, HuntFinding } from './types'
 
 export class ThreatMLInferenceManager {
   constructor(
-    private readonly redis: IRedisClient,
+    redis: IRedisClient,
     private readonly config: ThreatHuntingConfig,
   ) {}
 

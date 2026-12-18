@@ -56,9 +56,6 @@ export interface EvidenceRequestData {
 export class EvidenceGenerationService {
   private readonly config: EvidenceConfig
 
-  private readonly _patternService: PatternDiscoveryService | null = null
-  private readonly _queryEngine: ResearchQueryEngine | null = null
-
   constructor(
     config: EvidenceConfig = {
       significanceLevel: 0.05,
@@ -71,8 +68,6 @@ export class EvidenceGenerationService {
     queryEngine?: ResearchQueryEngine,
   ) {
     this.config = config
-    if (patternService) this._patternService = patternService
-    if (queryEngine) this._queryEngine = queryEngine
   }
 
   /**

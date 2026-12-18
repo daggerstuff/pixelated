@@ -5,13 +5,11 @@ import { PatientPsiProfile } from "../types/patient-psi";
 import { RealTimeAnalyzer } from "./real-time-analyzer";
 
 export class ContextualEnhancer {
-  private readonly _analyzer: RealTimeAnalyzer;
   private readonly sessionHistory: Map<string, SessionContext[]> = new Map();
   private readonly progressTracker: Map<string, TherapeuticProgress> = new Map();
   private readonly logger: Logger;
 
   constructor() {
-    this._analyzer = new RealTimeAnalyzer();
     this.logger = getLogger("ContextualEnhancer");
   }
 

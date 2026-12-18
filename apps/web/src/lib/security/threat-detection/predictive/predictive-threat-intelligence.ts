@@ -176,8 +176,6 @@ export class AdvancedPredictiveThreatIntelligence
   private noveltyDetector!: NoveltyDetector
   private propagationModeler!: PropagationModeler
   seasonalAnalyzer!: SeasonalAnalyzer
-  private _riskAssessor!: ProbabilisticRiskAssessor
-  private _modelRegistry!: ThreatModelRegistry
 
   constructor(
     private readonly config: {
@@ -208,8 +206,6 @@ export class AdvancedPredictiveThreatIntelligence
       this.config.propagationConfig,
     )
     this.seasonalAnalyzer = new StatisticalSeasonalAnalyzer()
-    this._riskAssessor = new ProbabilisticRiskAssessor()
-    this._modelRegistry = new ThreatModelRegistry()
 
     await this.mongoClient.connect()
     this.emit('services_initialized')
@@ -1647,7 +1643,7 @@ abstract class RiskAssessor {
 
 // Concrete implementations
 class MLNoveltyDetector extends NoveltyDetector {
-  constructor(private readonly _config: NoveltyConfig) {
+  constructor(_config: NoveltyConfig) {
     super()
   }
 
@@ -1842,7 +1838,7 @@ class LSTMTimeSeriesForecaster extends TimeSeriesForecaster {
 }
 
 class GraphPropagationModeler extends PropagationModeler {
-  constructor(private readonly _config: PropagationConfig) {
+  constructor(_config: PropagationConfig) {
     super()
   }
 
