@@ -1,0 +1,40 @@
+scripts/task_sync/backfill_jira_detail.py
+  s_66dfac7ff7d382::t_7557385152199c 73
+  s_66dfac7ff7d382::t_d33e79fe10beb4 337-338
+  s_66dfac7ff7d382::t_e8b0a272100116 282,285-286,290,294
+  s_66dfac7ff7d382::t_e8b7e63d123a0f 211-216,221-224,230
+  s_66dfac7ff7d382::t_b8fc68e260bfbb 242,263-277
+  s_66dfac7ff7d382::t_afe36651e2060c 353-358
+  s_66dfac7ff7d382::t_57f948059a9835 333-335,346
+  s_66dfac7ff7d382::t_e84e131e49cfaf 1-72,74-76,79-97,100-103,106-122,125-177,225-229,231-237,239-241,322-325,328-332,336,339-345,347-349,351,360,362-363,365-368
+  s_66dfac7ff7d382::t_7a068437bda2c1 243-251,261-262,278-280,289,302,304-306,308-321,326-327,350,352,359,361,364
+  s_66dfac7ff7d382::t_72ef390c6dc2cf 219-220
+  s_66dfac7ff7d382::t_732599e9a6e6de 105
+  s_66dfac7ff7d382::t_5eb037dece0146 301,303
+  s_66dfac7ff7d382::t_5f7f1f84f3c6ab 254-257
+  s_66dfac7ff7d382::t_06c5fb7b114076 238
+  s_66dfac7ff7d382::t_c8f328afaa01eb 281,283-284,287-288,291-293,295-300,307
+  s_66dfac7ff7d382::t_ac3f3be420a5af 252-253,258-260
+  s_66dfac7ff7d382::t_640cd7f13dc967 217-218
+  s_66dfac7ff7d382::t_b96c4142113750 123-124
+  s_66dfac7ff7d382::t_e34eb3dc8ba4f4 98-99
+  s_66dfac7ff7d382::t_0e7a4f9c1bdd04 77-78
+  s_66dfac7ff7d382::t_86dfb342ad96c3 178-210
+  s_66dfac7ff7d382::t_bc62b1f4bd64f9 104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "980dc39522b3eded40542bbb1072e9375fcd9f3f",
+  "prompts": {},
+  "sessions": {
+    "s_66dfac7ff7d382": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "158d1e05-1d4b-4687-bd59-78a51407a886",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

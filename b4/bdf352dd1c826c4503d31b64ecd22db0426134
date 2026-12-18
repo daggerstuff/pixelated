@@ -1,0 +1,19 @@
+astro.config.mjs
+  s_a84ab1dcc73091::t_016cc01b984eda 367,373
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b4bdf352dd1c826c4503d31b64ecd22db0426134",
+  "prompts": {},
+  "sessions": {
+    "s_a84ab1dcc73091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7681ce72-420b-4459-b93a-e874008d6632",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

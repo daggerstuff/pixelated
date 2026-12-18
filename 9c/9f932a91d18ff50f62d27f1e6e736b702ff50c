@@ -1,0 +1,19 @@
+scripts/devops/check-training-infra-unit.sh
+  s_0c0eef463d12f5::t_533cca78e9c844 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9c9f932a91d18ff50f62d27f1e6e736b702ff50c",
+  "prompts": {},
+  "sessions": {
+    "s_0c0eef463d12f5": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "faithful-scowl",
+        "model": "unknown"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

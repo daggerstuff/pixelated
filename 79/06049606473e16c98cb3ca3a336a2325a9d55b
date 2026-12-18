@@ -1,0 +1,29 @@
+scripts/ci/ai-bandit-ratchet.mjs
+  s_618129f52c4a1b::t_37087afdc02233 1-191
+.github/workflows/quality.yml
+  s_1a259c29645514::t_3d70b50242cdb2 155-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7906049606473e16c98cb3ca3a336a2325a9d55b",
+  "prompts": {},
+  "sessions": {
+    "s_1a259c29645514": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "790bfad7-7400-43ac-a018-66cfa639917b",
+        "model": "unknown"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_618129f52c4a1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e145a439-e003-449a-9a1f-252c3d1bf516",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

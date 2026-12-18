@@ -1,0 +1,27 @@
+apps/web/src/lib/ai/workers-ai-pi.ts
+  s_a84ab1dcc73091::t_b6da4c6ba34aa8 209
+  s_a84ab1dcc73091::t_6cceaaa8ad6bff 206-208
+  s_a84ab1dcc73091::t_2aab09fc7a50ac 210-212
+  s_a84ab1dcc73091::t_f049c060e58aab 1-205,213-292
+apps/web/src/lib/ai/__tests__/workers-ai-pi.test.ts
+  s_a84ab1dcc73091::t_b6da4c6ba34aa8 137
+  s_a84ab1dcc73091::t_182983c035db0b 134-136
+  s_a84ab1dcc73091::t_0d7923ee0660e9 138-140
+  s_a84ab1dcc73091::t_b1e548295d923c 1-133,141-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "191b743604d1c3fd66b28c0c3fea8565054ff70f",
+  "prompts": {},
+  "sessions": {
+    "s_a84ab1dcc73091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7681ce72-420b-4459-b93a-e874008d6632",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

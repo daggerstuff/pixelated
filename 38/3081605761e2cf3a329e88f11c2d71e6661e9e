@@ -1,0 +1,17 @@
+planning/training-strategy-2026-11-24.md
+  h_07d84030f79d30 1-397
+  h_07d84030f79d30 398-400
+docs
+  h_07d84030f79d30 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "383081605761e2cf3a329e88f11c2d71e6661e9e",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

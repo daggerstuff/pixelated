@@ -1,0 +1,24 @@
+apps/web/src/lib/middleware/agent-discovery.ts
+  s_72479793f3c10d::t_81a7010f5b4903 60-63
+apps/web/src/middleware.ts
+  s_72479793f3c10d::t_cb88feac783ebe 77-83
+  s_72479793f3c10d::t_9d012b69217bda 349-356
+apps/web/src/lib/tracing/middleware.ts
+  s_72479793f3c10d::t_e424a3d1bc4dc9 77-80,82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b7156de8eb2adc7011f1112a79c0f4132d8fef63",
+  "prompts": {},
+  "sessions": {
+    "s_72479793f3c10d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04e763a7-70d8-4326-acbd-91aceb29cd63",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

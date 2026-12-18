@@ -1,0 +1,14 @@
+docker-compose.foresight.yml
+  h_07d84030f79d30 1-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a80698c44a84a95d98e384d7eaea9becfa94851",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

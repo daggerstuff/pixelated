@@ -1,0 +1,47 @@
+apps/web/src/content-store/docs/deployment/ci-cd.md
+  s_a84ab1dcc73091::t_1615ee6c5a5de7 57,60,97,100,173,176
+scripts/ci/ci-diagnostics.sh
+  s_2c89941a7ee5a8::t_3f17b44373f0db 113
+scripts/task_sync/enrich_tasks.py
+  s_a84ab1dcc73091::t_2fe545b2938a54 22
+scripts/vps/agent-env-setup.sh
+  s_2c89941a7ee5a8::t_f81df7d3abb4d2 37
+scripts/vps/cursor-web-setup.sh
+  s_2c89941a7ee5a8::t_9857a54be2e288 6,145-146,150-151,154-155,159,304
+scripts/vps/vps-dev-setup.sh
+  s_2c89941a7ee5a8::t_81ca205b5a0650 500
+apps/web/src/lib/ai/workers-ai-pi.ts
+  s_a84ab1dcc73091::t_b6da4c6ba34aa8 209
+  s_a84ab1dcc73091::t_6cceaaa8ad6bff 206-208
+  s_a84ab1dcc73091::t_2aab09fc7a50ac 210-212
+  s_a84ab1dcc73091::t_f049c060e58aab 1-205,213-292
+apps/web/src/lib/ai/__tests__/workers-ai-pi.test.ts
+  s_a84ab1dcc73091::t_b6da4c6ba34aa8 137
+  s_a84ab1dcc73091::t_182983c035db0b 134-136
+  s_a84ab1dcc73091::t_0d7923ee0660e9 138-140
+  s_a84ab1dcc73091::t_b1e548295d923c 1-133,141-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "366ca480220bcf74841b1f8165968ece9e9481ce",
+  "prompts": {},
+  "sessions": {
+    "s_2c89941a7ee5a8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0cd4110d-578d-4bd0-841a-fdf8bc1f2755",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_a84ab1dcc73091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7681ce72-420b-4459-b93a-e874008d6632",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

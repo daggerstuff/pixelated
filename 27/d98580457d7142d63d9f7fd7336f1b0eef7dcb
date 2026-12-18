@@ -1,0 +1,24 @@
+tests/memory/test_letta_code_sdk.py
+  s_a84ab1dcc73091::t_496ad8d44d2ebc 1-598
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "27d98580457d7142d63d9f7fd7336f1b0eef7dcb",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  },
+  "sessions": {
+    "s_a84ab1dcc73091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7681ce72-420b-4459-b93a-e874008d6632",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

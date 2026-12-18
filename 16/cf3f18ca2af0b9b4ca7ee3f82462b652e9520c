@@ -1,0 +1,54 @@
+.github/workflows/devops-bridge.yml
+  s_489abfc3bb66fa::t_01c91c9b5cb82b 45
+.github/workflows/modal.yml
+  s_489abfc3bb66fa::t_0ea2e8047e5cce 49,86
+infra/docker/docker-compose.nemo-curator.yml
+  s_489abfc3bb66fa::t_4831ec0328a122 28
+scripts/devops/modal.sh
+  s_489abfc3bb66fa::t_2494bb320a467a 26
+scripts/task_sync/sync_from_linear.py
+  s_66dfac7ff7d382::t_8c9b59ac485d01 45-51
+  s_66dfac7ff7d382::t_3d56dabbfaeefa 177-180,186-187,201
+  s_66dfac7ff7d382::t_218f91b95754bf 490-492,501-502
+  s_66dfac7ff7d382::t_a18ed21a060f8b 641-646
+  s_66dfac7ff7d382::t_528d7cb3ab3396 357-362,365-370,373-378,381-382
+scripts/task_sync/provider_bridge.py
+  s_66dfac7ff7d382::t_8164f56a8030cf 910
+  s_66dfac7ff7d382::t_e98b4b9a9e50ec 914-926
+  s_66dfac7ff7d382::t_fa5c91ed972389 896
+  s_66dfac7ff7d382::t_543f1870c2ee1e 1595
+  s_66dfac7ff7d382::t_3a7d2595ec9217 879-884,889
+.gitignore
+  s_66dfac7ff7d382::t_41ef2e025d8c9b 89
+docs
+  h_07d84030f79d30 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "16cf3f18ca2af0b9b4ca7ee3f82462b652e9520c",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  },
+  "sessions": {
+    "s_489abfc3bb66fa": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "solid-game",
+        "model": "unknown"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_66dfac7ff7d382": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "158d1e05-1d4b-4687-bd59-78a51407a886",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

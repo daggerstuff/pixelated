@@ -1,0 +1,26 @@
+scripts/ci/python-ruff-audit.mjs
+  s_2c89941a7ee5a8::t_821013d1bfc0f3 26
+ai
+  s_2c89941a7ee5a8::t_0f5db583ba7998 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c1064188cbc34ad25a31e7f958881a5daaac94fa",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  },
+  "sessions": {
+    "s_2c89941a7ee5a8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0cd4110d-578d-4bd0-841a-fdf8bc1f2755",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

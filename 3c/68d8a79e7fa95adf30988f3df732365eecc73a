@@ -1,0 +1,73 @@
+.devcontainer/Dockerfile.devcontainer
+  s_e73733aa39a2ab::t_65da75ac1a16af 2,27
+.devcontainer/devcontainer.json
+  s_e73733aa39a2ab::t_cf2e14c5193bf4 2
+.github/workflows/devcontainer.yml
+  s_e73733aa39a2ab::t_84857e2505ca46 6
+Dockerfile
+  s_e73733aa39a2ab::t_437e75a7ab16f5 21
+README.md
+  s_e73733aa39a2ab::t_9f6bf1f320a76c 46,226
+agents/Dockerfile
+  s_e73733aa39a2ab::t_7a844afcba6ea4 4
+apps/web/src/content-store/docs/deployment/ci-cd.md
+  s_e73733aa39a2ab::t_64e06a42ec8616 57,97,173
+apps/web/src/content-store/docs/development-setup.md
+  s_e73733aa39a2ab::t_f6a0b2553570d4 20
+apps/web/src/content-store/docs/getting-started/setup.md
+  s_e73733aa39a2ab::t_c66e2395e5a761 20
+apps/web/src/content-store/docs/redis-testing.md
+  s_e73733aa39a2ab::t_f6611cdda12c39 213
+apps/web/src/content-store/docs/testing/setup-guides.md
+  s_e73733aa39a2ab::t_9f4a03044a8753 152
+infra/Dockerfile
+  s_e73733aa39a2ab::t_e3818b0fd2ab8e 11
+infra/docker/Dockerfile.playwright
+  s_e73733aa39a2ab::t_e60192f9d07b7d 8
+infra/docker/ai-service.Dockerfile
+  s_e73733aa39a2ab::t_7dec31ac3e008a 10
+infra/docker/bias-detection.Dockerfile
+  s_e73733aa39a2ab::t_bc3ae5432cb6ef 10
+infra/docker/docker-test.sh
+  s_e73733aa39a2ab::t_ae7ac3c4de83b5 4
+infra/docker/express-api.Dockerfile
+  s_e73733aa39a2ab::t_1424d7a9c7e1f5 10
+infra/docker/training-server.Dockerfile
+  s_e73733aa39a2ab::t_e536747890b43c 10
+infra/docker/websocket-server.Dockerfile
+  s_e73733aa39a2ab::t_2fbb7ad7cf846e 10
+package.json
+  s_e73733aa39a2ab::t_2b8737279960a2 549
+pnpm-lock.yaml
+  s_e73733aa39a2ab::t_c99a6b535c0d10 10-11,15-16,20-21,25-26,30-31,35-36,40-41,46-47,52-59,64-65,70-71,76-77,82-83,88-89,93-94,98-99,103-104,110-113,116,119,122,125,128,131,134,137,140,143,146,149,152,155,158,160-175
+scripts/ci/ci-diagnostics.sh
+  s_e73733aa39a2ab::t_0f76ba0ab865cb 113
+scripts/devops/setup-runner-prereqs.sh
+  s_e73733aa39a2ab::t_bde69847e333bd 30
+scripts/sandbox-runtime.sh
+  s_e73733aa39a2ab::t_d70a9409dbc247 26
+scripts/setup-dev.sh
+  s_e73733aa39a2ab::t_015f84da95cd78 39
+scripts/vps/agent-env-setup.sh
+  s_e73733aa39a2ab::t_6c9852c07a6a7f 37
+scripts/vps/cursor-web-setup.sh
+  s_e73733aa39a2ab::t_4fa3410ccc16c7 6,154-155,159
+scripts/vps/vps-dev-setup.sh
+  s_e73733aa39a2ab::t_08c54a64d1282e 500
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3c68d8a79e7fa95adf30988f3df732365eecc73a",
+  "prompts": {},
+  "sessions": {
+    "s_e73733aa39a2ab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a35-1132-7812-ae9f-fcf7daf2d87b",
+        "model": "unknown"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

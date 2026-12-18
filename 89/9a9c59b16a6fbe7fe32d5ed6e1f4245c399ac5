@@ -1,0 +1,69 @@
+tests/unit/infrastructure/test_s3_loader.py
+  s_f2335979425d81::t_6ae00a7ef0256a 5,11,34,41
+tests/unit/pipelines/test_release_readiness.py
+  s_f2335979425d81::t_55c90bc9fee489 96-104
+tests/integration/test_ears_gate.py
+  s_f2335979425d81::t_8d6327ad33d818 2,8,16,26
+tests/ai/pipelines/orchestrator/processing/test_transcript_quality_pipeline.py
+  s_f2335979425d81::t_427c97c146823a 14-15,97
+  s_f2335979425d81::t_8d6327ad33d818 6,17,20,98-100
+.oxfmtrc.jsonc
+  s_f2335979425d81::t_27baa0409ebcac 96-100
+tests/agent_runner/test_speculative_pool.py
+  s_f2335979425d81::t_bb71e3b240b3c0 28-37
+  s_f2335979425d81::t_e7a6c369445bce 8
+scripts/training/v6_acknowledgment_candidate.py
+  s_121c2fa4c68bb4::t_1dd6b76cef1e11 8
+  s_f2335979425d81::t_a524dfa0fc8a6d 61-65
+tests/ai/ehr/note_drafting/test_note_drafting.py
+  s_f2335979425d81::t_bb71e3b240b3c0 93-100,102-108,245,267,288,313,333,343,407-412,420
+scripts/training/v6_support_revision.py
+  s_f2335979425d81::t_7fee71ff76dd8d 43-47
+tests/e2e/user-experience.spec.ts
+  s_f2335979425d81::t_f4b5fb312457af 51-54
+.gitignore
+  s_f2335979425d81::t_e47e461f7b5090 511-514
+package.json
+  s_f2335979425d81::t_a4e517ab178f4e 38
+  s_f2335979425d81::t_085311e70a6cbd 550
+scripts/ci/format-changed.mjs
+  s_f2335979425d81::t_04048dd08d6dfd 30-39
+  s_f2335979425d81::t_0699f33a56d56f 152
+  s_f2335979425d81::t_4ebe1f03a9e891 124-127
+  s_f2335979425d81::t_1e087bf7234fda 135
+tests/unit/safety/test_crisis_detector.py
+  s_f2335979425d81::t_8d6327ad33d818 2,8,16,28
+tests/unit/pipelines/test_data_splitter.py
+  s_f2335979425d81::t_dbdb0e2e922b26 1
+tests/ai/utils/test_transcript_corrector.py
+  s_f2335979425d81::t_b710d6cb05ae7d 6,29
+tests/unit/ai/training/test_v6_clinician_package.py
+  s_f2335979425d81::t_0eae6dff7355de 11-18
+tests/unit/pipelines/test_stage_slicer.py
+  s_f2335979425d81::t_b710d6cb05ae7d 23
+  s_f2335979425d81::t_90d130f8791821 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "899a9c59b16a6fbe7fe32d5ed6e1f4245c399ac5",
+  "prompts": {},
+  "sessions": {
+    "s_121c2fa4c68bb4": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "7a097286-8a38-40fa-9d38-52cf04e96339",
+        "model": "custom:9Router-nvidia-step-5-preview"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_f2335979425d81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "143b1e48-bce7-4547-acd6-6ceb4955b7f1",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

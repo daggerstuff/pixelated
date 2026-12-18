@@ -1,0 +1,26 @@
+scripts/task_sync/provider_bridge.py
+  s_a84ab1dcc73091::t_2c583f85ca1e7b 1-1609
+scripts/task_sync/sync_from_linear.py
+  s_a84ab1dcc73091::t_2dc5ca16dd92ca 1-730
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "606ba0dedfd2ce9b64a2b39a5abb43e1c504b9aa",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  },
+  "sessions": {
+    "s_a84ab1dcc73091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7681ce72-420b-4459-b93a-e874008d6632",
+        "model": "unknown"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

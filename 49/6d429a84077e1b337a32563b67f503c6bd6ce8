@@ -1,0 +1,36 @@
+pnpm-lock.yaml
+  h_07d84030f79d30 1763
+.github/workflows/api-docs.yml
+  h_07d84030f79d30 47
+.github/workflows/copilot-setup-steps.yml
+  h_07d84030f79d30 40-41,62
+.gitignore
+  h_07d84030f79d30 28
+.oxlintrc.json
+  h_07d84030f79d30 17-19
+Makefile
+  h_07d84030f79d30 161-165
+package.json
+  h_07d84030f79d30 126-127
+pyproject.toml
+  h_07d84030f79d30 397-410
+scripts/ci/check-no-suppressions.sh
+  h_07d84030f79d30 149-160,172-176,180
+tools/agent_runner/execution_harness.py
+  h_07d84030f79d30 372,379
+tools/agent_runner/verifier.py
+  h_07d84030f79d30 44,48
+vitest.config.ts
+  h_07d84030f79d30 234-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "496d429a84077e1b337a32563b67f503c6bd6ce8",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

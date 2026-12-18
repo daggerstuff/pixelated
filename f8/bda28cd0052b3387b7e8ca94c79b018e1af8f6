@@ -1,0 +1,19 @@
+ai
+  s_0c0eef463d12f5::t_fc41f09201f28e 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f8bda28cd0052b3387b7e8ca94c79b018e1af8f6",
+  "prompts": {},
+  "sessions": {
+    "s_0c0eef463d12f5": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "faithful-scowl",
+        "model": "unknown"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
