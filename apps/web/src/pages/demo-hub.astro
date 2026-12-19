@@ -92,12 +92,12 @@ const demos = [
     difficulty: 'HIGH',
     href: '/demo/psychology-pipeline',
     icon: '🧠',
-    stats: { modules: '3', latency: '<500ms' },
+    stats: { modules: '3', sample: 'illustrative' },
   },
   {
     title: 'Mental Health Chat',
     description:
-      'Production-grade chat with MentalHealthAI analysis (falls back to demo mode locally).',
+      'Chat demo with MentalHealthAI analysis (falls back to demo mode locally).',
     status: 'ACTIVE',
     difficulty: 'MEDIUM',
     href: '/mental-health-demo',
@@ -107,16 +107,16 @@ const demos = [
 ]
 
 const liveDemo = {
-  title: 'Live Chat Simulation',
+  title: 'Interactive Chat Demo',
   description:
-    'Experience our AI training system with a real-time therapy session simulation.',
-  status: 'LIVE',
+    'Try a sample therapy session with a synthetic client. Illustrative only — not a clinical tool.',
+  status: 'INTERACTIVE',
 }
 ---
 
 <BaseLayout
-  title="Demo Hub - Experience AI Therapy Training"
-  description="Try our AI-powered therapy training simulations. Practice crisis interventions, bias detection, and complex client scenarios safely."
+  title="Demo Hub — see the training workflow"
+  description="Focused demos of the therapist training workflow: synthetic client rehearsal, transcript review, and supporting product surfaces."
 >
   <!-- Hero Section -->
   <section class="relative flex min-h-screen items-center overflow-hidden px-4 py-24">
@@ -124,11 +124,11 @@ const liveDemo = {
       <!-- Status Bar -->
       <div
         class="np-elevated mb-8 inline-flex items-center gap-3 px-6 py-3"
-        style="border: 1px solid var(--np-line);"
+        style="border: 1px solid var(--np-line)"
       >
         <span
           class="np-mid inline-block h-2 w-2"
-          style="background: var(--np-mid);"
+          style="background: var(--np-mid)"
           aria-hidden="true"
         ></span>
         <span class="np-text font-bold tracking-wide">
@@ -138,16 +138,16 @@ const liveDemo = {
 
       <!-- Headline -->
       <h1 class="np-text mb-6 text-5xl font-bold leading-tight md:text-7xl">
-        EXPLORE THE
+        SEE THE
         <br />
-        PRODUCT SURFACES
+        TRAINING WORKFLOW
       </h1>
 
       <!-- Description -->
       <p class="np-muted mx-auto mb-12 max-w-3xl text-xl leading-relaxed md:text-2xl">
-        Explore the product through focused demos covering simulation,
-        analytics, privacy, and supporting workflow components. This page is
-        meant to show what exists, not make inflated claims about what does not.
+        Walk through the therapist training workflow: a synthetic client session
+        and the supporting surfaces around it. This page shows what exists today
+        — no outcome claims.
       </p>
 
       <!-- CTA -->
@@ -155,14 +155,18 @@ const liveDemo = {
         <button
           id="live-demo-btn"
           class="np-cta np-ring px-8 py-4 font-bold"
-          style="background: var(--np-elevated);"
+          style="background: var(--np-elevated)"
         >
-          LIVE DEMONSTRATION
+          INTERACTIVE DEMONSTRATION
         </button>
         <button
           id="modules-btn"
           class="np-ring px-8 py-4 font-bold"
-          style="background: var(--np-bg); color: var(--np-text); border: 1px solid var(--np-line);"
+          style="
+            background: var(--np-bg);
+            color: var(--np-text);
+            border: 1px solid var(--np-line);
+          "
         >
           VIEW MODULES
         </button>
@@ -200,7 +204,7 @@ const liveDemo = {
     })
   </script>
   <!-- Live Demo Section -->
-  <section class="px-4 py-24" style="background: var(--np-surface);">
+  <section class="px-4 py-24" style="background: var(--np-surface)">
     <div class="mx-auto max-w-5xl">
       <div class="mb-12 text-center">
         <p class="np-mid mb-4 text-sm font-bold uppercase tracking-wide">
@@ -227,8 +231,8 @@ const liveDemo = {
           SPECIALIZED TRAINING MODULES
         </h2>
         <p class="np-muted mx-auto max-w-3xl text-lg">
-          Each module targets specific therapeutic competencies with measurable
-          outcomes.
+          Focused product surfaces you can open now. These are illustrative
+          demos, not measured results.
         </p>
       </div>
 
@@ -236,20 +240,27 @@ const liveDemo = {
         {demos.map((demo) => (
           <div
             class="flex flex-col p-6"
-            style="background: var(--np-surface); border: 1px solid var(--np-line);"
+            style="
+              background: var(--np-surface);
+              border: 1px solid var(--np-line);
+            "
           >
             <div class="mb-4 flex items-center justify-between">
               <div class="text-3xl">{demo.icon}</div>
               <div class="flex gap-2">
                 <div
                   class="px-2 py-1 text-xs font-bold uppercase tracking-wide"
-                  style="background: var(--np-elevated); color: var(--np-text); border: 1px solid var(--np-line);"
+                  style="
+                    background: var(--np-elevated);
+                    color: var(--np-text);
+                    border: 1px solid var(--np-line);
+                  "
                 >
                   {demo.status}
                 </div>
                 <div
                   class="np-muted px-2 py-1 text-xs font-bold uppercase tracking-wide"
-                  style="border: 1px solid var(--np-line);"
+                  style="border: 1px solid var(--np-line)"
                 >
                   {demo.difficulty}
                 </div>
@@ -284,52 +295,6 @@ const liveDemo = {
     </div>
   </section>
 
-  <!-- Metrics Section -->
-  <section class="px-4 py-24" style="background: var(--np-surface);">
-    <div class="mx-auto max-w-6xl">
-      <div class="mb-12 text-center">
-        <h2 class="np-text mb-6 text-3xl font-bold md:text-5xl">
-          MEASURABLE OUTCOMES
-        </h2>
-        <p class="np-muted mx-auto max-w-3xl text-lg">
-          Every training session generates actionable data to track your
-          progress.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <div class="p-6 text-center" style="background: var(--np-elevated);">
-          <div class="np-text text-4xl font-bold">85%</div>
-          <div class="np-mid mt-2 text-sm uppercase tracking-wide">
-            Diagnostic Accuracy
-          </div>
-          <div class="np-muted mt-2 text-xs">Average improvement</div>
-        </div>
-        <div class="p-6 text-center" style="background: var(--np-elevated);">
-          <div class="np-text text-4xl font-bold">300%</div>
-          <div class="np-mid mt-2 text-sm uppercase tracking-wide">
-            Skill Acquisition
-          </div>
-          <div class="np-muted mt-2 text-xs">Faster than traditional</div>
-        </div>
-        <div class="p-6 text-center" style="background: var(--np-elevated);">
-          <div class="np-text text-4xl font-bold">78%</div>
-          <div class="np-mid mt-2 text-sm uppercase tracking-wide">
-            Bias Reduction
-          </div>
-          <div class="np-muted mt-2 text-xs">Cultural competency</div>
-        </div>
-        <div class="p-6 text-center" style="background: var(--np-elevated);">
-          <div class="np-text text-4xl font-bold">0</div>
-          <div class="np-mid mt-2 text-sm uppercase tracking-wide">
-            Patient Harm
-          </div>
-          <div class="np-muted mt-2 text-xs">Perfect safety record</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- CTA Section -->
   <section class="px-4 py-24">
     <div class="mx-auto max-w-4xl text-center">
@@ -344,36 +309,43 @@ const liveDemo = {
         <a
           href="/contact"
           class="np-cta px-8 py-4 text-lg font-bold"
-          style="background: var(--np-elevated);"
+          style="background: var(--np-elevated)"
         >
-          TALK TO THE TEAM →
+          PLAN A PILOT REVIEW →
         </a>
         <a
           href="/features"
           class="px-8 py-4 text-lg font-bold"
-          style="background: var(--np-bg); color: var(--np-text); border: 1px solid var(--np-line);"
+          style="
+            background: var(--np-bg);
+            color: var(--np-text);
+            border: 1px solid var(--np-line);
+          "
         >
-          REVIEW FEATURES
+          EXPLORE THE FEATURES
         </a>
       </div>
       <div class="flex flex-wrap justify-center gap-4 text-sm">
         <span
           class="px-3 py-1 font-semibold"
-          style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+          style="
+            background: var(--np-elevated);
+            border: 1px solid var(--np-line);
+          "
         >
-          ✓ Product walkthroughs available
+          ✓ Synthetic clients only
         </span>
         <span
           class="np-muted px-3 py-1 font-semibold"
-          style="border: 1px solid var(--np-line);"
+          style="border: 1px solid var(--np-line)"
         >
-          ✓ Full support
+          ✓ No PHI required
         </span>
         <span
           class="np-muted px-3 py-1 font-semibold"
-          style="border: 1px solid var(--np-line);"
+          style="border: 1px solid var(--np-line)"
         >
-          ✓ Custom integration
+          ✓ Security overview available
         </span>
       </div>
     </div>

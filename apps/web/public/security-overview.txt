@@ -1,0 +1,46 @@
+Pixelated Empathy — Security & Data Scope Overview
+Last updated: 2026-12-18
+Contact: security@pixelatedempathy.com
+
+This document states what the training product does and does not claim. It is
+written to be checked against the live site and the public repository.
+
+DATA SCOPE
+- The training product is built for synthetic scenario content and
+  trainee-authored practice material.
+- It is not intended to receive, and must not be used to store, protected
+  health information (PHI) or real client records.
+- No Business Associate Agreement (BAA) is in force for this product, and no
+  third-party HIPAA audit has been performed. If a future offering requires
+  either, it will be a separate written agreement stated before it takes
+  effect.
+
+WHAT IS IMPLEMENTED
+- Transport: HTTPS with HTTP Strict Transport Security
+  (max-age=31536000; includeSubDomains; preload).
+- Response headers: Content-Security-Policy, X-Content-Type-Options: nosniff,
+  X-Frame-Options: DENY, Referrer-Policy: strict-origin-when-cross-origin,
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=().
+- Access control: server-side sessions with HttpOnly cookies; MFA is
+  risk-based step-up (challenged on elevated-risk sign-ins).
+- Rate limiting: per-IP request limits on API routes, including a stricter
+  limit on the public contact form.
+- Vulnerability scanning: dependency audit, container image scan, static
+  analysis (Trivy, Semgrep, oxlint) run in CI.
+- Responsible disclosure: report to security@pixelatedempathy.com; the
+  project aims to acknowledge within 48 hours.
+
+WHAT IS NOT CLAIMED
+- No SOC 2 report, ISO 27001 certificate, or NIST attestation exists.
+- No GDPR readiness assessment has been performed.
+- No end-to-end or zero-knowledge encryption claim is made for the training
+  product; encryption-at-rest coverage is reviewed per deployment and is not
+  asserted here.
+- No efficacy or clinical outcome claim is made; pilot results are descriptive
+  measures only.
+- No 24/7 support commitment.
+
+WHERE TO ASK
+- Trust review topics and contact: https://pixelatedempathy.com/trust
+- Contact form: https://pixelatedempathy.com/contact
+- Email: info@pixelatedempathy.com
