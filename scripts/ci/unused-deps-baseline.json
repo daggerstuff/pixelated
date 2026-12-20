@@ -132,7 +132,6 @@
     "package.json :: devDependencies :: postcss",
     "package.json :: devDependencies :: postcss-import",
     "package.json :: devDependencies :: postinstall-postinstall",
-    "package.json :: devDependencies :: prettier",
     "package.json :: devDependencies :: prop-types",
     "package.json :: devDependencies :: reading-time",
     "package.json :: devDependencies :: rehype-callouts",
