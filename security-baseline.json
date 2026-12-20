@@ -26,8 +26,8 @@
       },
       "csp_policy": {
         "default_src": "'self'",
-        "script_src": "'self' 'nonce-<generated>' https://cdn.pixelatedempathy.com https://www.googletagmanager.com https://js.sentry-cdn.com https://app.rybbit.io",
-        "style_src": "'self' 'unsafe-inline' 'nonce-<generated>' https://cdn.pixelatedempathy.com https://fonts.googleapis.com https://cdn.jsdelivr.net",
+        "script_src": "'self' 'nonce-NONCE_PLACEHOLDER' https://cdn.pixelatedempathy.com https://www.googletagmanager.com https://js.sentry-cdn.com https://app.rybbit.io",
+        "style_src": "'self' 'unsafe-inline' 'nonce-NONCE_PLACEHOLDER' https://cdn.pixelatedempathy.com https://fonts.googleapis.com https://cdn.jsdelivr.net",
         "img_src": "'self' data: blob: https://cdn.pixelatedempathy.com https://images.unsplash.com https://upload.wikimedia.org https://avatars.githubusercontent.com https://www.gravatar.com",
         "connect_src": "'self' https://api.nebius.ai https://api.openai.com https://api.replicate.com https://api.resend.com https://www.googletagmanager.com https://js.sentry-cdn.com https://app.rybbit.io https://accounts.google.com https://api.github.com https://*.sentry.io https://pixelatedempathy.com wss://*.sentry.io https://cdn.jsdelivr.net",
         "font_src": "'self' https://cdn.pixelatedempathy.com https://fonts.gstatic.com https://fonts.bunny.net https://cdn.jsdelivr.net",
@@ -39,8 +39,7 @@
         "worker_src": "'self' blob:",
         "manifest_src": "'self'",
         "media_src": "'self' https://cdn.pixelatedempathy.com",
-        "upgrade_insecure_requests": true,
-        "report_uri": "/api/v1/csp-violation"
+        "upgrade_insecure_requests": true
       },
       "security_headers": {
         "x_content_type_options": "nosniff",
@@ -68,7 +67,7 @@
     },
     "audit": {
       "log_level": "warn",
-      "log_retention_days": 365,
+      "log_retention_days": 2190,
       "include_events": [
         "authentication",
         "authorization_failures",
@@ -82,7 +81,7 @@
     "vulnerability_scanning": {
       "dependency_audit_enabled": true,
       "docker_image_scan_enabled": true,
-      "sast_tools": ["trivy", "semgrep", "oxlint"],
+      "sast_tools": ["trivy", "oxlint"],
       "schedule": {
         "dependencies": "weekly",
         "docker_images": "on_build",

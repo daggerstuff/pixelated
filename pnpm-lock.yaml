@@ -1170,9 +1170,6 @@ importers:
       postinstall-postinstall:
         specifier: ^2.1.0
         version: 2.1.0
-      prettier:
-        specifier: ^3.10.3
-        version: 3.10.3
       prop-types:
         specifier: ^15.8.1
         version: 15.8.1
