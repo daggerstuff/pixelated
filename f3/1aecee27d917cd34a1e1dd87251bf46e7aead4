@@ -1,0 +1,20 @@
+db/migrations/024_coach_result_turn_cascade.rollback.sql
+  h_07d84030f79d30 1-2
+db/migrations/024_coach_result_turn_cascade.sql
+  h_07d84030f79d30 1-22
+db/migrations/025_training_deletion_ledger.rollback.sql
+  h_07d84030f79d30 1-14
+db/migrations/025_training_deletion_ledger.sql
+  h_07d84030f79d30 1-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f31aecee27d917cd34a1e1dd87251bf46e7aead4",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
