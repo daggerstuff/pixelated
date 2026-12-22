@@ -687,7 +687,7 @@ Respond in JSON format with the following structure:
 
   async stop(): Promise<void> {
     if (this.server && this.isRunning) {
-      await new Promise<void>((resolve) => {
+      return new Promise((resolve) => {
         this.server!.close(() => {
           this.isRunning = false
           appLogger.info('AI Service stopped')
@@ -696,7 +696,6 @@ Respond in JSON format with the following structure:
         })
       })
     }
-    return
   }
 }
 

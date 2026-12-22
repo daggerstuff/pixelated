@@ -1295,7 +1295,7 @@ const DemographicsPieCard: React.FC<DemographicsPieCardProps> = ({
                   percent?: number
                 }>
               }) => {
-                if (active && payload?.length) {
+                if (active && payload && payload.length) {
                   return (
                     <div className="border border-border bg-popover p-2 text-popover-foreground">
                       <p className="font-semibold">{payload[0]?.name}</p>

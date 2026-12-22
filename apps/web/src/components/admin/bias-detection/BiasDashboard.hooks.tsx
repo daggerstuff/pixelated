@@ -60,7 +60,7 @@ export function useBiasDashboardData(
       }
       const json = await response.json()
       const data: BiasDashboardData = json.success ? json.data : json
-      if (!data?.summary) {
+      if (!data || !data.summary) {
         throw new Error('Invalid dashboard data received')
       }
       setDashboardData(data)
