@@ -1078,7 +1078,7 @@ importers:
         version: 3.3.0
       glob:
         specifier: ^15.0.2
-        version: 15.0.8
+        version: 15.0.9
       hastscript:
         specifier: ^9.0.3
         version: 9.0.3
@@ -1095,8 +1095,8 @@ importers:
         specifier: ^9.0.0
         version: 9.0.0(@types/ioredis-mock@8.2.8(ioredis@6.2.0(supports-color@10.2.2)))(ioredis@6.2.0(supports-color@10.2.2))
       js-base64:
-        specifier: ^3.9.10
-        version: 3.9.10
+        specifier: ^3.9.11
+        version: 3.9.11
       jscpd:
         specifier: ^5.4.4
         version: 5.4.4
@@ -9794,8 +9794,8 @@ packages:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
 
-  glob@15.0.8:
-    resolution: {integrity: sha512-7VD35dP9lPgD6E8QIlQcFxUv28cu04HE7EsLOzb4fvbJmdy3NazgLGMd+SGrZWjob0ZPYubRz95Am9M7bH/RDQ==}
+  glob@15.0.9:
+    resolution: {integrity: sha512-EhPyXcDQZ2vj4bNPJp4+W69z70+i0WgA5CwgQhvGfJ7liP7r2hFHBC3n9W6eS/dxWqOgvWLHDw26W/PO7LVsAA==}
     engines: {node: 20 || >=22}
 
   global-directory@4.0.1:
@@ -10574,8 +10574,8 @@ packages:
   jpeg-js@0.4.4:
     resolution: {integrity: sha512-WZzeDOEtTOBK4Mdsar0IqEU5sMr3vSV2RqkAIzUEV2BHnUfKGyswWFPFwK5EeDo93K3FohSHbLAjj0s1Wzd+dg==}
 
-  js-base64@3.9.10:
-    resolution: {integrity: sha512-XDQbwx7/EfGJwLTer+lFIA0OD38pZ/VtRcII4KgeflAP4IwQyB7raVMF6I0f3ai+w28D9do97ggR6ARG0627Mw==}
+  js-base64@3.9.11:
+    resolution: {integrity: sha512-5reCJYPiIOJl+K3uUO/++s/Rylw+aoMSHur11GZ2vN85gJ0/gYyNxUU6Zi6oKABmrmvJTwpme3Z8pCGLcOVu9A==}
 
   js-library-detector@6.7.0:
     resolution: {integrity: sha512-c80Qupofp43y4cJ7+8TTDN/AsDwLi5oOm/plBrWI+iQt485vKXCco+yVmOwEgdo9VOdsYTuV0UlTeetVPTriXA==}
@@ -19114,7 +19114,7 @@ snapshots:
       '@rollup/pluginutils': 3.1.0(rollup@2.80.0)
       commondir: 1.0.1
       estree-walker: 2.0.2
-      glob: 15.0.8
+      glob: 15.0.9
       is-reference: 1.2.1
       magic-string: 0.25.9
       resolve: 1.22.13
@@ -19256,7 +19256,7 @@ snapshots:
       '@sentry/core': 10.75.3
       dotenv: 18.0.1
       find-up: 5.0.0
-      glob: 15.0.8
+      glob: 15.0.9
       magic-string: 0.30.21
     optionalDependencies:
       rollup: 4.71.0
@@ -20702,7 +20702,7 @@ snapshots:
       async-sema: 3.1.1
       bindings: 1.5.0
       estree-walker: 2.0.2
-      glob: 15.0.8
+      glob: 15.0.9
       graceful-fs: 4.2.11
       node-gyp-build: 4.8.4
       picomatch: 4.0.7
@@ -21432,7 +21432,7 @@ snapshots:
   babel-plugin-module-resolver@5.0.2:
     dependencies:
       find-babel-config: 2.1.2
-      glob: 15.0.8
+      glob: 15.0.9
       pkg-up: 3.1.0
       reselect: 4.1.8
       resolve: 1.22.13
@@ -23237,7 +23237,7 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@15.0.8:
+  glob@15.0.9:
     dependencies:
       minimatch: 10.2.6
       path-scurry: 4.1.4
@@ -24049,7 +24049,7 @@ snapshots:
 
   jpeg-js@0.4.4: {}
 
-  js-base64@3.9.10: {}
+  js-base64@3.9.11: {}
 
   js-library-detector@6.7.0: {}
 
@@ -25012,7 +25012,7 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.10
       '@babel/runtime-corejs3': 7.29.10
-      js-base64: 3.9.10
+      js-base64: 3.9.11
       mime-types: 2.1.35
 
   mimic-fn@2.1.0: {}
@@ -26441,7 +26441,7 @@ snapshots:
 
   rimraf@5.0.10:
     dependencies:
-      glob: 15.0.8
+      glob: 15.0.9
 
   robots-parser@3.0.1: {}
 
