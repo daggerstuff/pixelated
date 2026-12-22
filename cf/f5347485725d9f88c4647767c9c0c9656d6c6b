@@ -1,0 +1,16 @@
+apps/web/src/pages/api/training/sessions/[sessionId]/messages.ts
+  h_07d84030f79d30 141-165,233,254
+apps/web/src/pages/api/training/sessions/__tests__/messages-deadline.test.ts
+  h_07d84030f79d30 120-121,123,125,129-141,198-265
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cff5347485725d9f88c4647767c9c0c9656d6c6b",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
