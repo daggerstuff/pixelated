@@ -69,7 +69,7 @@ const corsOptions = {
  */
 function getConfig() {
   const isProd =
-    (typeof import.meta !== 'undefined' ? import.meta.env?.PROD : undefined) ||
+    (typeof import.meta !== 'undefined' ? import.meta.env?.PROD : undefined) ??
     process.env['NODE_ENV'] === 'production'
   return isProd ? corsOptions.production : corsOptions.development
 }

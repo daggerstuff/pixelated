@@ -585,7 +585,7 @@ export const exportReceiptLedger = async (
     .toArray()
 
   // Verify chain integrity
-  const verification = verifyAuditChain(events as AuditEvent[])
+  const verification = verifyAuditChain(events)
 
   return {
     exportId: uuidv4(),

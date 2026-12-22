@@ -419,12 +419,12 @@ export const NotificationSettingsPanel: React.FC<
                     checked={
                       notificationSettings[
                         `${level}Alerts` as keyof NotificationSettings
-                      ] as boolean
+                      ]
                     }
                     onChange={(e) =>
                       onUpdate({
                         [`${level}Alerts`]: e.target.checked,
-                      } as Partial<NotificationSettings>)
+                      })
                     }
                   />
                   <span className="text-sm capitalize">{level} Alerts</span>
