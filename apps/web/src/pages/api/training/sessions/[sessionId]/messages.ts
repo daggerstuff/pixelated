@@ -138,6 +138,31 @@ const handleMessagePost = async (
     return jsonResponse({ error: 'Invalid session ID' }, 400)
   }
 
+  const payload: unknown = await request.json().catch(() => null)
+  if (
+    typeof payload !== 'object' ||
+    payload === null ||
+    !('content' in payload) ||
+    typeof payload.content !== 'string'
+  ) {
+    return jsonResponse({ error: 'Message content is required' }, 400)
+  }
+
+  if (payload.content.includes('\0')) {
+    return jsonResponse({ error: 'Invalid message content' }, 400)
+  }
+
+  const content = payload.content.trim()
+  if (content.length === 0 || content.length > 1000) {
+    return jsonResponse({ error: 'Message must be 1 to 1000 characters' }, 400)
+  }
+
+  const submittedId = request.headers.get(MESSAGE_SUBMISSION_HEADER)?.trim()
+  if (submittedId !== undefined && !isUuid(submittedId)) {
+    return jsonResponse({ error: 'Invalid message submission ID' }, 400)
+  }
+  const submissionId = submittedId?.toLowerCase()
+
   try {
     // getSession() surfaces the Auth0 `sub` as user.id; sessions.therapist_id is
     // a uuid column, so resolve through the auth_accounts bridge first.
@@ -151,33 +176,6 @@ const handleMessagePost = async (
     if (!therapistId) {
       return jsonResponse({ error: 'User identity not resolved' }, 403)
     }
-
-    const payload: unknown = await request.json()
-    if (
-      typeof payload !== 'object' ||
-      payload === null ||
-      !('content' in payload) ||
-      typeof payload.content !== 'string'
-    ) {
-      return jsonResponse({ error: 'Message content is required' }, 400)
-    }
-
-    const content = payload.content.trim()
-    if (content.length === 0 || content.length > 1000) {
-      return jsonResponse(
-        { error: 'Message must be 1 to 1000 characters' },
-        400,
-      )
-    }
-
-    // One submission identity per send action. A retry of that action reuses
-    // it, so both attempts derive the same row; a second deliberate send mints
-    // a new one and derives a second row. A request that carries no identity, or
-    // a value that is not a uuid, falls back to the payload-derived key so the
-    // dedupe for clients that send nothing is unchanged.
-    const submittedId = request.headers.get(MESSAGE_SUBMISSION_HEADER)?.trim()
-    const submissionId =
-      submittedId && isUuid(submittedId) ? submittedId.toLowerCase() : undefined
 
     const messageId = await messageSubmissionId(
       sessionId,
@@ -232,7 +230,7 @@ const handleMessagePost = async (
     // retryable failure well inside the deadline. Answer the same 503 shape:
     // the next attempt may succeed, so this is not a denial.
     if (isDatabaseUnavailableError(error)) {
-      console.error('Training message database unavailable:', error)
+      console.error('Training message database unavailable')
       return jsonResponse(
         { error: 'Training message temporarily unavailable' },
         503,
@@ -253,7 +251,7 @@ export const POST: APIRoute = async (context) => {
     if (error instanceof TrainingDataDeadlineExceededError) {
       // No identifier in the log line: the deadline is a transient
       // availability fact, not a statement about the session.
-      console.error('Training message post deadline exceeded:', error.message)
+      console.error('Training message post deadline exceeded')
       return jsonResponse(
         { error: 'Training message temporarily unavailable' },
         503,
