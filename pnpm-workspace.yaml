@@ -212,6 +212,13 @@ minimumReleaseAgeExclude:
 # The ":peer" overrides pnpm recommends are not a replacement: they rewrite
 # declared peer ranges, which strips peer suffixes from the lockfile.
 overrides:
+  # Drift consolidation: the production-minor group moves @mastra/core's
+  # schema-compat to 1.4.4 while @mastra/mcp 2.13.0 still pins 1.4.3 exactly,
+  # and @radix-ui/react-slot 1.5.4 leaves an orphaned 1.5.3 snapshot (with its
+  # own @radix-ui/utils 0.0.5) in the lock. Pin the newest of each; every
+  # declared range above accepts it.
+  '@mastra/mcp>@mastra/schema-compat': 1.4.4
+  '@radix-ui/react-slot': 1.5.4
   # workers-ai-provider floats on ^4.0.0 while every agent pins ai@7.0.141
   # (which requires exactly @ai-sdk/provider 4.0.27); the split resolution makes
   # WorkersAIChatLanguageModel structurally incompatible with ai's LanguageModel.
