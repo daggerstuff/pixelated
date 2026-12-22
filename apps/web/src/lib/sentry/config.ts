@@ -17,6 +17,8 @@
 import type { Event } from '@sentry/astro'
 
 import { createBuildSafeLogger } from '../logging/build-safe-logger'
+import { isPrivateTrainingPath } from './training-privacy'
+
 const logger = createBuildSafeLogger('config')
 
 /**
@@ -234,9 +236,8 @@ function isAstroManifestEnoentEvent(event: Event): boolean {
 }
 
 export function beforeSend(event: Event): Event | null {
-  if (import.meta.env.DEV) {
-    logger.info('Sentry event:', event)
-  }
+  if (event.request?.url && isPrivateTrainingPath(event.request.url))
+    return null
 
   // Drop events originating from a local Vite dev server (localhost / 127.0.0.1)
   // so that dev-only errors (e.g. stale Vite dep chunks) never appear in Sentry
