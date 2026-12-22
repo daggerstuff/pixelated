@@ -144,7 +144,7 @@ export class ThreatDetectionMiddleware {
         }
 
         // Continue to next middleware
-        next()
+        return next()
       } catch (error: unknown) {
         logger.error('Threat detection middleware error:', {
           error,
@@ -153,7 +153,7 @@ export class ThreatDetectionMiddleware {
         logger.error('Threat detection middleware error:', error)
 
         // Fail open - allow request if middleware fails
-        next()
+        return next()
       }
     }
   }

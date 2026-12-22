@@ -144,7 +144,7 @@ export class RiskAlertSystem {
 
     // Check if we should alert based on thresholds
     const threshold = this.config.thresholds[level]
-    if (!threshold || !threshold.notify) {
+    if (!threshold?.notify) {
       return false
     }
 

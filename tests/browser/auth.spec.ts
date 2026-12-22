@@ -129,7 +129,7 @@ test('login page has proper transitions', async ({ page }) => {
       const heading = document.querySelector(
         '[data-testid="reset-password-heading"]',
       )
-      return heading !== null && heading.textContent?.includes('Reset Password')
+      return heading?.textContent?.includes('Reset Password') ?? false
     },
     { timeout: 15000 },
   )

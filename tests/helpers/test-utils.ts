@@ -36,7 +36,7 @@ export async function navigateToPage(
       return response
     }
 
-    if (!response || !response.ok()) {
+    if (!response?.ok()) {
       throw new Error(
         `Navigation failed: ${response ? response.status() : 'No response'}`,
       )

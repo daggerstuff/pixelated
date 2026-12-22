@@ -693,7 +693,7 @@ class MongoModelRegistry implements ModelRegistry {
       errors.push('Model ID must be at least 3 characters')
     }
 
-    if (!config.modelPath || !config.modelPath.startsWith('file://')) {
+    if (!config.modelPath?.startsWith('file://')) {
       errors.push('Model path must be a valid file URL')
     }
 

@@ -486,7 +486,7 @@ export class BiasWebSocketServer {
     _message: { filters?: unknown },
   ): Promise<void> {
     const client = this.clients.get(clientId)
-    if (!client || !client.isAuthenticated) {
+    if (!client?.isAuthenticated) {
       this.sendErrorToClient(clientId, 'Authentication required')
       return
     }
