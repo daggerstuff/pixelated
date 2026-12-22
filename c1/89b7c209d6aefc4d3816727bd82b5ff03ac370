@@ -1,0 +1,24 @@
+sentry.server.config.ts
+  s_e9ae1743375dd9::t_642746618f7f6e 1-5,8,17-25,34-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c189b7c209d6aefc4d3816727bd82b5ff03ac370",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  },
+  "sessions": {
+    "s_e9ae1743375dd9": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "0b3a56cb-cefd-470f-b6b4-f70c45094dd5",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
