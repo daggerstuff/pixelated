@@ -1,0 +1,36 @@
+ai
+  s_e8f376914bdf33::t_7343e182589755 1
+docs
+  s_e8f376914bdf33::t_4a7c21a749b7ec 1
+foresight
+  s_5f7aa124f48f64::t_886438d7417043 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "947d1904bfde903f0814ba0b86b2c545e9049a21",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  },
+  "sessions": {
+    "s_5f7aa124f48f64": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6580d8a5-a71f-4c92-864c-6b33d72b75bd",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_e8f376914bdf33": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a29d8f-466d-7546-870a-9479385c0d48",
+        "model": "deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
