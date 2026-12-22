@@ -83,7 +83,7 @@ charset-normalizer==3.4.4
     # via
     #   -r requirements.txt
     #   requests
-click==8.3.1
+click==8.4.2
     # via
     #   -r requirements.txt
     #   black
@@ -139,7 +139,7 @@ cymem==2.0.13
     #   thinc
 dash==3.4.0
     # via -r requirements.txt
-datasets==5.0.1
+datasets==5.2.0
     # via
     #   -r requirements.txt
     #   evaluate
@@ -250,7 +250,7 @@ h5py==3.15.1
     #   keras
     #   keras-nightly
     #   tensorflow
-hf-xet==1.2.0
+hf-xet==1.8.0
     # via
     #   -r requirements.txt
     #   huggingface-hub
@@ -269,7 +269,7 @@ httpx==0.28.1
     #   -r requirements.txt
     #   datasets
     #   huggingface-hub
-huggingface-hub==1.5.0
+huggingface-hub==2.8.0
     # via
     #   -r requirements.txt
     #   datasets
@@ -849,7 +849,7 @@ ruamel-yaml==0.19.1
     # via
     #   -r requirements.txt
     #   great-expectations
-safetensors==0.7.0
+safetensors==0.8.0
     # via
     #   -r requirements.txt
     #   transformers
@@ -960,7 +960,7 @@ tifffile==2026.1.14
     # via
     #   -r requirements.txt
     #   scikit-image
-tokenizers==0.22.2
+tokenizers==0.23.3
     # via
     #   -r requirements.txt
     #   transformers
@@ -990,7 +990,7 @@ traitlets==5.14.3
     #   ipython
     #   ipywidgets
     #   matplotlib-inline
-transformers==5.10.1
+transformers==5.25.0
     # via -r requirements.txt
 triton==3.7.1
     # via
