@@ -990,7 +990,7 @@ traitlets==5.14.3
     #   ipython
     #   ipywidgets
     #   matplotlib-inline
-transformers==5.10.1
+transformers==5.25.0
     # via -r requirements.txt
 triton==3.7.1
     # via
