@@ -518,7 +518,8 @@ export class AuditLogger {
         )
 
         await new Promise((resolve) => setTimeout(resolve, delay))
-        return this.persistEventWithRetry(auditEvent, attempt + 1)
+        await this.persistEventWithRetry(auditEvent, attempt + 1)
+        return
       }
 
       // Retries exhausted — bubble.
@@ -584,7 +585,7 @@ export const exportReceiptLedger = async (
     .toArray()
 
   // Verify chain integrity
-  const verification = verifyAuditChain(events as AuditEvent[])
+  const verification = verifyAuditChain(events)
 
   return {
     exportId: uuidv4(),

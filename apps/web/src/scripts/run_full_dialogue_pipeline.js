@@ -271,7 +271,8 @@ async function main() {
     // If result is null, exit the loop
     if (result !== null) {
       // Schedule the next iteration asynchronously
-      return runMenuLoop()
+      await runMenuLoop()
+      return
     }
   }
 

@@ -267,7 +267,8 @@ export class IntelligentCache {
    */
   async set(key: string, value: unknown, options: CacheOptions = {}): Promise<void> {
     if (this.config.enableBatching) {
-      return this.batchSet(key, value, options);
+      await this.batchSet(key, value, options);
+      return;
     }
 
     try {
@@ -292,7 +293,8 @@ export class IntelligentCache {
    */
   async delete(key: string): Promise<void> {
     if (this.config.enableBatching) {
-      return this.batchDelete(key);
+      await this.batchDelete(key);
+      return;
     }
 
     try {

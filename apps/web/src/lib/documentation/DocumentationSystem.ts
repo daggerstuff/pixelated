@@ -139,7 +139,8 @@ export class DocumentationSystem extends EventEmitter {
 
       if (!activeSession) {
         // If we're not tracking this session yet, start tracking it
-        return this.trackActiveSession(sessionId)
+        await this.trackActiveSession(sessionId)
+        return
       }
 
       // Update the last update timestamp

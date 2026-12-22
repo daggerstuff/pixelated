@@ -40,7 +40,8 @@ app.use('/events', (req: Request, res: Response, next) => {
 
   if (!record || record.resetTime < now) {
     rateLimitCache.set(ip, { count: 1, resetTime: now + RATE_LIMIT_WINDOW_MS })
-    return next()
+    next()
+    return
   }
 
   if (record.count >= MAX_REQUESTS_PER_WINDOW) {

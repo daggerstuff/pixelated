@@ -66,7 +66,7 @@ export default defineTool({
         recipe,
         inputs: { tag },
       })
-      if (planned && planned.ok === true) {
+      if (planned?.ok === true) {
         trainingInfraPlan = {
           plan_hash: planned.plan_hash,
           command: planned.command,

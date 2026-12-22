@@ -88,7 +88,7 @@ async function planCuration(): Promise<PlanSummary | null> {
     },
     requested_by: 'schedule:weekly-train',
   })
-  if (!planned || planned.ok !== true) return null
+  if (planned?.ok !== true) return null
   return {
     recipe: 'curate-sft-v30',
     plan_hash: (planned.plan_hash as string) ?? null,
