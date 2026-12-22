@@ -336,7 +336,7 @@ export function createThreatDetectionMiddleware(
 /**
  * Express middleware shortcut
  */
-export function threatDetection(
+function threatDetection(
   bridge: RateLimitingBridge,
   config?: Partial<ApiMiddlewareConfig>,
 ): RequestHandler {
