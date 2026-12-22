@@ -212,6 +212,11 @@ minimumReleaseAgeExclude:
 # The ":peer" overrides pnpm recommends are not a replacement: they rewrite
 # declared peer ranges, which strips peer suffixes from the lockfile.
 overrides:
+  # Drift consolidation: the development-dependencies group bumps the root
+  # lighthouse to 13.9.1 while @lhci/cli and @lhci/utils 0.18.0 still resolve
+  # 13.9.0, so the lock carries two copies. Pin the patch the group asked for;
+  # both lhci ranges accept it.
+  'lighthouse@13.9.0': 13.9.1
   # workers-ai-provider floats on ^4.0.0 while every agent pins ai@7.0.141
   # (which requires exactly @ai-sdk/provider 4.0.27); the split resolution makes
   # WorkersAIChatLanguageModel structurally incompatible with ai's LanguageModel.

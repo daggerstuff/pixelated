@@ -182,6 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  lighthouse@13.9.0: 13.9.1
   '@ai-sdk/provider': 4.0.37
   '@opentelemetry/instrumentation-mongodb': 0.76.0
   '@graphql-codegen/visitor-plugin-common': 8.0.3
@@ -10893,11 +10894,6 @@ packages:
   lighthouse-stack-packs@1.12.3:
     resolution: {integrity: sha512-d8IsOpE83kbANgnM+Tp8+x6HcMpX9o2ITBiUERssgzAIFdZCQzs/f4k6D0DLQTE59enml9mbAOU52Wu35exWtg==}
 
-  lighthouse@13.9.0:
-    resolution: {integrity: sha512-bMa67zk4q9L+ScKTtCtsIS4WyCkXgmN301fmzcnxajqSAQGhTXs6qvv3fEu2gfcHGqJxk6+NJsPdDxAJrYfiEA==}
-    engines: {node: '>=22.19'}
-    hasBin: true
-
   lighthouse@13.9.1:
     resolution: {integrity: sha512-cEGMFiVFQeiSaqTgvt1zRTyqzU8hnbo6tsxBvrCW8ZxEHkieH9EuEvWrbkU/d51aYYJNcj8SfaI67/cGeF1s0A==}
     engines: {node: '>=22.19'}
@@ -17256,7 +17252,7 @@ snapshots:
       debug: 4.4.3(supports-color@10.2.2)
       express: 5.3.0(supports-color@10.2.2)
       inquirer: 8.2.7(@types/node@26.6.12)
-      lighthouse: 13.9.0(proxy-agent@8.0.2(supports-color@10.2.2))(supports-color@10.2.2)(utf-8-validate@6.1.0)(yauzl@3.4.0)
+      lighthouse: 13.9.1(proxy-agent@8.0.2(supports-color@10.2.2))(supports-color@10.2.2)(utf-8-validate@6.1.0)(yauzl@3.4.0)
       open: 8.4.2
       proxy-agent: 8.0.2(supports-color@10.2.2)
       yargs: 15.4.1
@@ -17273,7 +17269,7 @@ snapshots:
     dependencies:
       debug: 4.4.3(supports-color@10.2.2)
       js-yaml: 4.3.2
-      lighthouse: 13.9.0(proxy-agent@8.0.2(supports-color@10.2.2))(supports-color@10.2.2)(utf-8-validate@6.1.0)(yauzl@3.4.0)
+      lighthouse: 13.9.1(proxy-agent@8.0.2(supports-color@10.2.2))(supports-color@10.2.2)(utf-8-validate@6.1.0)(yauzl@3.4.0)
       tree-kill: 1.2.2
     transitivePeerDependencies:
       - bufferutil
@@ -24454,34 +24450,6 @@ snapshots:
       - supports-color
 
   lighthouse-stack-packs@1.12.3: {}
-
-  lighthouse@13.9.0(proxy-agent@8.0.2(supports-color@10.2.2))(supports-color@10.2.2)(utf-8-validate@6.1.0)(yauzl@3.4.0):
-    dependencies:
-      '@paulirish/trace_engine': 0.0.72
-      axe-core: 4.14.1
-      chrome-launcher: 1.2.3(supports-color@10.2.2)
-      configstore: 8.0.0
-      csp_evaluator: 1.1.8
-      debug: 4.4.3(supports-color@10.2.2)
-      devtools-protocol: 0.0.1687809
-      enquirer: 2.4.1
-      http-link-header: 1.1.4
-      intl-messageformat: 12.2.1
-      js-library-detector: 6.7.0
-      lighthouse-stack-packs: 1.12.3
-      puppeteer-core: 26.3.0(proxy-agent@8.0.2(supports-color@10.2.2))(utf-8-validate@6.1.0)(yauzl@3.4.0)
-      robots-parser: 3.0.1
-      speedline-core: 1.5.0
-      third-party-web: 0.30.0
-      tldts-icann: 7.6.9
-      yargs: 18.2.0
-      yargs-parser: 22.0.0
-    transitivePeerDependencies:
-      - bufferutil
-      - proxy-agent
-      - supports-color
-      - utf-8-validate
-      - yauzl
 
   lighthouse@13.9.1(proxy-agent@8.0.2(supports-color@10.2.2))(supports-color@10.2.2)(utf-8-validate@6.1.0)(yauzl@3.4.0):
     dependencies:
