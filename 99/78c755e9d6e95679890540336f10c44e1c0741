@@ -1,0 +1,28 @@
+pyproject.toml
+  s_e8f376914bdf33::t_aee1c3e14bac4e 135,469
+tools/skillreducer/pyproject.toml
+  s_e8f376914bdf33::t_cce8f412e9c809 33
+uv.lock
+  s_e8f376914bdf33::t_f2fc5991799489 5097,5154,6273-6293
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9978c755e9d6e95679890540336f10c44e1c0741",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  },
+  "sessions": {
+    "s_e8f376914bdf33": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a29d8f-466d-7546-870a-9479385c0d48",
+        "model": "deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
