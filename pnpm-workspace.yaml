@@ -217,6 +217,21 @@ overrides:
   # 13.9.0, so the lock carries two copies. Pin the patch the group asked for;
   # both lhci ranges accept it.
   'lighthouse@13.9.0': 13.9.1
+  # Drift consolidation: the production-patches group moves @mastra/core's
+  # schema-compat to 1.4.4 while @mastra/mcp 2.13.0 still pins 1.4.3 exactly,
+  # and @radix-ui/react-slot 1.5.4 leaves an orphaned 1.5.3 snapshot (with its
+  # own @radix-ui/utils 0.0.5) in the lock. Pin the newest of each; every
+  # declared range above accepts it.
+  '@mastra/core>@mastra/schema-compat': 1.4.4
+  '@mastra/mcp>@mastra/schema-compat': 1.4.4
+  '@radix-ui/react-slot': 1.5.4
+  '@radix-ui/utils': 0.0.6
+  # jose consolidation: the group bumps one consumer to 6.3.1 while
+  # @a2a-js/sdk and @modelcontextprotocol/* still resolve 6.2.12 and
+  # @vercel/sandbox 6.2.3, so the lock carries three 6.x copies. Pin every 6.x
+  # request to the newest patch; the 4.x and 5.x consumers keep their majors.
+  'jose@6.2.12': 6.3.1
+  'jose@6.2.3': 6.3.1
   # workers-ai-provider floats on ^4.0.0 while every agent pins ai@7.0.141
   # (which requires exactly @ai-sdk/provider 4.0.27); the split resolution makes
   # WorkersAIChatLanguageModel structurally incompatible with ai's LanguageModel.
