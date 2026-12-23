@@ -216,8 +216,10 @@ overrides:
   # domutils ^3.2.2 resolves the vulnerable 3.2.2 (fixed in 4.1.0). css-select 7.0.0
   # asks domutils ^4.0.2 and keeps the is/selectAll/selectOne surface svgo uses.
   'svgo>css-select': 7.0.0
-  # trustLockfile keeps the 4.0.2 already in the lock, which is below that fix.
+  # trustLockfile keeps the 4.0.2 already in the lock, which is below that fix, and
+  # svgo's own css-what ^7 would split against css-select 7's ^8.1.0.
   domutils: 4.1.2
+  css-what: 8.1.0
   # Drift consolidation: the development-dependencies group bumps the root
   # lighthouse to 13.9.1 while @lhci/cli and @lhci/utils 0.18.0 still resolve
   # 13.9.0, so the lock carries two copies. Pin the patch the group asked for;
