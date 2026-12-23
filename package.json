@@ -196,7 +196,7 @@
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.46",
     "@ai-sdk/openai": "^4.0.47",
-    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/cloudflare": "14.4.11",
     "@astrojs/node": "^11.1.12",
     "@astrojs/react": "^7.1.10",
     "@aws-sdk/client-dynamodb": "^3.1121.0",
