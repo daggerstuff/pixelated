@@ -255,7 +255,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
     "agents": "^0.37.1",
-    "ai": "^7.0.58",
+    "ai": "^7.1.4",
     "archiver": "^8.0.0",
     "astro": "^7.5.2",
     "astro-icon": "^1.2.0",

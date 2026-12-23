@@ -250,7 +250,7 @@ overrides:
   # (which requires exactly @ai-sdk/provider 4.0.27); the split resolution makes
   # WorkersAIChatLanguageModel structurally incompatible with ai's LanguageModel.
   # Pin one provider version so the types unify.
-  '@ai-sdk/provider': 4.0.37
+  '@ai-sdk/provider': 4.0.43
   # Drift consolidation (#6050): pin newest to collapse duplicate resolutions.
   # auto-instrumentations-node 0.81.2 wants 0.76.0; @sentry/node 8.55.2 still
   # asks 0.51.0 for its bundled spotlights chain, so pin the newest single copy.
