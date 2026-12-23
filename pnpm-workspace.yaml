@@ -212,6 +212,12 @@ minimumReleaseAgeExclude:
 # The ":peer" overrides pnpm recommends are not a replacement: they rewrite
 # declared peer ranges, which strips peer suffixes from the lockfile.
 overrides:
+  # CVE-2026-145164/CVE-2026-145165: svgo 4.1.0 pulls css-select 6.0.0, whose
+  # domutils ^3.2.2 resolves the vulnerable 3.2.2 (fixed in 4.1.0). css-select 7.0.0
+  # asks domutils ^4.0.2 and keeps the is/selectAll/selectOne surface svgo uses.
+  'svgo>css-select': 7.0.0
+  # trustLockfile keeps the 4.0.2 already in the lock, which is below that fix.
+  domutils: 4.1.2
   # Drift consolidation: the development-dependencies group bumps the root
   # lighthouse to 13.9.1 while @lhci/cli and @lhci/utils 0.18.0 still resolve
   # 13.9.0, so the lock carries two copies. Pin the patch the group asked for;
