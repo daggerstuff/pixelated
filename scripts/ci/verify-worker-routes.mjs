@@ -70,7 +70,13 @@ async function main() {
   if (config.routes !== undefined && !Array.isArray(config.routes)) {
     fail('config declares routes that are not an array; refusing to deploy')
   }
-  const routes = (config.routes ?? []).filter(
+  // Build Output (cloudflare.config.ts) carries no routes key; the routes are
+  // managed outside the deploy, so fall back to the production pair.
+  const declared = config.routes ?? [
+    { pattern: 'pixelatedempathy.com/*', zone_name: 'pixelatedempathy.com' },
+    { pattern: 'www.pixelatedempathy.com/*', zone_name: 'pixelatedempathy.com' },
+  ]
+  const routes = declared.filter(
     (route) => typeof route === 'object' && route !== null && typeof route.pattern === 'string',
   )
   if (routes.length === 0) {
@@ -99,9 +105,13 @@ async function main() {
     console.log(`route ok: ${route.pattern} -> ${scriptName}`)
   }
 
-  delete config.routes
-  fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`)
-  console.log(`routes verified read-only; removed from ${configPath} for upload`)
+  if (config.routes !== undefined) {
+    delete config.routes
+    fs.writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`)
+    console.log(`routes verified read-only; removed from ${configPath} for upload`)
+  } else {
+    console.log('routes verified read-only; Build Output carries no routes key to strip')
+  }
 }
 
 main().catch((error) => {
