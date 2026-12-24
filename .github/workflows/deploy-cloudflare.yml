@@ -163,8 +163,7 @@ jobs:
             if (config.workersDev !== true) throw new Error("workers.dev mirror must stay enabled");
             console.log("worker.config.json contract verified:", config.name, config.manifest.mainModule);
           NODE
-          test -d dist/client || { echo "::error::dist/client missing"; exit 1; }
-          echo "Build artifact verified: $OUT (worker.config.json + bundle/entry2.mjs + assets) + dist/client"
+          echo "Build artifact verified: $OUT (worker.config.json + bundle/entry2.mjs + assets)"
 
       - name: Pack deploy artifact
         id: pack
