@@ -107,7 +107,7 @@ jobs:
           fi
           python3 -c 'import json,sys; [print(f["filename"]) for f in json.load(open(sys.argv[1]))["files"]]' "$RUNNER_TEMP/compare.json" > "$RUNNER_TEMP/changed.txt"
           rm -f "$RUNNER_TEMP/compare.json"
-          if grep -qE '^(apps/web/|packages/ui/|packages/components/|astro\.config\.|wrangler\.jsonc$|package\.json$|pnpm-lock\.yaml$|tsconfig\.json$|scripts/ci/build-cloudflare\.sh$|\.github/workflows/deploy-cloudflare\.yml$|\.github/actions/)' "$RUNNER_TEMP/changed.txt"; then
+          if grep -qE '^(apps/web/|packages/ui/|packages/components/|astro\.config\.|cloudflare\.config\.ts$|wrangler\.jsonc$|package\.json$|pnpm-lock\.yaml$|tsconfig\.json$|scripts/ci/build-cloudflare\.sh$|\.github/workflows/deploy-cloudflare\.yml$|\.github/actions/)' "$RUNNER_TEMP/changed.txt"; then
             echo "App-facing files changed: deploying." >&2
             echo "needed=true" >> "$GITHUB_OUTPUT"
           else
@@ -153,7 +153,8 @@ jobs:
           test -f "$OUT/bundle/entry2.mjs" || { echo "::error::$OUT/bundle/entry2.mjs missing"; exit 1; }
           test -d "$OUT/assets" || { echo "::error::$OUT/assets missing"; exit 1; }
           node - "$OUT/worker.config.json" <<'NODE'
-            const config = require(process.argv[2]);
+            const fs = require("fs");
+            const config = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
             if (config.name !== "pixelated-empathy") throw new Error(`unexpected worker name: ${config.name}`);
             if (config.manifest?.mainModule !== "entry2.mjs") throw new Error(`unexpected main module: ${config.manifest?.mainModule}`);
             if (config.compatibilityFlags?.includes("nodejs_compat") !== true) throw new Error("nodejs_compat missing");
