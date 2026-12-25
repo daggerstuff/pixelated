@@ -307,7 +307,7 @@
     "markdown-table-prettify": "^4.1.0",
     "medium-zoom": "^1.1.2",
     "mongo-sanitize": "^1.1.0",
-    "mongodb": "7.10.1",
+    "mongodb": "8.0.0",
     "mongodb-query-validator": "^1.4.0",
     "mongoose": "^9.13.6",
     "morgan": "^1.12.1",
