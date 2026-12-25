@@ -1,0 +1,22 @@
+apps/web/src/pages/api/contact.ts
+  s_a3ff4d8556c92e::t_4097d7b7bc32d0 139
+apps/web/src/pages/demo-hub.astro
+  s_a3ff4d8556c92e::t_5c17a8fba9621c 149-150
+  s_a3ff4d8556c92e::t_f37a0b7b3ac75d 148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2835bb0c2795c4c1acd9f43600741172813d5bbc",
+  "prompts": {},
+  "sessions": {
+    "s_a3ff4d8556c92e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8a7b4ddb-21ae-41db-9fc2-dee6bb9a620b",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

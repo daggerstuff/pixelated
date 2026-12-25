@@ -1,0 +1,21 @@
+config/security-baseline.json
+  s_a3ff4d8556c92e::t_d46ebdede549d9 1-109
+scripts/ci/unused-deps-baseline.json
+  s_a3ff4d8556c92e::t_9f3b97d8d9a3d0 4,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a411a6037971d087d25b940a72eda0731eab5fd4",
+  "prompts": {},
+  "sessions": {
+    "s_a3ff4d8556c92e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8a7b4ddb-21ae-41db-9fc2-dee6bb9a620b",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}

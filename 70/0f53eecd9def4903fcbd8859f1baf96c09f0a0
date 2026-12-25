@@ -1,0 +1,43 @@
+apps/web/src/pages/api/contact.ts
+  s_a3ff4d8556c92e::t_8b282c335c8526 82-116
+  s_a3ff4d8556c92e::t_9802c6958be208 4,13-22
+  s_a3ff4d8556c92e::t_260e3046de8f4c 136-156,182-186
+  s_a3ff4d8556c92e::t_a31521ba905e91 23
+  s_a3ff4d8556c92e::t_855cb8a4fbb032 187-189
+  s_a3ff4d8556c92e::t_d0ebd96daf8319 190
+apps/web/src/pages/trust.astro
+  s_a3ff4d8556c92e::t_83b8047182094f 116-117,125-128
+apps/web/src/pages/features.astro
+  s_a3ff4d8556c92e::t_cdcc7f507ff6f0 96
+apps/web/src/components/landing/SimulationWorkstation.astro
+  s_a3ff4d8556c92e::t_6b9eb18419e420 353,355,361
+  s_a3ff4d8556c92e::t_525af520ec581d 409,465
+apps/web/public/security-overview.txt
+  s_a3ff4d8556c92e::t_123d144e3d9615 24-27,36-38
+apps/web/src/pages/api/__tests__/contact.test.ts
+  s_a3ff4d8556c92e::t_db1b7a31a24d70 31,143-164
+  s_a3ff4d8556c92e::t_3e3eba50ae402c 8-11
+  s_a3ff4d8556c92e::t_07f8c54544e456 125-142
+  s_a3ff4d8556c92e::t_3391ad478adfbf 21-26,29
+  s_a3ff4d8556c92e::t_d86cba5c206925 30,32,165-169
+apps/web/src/pages/demo-hub.astro
+  s_a3ff4d8556c92e::t_ec8f15c45daec3 160
+  s_a3ff4d8556c92e::t_f23f408fd85594 234-235
+  s_a3ff4d8556c92e::t_f5b6935633fac4 149-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "700f53eecd9def4903fcbd8859f1baf96c09f0a0",
+  "prompts": {},
+  "sessions": {
+    "s_a3ff4d8556c92e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8a7b4ddb-21ae-41db-9fc2-dee6bb9a620b",
+        "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
