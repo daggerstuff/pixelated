@@ -16,7 +16,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@vercel/connect": "3.0.6",
+    "@vercel/connect": "3.0.7",
     "ai": "7.1.18",
     "eve": "1.21.0",
     "workers-ai-provider": "^4.0.1",

@@ -23,7 +23,7 @@
     "@opentelemetry/sdk-node": "0.223.2",
     "@opentelemetry/sdk-trace-base": "2.12.1",
     "@opentelemetry/semantic-conventions": "^1.45.0",
-    "@vercel/connect": "3.0.6",
+    "@vercel/connect": "3.0.7",
     "ai": "7.1.18",
     "eve": "1.21.0",
     "mongodb": "^7.10.1",
