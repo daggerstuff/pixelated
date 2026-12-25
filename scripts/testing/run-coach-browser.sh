@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+unset PGHOST PGPORT PGUSER PGSERVICE PGOPTIONS PGPASSWORD
+socket=/var/run/postgresql
+port=5432
+owner=$(id -un)
+dir=$(mktemp -d)
+db=coach_browser_$(od -An -N6 -tu8 /dev/urandom | tr -d ' ')
+admin=()
+created=0
+fixture=
+cleanup() {
+  if [[ -n $fixture ]]; then kill "$fixture" 2>/dev/null || true; wait "$fixture" 2>/dev/null || true; fi
+  local failed=0
+  if ((created)); then "${admin[@]}" dropdb -h "$socket" -p "$port" -- "$db" || failed=1; fi
+  rm -rf -- "$dir"
+  return "$failed"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+if ! createdb -h "$socket" -p "$port" -- "$db"; then
+  admin=(sudo -n -u postgres)
+  "${admin[@]}" createdb -h "$socket" -p "$port" -O "$owner" -- "$db"
+fi
+created=1
+printf '%s\n' "$db" > "$dir/db"
+psql -Xq -h "$socket" -p "$port" -d "$db" -v ON_ERROR_STOP=1 \
+  -f db/migrations/001_create_initial_tables.sql -f db/migrations/002_add_auth_tables.sql \
+  -f db/migrations/017_training_session_messages.sql -f docs/production-ready/rehearsal.sql -f - <<'SQL'
+INSERT INTO users(email,password_hash,role,is_active)
+SELECT role || '@example.invalid','not-used','therapist',true FROM unnest(ARRAY['trainee','faculty','unrelated']) role;
+INSERT INTO auth_accounts(id,user_id,provider_id,provider)
+SELECT sub,id,sub,'auth0' FROM (SELECT id,'auth0|fixture-' || split_part(email,'@',1) AS sub FROM users WHERE email LIKE '%@example.invalid') u;
+INSERT INTO sessions(id,therapist_id,session_type,context,state)
+SELECT '00000000-0000-4000-8000-000000000001',id,'training',
+'{"synthetic":true,"difficultyLevel":1,"clientProfile":{"age":30,"name":"Fictional trainee exercise","gender":"unspecified","personalityType":"reserved","presentingProblem":"Practice reflective listening"}}','active'
+FROM users WHERE email='trainee@example.invalid';
+INSERT INTO coach_assignment(session_id,tenant,trainee,faculty,opening,release,expires,revoked)
+SELECT s.id,gen_random_uuid(),s.therapist_id,u.id,'I feel unheard.',repeat('0',64),now()+interval '10 minutes',false
+FROM sessions s CROSS JOIN users u WHERE u.email='faculty@example.invalid' AND s.session_type='training';
+SQL
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
+  -addext 'subjectAltName=IP:127.0.0.1' -keyout "$dir/key" -out "$dir/cert" 2>"$dir/openssl.log" || { cat "$dir/openssl.log" >&2; exit 1; }
+node scripts/testing/coach-browser-fixture.cjs "$dir" &
+fixture=$!
+for ((i=0; i<100; i++)); do
+  [[ -s $dir/bearer ]] && break
+  kill -0 "$fixture"
+  sleep 0.1
+done
+test -s "$dir/bearer"
+node scripts/testing/coach-browser-cold.mjs "$dir"
+cleanup
+trap - EXIT
+printf 'Disposable database and fixture removed: %s\n' "$db"
