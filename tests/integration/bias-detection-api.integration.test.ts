@@ -351,7 +351,7 @@ describe('Bias Detection API Integration Tests', () => {
               // Content-Type Check (for POST)
               if (method === 'POST') {
                 const contentType = headers.get('Content-Type')
-                if (!contentType || !contentType.includes('application/json')) {
+                if (!contentType?.includes('application/json')) {
                   return new Response(
                     JSON.stringify({
                       success: false,

@@ -212,11 +212,45 @@ minimumReleaseAgeExclude:
 # The ":peer" overrides pnpm recommends are not a replacement: they rewrite
 # declared peer ranges, which strips peer suffixes from the lockfile.
 overrides:
+  # rollup 5: every 4.x consumer moves with the root devDependency, so the lock carries
+  # 2.80.0 (the spectral bundler's exact pin) and one 5.x only. Scoped to the 4.71.0
+  # resolution so the spectral chain keeps its rollup 2; 5.2.0 is the newest the
+  # workspace's minimumReleaseAge admits.
+  'rollup@4.71.0': 5.2.0
+  'rollup@5.0.4': 5.2.0
+  # CVE-2026-145164/CVE-2026-145165: svgo 4.1.0 pulls css-select 6.0.0, whose
+  # domutils ^3.2.2 resolves the vulnerable 3.2.2 (fixed in 4.1.0). css-select 7.0.0
+  # asks domutils ^4.0.2 and keeps the is/selectAll/selectOne surface svgo uses.
+  'svgo>css-select': 7.0.0
+  # trustLockfile keeps the 4.0.2 already in the lock, which is below that fix, and
+  # svgo's own css-what ^7 would split against css-select 7's ^8.1.0.
+  domutils: 4.1.2
+  css-what: 8.1.0
+  # Drift consolidation: the development-dependencies group bumps the root
+  # lighthouse to 13.9.1 while @lhci/cli and @lhci/utils 0.18.0 still resolve
+  # 13.9.0, so the lock carries two copies. Pin the patch the group asked for;
+  # both lhci ranges accept it.
+  'lighthouse@13.9.0': 13.9.1
+  # Drift consolidation: the production-patches group moves @mastra/core's
+  # schema-compat to 1.4.4 while @mastra/mcp 2.13.0 still pins 1.4.3 exactly,
+  # and @radix-ui/react-slot 1.5.4 leaves an orphaned 1.5.3 snapshot (with its
+  # own @radix-ui/utils 0.0.5) in the lock. Pin the newest of each; every
+  # declared range above accepts it.
+  '@mastra/core>@mastra/schema-compat': 1.4.4
+  '@mastra/mcp>@mastra/schema-compat': 1.4.4
+  '@radix-ui/react-slot': 1.5.4
+  '@radix-ui/utils': 0.0.6
+  # jose consolidation: the group bumps one consumer to 6.3.1 while
+  # @a2a-js/sdk and @modelcontextprotocol/* still resolve 6.2.12 and
+  # @vercel/sandbox 6.2.3, so the lock carries three 6.x copies. Pin every 6.x
+  # request to the newest patch; the 4.x and 5.x consumers keep their majors.
+  'jose@6.2.12': 6.3.1
+  'jose@6.2.3': 6.3.1
   # workers-ai-provider floats on ^4.0.0 while every agent pins ai@7.0.141
   # (which requires exactly @ai-sdk/provider 4.0.27); the split resolution makes
   # WorkersAIChatLanguageModel structurally incompatible with ai's LanguageModel.
   # Pin one provider version so the types unify.
-  '@ai-sdk/provider': 4.0.37
+  '@ai-sdk/provider': 4.0.43
   # Drift consolidation (#6050): pin newest to collapse duplicate resolutions.
   # auto-instrumentations-node 0.81.2 wants 0.76.0; @sentry/node 8.55.2 still
   # asks 0.51.0 for its bundled spotlights chain, so pin the newest single copy.
@@ -337,9 +371,9 @@ overrides:
 
   '@vercel/routing-utils@5.3.3>path-to-regexp': npm:path-to-regexp@6.3.0
   '@vercel/routing-utils@5.3.3>path-to-regexp@6.1.0': npm:path-to-regexp@6.3.0
-  # @vercel/connect peers eve; the root now requires eve 1.8.0. Pin the peer so
-  # it does not hold a second copy at 1.6.0.
-  eve: 1.8.0
+  # @vercel/connect peers eve; the root now requires eve 1.21.0. Pin the peer to
+  # the same version so it does not hold a second copy.
+  eve: 1.21.0
   astro>devalue: ^5.9.4
   axios: '>=1.15.1'
   adm-zip: 0.6.0
@@ -432,7 +466,7 @@ overrides:
   tmp: '>=0.2.4'
   undici: ^7.30.1
   unocss: ^66.7.0
-  wrangler: ^4.166.0
+  wrangler: ^4.176.1
   yaml: npm:yaml@2.8.4
   yaml@2.7.1: npm:yaml@2.8.4
   yaml@>=2.0.0 <2.8.3: ^2.8.3

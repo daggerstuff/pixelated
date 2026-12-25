@@ -193,7 +193,7 @@ export async function streamEveSession(
 
       for (const line of lines) {
         const trimmed = line.trim()
-        if (!trimmed || !trimmed.startsWith('{')) continue
+        if (!trimmed?.startsWith('{')) continue
 
         let event: Record<string, unknown>
         try {

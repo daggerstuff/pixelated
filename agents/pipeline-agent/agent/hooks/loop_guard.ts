@@ -43,7 +43,7 @@ export default defineHook({
 
       if (!turnId) return
       const previous = recentMessagesByTurn.get(turnId)
-      if (previous && previous.text === text) {
+      if (previous?.text === text) {
         previous.count += 1
       } else {
         if (recentMessagesByTurn.size >= MAX_TRACKED_TURNS) {

@@ -61,7 +61,8 @@ export const POST: APIRoute = async ({ request }: APIContext) => {
     }
 
     // Initialize FHE service if not already initialized
-    const isProd = typeof import.meta !== 'undefined' && import.meta.env?.PROD
+    const isProd =
+      typeof import.meta !== 'undefined' ? import.meta.env?.PROD : undefined
     if (!fheService.isInitialized()) {
       await fheService.initialize({
         mode: EncryptionMode.FHE,
@@ -100,7 +101,7 @@ export const POST: APIRoute = async ({ request }: APIContext) => {
     )
 
     const isProdError =
-      typeof import.meta !== 'undefined' && import.meta.env?.PROD
+      typeof import.meta !== 'undefined' ? import.meta.env?.PROD : undefined
     return new Response(
       JSON.stringify({
         success: false,

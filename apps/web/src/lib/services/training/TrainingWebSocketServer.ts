@@ -289,7 +289,7 @@ export class TrainingWebSocketServer {
         }
 
         const client = this.clients.get(id)
-        if (!client || !client.isAuthenticated) {
+        if (!client?.isAuthenticated) {
           logger.warn('Unauthenticated client attempted to send message', {
             clientId: id,
             messageType: message.type,
@@ -530,7 +530,7 @@ export class TrainingWebSocketServer {
     },
   ) {
     const client = this.clients.get(clientId)
-    if (!client || !client.isAuthenticated) {
+    if (!client?.isAuthenticated) {
       logger.warn('Unauthenticated client attempted to join session', {
         clientId,
         sessionId: payload.sessionId,

@@ -107,7 +107,7 @@ jobs:
           fi
           python3 -c 'import json,sys; [print(f["filename"]) for f in json.load(open(sys.argv[1]))["files"]]' "$RUNNER_TEMP/compare.json" > "$RUNNER_TEMP/changed.txt"
           rm -f "$RUNNER_TEMP/compare.json"
-          if grep -qE '^(apps/web/|packages/ui/|packages/components/|astro\.config\.|wrangler\.jsonc$|package\.json$|pnpm-lock\.yaml$|tsconfig\.json$|scripts/ci/build-cloudflare\.sh$|\.github/workflows/deploy-cloudflare\.yml$|\.github/actions/)' "$RUNNER_TEMP/changed.txt"; then
+          if grep -qE '^(apps/web/|packages/ui/|packages/components/|astro\.config\.|cloudflare\.config\.ts$|wrangler\.jsonc$|package\.json$|pnpm-lock\.yaml$|tsconfig\.json$|scripts/ci/build-cloudflare\.sh$|\.github/workflows/deploy-cloudflare\.yml$|\.github/actions/)' "$RUNNER_TEMP/changed.txt"; then
             echo "App-facing files changed: deploying." >&2
             echo "needed=true" >> "$GITHUB_OUTPUT"
           else
@@ -148,28 +148,30 @@ jobs:
 
       - name: Verify build artifact
         run: |
-          test -f dist/server/entry2.mjs || { echo "::error::dist/server/entry2.mjs missing"; exit 1; }
-          test -f dist/server/wrangler.json || { echo "::error::dist/server/wrangler.json missing"; exit 1; }
-          node -e '
-            const config = require("./dist/server/wrangler.json");
+          OUT=".cloudflare/output/v1/workers/default"
+          test -f "$OUT/worker.config.json" || { echo "::error::$OUT/worker.config.json missing"; exit 1; }
+          test -f "$OUT/bundle/entry2.mjs" || { echo "::error::$OUT/bundle/entry2.mjs missing"; exit 1; }
+          test -d "$OUT/assets" || { echo "::error::$OUT/assets missing"; exit 1; }
+          node - "$OUT/worker.config.json" <<'NODE'
+            const fs = require("fs");
+            const config = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
             if (config.name !== "pixelated-empathy") throw new Error(`unexpected worker name: ${config.name}`);
-            if (config.main !== "entry2.mjs") throw new Error(`unexpected main: ${config.main}`);
-            if (config.compatibility_flags?.includes("nodejs_compat") !== true) throw new Error("nodejs_compat missing");
-            if (!config.kv_namespaces?.some((ns) => ns.binding === "SESSION")) throw new Error("SESSION KV binding missing");
-            if (!config.images) throw new Error("IMAGES binding missing");
-            if (!config.routes?.some((r) => r.pattern === "pixelatedempathy.com/*" && r.zone_name === "pixelatedempathy.com")) throw new Error("production zone route missing");
-            if (config.workers_dev !== true) throw new Error("workers.dev mirror must stay enabled");
-            console.log("wrangler.json contract verified:", config.name, config.main);
-          '
-          test -d dist/client || { echo "::error::dist/client missing"; exit 1; }
-          echo "Build artifact verified: dist/server (entry2.mjs + wrangler.json) + dist/client"
+            if (config.manifest?.mainModule !== "entry2.mjs") throw new Error(`unexpected main module: ${config.manifest?.mainModule}`);
+            if (config.compatibilityFlags?.includes("nodejs_compat") !== true) throw new Error("nodejs_compat missing");
+            if (config.env?.SESSION?.type !== "kv") throw new Error("SESSION KV binding missing");
+            if (config.env?.IMAGES?.type !== "images") throw new Error("IMAGES binding missing");
+            if (config.workersDev !== true) throw new Error("workers.dev mirror must stay enabled");
+            console.log("worker.config.json contract verified:", config.name, config.manifest.mainModule);
+          NODE
+          echo "Build artifact verified: $OUT (worker.config.json + bundle/entry2.mjs + assets)"
 
       - name: Pack deploy artifact
         id: pack
         run: |
           NAME="cf-deploy-${{ github.run_id }}-${{ github.run_attempt }}"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          tar --directory dist --create --gzip --file "dist/${NAME}.tar.gz" server client
+          mkdir -p dist
+          tar --directory .cloudflare/output --create --gzip --file "dist/${NAME}.tar.gz" v1
           echo "Packed dist/${NAME}.tar.gz ($(du -h "dist/${NAME}.tar.gz" | cut -f1))"
 
       - name: Upload deploy artifact
@@ -208,19 +210,18 @@ jobs:
 
       - name: Extract bundle
         run: |
-          tar --extract --gzip --file artifact/cf-deploy-*.tar.gz
-          test -f server/wrangler.json || { echo "::error::server/wrangler.json missing from artifact"; exit 1; }
+          mkdir -p .cloudflare/output
+          tar --extract --gzip --file artifact/cf-deploy-*.tar.gz --directory .cloudflare/output
+          test -f .cloudflare/output/v1/workers/default/worker.config.json || { echo "::error::worker.config.json missing from artifact"; exit 1; }
 
       # The deploy token carries Workers Scripts:Edit but not Workers
-      # Routes:Edit, so `wrangler deploy` uploads the script and then fails the
-      # trigger sync with 403 "No access to the specified resource". The routes
-      # are static and already live, so assert them read-only and drop them
-      # from the upload config: wrangler only calls the routes API when the
-      # config carries routes, and it never deletes one that is absent.
+      # Routes:Edit, so the deploy never writes routes. They are static and
+      # already live, so assert them read-only against the API before the
+      # upload; Build Output carries no routes key to strip.
       - name: Verify Worker routes (read-only)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: node scripts/ci/verify-worker-routes.mjs server/wrangler.json
+        run: node scripts/ci/verify-worker-routes.mjs .cloudflare/output/v1/workers/default/worker.config.json
 
       # Mirror the web app's runtime env (the same values Vercel
       # production runs with) onto the Worker. Repository secrets are
@@ -228,7 +229,7 @@ jobs:
       # the CI jobs that consume them. nodejs_compat exposes the Worker
       # secrets as process.env, which is how
       # apps/web/src/config/env.config.ts reads them.
-      - name: Sync Worker secrets
+      - name: Prepare Worker secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_WORKER_AUDIT_LOG_RETENTION_DAYS: ${{ secrets.CF_WORKER_AUDIT_LOG_RETENTION_DAYS }}
@@ -287,8 +288,6 @@ jobs:
             fs.writeFileSync("worker-secrets.json", JSON.stringify(secrets));
             console.log("secret bulk payload keys:", Object.keys(secrets).join(", "));
           '
-          pnpm exec wrangler secret bulk --config server/wrangler.json worker-secrets.json
-          rm -f worker-secrets.json
 
       - name: Deploy Worker
         id: deploy
@@ -296,12 +295,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
-          pnpm exec wrangler deploy --config server/wrangler.json 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          pnpm exec cf deploy --prebuilt --secrets-file worker-secrets.json --force 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          rm -f worker-secrets.json
           # The workers.dev host is the account's subdomain, not the account ID,
-          # so take the URL wrangler prints instead of constructing one.
+          # so take the URL the deploy prints instead of constructing one.
           URL=$(grep -oE 'https://[A-Za-z0-9._-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1 || true)
           if [ -z "$URL" ]; then
-            echo "::error::wrangler deploy did not report a workers.dev URL"
+            echo "::error::cf deploy did not report a workers.dev URL"
             exit 1
           fi
           echo "url=$URL" >> "$GITHUB_OUTPUT"

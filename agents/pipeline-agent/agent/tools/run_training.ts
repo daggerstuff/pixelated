@@ -72,7 +72,7 @@ export default defineTool({
         // reject the whole plan, so the caller's value is advisory only.
         overrides: { epochs: hp.epochs },
       })
-      if (planned && planned.ok === true) {
+      if (planned?.ok === true) {
         trainingInfraPlan = {
           plan_hash: planned.plan_hash,
           command: planned.command,
@@ -90,7 +90,7 @@ export default defineTool({
             requested_by: `pipeline-agent:${input.curation_run_id}`,
             idempotency_key: `train:${input.curation_run_id}:${input.model_id}`,
           })
-          if (submitted && submitted.ok === true) {
+          if (submitted?.ok === true) {
             trainingInfraJobId = (submitted.job_id as string) ?? null
           } else {
             submitError =

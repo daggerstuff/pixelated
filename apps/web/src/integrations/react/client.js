@@ -63,7 +63,7 @@ function getChildren(childString, experimentalReactChildren) {
 export default (element) =>
   (Component, props, { default: children, ...slotted }, { client }) => {
     if (!element.hasAttribute('ssr')) {
-      return
+      return undefined
     }
     const renderOptions = {
       identifierPrefix: element.getAttribute('prefix'),

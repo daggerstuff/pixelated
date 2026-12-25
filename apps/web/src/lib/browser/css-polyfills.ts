@@ -86,7 +86,7 @@ export const CSS_FEATURES: CSSFeature[] = [
  * Initialize CSS feature detection
  */
 export function initializeCSSFeatureDetection() {
-  if (typeof window === 'undefined' || !window.CSS || !window.CSS.supports) {
+  if (typeof window === 'undefined' || !window.CSS?.supports) {
     // If CSS.supports is not available, assume no support for modern CSS
     CSS_FEATURES.forEach((feature) => {
       registerCSSFeature(feature.name, false)

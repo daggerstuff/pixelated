@@ -439,7 +439,7 @@ class BiasDetectionServer {
         appLogger.error('Error disposing engine:', error)
       }
 
-      return new Promise((resolve) => {
+      await new Promise<void>((resolve) => {
         this.server!.close(() => {
           this.isRunning = false
           appLogger.info('Bias Detection Service stopped')
@@ -448,6 +448,7 @@ class BiasDetectionServer {
         })
       })
     }
+    return
   }
 }
 

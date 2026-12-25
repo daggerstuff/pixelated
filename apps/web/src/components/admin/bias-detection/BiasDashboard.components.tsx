@@ -419,12 +419,12 @@ export const NotificationSettingsPanel: React.FC<
                     checked={
                       notificationSettings[
                         `${level}Alerts` as keyof NotificationSettings
-                      ] as boolean
+                      ]
                     }
                     onChange={(e) =>
                       onUpdate({
                         [`${level}Alerts`]: e.target.checked,
-                      } as Partial<NotificationSettings>)
+                      })
                     }
                   />
                   <span className="text-sm capitalize">{level} Alerts</span>
@@ -1295,7 +1295,7 @@ const DemographicsPieCard: React.FC<DemographicsPieCardProps> = ({
                   percent?: number
                 }>
               }) => {
-                if (active && payload && payload.length) {
+                if (active && payload?.length) {
                   return (
                     <div className="border border-border bg-popover p-2 text-popover-foreground">
                       <p className="font-semibold">{payload[0]?.name}</p>
@@ -1334,7 +1334,7 @@ export const DemographicsTab: React.FC<DemographicsTabProps> = ({
         {/* Age Distribution */}
         <DemographicsPieCard
           title="Age Distribution"
-          data={demographics?.age}
+          data={demographics?.['age']}
           sliceKeyPrefix="age"
           fill="#8a8a8a"
         />
@@ -1342,7 +1342,7 @@ export const DemographicsTab: React.FC<DemographicsTabProps> = ({
         {/* Gender Distribution */}
         <DemographicsPieCard
           title="Gender Distribution"
-          data={demographics?.gender}
+          data={demographics?.['gender']}
           sliceKeyPrefix="gender"
           fill="#82ca9d"
         />
@@ -1356,7 +1356,7 @@ export const DemographicsTab: React.FC<DemographicsTabProps> = ({
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart
-              data={Object.entries(demographics?.ethnicity ?? {}).map(
+              data={Object.entries(demographics?.['ethnicity'] ?? {}).map(
                 ([ethnicity, count]) => ({
                   ethnicity,
                   count,

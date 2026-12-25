@@ -58,7 +58,7 @@ cffi==2.0.0
     # via cryptography
 charset-normalizer==3.4.7
     # via requests
-click==8.4.0
+click==8.4.2
     # via
     #   celery
     #   click-didyoumean
@@ -100,7 +100,7 @@ cymem==2.0.13
     #   preshed
     #   spacy
     #   thinc
-datasets==5.0.1
+datasets==5.2.0
     # via evaluate
 defusedxml==0.7.1
     # via nltk
@@ -152,7 +152,7 @@ h11==0.16.0
     #   uvicorn
 h5py==3.16.0
     # via keras
-hf-xet==1.5.0
+hf-xet==1.8.0
     # via huggingface-hub
 httpcore==1.0.9
     # via httpx
@@ -164,7 +164,7 @@ httpx==0.28.1
     #   datasets
     #   huggingface-hub
     #   weasel
-huggingface-hub==1.16.1
+huggingface-hub==2.8.0
     # via
     #   datasets
     #   evaluate
@@ -419,7 +419,7 @@ rich==15.0.0
     # via
     #   keras
     #   typer
-safetensors==0.7.0
+safetensors==0.8.0
     # via transformers
 scikit-image==0.26.0
     # via lime
@@ -486,7 +486,7 @@ threadpoolctl==3.6.0
     # via scikit-learn
 tifffile==2026.5.15
     # via scikit-image
-tokenizers==0.22.2
+tokenizers==0.23.3
     # via transformers
 torch==2.13.0
     # via bias-detection-service (pyproject.toml)
@@ -500,7 +500,7 @@ tqdm==4.67.3
     #   shap
     #   spacy
     #   transformers
-transformers==5.10.1
+transformers==5.25.0
     # via bias-detection-service (pyproject.toml)
 triton==3.7.1
     # via torch

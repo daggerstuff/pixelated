@@ -107,7 +107,7 @@ export async function updatePhase6AuthenticationProgress(
     // 4. Trigger sign-off workflows if needed
 
     // For now, just return successfully to not block authentication flows
-    return Promise.resolve()
+    return
   } catch (error: unknown) {
     // Don't throw errors - Phase 6 integration is optional
     logger.warn('[Phase6] Failed to update authentication progress:', error)

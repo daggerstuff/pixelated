@@ -121,7 +121,7 @@ const BackupConfigurationTab: FC<BackupConfigurationTabProps> = ({
       }
 
       // Validate cron expression (simplified validation)
-      if (!backupConfig.schedule || !backupConfig.schedule.includes('*')) {
+      if (!backupConfig.schedule?.includes('*')) {
         return false
       }
 
