@@ -273,7 +273,7 @@ overrides:
   '@vercel/routing-utils>path-to-regexp@<6.3.0': 6.3.0
   '@vercel/routing-utils@5.3.3>path-to-regexp': npm:path-to-regexp@6.3.0
   '@vercel/routing-utils@5.3.3>path-to-regexp@6.1.0': npm:path-to-regexp@6.3.0
-  eve: 1.21.0
+  eve: 1.23.0
   astro>devalue: ^5.9.4
   axios: '>=1.15.1'
   adm-zip: 0.6.0
@@ -624,8 +624,8 @@ importers:
         specifier: ^0.45.2
         version: 0.45.4(@cloudflare/workers-types@4.20260611.1)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(@upstash/redis@1.41.1)(better-sqlite3@13.2.0)(pg@8.23.1)(postgres@4.3.0)(sql.js@1.14.2)
       eve:
-        specifier: 1.21.0
-        version: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
+        specifier: 1.23.0
+        version: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
       express:
         specifier: '>=4.20.0'
         version: 5.3.0(supports-color@10.2.2)
@@ -1298,13 +1298,13 @@ importers:
         version: 1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7)
       '@vercel/connect':
         specifier: 3.0.6
-        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@5.9.3)))
+        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@5.9.3)))
       ai:
         specifier: 7.1.18
         version: 7.1.18(zod@4.6.7)
       eve:
-        specifier: 1.21.0
-        version: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@5.9.3))
+        specifier: 1.23.0
+        version: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@5.9.3))
       workers-ai-provider:
         specifier: ^4.0.1
         version: 4.0.1(@ai-sdk/anthropic@4.0.81(zod@4.6.7))(@ai-sdk/openai@4.0.95(zod@4.6.7))(@ai-sdk/provider@4.0.43)(ai@7.1.18(zod@4.6.7))
@@ -1332,13 +1332,13 @@ importers:
         version: 1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7)
       '@vercel/connect':
         specifier: 3.0.6
-        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
+        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
       ai:
         specifier: 7.1.18
         version: 7.1.18(zod@4.6.7)
       eve:
-        specifier: 1.21.0
-        version: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
+        specifier: 1.23.0
+        version: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
       workers-ai-provider:
         specifier: ^4.0.1
         version: 4.0.1(@ai-sdk/anthropic@4.0.81(zod@4.6.7))(@ai-sdk/openai@4.0.95(zod@4.6.7))(@ai-sdk/provider@4.0.43)(ai@7.1.18(zod@4.6.7))
@@ -1366,13 +1366,13 @@ importers:
     dependencies:
       '@vercel/connect':
         specifier: 3.0.6
-        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
+        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
       ai:
         specifier: 7.1.18
         version: 7.1.18(zod@4.6.7)
       eve:
-        specifier: 1.21.0
-        version: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
+        specifier: 1.23.0
+        version: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
       express:
         specifier: '>=4.20.0'
         version: 5.3.0(supports-color@10.2.2)
@@ -1406,13 +1406,13 @@ importers:
         version: 1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7)
       '@vercel/connect':
         specifier: 3.0.6
-        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
+        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
       ai:
         specifier: 7.1.18
         version: 7.1.18(zod@4.6.7)
       eve:
-        specifier: 1.21.0
-        version: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
+        specifier: 1.23.0
+        version: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
       express:
         specifier: '>=4.20.0'
         version: 5.3.0(supports-color@10.2.2)
@@ -1464,13 +1464,13 @@ importers:
         version: 1.45.0
       '@vercel/connect':
         specifier: 3.0.6
-        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
+        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
       ai:
         specifier: 7.1.18
         version: 7.1.18(zod@4.6.7)
       eve:
-        specifier: 1.21.0
-        version: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
+        specifier: 1.23.0
+        version: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
       workers-ai-provider:
         specifier: ^4.0.1
         version: 4.0.1(@ai-sdk/anthropic@4.0.81(zod@4.6.7))(@ai-sdk/openai@4.0.95(zod@4.6.7))(@ai-sdk/provider@4.0.43)(ai@7.1.18(zod@4.6.7))
@@ -1519,13 +1519,13 @@ importers:
         version: 1.45.0
       '@vercel/connect':
         specifier: 3.0.6
-        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
+        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
       ai:
         specifier: 7.1.18
         version: 7.1.18(zod@4.6.7)
       eve:
-        specifier: 1.21.0
-        version: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
+        specifier: 1.23.0
+        version: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
       workers-ai-provider:
         specifier: ^4.0.1
         version: 4.0.1(@ai-sdk/anthropic@4.0.81(zod@4.6.7))(@ai-sdk/openai@4.0.95(zod@4.6.7))(@ai-sdk/provider@4.0.43)(ai@7.1.18(zod@4.6.7))
@@ -1574,13 +1574,13 @@ importers:
         version: 1.45.0
       '@vercel/connect':
         specifier: 3.0.6
-        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
+        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
       ai:
         specifier: 7.1.18
         version: 7.1.18(zod@4.6.7)
       eve:
-        specifier: 1.21.0
-        version: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
+        specifier: 1.23.0
+        version: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
       mongodb:
         specifier: 7.10.0
         version: 7.10.0(@mongodb-js/zstd@7.0.0)(socks@2.8.10)
@@ -1620,13 +1620,13 @@ importers:
         version: 1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7)
       '@vercel/connect':
         specifier: 3.0.6
-        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
+        version: 3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))
       ai:
         specifier: 7.1.18
         version: 7.1.18(zod@4.6.7)
       eve:
-        specifier: 1.21.0
-        version: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
+        specifier: 1.23.0
+        version: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
       express:
         specifier: '>=4.20.0'
         version: 5.3.0(supports-color@10.2.2)
@@ -7391,7 +7391,7 @@ packages:
       '@modelcontextprotocol/sdk': ^1.29.0
       ai: ^6 || ^7.0.0-beta.0
       better-auth: '>=1.5.0'
-      eve: 1.21.0
+      eve: 1.23.0
     peerDependenciesMeta:
       '@ai-sdk/mcp':
         optional: true
@@ -9328,16 +9328,15 @@ packages:
     resolution: {integrity: sha512-aIL5Fx7mawVa300al2BnEE4iNvo1qETxLrPI/o05L7z6go7fCw1J6EQmbK4FmJ2AS7kgVF/KEZWufBfdClMcPg==}
     engines: {node: '>= 0.6'}
 
-  eve@1.21.0:
-    resolution: {integrity: sha512-n/ndoU5467zg55NsCx8N4HGAnacMR0T45HhJ3ukC9/Ja2pCLNC0FSquxxLDEoVbpo4K+GlfkiH9WT3e46p/fCA==}
+  eve@1.23.0:
+    resolution: {integrity: sha512-nikzbPJ9QreWtX/+lKzRqfufNWX9TqS3KarPm9aVNWrSceQeRw2dhwPyldiLHaYY9YoVh6jwREXSjQnXXy/5Cg==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
       '@linqapp/sdk': ^0.47.1
       '@nuxt/kit': ^4.0.0
       '@nuxt/schema': ^4.0.0
-      '@opentelemetry/api': ^1.9.0
-      '@workflow/world-postgres': '>=5.5.0 <5.9.0'
+      '@workflow/world-postgres': '>=5.5.0 <5.10.0'
       ai: ^7.1.4
       braintrust: ^3.0.0
       chat: ^4.42.0
@@ -9355,8 +9354,6 @@ packages:
       '@nuxt/kit':
         optional: true
       '@nuxt/schema':
-        optional: true
-      '@opentelemetry/api':
         optional: true
       '@workflow/world-postgres':
         optional: true
@@ -20651,7 +20648,7 @@ snapshots:
     dependencies:
       execa: 5.1.1
 
-  '@vercel/connect@3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@5.9.3)))':
+  '@vercel/connect@3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@5.9.3)))':
     dependencies:
       '@vercel/oidc': 3.7.1
       '@vercel/oidc-verify': 1.0.2
@@ -20659,9 +20656,9 @@ snapshots:
       '@ai-sdk/mcp': 2.0.77(zod@4.6.7)
       '@modelcontextprotocol/sdk': 1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7)
       ai: 7.1.18(zod@4.6.7)
-      eve: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@5.9.3))
+      eve: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@5.9.3))
 
-  '@vercel/connect@3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))':
+  '@vercel/connect@3.0.6(@ai-sdk/mcp@2.0.77(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)))':
     dependencies:
       '@vercel/oidc': 3.7.1
       '@vercel/oidc-verify': 1.0.2
@@ -20669,7 +20666,7 @@ snapshots:
       '@ai-sdk/mcp': 2.0.77(zod@4.6.7)
       '@modelcontextprotocol/sdk': 1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7)
       ai: 7.1.18(zod@4.6.7)
-      eve: 1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
+      eve: 1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3))
 
   '@vercel/detect-agent@1.2.5': {}
 
@@ -22652,13 +22649,14 @@ snapshots:
 
   etag@1.8.1: {}
 
-  eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@5.9.3)):
+  eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@5.9.3)):
     dependencies:
+      '@opentelemetry/api': 1.9.1
       ai: 7.1.18(zod@4.6.7)
       nitro: 3.0.261103-rc
       rolldown: 1.4.0
+      zod: 4.6.7
     optionalDependencies:
-      '@opentelemetry/api': 1.9.1
       chat: 4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7)
       just-bash: 3.6.5(supports-color@10.2.2)
       react: 19.3.1
@@ -22666,13 +22664,14 @@ snapshots:
       vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4)
       vue: 3.5.44(typescript@5.9.3)
 
-  eve@1.21.0(@opentelemetry/api@1.9.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)):
+  eve@1.23.0(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(solid-js@1.9.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(vue@3.5.44(typescript@6.0.3)):
     dependencies:
+      '@opentelemetry/api': 1.9.1
       ai: 7.1.18(zod@4.6.7)
       nitro: 3.0.261103-rc
       rolldown: 1.4.0
+      zod: 4.6.7
     optionalDependencies:
-      '@opentelemetry/api': 1.9.1
       chat: 4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7)
       just-bash: 3.6.5(supports-color@10.2.2)
       react: 19.3.1
