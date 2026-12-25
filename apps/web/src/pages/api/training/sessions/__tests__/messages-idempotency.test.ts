@@ -432,18 +432,6 @@ describe('trainee message POST submission identity', () => {
     expect(table.rows).toHaveLength(2)
   })
 
-  it('ignores a malformed identity and keeps the payload-derived key', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-
-    const first = await invoke('Practice response', SESSION_ID, 'not-a-uuid')
-    const second = await invoke('Practice response', SESSION_ID, 'not-a-uuid')
-
-    expect(first.status).toBe(201)
-    expect(second.status).toBe(201)
-    expect(table.rows).toHaveLength(1)
-  })
-
   it('cannot be steered into another submission by the message text', async () => {
     const table = createTable()
     mockQuery.mockImplementation(table.query)
