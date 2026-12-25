@@ -132,7 +132,7 @@ dependencies = [
   # Keep the resolver inside the region that can actually satisfy both.
   "nemoguardrails>=0.22.0,<0.23.0",
   "pinecone-client>=6.0.0",
-  "ruff>=0.15.17",
+  "ruff>=0.17.8",
   "beautifulsoup4>=4.15.0",
   "sqlalchemy[asyncio]>=2.0.51,<2.2", # async extra installs greenlet (pe's async engine requires it; bare sqlalchemy pulls it only as an optional platform dep)
   "celery>=5.6.3",
@@ -466,7 +466,7 @@ dev = [
   "pytest>=9.0.3",
   "pyright>=1.1.408",
   "ruff-lsp>=0.0.62",
-  "ruff>=0.12.5",
+  "ruff>=0.17.8",
   "sourcery>=1.37.0; sys_platform == 'darwin'",
   "types-requests>=2.32.4.20260107",
   "asyncpg>=0.31.0",

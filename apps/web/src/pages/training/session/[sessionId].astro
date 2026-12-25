@@ -9,6 +9,7 @@ import { getTrainingSessionResponse } from '@/lib/services/training/session-api'
 
 import ClientReplyState from '../_ClientReplyState.astro'
 import FacultyReviewPanel from '../_FacultyReviewPanel.astro'
+import LocalCoachPanel from '../_LocalCoachPanel.astro'
 import { classifyTrainingSessionLoad } from '../_session-load-state'
 import SessionGuidancePanel from '../_SessionGuidancePanel.astro'
 
@@ -565,6 +566,11 @@ const isSupervisor = userRole === 'admin'
                   {transcript}
                   sessionId={sessionData.sessionId}
                 />
+                {import.meta.env.DEV &&
+                  /^[a-f0-9]{64}$/.test(process.env['COACH_RELEASE'] ?? '') &&
+                  (process.env['COACH_LOCAL_KEY']?.length ?? 0) >= 32 && (
+                    <LocalCoachPanel sessionId={sessionData.sessionId} />
+                  )}
 
                 {/* $1 */}
                 <div
