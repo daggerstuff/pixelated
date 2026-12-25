@@ -117,20 +117,28 @@ describe('trainee message POST deadline', () => {
     expect(response.headers.get('retry-after')).toBe('1')
   })
 
-  it('returns 503 when the database is unavailable', async () => {
-    // The acquisition bound in lib/db turns a hung pool connect into a typed
-    // retryable failure well inside the deadline. It must surface as the same
-    // retryable shape instead of the old catch-all 500.
+  it('logs only a fixed diagnostic when the database is unavailable', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mockQuery.mockRejectedValue(
-      Object.assign(new Error('Database connection could not be acquired'), {
+      Object.assign(new Error('synthetic-canary-error-message'), {
         code: 'DB_UNAVAILABLE',
+        detail: 'synthetic-canary-private-row',
       }),
     )
 
-    const response = await invoke()
-
-    expect(response.status).toBe(503)
-    expect(response.headers.get('retry-after')).toBe('1')
+    try {
+      const response = await invoke()
+      expect(response.status).toBe(503)
+      expect(response.headers.get('retry-after')).toBe('1')
+      await expect(response.json()).resolves.toEqual({
+        error: 'Training message temporarily unavailable',
+      })
+      expect(log.mock.calls).toEqual([
+        ['Training message database unavailable'],
+      ])
+    } finally {
+      log.mockRestore()
+    }
   })
 
   it('returns 503 when identity resolution cannot acquire a database client', async () => {
@@ -185,5 +193,73 @@ describe('trainee message POST deadline', () => {
     expect(response.status).toBe(201)
     expect(mockQuery).toHaveBeenCalledTimes(1)
     expect(mockGetPoolQuery).not.toHaveBeenCalled()
+  })
+})
+
+describe('trainee message validation before database access', () => {
+  it.each([
+    [
+      'malformed session UUID',
+      'invalid-uuid',
+      undefined,
+      '{"content":"Practice"}',
+    ],
+    [
+      'malformed submission UUID',
+      SESSION_ID,
+      'invalid-uuid',
+      '{"content":"Practice"}',
+    ],
+    ['invalid JSON', SESSION_ID, undefined, '{'],
+    ['missing content', SESSION_ID, undefined, '{}'],
+    ['non-string content', SESSION_ID, undefined, '{"content":7}'],
+    ['blank content', SESSION_ID, undefined, '{"content":"   "}'],
+    [
+      'overlong content',
+      SESSION_ID,
+      undefined,
+      JSON.stringify({ content: 'x'.repeat(1001) }),
+    ],
+    [
+      'NUL in content',
+      SESSION_ID,
+      undefined,
+      JSON.stringify({ content: 'Practice\0response' }),
+    ],
+  ] as const)('rejects %s', async (_label, sessionId, submissionId, body) => {
+    const headers = new Headers(request().headers)
+    if (submissionId !== undefined)
+      headers.set('X-Message-Submission-Id', submissionId)
+    const response = await invoke({
+      params: { sessionId },
+      request: new Request(request().url, { method: 'POST', headers, body }),
+    })
+    expect(response.status).toBe(400)
+    expect(mockResolveInternalUserId).not.toHaveBeenCalled()
+    expect(mockQuery).not.toHaveBeenCalled()
+    expect(mockGetPoolQuery).not.toHaveBeenCalled()
+  })
+
+  it('binds valid synthetic content in a scoped insert', async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          id: SESSION_ID,
+          content: 'Practice response',
+          created_at: new Date(),
+        },
+      ],
+    })
+    expect((await invoke()).status).toBe(201)
+    expect(mockResolveInternalUserId).toHaveBeenCalledOnce()
+    expect(mockQuery).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('INSERT INTO training_session_messages'),
+      [
+        expect.stringMatching(/^[0-9a-f-]{36}$/),
+        SESSION_ID,
+        USER_ID,
+        'Practice response',
+      ],
+    )
   })
 })

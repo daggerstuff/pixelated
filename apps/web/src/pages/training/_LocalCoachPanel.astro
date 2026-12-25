@@ -1,0 +1,83 @@
+---
+const { sessionId } = Astro.props
+---
+
+<section
+  id="local-coach"
+  data-session={sessionId}
+  class="border-b border-border p-6"
+>
+  <h2 class="font-semibold text-foreground">Local coaching rehearsal</h2>
+  <p class="mt-2 text-sm text-muted-foreground">
+    Synthetic practice only. Not clinical advice or crisis monitoring.
+  </p>
+  <div class="mt-3 flex flex-wrap gap-3">
+    <button
+      type="button"
+      data-method="POST"
+      class="border border-border px-3 py-2"
+    >
+      Request feedback
+    </button>
+    <button
+      type="button"
+      data-method="GET"
+      class="border border-border px-3 py-2"
+    >
+      Load saved feedback
+    </button>
+  </div>
+  <p class="mt-3 text-sm" role="status" aria-live="polite"></p>
+</section>
+
+<script>
+  const panel = document.querySelector<HTMLElement>('#local-coach')
+  const status = panel?.querySelector('[role="status"]')
+  const buttons = panel?.querySelectorAll('button')
+  const session = panel?.dataset['session']
+  if (buttons && status && session) {
+    for (const button of buttons) {
+      button.addEventListener('click', async () => {
+        const method = button.dataset['method'] === 'POST' ? 'POST' : 'GET'
+        for (const control of buttons) control.disabled = true
+        status.textContent = 'Loading feedback…'
+        try {
+          const response = await fetch(
+            `/api/training/sessions/${encodeURIComponent(session)}/coach`,
+            {
+              method,
+              cache: 'no-store',
+              signal: AbortSignal.timeout(18000),
+            },
+          )
+          if (!response.ok) {
+            status.textContent =
+              response.status === 409
+                ? 'The transcript changed or a request is still running. Try again.'
+                : 'No feedback available for this session.'
+            return
+          }
+          const answer: unknown = await response.json()
+          if (
+            !answer ||
+            typeof answer !== 'object' ||
+            !('turn_id' in answer) ||
+            typeof answer.turn_id !== 'string' ||
+            !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(
+              answer.turn_id,
+            ) ||
+            !('skill' in answer) ||
+            (answer.skill !== 'reflect' && answer.skill !== 'clarify')
+          ) {
+            throw new Error('Invalid rehearsal response')
+          }
+          status.textContent = `Skill: ${answer.skill}. Cited turn: ${answer.turn_id}.`
+        } catch {
+          status.textContent = 'Feedback could not be loaded. Try again.'
+        } finally {
+          for (const control of buttons) control.disabled = false
+        }
+      })
+    }
+  }
+</script>

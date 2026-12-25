@@ -1,7 +1,7 @@
 # Pixelated Empathy — Developer Makefile
 # Usage: make <target>
 
-.PHONY: help dev test lint format typecheck check-all clean docker-up docker-down docker-logs setup e2e e2e-ui python-test regression-suite python-lint python-typecheck quality backend-up backend-down backend-logs backend-reset backend-ps backend-health backend-build pe-test-db pe-test-db-down lockfile-resolve agents-status agents-sync modal-status modal-check modal-deploy modal-embed modal-targets modal-dataset modal-train modal-test
+.PHONY: help dev test lint format typecheck check-all clean docker-up docker-down docker-logs setup e2e e2e-ui python-test regression-suite python-lint python-typecheck quality backend-up backend-down backend-logs backend-reset backend-ps backend-health backend-build pe-test-db pe-test-db-down lockfile-resolve agents-status agents-sync modal-status modal-check modal-deploy modal-embed modal-targets modal-dataset modal-train modal-test qdrant-index qdrant-dry-run qdrant-search qdrant-status
 
 .DEFAULT_GOAL := help
 
@@ -145,6 +145,20 @@ modal-train: ## Fine-tune on a Modal GPU (ARGS='--dataset /datasets/out/train.js
 
 modal-test: ## Run the offline suite in a clean Modal container (ARGS='--paths tests/infra')
 	./scripts/devops/modal.sh test $(ARGS)
+
+# ── Qdrant (docs & runbooks index) ─────────────────────
+
+qdrant-index: ## Index non-PHI repo docs & runbooks into Qdrant (pass ARGS='--local' or '--full')
+	uv run --script scripts/devops/qdrant_docs_index.py index $(ARGS)
+
+qdrant-dry-run: ## Preview docs & chunks that would be indexed into Qdrant
+	uv run --script scripts/devops/qdrant_docs_index.py index --dry-run $(ARGS)
+
+qdrant-search: ## Search indexed repo docs in Qdrant (QUERY='...')
+	uv run --script scripts/devops/qdrant_docs_index.py search $(ARGS) "$(QUERY)"
+
+qdrant-status: ## Show Qdrant docs collection status (pass ARGS='--local' for local Docker)
+	uv run --script scripts/devops/qdrant_docs_index.py status $(ARGS)
 
 # ── Setup ───────────────────────────────────────────────
 

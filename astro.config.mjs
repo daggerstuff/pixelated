@@ -112,11 +112,22 @@ const loadedEnv = loadEnv(
 Object.assign(process.env, loadedEnv)
 
 const shouldAnalyzeBundle = process.env.ANALYZE_BUNDLE === '1'
+// The isolated coach rehearsal handles transcripts and authentication fixtures.
+// Do not install Sentry instrumentation in that dev process, even with a DSN.
+const coachSdkProbe =
+  process.env.COACH_SDK_PROBE === '1' &&
+  /^http:\/\/fixture@127\.0\.0\.1:\d+\/1$/.test(
+    process.env.PUBLIC_SENTRY_DSN ?? '',
+  ) &&
+  process.env.SENTRY_DSN === process.env.PUBLIC_SENTRY_DSN
+const coachRehearsal =
+  isDevelopment && !!process.env.COACH_RELEASE && !coachSdkProbe
 const hasSentryDSN =
-  !!process.env.SENTRY_DSN ||
-  !!process.env.PUBLIC_SENTRY_DSN ||
-  !!process.env.SENTRY_PUBLIC_DSN ||
-  !!process.env.VITE_SENTRY_DSN
+  !coachRehearsal &&
+  (!!process.env.SENTRY_DSN ||
+    !!process.env.PUBLIC_SENTRY_DSN ||
+    !!process.env.SENTRY_PUBLIC_DSN ||
+    !!process.env.VITE_SENTRY_DSN)
 const sentryRelease =
   process.env.SENTRY_RELEASE ?? process.env.npm_package_version ?? undefined
 
