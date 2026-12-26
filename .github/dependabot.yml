@@ -59,6 +59,13 @@ updates:
         dependency-type: 'production'
         update-types:
           - 'minor'
+        # eve >=1.22 ships dist/vendor/sbom.cdx.json listing domutils 3.2.2
+        # (CVE-2026-145164/145165, fixed 4.1.0), which the Trivy image gate
+        # reports on every head that carries it; 1.21.0 ships no SBOM. Drop this
+        # exclusion and the ignore entry below once eve rebuilds its vendor
+        # bundle on domutils >=4.
+        exclude-patterns:
+          - 'eve'
       # Security patches for development dependencies
       security-patches-dev:
         dependency-type: 'development'
@@ -81,6 +88,12 @@ updates:
           - 'typescript'
           - 'vitest'
     ignore:
+      # eve >=1.22 vendors a bundled SBOM that the image scan reports (see the
+      # production-minor group above); ignored so Dependabot does not open a
+      # standalone PR that cannot pass. A 1.21.x patch still comes through.
+      - dependency-name: 'eve'
+        versions:
+          - '>=1.22.0 <2.0.0'
       # UnoCSS packages are pinned in package.json overrides. Dependabot cannot
       # update them synchronously with the overrides, causing install conflicts.
       - dependency-name: 'unocss'
