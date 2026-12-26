@@ -512,7 +512,7 @@ importers:
         version: 1.5.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sentry/astro':
         specifier: ^10.78.2
-        version: 10.78.2(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.223.2(@opentelemetry/api@1.9.1))(astro@7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(rollup@5.2.0)(supports-color@10.2.2)
+        version: 10.78.2(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.223.2(@opentelemetry/api@1.9.1))(astro@7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(rollup@5.2.1)(supports-color@10.2.2)
       '@sentry/cloudflare':
         specifier: ^10.78.2
         version: 10.78.2(@cloudflare/workers-types@4.20260611.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(wrangler@4.176.2(@types/node@26.6.12)(utf-8-validate@6.1.0)(vitest@5.1.2))
@@ -527,7 +527,7 @@ importers:
         version: 10.78.2(react@19.3.1)
       '@sentry/vite-plugin':
         specifier: ^5.4.1
-        version: 5.4.1(rollup@5.2.0)(supports-color@10.2.2)
+        version: 5.4.1(rollup@5.2.1)(supports-color@10.2.2)
       '@tanstack/react-query':
         specifier: ^5.108.8
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
@@ -870,7 +870,7 @@ importers:
         version: 1.11.1(typescript@6.0.3)
       '@astrojs/vercel':
         specifier: 11.0.20
-        version: 11.0.20(patch_hash=98dab2aa3e8f14d981e78922cb973a7f1646e6894b56dc058447a3ea212c6c3b)(@aws-sdk/credential-provider-web-identity@3.972.80)(astro@7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(react@19.3.1)(rollup@5.2.0)(supports-color@10.2.2)(vue@3.5.44(typescript@6.0.3))(ws@8.23.4(utf-8-validate@6.1.0))
+        version: 11.0.20(patch_hash=98dab2aa3e8f14d981e78922cb973a7f1646e6894b56dc058447a3ea212c6c3b)(@aws-sdk/credential-provider-web-identity@3.972.80)(astro@7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(react@19.3.1)(rollup@5.2.1)(supports-color@10.2.2)(vue@3.5.44(typescript@6.0.3))(ws@8.23.4(utf-8-validate@6.1.0))
       '@axe-core/playwright':
         specifier: ^4.14.1
         version: 4.14.1(playwright-core@1.66.1)
@@ -930,7 +930,7 @@ importers:
         version: 1.66.1
       '@spotlightjs/astro':
         specifier: ^3.2.6
-        version: 3.2.6(ae41a04b6f9b92a2ce28b309cb8f161d)
+        version: 3.2.6(abbce2cad27c888093c00712a01108c4)
       '@stoplight/spectral-cli':
         specifier: ^6.17.1
         version: 6.17.1
@@ -1092,7 +1092,7 @@ importers:
         version: 3.3.0
       glob:
         specifier: ^15.0.2
-        version: 15.0.9
+        version: 15.0.10
       hastscript:
         specifier: ^9.0.3
         version: 9.0.3
@@ -1133,8 +1133,8 @@ importers:
         specifier: ^0.50.1
         version: 0.50.1(supports-color@10.2.2)
       mcp-remote:
-        specifier: ^0.19.0
-        version: 0.19.0
+        specifier: ^0.19.1
+        version: 0.19.1
       mdast-util-directive:
         specifier: ^3.2.1
         version: 3.2.1(supports-color@10.2.2)
@@ -1205,11 +1205,11 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1
       rollup:
-        specifier: 5.2.0
-        version: 5.2.0
+        specifier: ^5.2.1
+        version: 5.2.1
       rollup-plugin-visualizer:
         specifier: ^7.3.0
-        version: 7.3.0(rolldown@1.4.0)(rollup@5.2.0)
+        version: 7.3.0(rolldown@1.4.0)(rollup@5.2.1)
       satori:
         specifier: ^0.67.1
         version: 0.67.1
@@ -1257,7 +1257,7 @@ importers:
         version: 8.71.2(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       unocss:
         specifier: ^66.7.0
-        version: 66.11.0(@oxc-project/types@0.162.0)(@unocss/astro@66.11.0(cac@7.1.0)(ocache@0.3.2)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4)))(cac@7.1.0)(ocache@0.3.2)(rolldown@1.4.0)(rollup@5.2.0)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))
+        version: 66.11.0(@oxc-project/types@0.162.0)(@unocss/astro@66.11.0(cac@7.1.0)(ocache@0.3.2)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4)))(cac@7.1.0)(ocache@0.3.2)(rolldown@1.4.0)(rollup@5.2.1)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))
       url-polyfill:
         specifier: ^1.1.14
         version: 1.1.14
@@ -6174,8 +6174,18 @@ packages:
     cpu: [arm]
     os: [android]
 
+  '@rollup/rollup-android-arm-eabi@5.2.1':
+    resolution: {integrity: sha512-hY0HTI/45EMPf3V4OujCFP7ok6wAnv3BO8MCEIZYHmo9FLbH1uziZMJVowIRB+Z59RZxYme8oXBYl+o/XI+XUQ==}
+    cpu: [arm]
+    os: [android]
+
   '@rollup/rollup-android-arm64@5.2.0':
     resolution: {integrity: sha512-NIoB6gREtN+usnwyKMHZxVKe7pltY+A/1OCttFkXLilFTCNd/uBHZnpP0D1wDaYSfeJ5xHbFuZiEYDgwWIiXVg==}
+    cpu: [arm64]
+    os: [android]
+
+  '@rollup/rollup-android-arm64@5.2.1':
+    resolution: {integrity: sha512-yhomeyTaCd2c77L7plp+mDBTd70iJ0XI4/Vb6JpJoaSvpPpht07ySNhpyhyxMX5JM/ZseIOKhb+YSVmP5pZWEA==}
     cpu: [arm64]
     os: [android]
 
@@ -6184,8 +6194,18 @@ packages:
     cpu: [x64]
     os: [android]
 
+  '@rollup/rollup-android-x64@5.2.1':
+    resolution: {integrity: sha512-NJRNx6cPNCoXXzy6bgIJ5GiJZM5Q2GFKHoqEKWcTPm/ne3sP2Ox3PfjBL0dsRhMRZKaseWeqg6sd1EDAVthTqg==}
+    cpu: [x64]
+    os: [android]
+
   '@rollup/rollup-darwin-arm64@5.2.0':
     resolution: {integrity: sha512-RLRALh+q1oY/cF2LAPu3PndlUYIA0YuKV/whec9myswtiJa3Sx6g67m0+9K7cuXQp67R+owiCHQKgF/iBT2+aQ==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@rollup/rollup-darwin-arm64@5.2.1':
+    resolution: {integrity: sha512-IjGIRCajGFxQFb80OUXZq6ISbSqqnaa72LyGXP5h7o74xJ+2MvBH/7uUBYHdL+IOfgZ04Yb5FQ1bLjWoGAwL5w==}
     cpu: [arm64]
     os: [darwin]
 
@@ -6194,8 +6214,18 @@ packages:
     cpu: [x64]
     os: [darwin]
 
+  '@rollup/rollup-darwin-x64@5.2.1':
+    resolution: {integrity: sha512-odTjyaVYHpLqtU+n2zVx/FEKjWeqhiz78nc+oaV+RC/TUTJ21opyasZzduj05N4rWu3p3QuUs0DOfFFVxOZN1g==}
+    cpu: [x64]
+    os: [darwin]
+
   '@rollup/rollup-freebsd-arm64@5.2.0':
     resolution: {integrity: sha512-EmQaevI+KICHkSNdR7uhifwrbA5r/RjX+jenOZI4dEwxzb8uZjhy3oOsQH/3+LOduPoR8w6kFIFA4MjqrjXLYg==}
+    cpu: [arm64]
+    os: [freebsd]
+
+  '@rollup/rollup-freebsd-arm64@5.2.1':
+    resolution: {integrity: sha512-FEHmrwfuRl1jccxn1FgVjeILj4WlX/uYISFZDRevJJ7TJCeFLfBzV33jkCNcN1980hOiNMU/6LO7mbAG8xeNnQ==}
     cpu: [arm64]
     os: [freebsd]
 
@@ -6204,8 +6234,19 @@ packages:
     cpu: [x64]
     os: [freebsd]
 
+  '@rollup/rollup-freebsd-x64@5.2.1':
+    resolution: {integrity: sha512-A5rnDM3MqYkMHPzQjzrSdiJD+rmuGzPwgtYx8rY+a03RoaCfCm9hIQOgLxvJbmUXFWalSYItbDxfIlUHJREjvw==}
+    cpu: [x64]
+    os: [freebsd]
+
   '@rollup/rollup-linux-arm-gnueabihf@5.2.0':
     resolution: {integrity: sha512-65Ay9qsZitq+anntMVVKX5tr/EwUkx52UO5TPRDDDGUa9L97x1C+tiq0h7G/HGCseQ3RbJTmg0glfW/5oiuudQ==}
+    cpu: [arm]
+    os: [linux]
+    libc: [glibc]
+
+  '@rollup/rollup-linux-arm-gnueabihf@5.2.1':
+    resolution: {integrity: sha512-gpWtFY0Hc/cLne+ykFjjI0qTEd5f6unEV/Wl0xcz9lz4wpSS3MY7cM3YmXpGvO3lXTldi7QrjrRlmHprxGxNEw==}
     cpu: [arm]
     os: [linux]
     libc: [glibc]
@@ -6216,8 +6257,20 @@ packages:
     os: [linux]
     libc: [musl]
 
+  '@rollup/rollup-linux-arm-musleabihf@5.2.1':
+    resolution: {integrity: sha512-X4+E8fPeebKZXKGPtZxHiH2XQ0Q/tcxG3SwGxkEW1n0H9BvaGCpqDR7qOKfPY3lOyaMl45KvgP0TEv66lINyOA==}
+    cpu: [arm]
+    os: [linux]
+    libc: [musl]
+
   '@rollup/rollup-linux-arm64-gnu@5.2.0':
     resolution: {integrity: sha512-paBRf1BftKpMjZvR8/8vfFoVPdpqndN74AQGzh9nCV3P1VuJvwoF6rq3Y+KInBaV/DGxwKmg4CHH7cjxZ5sWvA==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@rollup/rollup-linux-arm64-gnu@5.2.1':
+    resolution: {integrity: sha512-rDRHTeEofq1+k9qQgSGZ1qD+v4dDnWU9BwtdFc3c0RDAsrZE+VQfXmh3ZLsfo0QIVzRQwMedXz2by5zGl4vqNg==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
@@ -6228,8 +6281,20 @@ packages:
     os: [linux]
     libc: [musl]
 
+  '@rollup/rollup-linux-arm64-musl@5.2.1':
+    resolution: {integrity: sha512-9F3QtITD1nlFhnKESXIibZHDUo2FHcIib9er2p8V5ctOKChRivCLlD4ln2GSFdqlciVRlHUawIM9l+4iMNgOFQ==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
   '@rollup/rollup-linux-loong64-gnu@5.2.0':
     resolution: {integrity: sha512-Nq+/9o0wiR8/wln6tME6J5WVQgANN8TTkoIUBTiwJ1PeJtYpFZx2LXZ3dAJP+F1JccZdICRWYu8rdsDU6tz2cA==}
+    cpu: [loong64]
+    os: [linux]
+    libc: [glibc]
+
+  '@rollup/rollup-linux-loong64-gnu@5.2.1':
+    resolution: {integrity: sha512-2tRSczWK6gaKFIErj3yQu4hvIu0mSr1WBLBTkD4rAclYmxpXLdbAbWqd5c+I3oMnS2km5rICaWy0Li2Nql8lmg==}
     cpu: [loong64]
     os: [linux]
     libc: [glibc]
@@ -6240,8 +6305,20 @@ packages:
     os: [linux]
     libc: [musl]
 
+  '@rollup/rollup-linux-loong64-musl@5.2.1':
+    resolution: {integrity: sha512-Ioi/Hpyzzw8W7xMcidBIejd7MNbR0VkKgAEJBal178R3XJCfsskcxlLCRTpVa6C36jKbDjrQI4feHbwjUF9eqQ==}
+    cpu: [loong64]
+    os: [linux]
+    libc: [musl]
+
   '@rollup/rollup-linux-ppc64-gnu@5.2.0':
     resolution: {integrity: sha512-NuQfpwYAgxR1LqoVcbypv0YozVrkqQdUm0sp1itwz8fOnCgqBuIloz6x1yhMakiEJkY3Ag3zk5hZP0X2gVz+Pg==}
+    cpu: [ppc64]
+    os: [linux]
+    libc: [glibc]
+
+  '@rollup/rollup-linux-ppc64-gnu@5.2.1':
+    resolution: {integrity: sha512-76OA2P7ACiLkIUYby1vuFzqnRB/kl5U9NYf9wq6ICg7aIPhooaX1FaRdNgS6iAzjn7eGJBAqGU853sp/mK0i2Q==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
@@ -6252,8 +6329,20 @@ packages:
     os: [linux]
     libc: [musl]
 
+  '@rollup/rollup-linux-ppc64-musl@5.2.1':
+    resolution: {integrity: sha512-AjX3A4H8aXmwNIo3GCujvGsWvPGjTWqpK9A7aS5ykcD/xUedGDWcwYnod4pVeIQQo49MNyZcfAXq8qhHBszJHw==}
+    cpu: [ppc64]
+    os: [linux]
+    libc: [musl]
+
   '@rollup/rollup-linux-riscv64-gnu@5.2.0':
     resolution: {integrity: sha512-aZ/MlxFaQTRtCARl6PSKgwMzdLASIJp42Unx5H/xRZEx0Jho7w6RECU0gJSctdF+IAX4kPPVLjgBjh3Kbme8kQ==}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  '@rollup/rollup-linux-riscv64-gnu@5.2.1':
+    resolution: {integrity: sha512-KA4LZe9IKOi2mwN6Fgoh5G0MLlksc2erHAZ9gLEPbKqGKuthhX8zdLTlv6ByPjyYeQkF1s6dosFpRIxuDh/fWw==}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
@@ -6264,8 +6353,20 @@ packages:
     os: [linux]
     libc: [musl]
 
+  '@rollup/rollup-linux-riscv64-musl@5.2.1':
+    resolution: {integrity: sha512-fAlE6kEvOjF4c1NAN65w8hD7rEwk2AZszLajxSOFEHWb6kEU0CHtj8qbK9TwBiLEtkqyhyEyEoNec/LXA8aIRA==}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [musl]
+
   '@rollup/rollup-linux-s390x-gnu@5.2.0':
     resolution: {integrity: sha512-O1mIu/S3ioSMBBnnFkBI1L3z17MrkqyVphUTYCvQZzQNT+842BHcS51aXgkcNaI6MbJQa474PCfAkzQ5tsecjw==}
+    cpu: [s390x]
+    os: [linux]
+    libc: [glibc]
+
+  '@rollup/rollup-linux-s390x-gnu@5.2.1':
+    resolution: {integrity: sha512-kk6HCH21Sz8nDpAFemGnpvJKBpWazIo2zyQJzy8gi8hgLPBrARdOJGzDXwDFLURXsGQbxT8H0mwmnv6F4xG4vw==}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
@@ -6276,8 +6377,20 @@ packages:
     os: [linux]
     libc: [glibc]
 
+  '@rollup/rollup-linux-x64-gnu@5.2.1':
+    resolution: {integrity: sha512-Ii01pEVTu5X2AJWm0a4X0GGZbpPPfr9qbkTs1ibNoWrLXxZ0lSuuSBQzy3pXsZBjIdIRed/g3pb+g0Akp8aVPg==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
   '@rollup/rollup-linux-x64-musl@5.2.0':
     resolution: {integrity: sha512-sbVVQMRC2vsQUgP4cI0+b5GAjnWAcXZX3yKVkhryRF/NlRWW33xiQMw9af2MqD/twqbMBEwdfKEiqSKDTeqA5Q==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@rollup/rollup-linux-x64-musl@5.2.1':
+    resolution: {integrity: sha512-U3ubZ1CiwpdgMYoZXnficyhQWxK03sEM2T1a5WHKS12vw94WGaMSOe59KmCNW1X3kxFKsAxg+7/Ep8AwwJu/RQ==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
@@ -6287,8 +6400,18 @@ packages:
     cpu: [x64]
     os: [openbsd]
 
+  '@rollup/rollup-openbsd-x64@5.2.1':
+    resolution: {integrity: sha512-Ltkng85KTF9liazQYZDHRXuzhzrKJ2RBEGrxMByoE/lYuD6aiDQjYJuXW40QkkrojVUd/Q5waxQ8ZR62AfaGQQ==}
+    cpu: [x64]
+    os: [openbsd]
+
   '@rollup/rollup-openharmony-arm64@5.2.0':
     resolution: {integrity: sha512-qLQQ9PCSyhUPh/4enkkuFtUr22gOmkVCi+XZmclCMDUW9okqJEnvYKiDpKJujwC6tJcwjudd99/K7oUdW8d4dA==}
+    cpu: [arm64]
+    os: [openharmony]
+
+  '@rollup/rollup-openharmony-arm64@5.2.1':
+    resolution: {integrity: sha512-ucHkAkeYura4XOJlI+2ZKHl5CWz/4fIueHt0VkUvUgeZaeK1k6V5k3Ojv3c/J2KFjidKL65Uv8ip0eFYt8Awsw==}
     cpu: [arm64]
     os: [openharmony]
 
@@ -6297,8 +6420,18 @@ packages:
     cpu: [arm64]
     os: [win32]
 
+  '@rollup/rollup-win32-arm64-msvc@5.2.1':
+    resolution: {integrity: sha512-UaB06QTaKXoclEChHZkRWgNW+HYk4FCTVCG9IjYKX15IIISJtOoIHy1c9xH7FbWsydDiTBDD2jh64UU9BaC8kg==}
+    cpu: [arm64]
+    os: [win32]
+
   '@rollup/rollup-win32-ia32-msvc@5.2.0':
     resolution: {integrity: sha512-5wA3S7E2Th1HrHW7O5SQ9QnTzv9LIHBN4nEtErchrolqYxFtZ1+5LRBOIPdXhCtjPzuviG/zR+pDomaJFTg0ag==}
+    cpu: [ia32]
+    os: [win32]
+
+  '@rollup/rollup-win32-ia32-msvc@5.2.1':
+    resolution: {integrity: sha512-63iF8Gl7pnZPk7/C5YuiO4jf2aIh4Wf7eB0/mKPQ6Kl6gWLqWdT/pItCR6Pn7LAPPqsjVO/eMCvdWndqPMK7nw==}
     cpu: [ia32]
     os: [win32]
 
@@ -6307,8 +6440,18 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@rollup/rollup-win32-x64-gnu@5.2.1':
+    resolution: {integrity: sha512-jciJdqj9F/9+ges1Jp3uinNfhUrusiG3hrWJIVYHJmgHjZ6TK/WHo0zdAD/rV7XaI0GtAZqrB9RkOKzzIffFFQ==}
+    cpu: [x64]
+    os: [win32]
+
   '@rollup/rollup-win32-x64-msvc@5.2.0':
     resolution: {integrity: sha512-AhLtm8ushr7rGWCUdn0fxhsDqO9CQWHeiKG0psEWIXoutEQ3CnMoEc8nXALhnz/84mzuFPhYR/BaUFXWahGUkw==}
+    cpu: [x64]
+    os: [win32]
+
+  '@rollup/rollup-win32-x64-msvc@5.2.1':
+    resolution: {integrity: sha512-WrLwQSmETRyVHHNJ8Qq8gERnJMXShdPe53Lb6vbNVUd/NAxkfJL6vbmdBaWATbF+l4XdxCIhiksYqn0Dn7mnlg==}
     cpu: [x64]
     os: [win32]
 
@@ -9794,8 +9937,8 @@ packages:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
 
-  glob@15.0.9:
-    resolution: {integrity: sha512-EhPyXcDQZ2vj4bNPJp4+W69z70+i0WgA5CwgQhvGfJ7liP7r2hFHBC3n9W6eS/dxWqOgvWLHDw26W/PO7LVsAA==}
+  glob@15.0.10:
+    resolution: {integrity: sha512-hl78sqljbrc9wePN2ymY7j+5MHz9cke4ts6N8mz319Iviiky46bDXhtP1mInQgxegnnF87aINzYCv+JKpPxA2Q==}
     engines: {node: 20 || >=22}
 
   global-directory@4.0.1:
@@ -11085,8 +11228,8 @@ packages:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
 
-  mcp-remote@0.19.0:
-    resolution: {integrity: sha512-AUXj8NK0hNhpJRICZaWaHl6O7pbg7TnwMJi3viQuZAlKdmXfsfCgtJWhO+uHzmFcydOTBX8ltkI0G2VfulOZaw==}
+  mcp-remote@0.19.1:
+    resolution: {integrity: sha512-RLeaQ84XIgeZV9x1GLKNyA+tmFEDE4bnoROkYDlwyfvsQxb3pTN7GJOnpmzki0C5hGWTTAVVPGSayFLjxaRCjA==}
     hasBin: true
 
   mdast-util-directive@3.2.1:
@@ -11998,8 +12141,8 @@ packages:
     resolution: {integrity: sha512-QLcPegTHF11axjfojBIoDygmS2E3Lf+8+jI6wOVmNVenrKSo3mFdSGiIgdSHenczw3wPtlVMQaFVwGmM7BJdtg==}
     engines: {node: '>=0.10.0'}
 
-  path-scurry@4.1.4:
-    resolution: {integrity: sha512-BbWFe6YCp4XxBVXBsoZwkQWr+hvVJnfVQNIQ8uE1OqLklAdM2WMRtY4qrMQZHyLT7bQPrkoA4HZB7grXy9vCRw==}
+  path-scurry@4.1.5:
+    resolution: {integrity: sha512-yVN2n74Tx+DidAeKDI3u4qjpzNdlbCKQOYZD9pXJ1AD2FiT/ND3t6Mgvh+bMob/wmJMvY3W2dxHHA39EYmx0NA==}
     engines: {node: 20 || >=22}
 
   path-to-regexp@6.3.0:
@@ -12668,6 +12811,11 @@ packages:
 
   rollup@5.2.0:
     resolution: {integrity: sha512-aTKdgyl4UjNwWs0s0Tf7z1mHmcfrFmug2FkJjBpwDfmX/eZlzD4q3TUE35IWRkSXTD86JKPPX10xFaTyN1FIsA==}
+    engines: {node: '>=22.22.0', npm: '>=10.9.3'}
+    hasBin: true
+
+  rollup@5.2.1:
+    resolution: {integrity: sha512-avEk+LLxNFNQ+khpQG0cxmUlIR8nCrVIq1uxOSLgODgnQDYgJX3u5tAOxHxRSJLCXqbacxcNWm+hD9T99hYMsw==}
     engines: {node: '>=22.22.0', npm: '>=10.9.3'}
     hasBin: true
 
@@ -14744,12 +14892,12 @@ snapshots:
 
   '@astrojs/underscore-redirects@1.0.5': {}
 
-  '@astrojs/vercel@11.0.20(patch_hash=98dab2aa3e8f14d981e78922cb973a7f1646e6894b56dc058447a3ea212c6c3b)(@aws-sdk/credential-provider-web-identity@3.972.80)(astro@7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(react@19.3.1)(rollup@5.2.0)(supports-color@10.2.2)(vue@3.5.44(typescript@6.0.3))(ws@8.23.4(utf-8-validate@6.1.0))':
+  '@astrojs/vercel@11.0.20(patch_hash=98dab2aa3e8f14d981e78922cb973a7f1646e6894b56dc058447a3ea212c6c3b)(@aws-sdk/credential-provider-web-identity@3.972.80)(astro@7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(react@19.3.1)(rollup@5.2.1)(supports-color@10.2.2)(vue@3.5.44(typescript@6.0.3))(ws@8.23.4(utf-8-validate@6.1.0))':
     dependencies:
       '@astrojs/internal-helpers': 0.13.1(patch_hash=ebdd1966ecd34c914d725ce2525d1ab4e759c3335374079650f9e3b4ebabc706)
       '@vercel/analytics': 2.0.1(react@19.3.1)(vue@3.5.44(typescript@6.0.3))
       '@vercel/functions': 3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0))
-      '@vercel/nft': 1.11.0(rollup@5.2.0)(supports-color@10.2.2)
+      '@vercel/nft': 1.11.0(rollup@5.2.1)(supports-color@10.2.2)
       '@vercel/routing-utils': 6.2.0
       astro: 7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4)
       rolldown: 1.4.0
@@ -19104,7 +19252,7 @@ snapshots:
       '@rollup/pluginutils': 3.1.0(rollup@2.80.0)
       commondir: 1.0.1
       estree-walker: 2.0.2
-      glob: 15.0.9
+      glob: 15.0.10
       is-reference: 1.2.1
       magic-string: 0.25.9
       resolve: 1.22.13
@@ -19117,90 +19265,168 @@ snapshots:
       picomatch: 4.0.7
       rollup: 2.80.0
 
-  '@rollup/pluginutils@5.4.0(rollup@5.2.0)':
+  '@rollup/pluginutils@5.4.0(rollup@5.2.1)':
     dependencies:
       '@types/estree': 1.0.10
       estree-walker: 2.0.2
       picomatch: 4.0.7
     optionalDependencies:
-      rollup: 5.2.0
+      rollup: 5.2.1
 
   '@rollup/rollup-android-arm-eabi@5.2.0':
+    optional: true
+
+  '@rollup/rollup-android-arm-eabi@5.2.1':
     optional: true
 
   '@rollup/rollup-android-arm64@5.2.0':
     optional: true
 
+  '@rollup/rollup-android-arm64@5.2.1':
+    optional: true
+
   '@rollup/rollup-android-x64@5.2.0':
+    optional: true
+
+  '@rollup/rollup-android-x64@5.2.1':
     optional: true
 
   '@rollup/rollup-darwin-arm64@5.2.0':
     optional: true
 
+  '@rollup/rollup-darwin-arm64@5.2.1':
+    optional: true
+
   '@rollup/rollup-darwin-x64@5.2.0':
+    optional: true
+
+  '@rollup/rollup-darwin-x64@5.2.1':
     optional: true
 
   '@rollup/rollup-freebsd-arm64@5.2.0':
     optional: true
 
+  '@rollup/rollup-freebsd-arm64@5.2.1':
+    optional: true
+
   '@rollup/rollup-freebsd-x64@5.2.0':
+    optional: true
+
+  '@rollup/rollup-freebsd-x64@5.2.1':
     optional: true
 
   '@rollup/rollup-linux-arm-gnueabihf@5.2.0':
     optional: true
 
+  '@rollup/rollup-linux-arm-gnueabihf@5.2.1':
+    optional: true
+
   '@rollup/rollup-linux-arm-musleabihf@5.2.0':
+    optional: true
+
+  '@rollup/rollup-linux-arm-musleabihf@5.2.1':
     optional: true
 
   '@rollup/rollup-linux-arm64-gnu@5.2.0':
     optional: true
 
+  '@rollup/rollup-linux-arm64-gnu@5.2.1':
+    optional: true
+
   '@rollup/rollup-linux-arm64-musl@5.2.0':
+    optional: true
+
+  '@rollup/rollup-linux-arm64-musl@5.2.1':
     optional: true
 
   '@rollup/rollup-linux-loong64-gnu@5.2.0':
     optional: true
 
+  '@rollup/rollup-linux-loong64-gnu@5.2.1':
+    optional: true
+
   '@rollup/rollup-linux-loong64-musl@5.2.0':
+    optional: true
+
+  '@rollup/rollup-linux-loong64-musl@5.2.1':
     optional: true
 
   '@rollup/rollup-linux-ppc64-gnu@5.2.0':
     optional: true
 
+  '@rollup/rollup-linux-ppc64-gnu@5.2.1':
+    optional: true
+
   '@rollup/rollup-linux-ppc64-musl@5.2.0':
+    optional: true
+
+  '@rollup/rollup-linux-ppc64-musl@5.2.1':
     optional: true
 
   '@rollup/rollup-linux-riscv64-gnu@5.2.0':
     optional: true
 
+  '@rollup/rollup-linux-riscv64-gnu@5.2.1':
+    optional: true
+
   '@rollup/rollup-linux-riscv64-musl@5.2.0':
+    optional: true
+
+  '@rollup/rollup-linux-riscv64-musl@5.2.1':
     optional: true
 
   '@rollup/rollup-linux-s390x-gnu@5.2.0':
     optional: true
 
+  '@rollup/rollup-linux-s390x-gnu@5.2.1':
+    optional: true
+
   '@rollup/rollup-linux-x64-gnu@5.2.0':
+    optional: true
+
+  '@rollup/rollup-linux-x64-gnu@5.2.1':
     optional: true
 
   '@rollup/rollup-linux-x64-musl@5.2.0':
     optional: true
 
+  '@rollup/rollup-linux-x64-musl@5.2.1':
+    optional: true
+
   '@rollup/rollup-openbsd-x64@5.2.0':
+    optional: true
+
+  '@rollup/rollup-openbsd-x64@5.2.1':
     optional: true
 
   '@rollup/rollup-openharmony-arm64@5.2.0':
     optional: true
 
+  '@rollup/rollup-openharmony-arm64@5.2.1':
+    optional: true
+
   '@rollup/rollup-win32-arm64-msvc@5.2.0':
+    optional: true
+
+  '@rollup/rollup-win32-arm64-msvc@5.2.1':
     optional: true
 
   '@rollup/rollup-win32-ia32-msvc@5.2.0':
     optional: true
 
+  '@rollup/rollup-win32-ia32-msvc@5.2.1':
+    optional: true
+
   '@rollup/rollup-win32-x64-gnu@5.2.0':
     optional: true
 
+  '@rollup/rollup-win32-x64-gnu@5.2.1':
+    optional: true
+
   '@rollup/rollup-win32-x64-msvc@5.2.0':
+    optional: true
+
+  '@rollup/rollup-win32-x64-msvc@5.2.1':
     optional: true
 
   '@scarf/scarf@1.4.0': {}
@@ -19209,13 +19435,13 @@ snapshots:
 
   '@sec-ant/readable-stream@0.4.1': {}
 
-  '@sentry/astro@10.78.2(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.223.2(@opentelemetry/api@1.9.1))(astro@7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(rollup@5.2.0)(supports-color@10.2.2)':
+  '@sentry/astro@10.78.2(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.223.2(@opentelemetry/api@1.9.1))(astro@7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(rollup@5.2.1)(supports-color@10.2.2)':
     dependencies:
       '@sentry/browser': 10.78.2
       '@sentry/conventions': 0.16.0
       '@sentry/core': 10.75.3
       '@sentry/node': 10.78.2(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.223.2(@opentelemetry/api@1.9.1))(supports-color@10.2.2)
-      '@sentry/vite-plugin': 5.4.1(rollup@5.2.0)(supports-color@10.2.2)
+      '@sentry/vite-plugin': 5.4.1(rollup@5.2.1)(supports-color@10.2.2)
       astro: 7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4)
     transitivePeerDependencies:
       - '@opentelemetry/core'
@@ -19239,17 +19465,17 @@ snapshots:
       '@sentry/replay': 10.78.2
       '@sentry/replay-canvas': 10.78.2
 
-  '@sentry/bundler-plugins@10.76.2(rollup@5.2.0)(supports-color@10.2.2)':
+  '@sentry/bundler-plugins@10.76.2(rollup@5.2.1)(supports-color@10.2.2)':
     dependencies:
       '@babel/core': 7.29.7(supports-color@10.2.2)
       '@sentry/cli': 2.58.6(supports-color@10.2.2)
       '@sentry/core': 10.75.3
       dotenv: 18.0.1
       find-up: 5.0.0
-      glob: 15.0.9
+      glob: 15.0.10
       magic-string: 0.30.21
     optionalDependencies:
-      rollup: 5.2.0
+      rollup: 5.2.1
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -19447,9 +19673,9 @@ snapshots:
       '@sentry/conventions': 0.16.0
       '@sentry/core': 10.75.3
 
-  '@sentry/vite-plugin@5.4.1(rollup@5.2.0)(supports-color@10.2.2)':
+  '@sentry/vite-plugin@5.4.1(rollup@5.2.1)(supports-color@10.2.2)':
     dependencies:
-      '@sentry/bundler-plugins': 10.76.2(rollup@5.2.0)(supports-color@10.2.2)
+      '@sentry/bundler-plugins': 10.76.2(rollup@5.2.1)(supports-color@10.2.2)
     transitivePeerDependencies:
       - encoding
       - rollup
@@ -19576,9 +19802,9 @@ snapshots:
 
   '@speed-highlight/core@1.2.24': {}
 
-  '@spotlightjs/astro@3.2.6(ae41a04b6f9b92a2ce28b309cb8f161d)':
+  '@spotlightjs/astro@3.2.6(abbce2cad27c888093c00712a01108c4)':
     dependencies:
-      '@sentry/astro': 10.78.2(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.223.2(@opentelemetry/api@1.9.1))(astro@7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(rollup@5.2.0)(supports-color@10.2.2)
+      '@sentry/astro': 10.78.2(@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.223.2(@opentelemetry/api@1.9.1))(astro@7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(rollup@5.2.1)(supports-color@10.2.2)
       '@spotlightjs/spotlight': 3.0.2(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)
       astro: 7.5.1(patch_hash=0376a05392841f0933c16ba330e252c7c3d9725ed0865663b0283b50e74fa81d)(@azure/storage-blob@12.34.0(supports-color@10.2.2))(@types/node@26.6.12)(@upstash/redis@1.41.1)(@vercel/functions@3.10.1(@aws-sdk/credential-provider-web-identity@3.972.80)(ws@8.23.4(utf-8-validate@6.1.0)))(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(ioredis@6.2.0(supports-color@10.2.2))(jiti@2.7.0)(ocache@0.3.2)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4)
     transitivePeerDependencies:
@@ -20567,7 +20793,7 @@ snapshots:
 
   '@unocss/reset@66.11.0': {}
 
-  '@unocss/rollup@66.11.0(rolldown@1.4.0)(rollup@5.2.0)':
+  '@unocss/rollup@66.11.0(rolldown@1.4.0)(rollup@5.2.1)':
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@unocss/config': 66.11.0
@@ -20579,7 +20805,7 @@ snapshots:
       unplugin-utils: 0.3.2
     optionalDependencies:
       rolldown: 1.4.0
-      rollup: 5.2.0
+      rollup: 5.2.1
 
   '@unocss/rule-utils@66.11.0':
     dependencies:
@@ -20683,16 +20909,16 @@ snapshots:
       '@aws-sdk/credential-provider-web-identity': 3.972.80
       ws: 8.23.4(utf-8-validate@6.1.0)
 
-  '@vercel/nft@1.11.0(rollup@5.2.0)(supports-color@10.2.2)':
+  '@vercel/nft@1.11.0(rollup@5.2.1)(supports-color@10.2.2)':
     dependencies:
       '@mapbox/node-pre-gyp': 2.0.3(supports-color@10.2.2)
-      '@rollup/pluginutils': 5.4.0(rollup@5.2.0)
+      '@rollup/pluginutils': 5.4.0(rollup@5.2.1)
       acorn: 8.19.0
       acorn-import-attributes: 1.9.5(acorn@8.19.0)
       async-sema: 3.1.1
       bindings: 1.5.0
       estree-walker: 2.0.2
-      glob: 15.0.9
+      glob: 15.0.10
       graceful-fs: 4.2.11
       node-gyp-build: 4.8.4
       picomatch: 4.0.7
@@ -21422,7 +21648,7 @@ snapshots:
   babel-plugin-module-resolver@5.0.2:
     dependencies:
       find-babel-config: 2.1.2
-      glob: 15.0.9
+      glob: 15.0.10
       pkg-up: 3.1.0
       reselect: 4.1.8
       resolve: 1.22.13
@@ -23211,10 +23437,10 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@15.0.9:
+  glob@15.0.10:
     dependencies:
       minimatch: 10.2.6
-      path-scurry: 4.1.4
+      path-scurry: 4.1.5
 
   global-directory@4.0.1:
     dependencies:
@@ -24567,7 +24793,7 @@ snapshots:
 
   math-intrinsics@1.1.0: {}
 
-  mcp-remote@0.19.0:
+  mcp-remote@0.19.1:
     dependencies:
       open: 10.2.0
       strict-url-sanitise: 0.0.1
@@ -25763,7 +25989,7 @@ snapshots:
     dependencies:
       path-root-regex: 0.1.2
 
-  path-scurry@4.1.4: {}
+  path-scurry@4.1.5: {}
 
   path-to-regexp@6.3.0: {}
 
@@ -26402,7 +26628,7 @@ snapshots:
 
   rimraf@5.0.10:
     dependencies:
-      glob: 15.0.9
+      glob: 15.0.10
 
   robots-parser@3.0.1: {}
 
@@ -26428,7 +26654,7 @@ snapshots:
       '@rolldown/binding-win32-arm64-msvc': 1.4.0
       '@rolldown/binding-win32-x64-msvc': 1.4.0
 
-  rollup-plugin-visualizer@7.3.0(rolldown@1.4.0)(rollup@5.2.0):
+  rollup-plugin-visualizer@7.3.0(rolldown@1.4.0)(rollup@5.2.1):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       open: 11.0.4
@@ -26436,7 +26662,7 @@ snapshots:
       yargs: 18.2.0
     optionalDependencies:
       rolldown: 1.4.0
-      rollup: 5.2.0
+      rollup: 5.2.1
 
   rollup@2.80.0:
     optionalDependencies:
@@ -26470,6 +26696,35 @@ snapshots:
       '@rollup/rollup-win32-ia32-msvc': 5.2.0
       '@rollup/rollup-win32-x64-gnu': 5.2.0
       '@rollup/rollup-win32-x64-msvc': 5.2.0
+
+  rollup@5.2.1:
+    optionalDependencies:
+      '@rollup/rollup-android-arm-eabi': 5.2.1
+      '@rollup/rollup-android-arm64': 5.2.1
+      '@rollup/rollup-android-x64': 5.2.1
+      '@rollup/rollup-darwin-arm64': 5.2.1
+      '@rollup/rollup-darwin-x64': 5.2.1
+      '@rollup/rollup-freebsd-arm64': 5.2.1
+      '@rollup/rollup-freebsd-x64': 5.2.1
+      '@rollup/rollup-linux-arm-gnueabihf': 5.2.1
+      '@rollup/rollup-linux-arm-musleabihf': 5.2.1
+      '@rollup/rollup-linux-arm64-gnu': 5.2.1
+      '@rollup/rollup-linux-arm64-musl': 5.2.1
+      '@rollup/rollup-linux-loong64-gnu': 5.2.1
+      '@rollup/rollup-linux-loong64-musl': 5.2.1
+      '@rollup/rollup-linux-ppc64-gnu': 5.2.1
+      '@rollup/rollup-linux-ppc64-musl': 5.2.1
+      '@rollup/rollup-linux-riscv64-gnu': 5.2.1
+      '@rollup/rollup-linux-riscv64-musl': 5.2.1
+      '@rollup/rollup-linux-s390x-gnu': 5.2.1
+      '@rollup/rollup-linux-x64-gnu': 5.2.1
+      '@rollup/rollup-linux-x64-musl': 5.2.1
+      '@rollup/rollup-openbsd-x64': 5.2.1
+      '@rollup/rollup-openharmony-arm64': 5.2.1
+      '@rollup/rollup-win32-arm64-msvc': 5.2.1
+      '@rollup/rollup-win32-ia32-msvc': 5.2.1
+      '@rollup/rollup-win32-x64-gnu': 5.2.1
+      '@rollup/rollup-win32-x64-msvc': 5.2.1
 
   rou3@0.9.2: {}
 
@@ -27606,7 +27861,7 @@ snapshots:
     dependencies:
       normalize-path: 2.1.1
 
-  unocss@66.11.0(@oxc-project/types@0.162.0)(@unocss/astro@66.11.0(cac@7.1.0)(ocache@0.3.2)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4)))(cac@7.1.0)(ocache@0.3.2)(rolldown@1.4.0)(rollup@5.2.0)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4)):
+  unocss@66.11.0(@oxc-project/types@0.162.0)(@unocss/astro@66.11.0(cac@7.1.0)(ocache@0.3.2)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4)))(cac@7.1.0)(ocache@0.3.2)(rolldown@1.4.0)(rollup@5.2.1)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4)):
     dependencies:
       '@unocss/cli': 66.11.0
       '@unocss/core': 66.11.0
@@ -27620,7 +27875,7 @@ snapshots:
       '@unocss/preset-wind': 66.11.0
       '@unocss/preset-wind3': 66.11.0
       '@unocss/preset-wind4': 66.11.0
-      '@unocss/rollup': 66.11.0(rolldown@1.4.0)(rollup@5.2.0)
+      '@unocss/rollup': 66.11.0(rolldown@1.4.0)(rollup@5.2.1)
       '@unocss/transformer-attributify-jsx': 66.11.0(@oxc-project/types@0.162.0)(rolldown@1.4.0)
       '@unocss/transformer-compile-class': 66.11.0
       '@unocss/transformer-directives': 66.11.0
