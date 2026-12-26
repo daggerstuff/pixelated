@@ -482,7 +482,7 @@
     "satori": "^0.67.1",
     "satori-html": "^0.3.2",
     "scheduler": "^0.28.0",
-    "shiki": "^4.7.0",
+    "shiki": "^4.8.2",
     "slug": "^12.0.1",
     "stream-browserify": "^3.0.0",
     "supertest": "^7.3.2",
@@ -496,7 +496,7 @@
     "typescript-eslint": "^8.68.0",
     "unocss": "^66.8.1",
     "url-polyfill": "^1.1.14",
-    "utf-8-validate": "^6.1.0",
+    "utf-8-validate": "^6.2.0",
     "vfile": "^6.0.3",
     "viewerjs": "^1.15.2",
     "vite": "^8.4.5",
@@ -504,7 +504,7 @@
     "vitest": "^5.1.2",
     "vue": "^3.5.42",
     "wait-on": "^9.5.1",
-    "wrangler": "^4.176.1",
+    "wrangler": "^4.177.0",
     "yaml": "2.9.1"
   },
   "peerDependencies": {
