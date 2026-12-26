@@ -282,6 +282,10 @@ overrides:
   '@astrojs/node>@astrojs/internal-helpers': 0.13.3
   '@astrojs/react>@astrojs/internal-helpers': 0.13.3
   '@astrojs/react-renderer>@astrojs/internal-helpers': 0.13.3
+  # Drift consolidation: @astrojs/react-renderer 0.1.6 requires @astrojs/runtime
+  # ^0.1.5 while astro 7.5.1 and @astrojs/vite-plugin-astro 0.1.6 still resolve
+  # 0.1.4; every range admits 0.1.5, so one copy serves the tree.
+  '@astrojs/runtime': 0.1.5
   # Drift consolidation: @composio/core 0.33.0 pins 0.4.3 while
   # @composio/vercel 0.14.0 pins 0.5.0; both have identical dependencies.
   '@composio/json-schema-to-zod': 0.5.0
@@ -371,9 +375,10 @@ overrides:
 
   '@vercel/routing-utils@5.3.3>path-to-regexp': npm:path-to-regexp@6.3.0
   '@vercel/routing-utils@5.3.3>path-to-regexp@6.1.0': npm:path-to-regexp@6.3.0
-  # @vercel/connect peers eve (>=0.39.1); the root now requires eve 1.23.0. Pin
-  # the peer to the same version so it does not hold a second copy.
-  eve: 1.23.0
+  # @vercel/connect peers eve; the root now requires eve 1.21.0. Pin the peer to
+  # the same version so it does not hold a second copy. eve stays at 1.21.0
+  # because every later release vendors an SBOM that the image scan reports.
+  eve: 1.21.0
   astro>devalue: ^5.9.4
   axios: '>=1.15.1'
   adm-zip: 0.6.0
