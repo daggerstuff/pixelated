@@ -214,10 +214,10 @@ minimumReleaseAgeExclude:
 overrides:
   # rollup 5: every 4.x consumer moves with the root devDependency, so the lock carries
   # 2.80.0 (the spectral bundler's exact pin) and one 5.x only. Scoped to the 4.71.0
-  # resolution so the spectral chain keeps its rollup 2; 5.2.0 is the newest the
+  # resolution so the spectral chain keeps its rollup 2; 5.2.1 is the newest the
   # workspace's minimumReleaseAge admits.
-  'rollup@4.71.0': 5.2.0
-  'rollup@5.0.4': 5.2.0
+  'rollup@4.71.0': 5.2.1
+  'rollup@5.0.4': 5.2.1
   # CVE-2026-145164/CVE-2026-145165: svgo 4.1.0 pulls css-select 6.0.0, whose
   # domutils ^3.2.2 resolves the vulnerable 3.2.2 (fixed in 4.1.0). css-select 7.0.0
   # asks domutils ^4.0.2 and keeps the is/selectAll/selectOne surface svgo uses.
@@ -429,7 +429,7 @@ overrides:
   jws: '>=4.0.1'
   kerberos: ^7.0.0
   kysely: '>=0.28.14'
-  langsmith: 0.14.0
+  langsmith: ^0.16.2
   lodash: ^4.18.0
   multer: ^2.1.1
   basic-ftp: '>=5.2.0'
