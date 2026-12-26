@@ -315,7 +315,7 @@ overrides:
   jws: '>=4.0.1'
   kerberos: ^7.0.0
   kysely: '>=0.28.14'
-  langsmith: 0.14.0
+  langsmith: ^0.16.2
   lodash: ^4.18.0
   multer: ^2.1.1
   basic-ftp: '>=5.2.0'
@@ -416,19 +416,19 @@ importers:
         version: 4.5.0
       '@cloudflare/ai-chat':
         specifier: ^0.13.0
-        version: 0.13.0(bba9ba01e3f78c66583228e7243df73e)
+        version: 0.13.0(680b7c37878730b437acc97c75588d78)
       '@cloudflare/shell':
         specifier: ^0.5.0
         version: 0.5.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7)
       '@cloudflare/think':
         specifier: ^0.26.0
-        version: 0.26.1(0891b79b89287485df6143f0b01fc9d7)
+        version: 0.26.1(4d471d5bbc408ea821ac2a9a42e1eedc)
       '@composio/core':
         specifier: ^0.36.0
         version: 0.36.0(effect@4.0.3)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7)
       '@earendil-works/pi-ai':
-        specifier: ^1.10.0
-        version: 1.10.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7)
+        specifier: ^1.11.0
+        version: 1.11.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7)
       '@fontsource/big-shoulders-display':
         specifier: ^5.3.1
         version: 5.3.1
@@ -550,8 +550,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1(react@19.3.1)(vue@3.5.44(typescript@6.0.3))
       agents:
-        specifier: ^0.37.1
-        version: 0.37.1(@ai-sdk/provider@4.0.43)(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@8.0.7)(@cloudflare/codemode@0.5.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(@earendil-works/pi-schema@1.10.0)(@earendil-works/pi-telemetry@1.10.0)(@modelcontextprotocol/client@2.3.1)(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.3.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(zod@4.6.7)
+        specifier: ^0.38.1
+        version: 0.38.1(@ai-sdk/provider@4.0.43)(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@8.0.7)(@cloudflare/codemode@0.5.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(@earendil-works/pi-schema@1.11.0)(@earendil-works/pi-telemetry@1.11.0)(@modelcontextprotocol/client@2.3.1)(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.3.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(zod@4.6.7)
       ai:
         specifier: ^7.1.4
         version: 7.1.18(zod@4.6.7)
@@ -572,7 +572,7 @@ importers:
         version: auth0@4.37.1
       axios:
         specifier: '>=1.15.1'
-        version: 1.22.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+        version: 1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
@@ -697,11 +697,11 @@ importers:
         specifier: ^9.0.0
         version: 9.0.3
       langsmith:
-        specifier: 0.14.0
-        version: 0.14.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.223.2(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.1(@opentelemetry/api@1.9.1))(openai@6.37.0(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(ws@8.23.4(utf-8-validate@6.1.0))
+        specifier: ^0.16.2
+        version: 0.16.2(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.223.2(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.1(@opentelemetry/api@1.9.1))(openai@6.37.0(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(ws@8.23.4(utf-8-validate@6.1.0))
       lucide-react:
-        specifier: ^1.94.0
-        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^1.95.0
+        version: 1.95.0(@types/react@19.3.4)(react@19.3.1)
       markdown-table-prettify:
         specifier: ^4.1.0
         version: 4.1.0
@@ -802,8 +802,8 @@ importers:
         specifier: ^11.1.2
         version: 11.1.2
       resend:
-        specifier: ^6.50.1
-        version: 6.50.1
+        specifier: ^6.51.0
+        version: 6.51.0
       sharp:
         specifier: ^0.35.3
         version: 0.35.6(@types/node@26.6.12)
@@ -2898,17 +2898,17 @@ packages:
   '@davepagurek/bezier-path@0.0.7':
     resolution: {integrity: sha512-CVlnCOrV1iy4Z12T756i9l4G6kF7r8uhlnb+xqDemAMmWQB+8Q0b+8VEqIiUfywgZDSiDr18Rm7pZlnA69rE8Q==}
 
-  '@earendil-works/pi-ai@1.10.0':
-    resolution: {integrity: sha512-hLqgzg3X5kNHgNAHo38LX/er0U3nDpsoO/bWRpGu79LcHzXv95oN1kuGx3xJBBIOu4TdEWhbZ0os2Bz7DEon8g==}
+  '@earendil-works/pi-ai@1.11.0':
+    resolution: {integrity: sha512-6quCF6jSNXafeD/zgE7rZR8dahTE31w+UQ4WRCzCxqi3Yuzv3dZrtDbmuwV/QfgCWxUJktvwAGWCRYfvbClyjQ==}
     engines: {node: '>=22.19.0'}
     hasBin: true
 
-  '@earendil-works/pi-schema@1.10.0':
-    resolution: {integrity: sha512-G3moKAoiX9rrv6OXdT4JFyOuzJB7rqbqWE2iYFS+gu0brg+vttdL3iitEoTqztcmPBVMHwtmCSt0fDE1f7WCBQ==}
+  '@earendil-works/pi-schema@1.11.0':
+    resolution: {integrity: sha512-x2wQrUxVFrieosCDYMOIgZ7OABBbVVTjnpA4nl68yqAiiYE8vY6MwHEzP4kDwBBirbui1EijceexZCqbrit6XA==}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-telemetry@1.10.0':
-    resolution: {integrity: sha512-70R8gy/oSRns1e58w1JJQiQjOtWcUdd7+uw5JJmtwRXkPZRsQGsJsmrZVs2qzlzadUKv8eNS9H7E4odUTXIqHw==}
+  '@earendil-works/pi-telemetry@1.11.0':
+    resolution: {integrity: sha512-vMX/Y+T+M55ei6l8P5VSteFDLsUHCiAV9CuBob3+H9vTXfDNbABao8qZxTtc+hPMqT+i90A/BuwH5B/DEfqDfg==}
     engines: {node: '>=22.19.0'}
 
   '@emnapi/core@1.11.1':
@@ -7726,18 +7726,18 @@ packages:
     resolution: {integrity: sha512-kja8j7PjmncONqaTsB8fQ+wE2mSU2DJ9D4XKoJ5PFWIdRMa6SLSN1ff4mOr4jCbfRSsxR4keIiySJU0N9T5hIQ==}
     engines: {node: '>= 8.0.0'}
 
-  agents@0.37.1:
-    resolution: {integrity: sha512-7fdKeKPc/juTouJSzHreRaGB0me2jASJWOIWy0HhJu//zj673RaQKJAQWcNksOLFsOS/o4+1mgYlEyANPZXT4Q==}
+  agents@0.38.1:
+    resolution: {integrity: sha512-VYgCnpc+npG50V/R1JYdwiKlXz5L6yvXioyvsqFKuS2qufXPFD1z0oDZ68zNxNCw70RLDvaoAnOMlCJ+1y8Pqg==}
     hasBin: true
     peerDependencies:
       '@ai-sdk/provider': 4.0.43
       '@ai-sdk/react': ^3.0.0 || ^4.0.0
       '@cloudflare/codemode': '>=0.5.0'
-      '@earendil-works/chord': ~1.9.0 || ~1.10.0
-      '@earendil-works/pi-ai': ~1.9.0 || ~1.10.0
-      '@earendil-works/pi-durable': ~1.9.0 || ~1.10.0
-      '@earendil-works/pi-schema': ~1.9.0 || ~1.10.0
-      '@earendil-works/pi-telemetry': ~1.9.0 || ~1.10.0
+      '@earendil-works/chord': ~1.11.0
+      '@earendil-works/pi-ai': ~1.11.0
+      '@earendil-works/pi-durable': ~1.11.0
+      '@earendil-works/pi-schema': ~1.11.0
+      '@earendil-works/pi-telemetry': ~1.11.0
       '@modelcontextprotocol/client': ^2.2.0
       '@modelcontextprotocol/sdk': ^1.29.0
       '@modelcontextprotocol/server': ^2.3.0
@@ -8028,8 +8028,8 @@ packages:
     resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
 
-  axios@1.22.0:
-    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
+  axios@1.23.0:
+    resolution: {integrity: sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ==}
 
   axobject-query@4.1.0:
     resolution: {integrity: sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==}
@@ -10762,15 +10762,18 @@ packages:
   koffi@3.3.6:
     resolution: {integrity: sha512-pPqCZg8o4laLvzxySGEju/T1Fd+eCJTVnJmcH6h1u98HFRoBQ9EokNuBSj3NxIQdzkEPRxPnHKjhBVkLeB+X0g==}
 
-  langsmith@0.14.0:
-    resolution: {integrity: sha512-GpOpjx2rfsfKD6A4nnWfG9kxYbLlx9//catR1eCUwW/nMQxj4Mq2OQL7NJO9MQ5ZcGnvgsnUZdxBZLd2JJC1qA==}
+  langsmith@0.16.2:
+    resolution: {integrity: sha512-Ae3gC1NrryNalp+YkzBy1Ussc6xHK18NHSKop+adHE+e3h7lGM8hq41bprnhCE01s/eIQBd5HZZreBFk6M467Q==}
     peerDependencies:
+      '@modelcontextprotocol/sdk': ^1.29.0
       '@opentelemetry/api': ^1.9.0
       '@opentelemetry/exporter-trace-otlp-proto': '*'
       '@opentelemetry/sdk-trace-base': '*'
       openai: '*'
       ws: '>=8.21.0'
     peerDependenciesMeta:
+      '@modelcontextprotocol/sdk':
+        optional: true
       '@opentelemetry/api':
         optional: true
       '@opentelemetry/exporter-trace-otlp-proto':
@@ -11013,8 +11016,8 @@ packages:
     resolution: {integrity: sha512-jumlc0BIUrS3qJGgIkWZsyfAM7NCWiBcCDhnd+3NNM5KbBmLTgHVfWBcg6W+rLUsIpzpERPsvwUP7CckAQSOoA==}
     engines: {node: '>=12'}
 
-  lucide-react@1.94.0:
-    resolution: {integrity: sha512-24k8ZpNKUwjFWDVjNwywaE6Do7tWZNidqAk2oRWxvRd8u6xVOnmrcqUHpnwAJey76Kv3HHGZb0F/doLvuunJSQ==}
+  lucide-react@1.95.0:
+    resolution: {integrity: sha512-fPg1dm4dSJH0dxfjPSm08KfAXWxOm4p/uUJABiN4usg3fYueVD7pMkp7ndtHigv84aKGSTQFnpdN41f8cP0Bfg==}
     peerDependencies:
       '@types/react': '*'
       react: ^19.2.4
@@ -12578,8 +12581,8 @@ packages:
   reselect@5.2.0:
     resolution: {integrity: sha512-AgZ3UOZm3YndfrJ4OYjgrT7bmCm/1iqkjvEfH/oYjzh6PD2qw4QuT3jjnXIrpdt4MTpMXclMT3lXbmRY+XRakw==}
 
-  resend@6.50.1:
-    resolution: {integrity: sha512-y5wL+8GbC6cMWps9UmUCDunYOW9RP2WD3Zefz/s4aH4CcN4HdybhbF1+QvKOcI0VlIg/edBZpV0/ey5r8XC1XQ==}
+  resend@6.51.0:
+    resolution: {integrity: sha512-ImQWhf6WUEDeegxLZfJX0whgJWA2E9H27rXpb9OFXqMi6hjXec4YD84/qDsgmCk98deEvNKFT3xH91w2LmbRnw==}
     engines: {node: '>=20'}
     peerDependencies:
       '@react-email/render': '*'
@@ -14800,17 +14803,17 @@ snapshots:
 
   '@aws-sdk/client-bedrock-runtime@3.1127.0':
     dependencies:
-      '@aws-sdk/core': 3.978.5
+      '@aws-sdk/core': 3.982.0
       '@aws-sdk/credential-provider-node': 3.972.82
       '@aws-sdk/eventstream-handler-node': 3.972.44
       '@aws-sdk/middleware-eventstream': 3.972.40
       '@aws-sdk/middleware-websocket': 3.972.71
       '@aws-sdk/token-providers': 3.1127.0
-      '@aws-sdk/types': 3.975.0
-      '@smithy/core': 3.36.2
-      '@smithy/fetch-http-handler': 5.8.0
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.43.1
+      '@smithy/fetch-http-handler': 5.8.1
       '@smithy/node-http-handler': 4.12.1
-      '@smithy/types': 4.19.0
+      '@smithy/types': 4.21.0
       tslib: 2.9.1
 
   '@aws-sdk/client-dynamodb@3.1151.0':
@@ -14970,10 +14973,10 @@ snapshots:
       '@aws-sdk/credential-provider-process': 3.972.74
       '@aws-sdk/credential-provider-sso': 3.973.18
       '@aws-sdk/credential-provider-web-identity': 3.972.80
-      '@aws-sdk/types': 3.975.0
-      '@smithy/core': 3.36.2
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.43.1
       '@smithy/credential-provider-imds': 4.5.2
-      '@smithy/types': 4.19.0
+      '@smithy/types': 4.21.0
       tslib: 2.9.1
 
   '@aws-sdk/credential-provider-node@3.972.86':
@@ -15144,11 +15147,11 @@ snapshots:
 
   '@aws-sdk/token-providers@3.1127.0':
     dependencies:
-      '@aws-sdk/core': 3.978.5
+      '@aws-sdk/core': 3.982.0
       '@aws-sdk/nested-clients': 3.997.50
-      '@aws-sdk/types': 3.975.0
-      '@smithy/core': 3.36.2
-      '@smithy/types': 4.19.0
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.43.1
+      '@smithy/types': 4.21.0
       tslib: 2.9.1
 
   '@aws-sdk/token-providers@3.1150.0':
@@ -15712,9 +15715,9 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 2.0.0
 
-  '@cloudflare/ai-chat@0.13.0(bba9ba01e3f78c66583228e7243df73e)':
+  '@cloudflare/ai-chat@0.13.0(680b7c37878730b437acc97c75588d78)':
     dependencies:
-      agents: 0.37.1(@ai-sdk/provider@4.0.43)(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@8.0.7)(@cloudflare/codemode@0.5.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(@earendil-works/pi-schema@1.10.0)(@earendil-works/pi-telemetry@1.10.0)(@modelcontextprotocol/client@2.3.1)(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.3.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(zod@4.6.7)
+      agents: 0.38.1(@ai-sdk/provider@4.0.43)(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@8.0.7)(@cloudflare/codemode@0.5.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(@earendil-works/pi-schema@1.11.0)(@earendil-works/pi-telemetry@1.11.0)(@modelcontextprotocol/client@2.3.1)(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.3.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(zod@4.6.7)
       ai: 7.1.18(zod@4.6.7)
       nanoid: 5.1.16
     optionalDependencies:
@@ -15778,13 +15781,13 @@ snapshots:
       - ai
       - zod
 
-  '@cloudflare/think@0.26.1(0891b79b89287485df6143f0b01fc9d7)':
+  '@cloudflare/think@0.26.1(4d471d5bbc408ea821ac2a9a42e1eedc)':
     dependencies:
       '@ai-sdk/anthropic': 4.0.81(zod@4.6.7)
       '@ai-sdk/openai': 4.0.95(zod@4.6.7)
       '@cloudflare/codemode': 0.5.11(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7)
       '@cloudflare/computer': 0.10.0(@cloudflare/workers-types@4.20260611.1)(ai@7.1.18(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(zod@4.6.7)
-      agents: 0.37.1(@ai-sdk/provider@4.0.43)(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@8.0.7)(@cloudflare/codemode@0.5.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(@earendil-works/pi-schema@1.10.0)(@earendil-works/pi-telemetry@1.10.0)(@modelcontextprotocol/client@2.3.1)(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.3.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(zod@4.6.7)
+      agents: 0.38.1(@ai-sdk/provider@4.0.43)(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@8.0.7)(@cloudflare/codemode@0.5.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(@earendil-works/pi-schema@1.11.0)(@earendil-works/pi-telemetry@1.11.0)(@modelcontextprotocol/client@2.3.1)(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.3.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(zod@4.6.7)
       ai: 7.1.18(zod@4.6.7)
       chat: 4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7)
       workers-ai-provider: 4.0.1(@ai-sdk/anthropic@4.0.81(zod@4.6.7))(@ai-sdk/openai@4.0.95(zod@4.6.7))(@ai-sdk/provider@4.0.43)(ai@7.1.18(zod@4.6.7))
@@ -15896,13 +15899,13 @@ snapshots:
 
   '@davepagurek/bezier-path@0.0.7': {}
 
-  '@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7)':
+  '@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7)':
     dependencies:
       '@anthropic-ai/sdk': 0.129.0(zod@4.6.7)
       '@aws-sdk/client-bedrock-runtime': 3.1127.0
       '@aws-sdk/credential-provider-node': 3.972.82
-      '@earendil-works/pi-schema': 1.10.0
-      '@earendil-works/pi-telemetry': 1.10.0
+      '@earendil-works/pi-schema': 1.11.0
+      '@earendil-works/pi-telemetry': 1.11.0
       '@google/genai': 3.6.1(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)
       '@smithy/node-http-handler': 4.12.1
       http-proxy-agent: 9.1.0(supports-color@10.2.2)
@@ -15918,9 +15921,9 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-schema@1.10.0': {}
+  '@earendil-works/pi-schema@1.11.0': {}
 
-  '@earendil-works/pi-telemetry@1.10.0': {}
+  '@earendil-works/pi-telemetry@1.11.0': {}
 
   '@emnapi/core@1.11.1':
     dependencies:
@@ -21023,7 +21026,7 @@ snapshots:
     dependencies:
       humanize-ms: 1.2.1
 
-  agents@0.37.1(@ai-sdk/provider@4.0.43)(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@8.0.7)(@cloudflare/codemode@0.5.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(@earendil-works/pi-schema@1.10.0)(@earendil-works/pi-telemetry@1.10.0)(@modelcontextprotocol/client@2.3.1)(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.3.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(zod@4.6.7):
+  agents@0.38.1(@ai-sdk/provider@4.0.43)(@babel/core@7.29.7(supports-color@10.2.2))(@babel/runtime@8.0.7)(@cloudflare/codemode@0.5.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(@earendil-works/pi-schema@1.11.0)(@earendil-works/pi-telemetry@1.11.0)(@modelcontextprotocol/client@2.3.1)(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(@modelcontextprotocol/server@2.3.1)(ai@7.1.18(zod@4.6.7))(chat@4.44.0(ai@7.1.18(zod@4.6.7))(supports-color@10.2.2)(zod@4.6.7))(just-bash@3.6.5(supports-color@10.2.2))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.16)(yaml@2.8.4))(zod@4.6.7):
     dependencies:
       '@babel/plugin-proposal-decorators': 8.0.2(@babel/core@7.29.7(supports-color@10.2.2))
       '@cfworker/json-schema': 4.1.8
@@ -21042,9 +21045,9 @@ snapshots:
     optionalDependencies:
       '@ai-sdk/provider': 4.0.43
       '@cloudflare/codemode': 0.5.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(ai@7.1.18(zod@4.6.7))(zod@4.6.7)
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7)
-      '@earendil-works/pi-schema': 1.10.0
-      '@earendil-works/pi-telemetry': 1.10.0
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(supports-color@10.2.2)(utf-8-validate@6.1.0)(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7)
+      '@earendil-works/pi-schema': 1.11.0
+      '@earendil-works/pi-telemetry': 1.11.0
       '@modelcontextprotocol/sdk': 1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7)
       '@modelcontextprotocol/server': 2.3.1
       ai: 7.1.18(zod@4.6.7)
@@ -21397,7 +21400,7 @@ snapshots:
 
   axe-core@4.14.1: {}
 
-  axios@1.22.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2):
+  axios@1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2):
     dependencies:
       follow-redirects: 1.16.3(debug@4.4.3(supports-color@10.2.2))
       form-data: 4.0.6
@@ -24245,10 +24248,11 @@ snapshots:
       '@koromix/koffi-win32-ia32': 3.3.6
       '@koromix/koffi-win32-x64': 3.3.6
 
-  langsmith@0.14.0(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.223.2(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.1(@opentelemetry/api@1.9.1))(openai@6.37.0(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(ws@8.23.4(utf-8-validate@6.1.0)):
+  langsmith@0.16.2(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.223.2(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.1(@opentelemetry/api@1.9.1))(openai@6.37.0(ws@8.23.4(utf-8-validate@6.1.0))(zod@4.6.7))(ws@8.23.4(utf-8-validate@6.1.0)):
     dependencies:
       p-queue: 6.6.2
     optionalDependencies:
+      '@modelcontextprotocol/sdk': 1.32.3(@cfworker/json-schema@4.1.8)(supports-color@10.2.2)(zod@4.6.7)
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/exporter-trace-otlp-proto': 0.223.2(@opentelemetry/api@1.9.1)
       '@opentelemetry/sdk-trace-base': 2.12.1(@opentelemetry/api@1.9.1)
@@ -24478,7 +24482,7 @@ snapshots:
 
   lru-cache@7.18.3: {}
 
-  lucide-react@1.94.0(@types/react@19.3.4)(react@19.3.1):
+  lucide-react@1.95.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
@@ -26354,7 +26358,7 @@ snapshots:
 
   reselect@5.2.0: {}
 
-  resend@6.50.1:
+  resend@6.51.0:
     dependencies:
       postal-mime: 2.7.6
       standardwebhooks: 1.1.1
@@ -27390,7 +27394,7 @@ snapshots:
 
   twilio@6.4.1(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2):
     dependencies:
-      axios: 1.22.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      axios: 1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       dayjs: 1.11.23
       https-proxy-agent: 5.0.1(supports-color@10.2.2)
       jsonwebtoken: 9.0.3
@@ -27918,7 +27922,7 @@ snapshots:
 
   wait-on@9.5.1(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2):
     dependencies:
-      axios: 1.22.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      axios: 1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       joi: 17.13.9
       lodash: 4.18.1
       rxjs: 7.8.2
