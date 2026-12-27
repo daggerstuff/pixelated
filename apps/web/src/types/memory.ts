@@ -8,12 +8,7 @@
 
 type PIIStatus = 'absent' | 'redacted' | 'present'
 type ConsentGate = 'open' | 'restricted' | 'blocked'
-type ReveriePhase =
-  | 'dormant'
-  | 'seeded'
-  | 'surfacing'
-  | 'active'
-  | 'fading'
+type ReveriePhase = 'dormant' | 'seeded' | 'surfacing' | 'active' | 'fading'
 type ConsolidationPhase =
   | 'raw'
   | 'consolidated'

@@ -198,11 +198,7 @@ export interface EmotionClassificationResult {
   multiplier: number
 }
 
-type TrajectoryTrend =
-  | 'escalating'
-  | 'de-escalating'
-  | 'stable'
-  | 'volatile'
+type TrajectoryTrend = 'escalating' | 'de-escalating' | 'stable' | 'volatile'
 
 export interface EmotionTrajectory {
   startValence: number
