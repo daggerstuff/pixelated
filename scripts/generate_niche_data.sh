@@ -61,8 +61,8 @@ CATEGORIES=(
 TARGET_PER_CATEGORY=160
 
 # Get API key
-if [ -z "${NVIDIA_API_KEY:-}" ] && [ -f .env ]; then
-  export NVIDIA_API_KEY="$(grep -m1 -E '^NVIDIA_API_KEY=' .env 2>/dev/null | sed -E "s/^NVIDIA_API_KEY=//; s/^['\"]//; s/['\"]$//")"
+if [ -z "${NVIDIA_API_KEY:-}" ] && [ -f "${PROJECT_ROOT}/.env" ]; then
+  export NVIDIA_API_KEY="$(grep -m1 -E '^NVIDIA_API_KEY=' "${PROJECT_ROOT}/.env" 2>/dev/null | sed -E "s/^NVIDIA_API_KEY=//; s/^['\"]//; s/['\"]$//")"
 fi
 export NVIDIA_API_KEY="${NVIDIA_API_KEY:-}"
 

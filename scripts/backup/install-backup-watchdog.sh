@@ -25,7 +25,7 @@ Environment=BACKUP_SERVICE=backup-home-vivi.service
 Environment=BACKUP_LOG=/home/vivi/.local/share/home_backups/backup.log
 Environment=BACKUP_MAX_DURATION_SECONDS=28800
 Environment=BACKUP_MAX_SINCE_LAST_SUCCESS_SECONDS=90000
-ExecStart=/usr/bin/env bash ${PROJECT_ROOT}/scripts/backup/backup-watchdog.sh
+ExecStart=/usr/bin/env bash "${PROJECT_ROOT}/scripts/backup/backup-watchdog.sh"
 StandardOutput=journal
 StandardError=journal
 SVCEOF

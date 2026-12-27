@@ -1147,6 +1147,12 @@ setup_backup_system() {
         success "Config backup service installed"
     fi
     
+    for unit in backup-home-vivi.service config-backup.service; do
+        local dropin_dir="${systemd_dir}/${unit}.d"
+        mkdir -p "${dropin_dir}"
+        printf '[Service]\nEnvironment=PIXELATED_WORKSPACE=%s\n' "${workspace}" > "${dropin_dir}/10-workspace.conf"
+    done
+
     if [[ -f "${systemd_source_dir}/config-backup.timer" ]]; then
         cp "${systemd_source_dir}/config-backup.timer" "${systemd_dir}/"
         success "Config backup timer installed"

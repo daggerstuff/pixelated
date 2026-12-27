@@ -22,8 +22,6 @@ import sys
 import time
 from pathlib import Path
 
-from e2b import Sandbox
-
 DEFAULT_COMMAND = "pnpm install --frozen-lockfile && pnpm test && pnpm lint"
 DEFAULT_TIMEOUT = 300
 DEFAULT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
@@ -87,6 +85,21 @@ def parse_args(argv):
     return repo, ref, command, timeout
 
 
+def load_sandbox_class():
+    """Import the E2B client where it is used.
+
+    A wrapper that emits JSON must not die on import: a python3 without the
+    dependency still has to answer usage and missing-key calls, and report the
+    import failure in the same shape as any other setup error.
+    """
+    try:
+        from e2b import Sandbox
+    except Exception as exc:
+        emit(2, "", f"e2b client unavailable: {exc}", 0)
+        return None
+    return Sandbox
+
+
 def main():
     repo, ref, command, timeout = parse_args(sys.argv)
     if not repo or not ref:
@@ -102,8 +115,12 @@ def main():
     os.environ["E2B_API_KEY"] = api_key
     started = time.time()
 
+    sandbox_class = load_sandbox_class()
+    if sandbox_class is None:
+        return
+
     try:
-        sandbox = Sandbox.create(template="base", timeout=timeout)
+        sandbox = sandbox_class.create(template="base", timeout=timeout)
     except Exception as exc:
         emit(2, "", f"sandbox create failed: {exc}", int((time.time() - started) * 1000))
         return
