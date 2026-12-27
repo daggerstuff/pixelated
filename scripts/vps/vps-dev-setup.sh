@@ -36,6 +36,8 @@ CYAN='\033[0;36m'
 NC='\033[0m'
 
 # Config
+DEFAULT_USER="vivi"
+DEFAULT_HOME="/home/${DEFAULT_USER}"
 declare -A CONFIG=(
     [ssh_port]="22"
     [ssh_public_key]=""
@@ -45,7 +47,7 @@ declare -A CONFIG=(
     [backup_path]="vivi-home-backups"
     [pixelated_repo]="https://github.com/pixelatedempathy/pixelated.git"
     [pixelated_branch]="main"
-    [workspace_dir]="/home/vivi/pixelated"
+    [workspace_dir]="${PIXELATED_WORKSPACE_DIR:-${DEFAULT_HOME}/pixelated}"
     [enable_ohmyzsh]="true"
     [enable_continue]="true"
     [enable_aider]="true"
@@ -1115,36 +1117,38 @@ setup_backup_system() {
     
     local username="vivi"
     local user_home="/home/${username}"
-    local script_dir="${user_home}/pixelated/scripts/backup"
+    local workspace="${CONFIG[workspace_dir]}"
+    local script_dir="${workspace}/scripts/backup"
+    local systemd_source_dir="${workspace}/scripts/systemd"
     local systemd_dir="/etc/systemd/system"
     
     # Ensure backup directory exists
     ensure_dir "${user_home}/.local/share/home_backups" 755 "${username}:${username}"
     
     # Install config backup script
-    if [[ -f "/home/vivi/pixelated/scripts/backup/create-config-backup.sh" ]]; then
+    if [[ -f "${script_dir}/create-config-backup.sh" ]]; then
         # Already exists in repo
         info "Config backup script available"
     fi
     
     # Install systemd units
-    if [[ -f "/home/vivi/pixelated/scripts/systemd/backup-home-vivi.service" ]]; then
-        cp "/home/vivi/pixelated/scripts/systemd/backup-home-vivi.service" "${systemd_dir}/"
+    if [[ -f "${systemd_source_dir}/backup-home-vivi.service" ]]; then
+        cp "${systemd_source_dir}/backup-home-vivi.service" "${systemd_dir}/"
         success "Backup service installed"
     fi
     
-    if [[ -f "/home/vivi/pixelated/scripts/systemd/backup-home-vivi.timer" ]]; then
-        cp "/home/vivi/pixelated/scripts/systemd/backup-home-vivi.timer" "${systemd_dir}/"
+    if [[ -f "${systemd_source_dir}/backup-home-vivi.timer" ]]; then
+        cp "${systemd_source_dir}/backup-home-vivi.timer" "${systemd_dir}/"
         success "Backup timer installed"
     fi
     
-    if [[ -f "/home/vivi/pixelated/scripts/systemd/config-backup.service" ]]; then
-        cp "/home/vivi/pixelated/scripts/systemd/config-backup.service" "${systemd_dir}/"
+    if [[ -f "${systemd_source_dir}/config-backup.service" ]]; then
+        cp "${systemd_source_dir}/config-backup.service" "${systemd_dir}/"
         success "Config backup service installed"
     fi
     
-    if [[ -f "/home/vivi/pixelated/scripts/systemd/config-backup.timer" ]]; then
-        cp "/home/vivi/pixelated/scripts/systemd/config-backup.timer" "${systemd_dir}/"
+    if [[ -f "${systemd_source_dir}/config-backup.timer" ]]; then
+        cp "${systemd_source_dir}/config-backup.timer" "${systemd_dir}/"
         success "Config backup timer installed"
     fi
     

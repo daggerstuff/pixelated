@@ -4,6 +4,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from 'node:http'
+import { resolve } from 'node:path'
 
 import type { Command } from 'commander'
 import pc from 'picocolors'
@@ -34,7 +35,9 @@ const TOOL_STUBS: Record<string, (body: unknown) => unknown> = {
   }),
   get_worktree: (body) => ({
     branch: (body as { branch?: string })?.branch ?? 'feature/foo',
-    root: '/home/vivi/pixelated/.worktrees/feature-foo',
+    root:
+      process.env.PX_WORKTREE_ROOT ??
+      resolve(process.cwd(), '.worktrees', 'feature-foo'),
     is_clean: true,
   }),
   read_file: (body) => ({

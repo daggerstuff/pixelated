@@ -20,6 +20,9 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
 SCRIPT_NAME="create-config-backup"
 LOG_FILE="/tmp/${SCRIPT_NAME}.log"
 
@@ -304,9 +307,9 @@ backup_systemd() {
     done
     
     # Backup associated scripts
-    if [[ -f "/home/vivi/pixelated/scripts/backup/backup-home-vivi.sh" ]]; then
+    if [[ -f "${PROJECT_ROOT}/scripts/backup/backup-home-vivi.sh" ]]; then
         mkdir -p "${dest}/scripts"
-        cp "/home/vivi/pixelated/scripts/backup/backup-home-vivi.sh" "${dest}/scripts/"
+        cp "${PROJECT_ROOT}/scripts/backup/backup-home-vivi.sh" "${dest}/scripts/"
     fi
     
     success "systemd units backed up"
@@ -436,7 +439,7 @@ Examples:
   $0 --rclone-remote drive --rclone-path vivi-home-backups/configs
 
   # Weekly cron job
-  0 3 * * 0 /home/vivi/pixelated/scripts/backup/create-config-backup.sh --rclone-remote drive --rclone-path vivi-home-backups/configs
+  0 3 * * 0 ${PROJECT_ROOT}/scripts/backup/create-config-backup.sh --rclone-remote drive --rclone-path vivi-home-backups/configs
 
 EOF
 }

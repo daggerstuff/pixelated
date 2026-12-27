@@ -1,4 +1,7 @@
 ---
+import { resolve } from 'node:path'
+import process from 'node:process'
+
 // MANDATE: Live Registry Stats for Task D.1
 // In Astro, this server-side script runs at build/request time
 import sqlite3 from 'better-sqlite3'
@@ -9,9 +12,10 @@ import CardContent from '../../components/ui/CardContent.astro'
 import CardHeader from '../../components/ui/CardHeader.astro'
 import CardTitle from '../../components/ui/CardTitle.astro'
 import Layout from '../../layouts/Layout.astro'
-const db = new sqlite3(
-  '/home/vivi/pixelated/ai/training_corpus/assets/registry.db',
-)
+const registryDbPath =
+  process.env.PIXELATED_REGISTRY_DB ??
+  resolve(process.cwd(), 'ai/training_corpus/assets/registry.db')
+const db = new sqlite3(registryDbPath)
 const stats = db
   .prepare(
     'SELECT COUNT(*) as shards, SUM(total_records) as records FROM sources',

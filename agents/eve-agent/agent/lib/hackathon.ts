@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /**
  * Resolve the hackathon workspace that hosts the corpus repair scripts
@@ -12,7 +13,7 @@ export function hackathonRoot(): string | null {
     process.env.HACKATHON_ROOT,
     resolve(process.cwd(), '..', '..'),
     resolve(process.cwd(), '..', '..', 'hackathon'),
-    '/home/vivi/pixelated/hackathon',
+    fileURLToPath(new URL('../../../../hackathon', import.meta.url)),
   ].filter((c): c is string => Boolean(c))
 
   for (const candidate of candidates) {

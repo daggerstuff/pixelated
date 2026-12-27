@@ -15,8 +15,10 @@
 set -e
 
 # Configuration
-NEMO_DIR="/home/vivi/pixelated/ai/nemo"
-LOG_DIR="/home/vivi/pixelated/logs/nemo"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+NEMO_DIR="${PROJECT_ROOT}/ai/nemo"
+LOG_DIR="${PROJECT_ROOT}/logs/nemo"
 LOG_FILE="$LOG_DIR/recovery.log"
 RETRY_COUNT=3
 RETRY_DELAY=5

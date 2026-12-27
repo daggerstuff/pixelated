@@ -15,24 +15,29 @@ exit_code semantics: 0 = validation passed, 1 = validation failed,
 2 = wrapper/setup error (missing keys, sandbox create failure).
 """
 
+import contextlib
 import json
 import os
 import sys
 import time
+from pathlib import Path
+
+from e2b import Sandbox
 
 DEFAULT_COMMAND = "pnpm install --frozen-lockfile && pnpm test && pnpm lint"
 DEFAULT_TIMEOUT = 300
+DEFAULT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 
 def read_env(key):
     value = os.environ.get(key)
     if value:
         return value
-    env_file = os.environ.get("ENV_FILE", "/home/vivi/pixelated/.env")
+    env_file = os.environ.get("ENV_FILE", str(DEFAULT_ENV_FILE))
     try:
         with open(env_file, encoding="utf-8") as handle:
-            for line in handle:
-                line = line.strip()
+            for raw_line in handle:
+                line = raw_line.strip()
                 if line.startswith(key + "="):
                     return line.split("=", 1)[1].strip().strip('"').strip("'")
     except OSError:
@@ -41,7 +46,7 @@ def read_env(key):
 
 
 def emit(exit_code, stdout, stderr, duration_ms):
-    print(
+    sys.stdout.write(
         json.dumps(
             {
                 "exit_code": exit_code,
@@ -50,6 +55,7 @@ def emit(exit_code, stdout, stderr, duration_ms):
                 "duration_ms": duration_ms,
             }
         )
+        + "\n"
     )
 
 
@@ -96,8 +102,6 @@ def main():
     os.environ["E2B_API_KEY"] = api_key
     started = time.time()
 
-    from e2b import Sandbox
-
     try:
         sandbox = Sandbox.create(template="base", timeout=timeout)
     except Exception as exc:
@@ -134,10 +138,8 @@ exit $EXIT_CODE
     except Exception as exc:
         emit(2, "", f"validation run failed: {exc}", int((time.time() - started) * 1000))
     finally:
-        try:
+        with contextlib.suppress(Exception):
             sandbox.kill()
-        except Exception:
-            pass
 
 
 if __name__ == "__main__":

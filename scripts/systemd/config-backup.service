@@ -6,7 +6,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=vivi
-ExecStart=/home/vivi/pixelated/scripts/backup/create-config-backup.sh --rclone-remote drive --rclone-path vivi-home-backups/configs
+Environment=HOME=/home/vivi
+ExecStart=/usr/bin/env bash ${HOME}/pixelated/scripts/backup/create-config-backup.sh --rclone-remote drive --rclone-path vivi-home-backups/configs
 WorkingDirectory=/home/vivi
 StandardOutput=journal
 StandardError=journal

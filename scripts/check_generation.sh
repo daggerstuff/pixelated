@@ -3,7 +3,9 @@
 # Check generation progress
 #
 
-OUTPUT_DIR="/home/vivi/pixelated/ai/data/therapeutic"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+OUTPUT_DIR="${PROJECT_ROOT}/ai/data/therapeutic"
 STATE_FILE="${OUTPUT_DIR}/.generation_state"
 CONSOLIDATED="${OUTPUT_DIR}/niche_categories_1000.jsonl"
 
