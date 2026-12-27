@@ -1,0 +1,19 @@
+agents/eve-agent/agent/lib/hackathon.ts
+  s_ad4528cc6d3d1e::t_cc99f0c8c604e4 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dd8eb358733d1c6ed2873dd940fa7ceae29362b9",
+  "prompts": {},
+  "sessions": {
+    "s_ad4528cc6d3d1e": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "d585445d-5e64-492f-a384-a645d1a76bfb",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
