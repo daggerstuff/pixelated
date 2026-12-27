@@ -120,7 +120,7 @@ application or training campaign.
    provenance. No clinical validation or deployment authorization follows merely
    from a packet name or a clean automated score.
 5. **Tenant/privacy and memory behavior need real integration proof.** The
-   [AI Foresight adapter](ai/memory/foresight_provider.py), line 50, can return
+   [AI Foresight adapter](ai/research/foresight_provider.py), line 50, can return
    a fabricated storage ID when the backend lacks a method. Determine whether
    released callers can reach that branch. Check tenant isolation, auth, consent
    and lifecycle across the actual services, not only helpers.

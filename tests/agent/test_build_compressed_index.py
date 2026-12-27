@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-BUILDER_PATH = REPO_ROOT / ".agent" / "scripts" / "build_compressed_index.py"
+BUILDER_PATH = REPO_ROOT / "scripts" / "agent" / "build_compressed_index.py"
 
 
 def load_builder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

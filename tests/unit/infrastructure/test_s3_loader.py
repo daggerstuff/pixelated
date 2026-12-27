@@ -1,6 +1,6 @@
 import pytest
 
-from ai.pkg_mera.core.utils.s3_dataset_loader import (
+from ai.tools.utilities.utils.s3_dataset_loader import (
     S3DatasetLoader,
     get_s3_dataset_path,
     load_dataset_from_s3,

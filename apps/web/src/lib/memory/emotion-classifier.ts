@@ -1,6 +1,8 @@
 /**
- * PIX-510 Task 3: Emotional Tagging System — TypeScript mirror
- * Mirrors ai/memory/emotion_classifier.py exactly.
+ * PIX-510 Task 3: Emotional Tagging System — TypeScript port
+ * Ports the VAD + Plutchik scoring path of ai/research/emotion_classifier.py.
+ * The Python classifier also supports a model-backed mode and the behaviours
+ * that depend on it; this port covers the rule-based path only.
  *
  * Supports: VAD scoring, Plutchik wheel classification (multi-label),
  * crisis detection, session trajectory tracking.
@@ -19,7 +21,7 @@ export const PLUTCHIK_PRIMARY = new Set([
   'anticipation',
 ])
 
-export const PLUTCHIK_SECONDARY = new Set([
+const PLUTCHIK_SECONDARY = new Set([
   'optimism',
   'love',
   'submission',
@@ -28,11 +30,6 @@ export const PLUTCHIK_SECONDARY = new Set([
   'remorse',
   'contempt',
   'aggression',
-])
-
-export const ALL_EMOTION_CATEGORIES = new Set([
-  ...PLUTCHIK_PRIMARY,
-  ...PLUTCHIK_SECONDARY,
 ])
 
 // ─── Emotion-to-multiplier mapping ───────────────────────────────────────────
@@ -201,11 +198,7 @@ export interface EmotionClassificationResult {
   multiplier: number
 }
 
-export type TrajectoryTrend =
-  | 'escalating'
-  | 'de-escalating'
-  | 'stable'
-  | 'volatile'
+type TrajectoryTrend = 'escalating' | 'de-escalating' | 'stable' | 'volatile'
 
 export interface EmotionTrajectory {
   startValence: number

@@ -1,6 +1,6 @@
 /**
  * PIX-510 Task 2: Importance Scoring Engine — TypeScript mirror
- * Mirrors ai/memory/importance_scorer.py exactly.
+ * Mirrors ai/research/importance_scorer.py exactly.
  *
  * Scoring formula: importance = α·recency + β·relevance + γ·(emotionalWeight/5.0) + δ·actionability
  * All weights configurable via ScoringWeights env vars.

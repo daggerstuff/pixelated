@@ -55,6 +55,7 @@ from ai.data.synthetic.wave1_package import build_wave1_seed_corpus
 from ai.data.synthetic.wave2_package import build_wave2_seed_corpus
 from ai.data.synthetic.wave3_package import build_wave3_seed_corpus
 from ai.data.synthetic.wave4_package import build_wave4_seed_corpus
+from ai.tools.utilities.common.dataset_registry import to_portable_path
 
 
 def test_assign_split_is_deterministic() -> None:
@@ -562,7 +563,7 @@ def test_default_wave1_materialized_sources_exist_and_match_expected_counts() ->
 
     manifest = json.loads(DEFAULT_WAVE1_MANIFEST_PATH.read_text(encoding="utf-8"))
     assert manifest["record_counts"] == {"simulation": 6, "evaluator": 6, "benchmark": 10}
-    assert DEFAULT_WAVE1_SOURCE_PATHS["simulation"] == Path(manifest["outputs"]["simulation"])
+    assert to_portable_path(DEFAULT_WAVE1_SOURCE_PATHS["simulation"]) == manifest["outputs"]["simulation"]
 
 
 def test_default_wave2_materialized_sources_exist_and_match_expected_counts() -> None:
@@ -572,7 +573,7 @@ def test_default_wave2_materialized_sources_exist_and_match_expected_counts() ->
 
     manifest = json.loads(DEFAULT_WAVE2_MANIFEST_PATH.read_text(encoding="utf-8"))
     assert manifest["record_counts"] == {"simulation": 9, "evaluator": 9, "benchmark": 10}
-    assert DEFAULT_WAVE2_SOURCE_PATHS["simulation"] == Path(manifest["outputs"]["simulation"])
+    assert to_portable_path(DEFAULT_WAVE2_SOURCE_PATHS["simulation"]) == manifest["outputs"]["simulation"]
 
 
 def test_default_wave3_materialized_sources_exist_and_match_expected_counts() -> None:
@@ -582,7 +583,7 @@ def test_default_wave3_materialized_sources_exist_and_match_expected_counts() ->
 
     manifest = json.loads(DEFAULT_WAVE3_MANIFEST_PATH.read_text(encoding="utf-8"))
     assert manifest["record_counts"] == {"simulation": 6, "evaluator": 6, "benchmark": 8}
-    assert DEFAULT_WAVE3_SOURCE_PATHS["simulation"] == Path(manifest["outputs"]["simulation"])
+    assert to_portable_path(DEFAULT_WAVE3_SOURCE_PATHS["simulation"]) == manifest["outputs"]["simulation"]
 
 
 def test_default_wave4_materialized_sources_exist_and_match_expected_counts() -> None:
@@ -592,7 +593,7 @@ def test_default_wave4_materialized_sources_exist_and_match_expected_counts() ->
 
     manifest = json.loads(DEFAULT_WAVE4_MANIFEST_PATH.read_text(encoding="utf-8"))
     assert manifest["record_counts"] == {"simulation": 8, "evaluator": 8, "benchmark": 10}
-    assert DEFAULT_WAVE4_SOURCE_PATHS["simulation"] == Path(manifest["outputs"]["simulation"])
+    assert to_portable_path(DEFAULT_WAVE4_SOURCE_PATHS["simulation"]) == manifest["outputs"]["simulation"]
 
 
 def test_build_wave1_seed_registry_returns_lane_specific_entries() -> None:
