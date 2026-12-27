@@ -3,9 +3,9 @@
 Build the compressed skills index for low-token startup context.
 
 What this script does:
-- Scans `.agents/skills/*/SKILL.md`
+- Scans `~/.agents/skills/*/SKILL.md`
 - Extracts a concise summary and category per skill
-- Writes `.agents/skills-index-compressed.json` with deterministic ordering
+- Writes `~/.agents/skills-index-compressed.json` with deterministic ordering
 - Emits stable startup metadata for lazy-loading flows
 
 Design goals:
@@ -17,6 +17,7 @@ Design goals:
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from datetime import datetime, timezone
@@ -33,7 +34,8 @@ def discover_repo_root() -> Path:
 
 
 REPO_ROOT = discover_repo_root()
-AGENT_ROOT = REPO_ROOT / ".agents"
+_AGENT_ROOT_ENV = os.environ.get("AGENT_ROOT")
+AGENT_ROOT = Path(_AGENT_ROOT_ENV).expanduser().resolve() if _AGENT_ROOT_ENV else (Path.home() / ".agents").resolve()
 SKILLS_DIR = AGENT_ROOT / "skills"
 COMPRESSED_INDEX = AGENT_ROOT / "skills-index-compressed.json"
 GENERATOR = "pixelated/scripts/agent/build_compressed_index.py"
@@ -43,7 +45,7 @@ SCHEMA_VERSION = "2.0"
 # Factory's plugin installer, or `dotagents` land under
 # `~/.agents/skills/` (canonical). `~/.factory/skills/` is a relay
 # directory of symlinks pointing at the same canonical store.
-GLOBAL_SKILLS_DIR = Path.home() / ".agents" / "skills"
+GLOBAL_SKILLS_DIR = SKILLS_DIR
 GLOBAL_RELAY_DIR = Path.home() / ".factory" / "skills"
 
 
@@ -191,15 +193,6 @@ def _iter_skill_dirs(source: Path, _dedupe: set[Path] | None = None) -> list[Pat
     return out
 
 
-def list_skill_dirs() -> list[Path]:
-    """List project-local skill directories (`.agent/skills/`)."""
-    return _iter_skill_dirs(repo_root_skills_dir())
-
-
-def repo_root_skills_dir() -> Path:
-    return SKILLS_DIR
-
-
 def list_global_skill_dirs() -> list[Path]:
     """Discover globally installed skills from both canonical and relay paths.
 
@@ -252,16 +245,15 @@ def _entry_status(skill_file: Path, summary: str, totals: dict[str, int]) -> str
 
 
 def scan_skills() -> tuple[dict[str, Any], dict[str, int]]:
-    """Scan project-local and global skill stores, project-first.
+    """Scan the installed skill stores.
 
     Precedence (highest -> lowest):
-        1. `.agents/skills/`     (project copy)
-        2. `~/.agents/skills/`   (canonical global)
-        3. `~/.factory/skills/`  (relay)
+        1. `~/.agents/skills/`   (canonical global)
+        2. `~/.factory/skills/`  (relay)
 
-    The project copy wins so the index describes the file the loader will
-    resolve for that checkout; canonical globals beat the relay on a name
-    collision.
+    The repository's `.agents/skills` is the source a skill is installed from,
+    not a store this index describes, so the loader and the index agree on the
+    files they name.
     """
     skills: dict[str, Any] = {}
     totals = {"total": 0, "populated": 0, "missing": 0, "errors": 0}
@@ -300,14 +292,11 @@ def scan_skills() -> tuple[dict[str, Any], dict[str, int]]:
             if frontmatter.get(k):
                 entry[k] = frontmatter[k]
 
-        if scope == "local":
+        if scope == "global":
             skills[skill_name] = entry
         else:
-            # The relay and then canonical globals fill gaps only.
+            # The relay fills gaps only; canonical wins a name collision.
             skills.setdefault(skill_name, entry)
-
-    for skill_dir in list_skill_dirs():
-        _scan(skill_dir, "local")
 
     for label, skill_dir in iter_global_skill_dirs():
         _scan(skill_dir, label)
@@ -346,8 +335,9 @@ def build_index() -> dict[str, Any]:
         "workflow_skills_first": workflow_names,
         "startup": {
             "mode": "lazy",
-            "default_load": [".agents/skills-index-compressed.json"],
-            "defer_load": [".agents/skills/*/SKILL.md"],
+            "agent_root": AGENT_ROOT.as_posix(),
+            "default_load": [COMPRESSED_INDEX.relative_to(AGENT_ROOT).as_posix()],
+            "defer_load": [(SKILLS_DIR / "*" / "SKILL.md").relative_to(AGENT_ROOT).as_posix()],
             "target_startup_tokens_max": 20000,
             "estimated_index_tokens": token_estimate,
             "within_target": token_estimate <= 20000,
@@ -374,8 +364,8 @@ def write_index(index: dict[str, Any]) -> None:
 
 
 def main() -> int:
-    if not SKILLS_DIR.exists() and not any(path.exists() for path in (GLOBAL_SKILLS_DIR, GLOBAL_RELAY_DIR)):
-        sys.stdout.write(f"Error: no skills to index: {SKILLS_DIR} is absent and neither global store exists\n")
+    if not SKILLS_DIR.exists() and not GLOBAL_RELAY_DIR.exists():
+        sys.stdout.write(f"Error: no skills to index: {SKILLS_DIR} and {GLOBAL_RELAY_DIR} are absent\n")
         return 1
 
     index = build_index()

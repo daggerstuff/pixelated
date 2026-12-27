@@ -19,41 +19,23 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
-AGENT_DIR_NAMES = (".agents", ".agent")
-
-
 def _discover_agent_root() -> Path:
-    """Resolve the agent root from the environment or the repository layout.
+    """The installed skills home: `~/.agents`, overridable with `AGENT_ROOT`.
 
-    Project skills live under `.agents`, the manifest's own root; `.agent` is
-    accepted only as a legacy name. Nothing is required to exist: a checkout
-    without a generated index resolves the repo-relative `.agents` path and lets
-    `_load_index()` handle the missing file, so importing this module cannot
-    fail on a clean checkout.
+    The repository holds skill *sources*; the installed copies live in the user's
+    home, and that home is the root this loader reads. Nothing has to exist: a
+    host without a generated index resolves the path and `_load_index()` handles
+    the missing file, so importing this module cannot fail on a clean checkout.
     """
 
     env_root = os.environ.get("AGENT_ROOT")
     if env_root:
         return Path(env_root).expanduser().resolve()
-
-    repo_root = Path(__file__).resolve().parents[2]
-    for name in AGENT_DIR_NAMES:
-        probe = repo_root / name
-        if probe.is_dir():
-            return probe
-
-    cwd = Path.cwd().resolve()
-    for base in (cwd, *cwd.parents):
-        for name in AGENT_DIR_NAMES:
-            probe = base / name
-            if probe.is_dir():
-                return probe
-
-    return repo_root / AGENT_DIR_NAMES[0]
+    return (Path.home() / ".agents").resolve()
 
 
 AGENT_ROOT = _discover_agent_root()
-REPO_ROOT = AGENT_ROOT.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 COMPRESSED_INDEX = AGENT_ROOT / "skills-index-compressed.json"
 TOOL_CATEGORIES = AGENT_ROOT / "tool-categories.json"
@@ -63,8 +45,9 @@ SKILLS_DIR = AGENT_ROOT / "skills"
 # the loader resolves skills that live in `~/.agents/skills/` or
 # `~/.factory/skills/` (skill catalog installed per-machine rather than
 # tracked in this repo).
-GLOBAL_SKILLS_DIR = Path.home() / ".agents" / "skills"
+GLOBAL_SKILLS_DIR = SKILLS_DIR
 GLOBAL_RELAY_DIR = Path.home() / ".factory" / "skills"
+DEFAULT_SKILLS_DIR = (Path.home() / ".agents" / "skills").resolve()
 
 
 def _skill_body(content: str) -> str:
@@ -285,23 +268,21 @@ class SkillLazyLoader:
             return handle
 
     def _resolve_skill_file_path(self, skill_name: str, metadata: dict[str, Any] | None) -> Path | None:
-        """Resolve `SKILL.md` with project-first precedence.
+        """Resolve `SKILL.md` from the installed skills home.
 
         Lookup order (first existing match wins):
-            1. `.agents/skills/<name>/SKILL.md`    (project copy)
-            2. `~/.agents/skills/<name>/SKILL.md`  (canonical global)
-            3. `~/.factory/skills/<name>/SKILL.md` (relay)
-            4. Path from index metadata (legacy, custom)
+            1. `~/.agents/skills/<name>/SKILL.md`  (canonical global)
+            2. `~/.factory/skills/<name>/SKILL.md` (relay)
+            3. Path from index metadata (legacy, custom)
 
-        The project copy wins so a checkout can customise a skill without
-        writing into the user's home; the global stores remain the source for a
-        checkout that carries no local copy.
+        The repo's own `.agents/skills` is the source a skill is installed from,
+        not a runtime root; a checkout that carries one still resolves the
+        installed copy here.
         """
 
         candidates: list[Path] = []
 
         candidates.append((SKILLS_DIR / skill_name / "SKILL.md").resolve())
-        candidates.append((GLOBAL_SKILLS_DIR / skill_name / "SKILL.md").resolve())
         candidates.append((GLOBAL_RELAY_DIR / skill_name / "SKILL.md").resolve())
 
         # Metadata-driven path (legacy local, custom discovered dirs).
@@ -315,7 +296,7 @@ class SkillLazyLoader:
                     candidates.append((REPO_ROOT / candidate).resolve())
                     candidates.append((AGENT_ROOT / candidate).resolve())
 
-        allowed_bases = (AGENT_ROOT, REPO_ROOT, GLOBAL_SKILLS_DIR, GLOBAL_RELAY_DIR)
+        allowed_bases = (AGENT_ROOT, REPO_ROOT, GLOBAL_SKILLS_DIR, DEFAULT_SKILLS_DIR, GLOBAL_RELAY_DIR)
         for candidate in candidates:
             if not (candidate.exists() and candidate.is_file()):
                 continue
