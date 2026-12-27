@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
  * repo root is two levels up. HACKATHON_ROOT overrides everything (containers,
  * alternate checkouts).
  */
-export function hackathonRoot(): string | null {
+function hackathonRoot(): string | null {
   const candidates = [
     process.env.HACKATHON_ROOT,
     resolve(process.cwd(), '..', '..'),
