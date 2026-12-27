@@ -1,0 +1,88 @@
+scripts/data/designer/common.py
+  s_18b50278288842::t_5d71d32b841b5f 10
+scripts/data/designer/dvc_pipeline.py
+  s_18b50278288842::t_a1483c62330271 5-6,9,12-44,49-52,56-58,60-73,75-79,81,106
+scripts/data/designer/fixtures/representative_sources.jsonl
+  s_18b50278288842::t_6200f10ba6c449 1-2
+scripts/data/designer/fixtures/dry_run_sources.jsonl
+  s_18b50278288842::t_41590a33536a2e 1-7
+scripts/data/designer/tests/test_preview.py
+  s_18b50278288842::t_f8246bf6fc92ed 8,44-57,60,81-82,92,96
+  s_18b50278288842::t_1b479104b49809 7
+  s_18b50278288842::t_3631ebfd5d2b5b 1-6,9-43,58-59,61-80,83-91,93-95
+scripts/data/designer/tests/test_dry_run_release.py
+  s_18b50278288842::t_df2ebbe223814f 1-94
+.gitignore
+  s_18b50278288842::t_c58802b4d5bd94 299-300
+scripts/data/designer/README.md
+  s_18b50278288842::t_71f7d4ae3717b5 1-12
+scripts/data/designer/scripts/dry_run_construction_release.py
+  s_18b50278288842::t_a31b3ef4e72604 40
+  s_18b50278288842::t_13a6b8bd38bebf 39,43,84-99,153-175,177-184,186-196,198-202,204,206-263,397,402,409,440-443
+  s_18b50278288842::t_82266e0bcdc790 381
+  s_18b50278288842::t_808ff3fbb9071a 413,426
+  s_18b50278288842::t_6a8cccad922087 2,4-5,13,15,17-18,20-36,38,41-42,44-47,55,59-63,66-68,71-73,76-81,83,100-106,109-152,264,347-370,377,379-380,382-384,398-401,404-408,410-412,415-425,427-435,438-439,456
+  s_18b50278288842::t_a3ede67a6b5773 436-437
+  s_18b50278288842::t_df7c5c9a533140 303-327,329,336-346,372-376,378,396,403,444-455
+  s_18b50278288842::t_5630fe79d42846 385-395
+  s_18b50278288842::t_7c9f35b96a2f6d 185,197,203,205
+  s_18b50278288842::t_d562917281c23e 371
+  s_18b50278288842::t_aebc204590d98c 414
+  s_18b50278288842::t_d8cc8da774bd4c 266-274,276-279,281,286-302
+  s_18b50278288842::t_bb450568d4faa5 37
+scripts/data/designer/tests/test_release_manifest.py
+  s_18b50278288842::t_a05d72814a9b3e 107-108
+  s_18b50278288842::t_892a7cdc4799ae 14
+  s_18b50278288842::t_93d0aa7f3b2021 268-320
+  s_18b50278288842::t_7ab09786e9bba5 8
+scripts/data/designer/release_manifest.py
+  s_18b50278288842::t_c72c4abdb23d31 73
+  s_18b50278288842::t_ba4731aeef8910 49-50
+  s_18b50278288842::t_fa7fd60722c218 132
+  s_18b50278288842::t_cf01baa7bbeaf9 152-153
+  s_18b50278288842::t_04b5234597f09e 179-180,189
+  s_18b50278288842::t_d1f67f8702b361 89-93
+scripts/data/designer/tests/test_release_registry.py
+  s_18b50278288842::t_cc247d850979fb 9
+scripts/data/designer/tests/test_lineage_audit.py
+  s_18b50278288842::t_e1594c901d9a9a 25
+  s_18b50278288842::t_e9a1ace4465b25 149-219
+  s_18b50278288842::t_7545809c639460 7-11
+scripts/data/designer/constants.py
+  s_18b50278288842::t_d1a81352582774 1-21
+scripts/data/designer/tests/test_source_registry.py
+  s_18b50278288842::t_1f3c2cb7b6687f 29
+  s_18b50278288842::t_797c3a563fa9a6 167-174
+  s_18b50278288842::t_04ec77334480b8 12
+scripts/data/designer/scripts/__init__.py
+  s_18b50278288842::t_56291bfaf1aa6a 1
+scripts/data/designer/tests/test_dvc_pipeline.py
+  s_18b50278288842::t_b130fe2c1fd737 1-137
+scripts/data/designer/lineage_audit.py
+  s_18b50278288842::t_21c41cad35c0f0 24
+  s_18b50278288842::t_d54e83fe400975 130-133,152-161,182-190,193-200,210-217,220,223,225
+  s_18b50278288842::t_8ecb310fd94cb2 9,13-23
+scripts/data/designer/preview.py
+  s_18b50278288842::t_52c47d9cd74dcd 59-60,75-95,97-101,103-124,126-128,130-134,138-140,144
+  s_18b50278288842::t_be94e3647297f8 5,10
+  s_18b50278288842::t_66489ccd14c6a1 61-74
+  s_18b50278288842::t_6f1f3b1d1523ea 96,102,125,129,135-137,141-143
+scripts/data/designer/__init__.py
+  s_18b50278288842::t_62c7a5ce6f1ac5 2-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3780f4e2595c614d8e5dd894eac26e58bdbc45c",
+  "prompts": {},
+  "sessions": {
+    "s_18b50278288842": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "d5541b15-e476-412c-8b2c-eb9bddb6fdd4",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
