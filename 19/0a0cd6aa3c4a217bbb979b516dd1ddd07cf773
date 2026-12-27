@@ -1,0 +1,48 @@
+tests/evals/test_diagnosis_arena.py
+  s_4e8c5cd0f24113::t_a66b4f4667f050 14
+  s_4e8c5cd0f24113::t_121fb5217be3f0 29-33
+  s_4e8c5cd0f24113::t_3efb5f8793ae8d 154,172
+  s_4e8c5cd0f24113::t_7b61f968483091 181
+tests/agent/test_skill_lazy_loader.py
+  s_4e8c5cd0f24113::t_0dcb80b70fbd3b 11
+scripts/agent/build_compressed_index.py
+  s_4e8c5cd0f24113::t_0d27de23fc5d39 101,118,147,149,151,171-188
+  s_4e8c5cd0f24113::t_3764be430edd8d 30
+  s_4e8c5cd0f24113::t_a3fb29ce4f9279 39
+  s_4e8c5cd0f24113::t_35cd9ee9fec78c 27-29
+  s_4e8c5cd0f24113::t_eef92b6dbb9784 31-33,36-38
+  s_4e8c5cd0f24113::t_86ccd6aeb326a7 40-42,98-100
+  s_4e8c5cd0f24113::t_cf1b3c1ab7bb9f 102-104,115-117
+  s_4e8c5cd0f24113::t_14afac82c03909 119-121,144-146
+  s_4e8c5cd0f24113::t_98abb1a798f06a 148
+  s_4e8c5cd0f24113::t_0243d3beef689c 150
+  s_4e8c5cd0f24113::t_04b80a2f4af350 152-154,168-170
+  s_4e8c5cd0f24113::t_ec5bc49abce7ba 189-191
+  s_4e8c5cd0f24113::t_315417fda4fdf9 1-26,34-35,43-97,105-114,122-143,155-167,192-394
+tests/agent/test_build_compressed_index.py
+  s_4e8c5cd0f24113::t_fd5afd4f10f3a5 10
+.gitignore
+  s_4e8c5cd0f24113::t_c69cdf8db9047c 418-420
+scripts/agent/skill_lazy_loader.py
+  s_4e8c5cd0f24113::t_d6f790aa28c9c2 29,31-36
+  s_4e8c5cd0f24113::t_8545824ef6c5bf 26-28
+  s_4e8c5cd0f24113::t_6e1c3cbe7aca13 30
+  s_4e8c5cd0f24113::t_1562eb05cf1d5e 37-39
+  s_4e8c5cd0f24113::t_b0b31dc5f9ba39 1-25,40-415
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "190a0cd6aa3c4a217bbb979b516dd1ddd07cf773",
+  "prompts": {},
+  "sessions": {
+    "s_4e8c5cd0f24113": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "1f15efe1-c008-4056-bb01-ed5f7ee4732e",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
