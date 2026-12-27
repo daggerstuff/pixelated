@@ -1,10 +1,10 @@
 ---
-import { resolve } from 'node:path'
-import process from 'node:process'
-
 // MANDATE: Live Registry Stats for Task D.1
 // In Astro, this server-side script runs at build/request time
 import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import process from 'node:process'
+
 import sqlite3 from 'better-sqlite3'
 
 import Button from '../../components/ui/Button.astro'
@@ -56,7 +56,9 @@ const sdkVersion = '0.42.0-beta'
           <CardTitle>Corpus Metrics</CardTitle>
         </CardHeader>
         <CardContent>
-          <div class="text-3xl font-bold">{totalRecords?.toLocaleString() ?? 'not configured'}</div>
+          <div class="text-3xl font-bold">
+            {totalRecords?.toLocaleString() ?? 'not configured'}
+          </div>
           <p class="text-sm text-muted-foreground">Records Tracked</p>
           <div class="mt-4 text-2xl font-semibold">{totalShards ?? '—'}</div>
           <p class="text-sm text-muted-foreground">S3 Shards Linked</p>
