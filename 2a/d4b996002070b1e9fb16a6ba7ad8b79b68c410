@@ -1,0 +1,20 @@
+README.md
+  s_e436c7bec9d843::t_5635efa1dda78b 150,155-156
+  s_e436c7bec9d843::t_95128b1e4d60c6 157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2ad4b996002070b1e9fb16a6ba7ad8b79b68c410",
+  "prompts": {},
+  "sessions": {
+    "s_e436c7bec9d843": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "66ff4f6b-597d-40ec-8d27-99a634b8bb4f",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
