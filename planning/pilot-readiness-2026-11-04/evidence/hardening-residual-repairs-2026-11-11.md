@@ -8,7 +8,7 @@ found, and it stops at an **open PR** — nothing in this record is deployed.
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Release measured for the baseline    | **`a2f06cc38fe19f53c2788f79cfcff22d576dd5b1` / Worker `a6028a07-9534-4bcd-a9b8-47dc602d1dbc`** (live read 2026-11-11T12:1xZ, 100% of traffic) |
 | `origin/staging` HEAD at branch time | `aacae4c4459dc93b2ac95715da1c4fe231d3bee6` (docs-only on top of `a2f06cc38`)                                                                  |
-| Worktree                             | `/home/vivi/pixelated-worktrees/hardening-regression-and-residual-fixes`, branch `mission/hardening-regression-and-residual-fixes`            |
+| Worktree                             | `<repo-root>-worktrees/hardening-regression-and-residual-fixes`, branch `mission/hardening-regression-and-residual-fixes`            |
 | Baseline probe window                | 2026-11-11T12:18:33Z–12:18:37Z (VAL-UX-003), 12:19:21Z (composer)                                                                             |
 | Post-fix measurement                 | **not possible here.** The repair is on an open PR; the release feature that merges and deploys owns the post-fix live re-measurement         |
 | Reader                               | `agent-browser` (Chromium) via `tools/probe-aside-focus.mjs` and `tools/probe-layout-candidate.mjs`                                           |

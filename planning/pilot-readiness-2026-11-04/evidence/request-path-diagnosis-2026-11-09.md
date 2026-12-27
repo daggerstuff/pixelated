@@ -930,7 +930,7 @@ Every argument the tools require is spelled out; `--worker` and `--commit` are
 recorded into the artifact, and `--out` is required for the result to land.
 
 ```bash
-cd /home/vivi/pixelated
+cd <repo-root>
 ./node_modules/.bin/wrangler deployments status --name pixelated-empathy
 
 # 20 authenticated navigations, manual redirects, one retry each

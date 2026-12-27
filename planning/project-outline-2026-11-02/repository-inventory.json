@@ -1,7 +1,7 @@
 [
   {
     "repo": "pixelated",
-    "path": "/home/vivi/pixelated",
+    "path": "<repo-root>",
     "head": "c4e38c101aa6a550c9b0a3b33a27b990b34153b1",
     "branch": "staging",
     "tracked_path_count": 6081,
@@ -114,7 +114,7 @@
   },
   {
     "repo": "ai",
-    "path": "/home/vivi/pixelated/ai",
+    "path": "<repo-root>/ai",
     "head": "f06bc2ac3b0819a9faac47573c7aa8d7abffbc3d",
     "branch": "staging",
     "tracked_path_count": 5385,
@@ -209,7 +209,7 @@
   },
   {
     "repo": "foresight",
-    "path": "/home/vivi/pixelated/foresight",
+    "path": "<repo-root>/foresight",
     "head": "714220b03aa3f12a7c1d35ba3ce19c6e5b09332c",
     "branch": "master",
     "tracked_path_count": 310,
@@ -256,7 +256,7 @@
   },
   {
     "repo": "docs",
-    "path": "/home/vivi/pixelated/docs",
+    "path": "<repo-root>/docs",
     "head": "d20a5cc9f19818151c0b0cc3425bc42ea0e445fd",
     "branch": "master",
     "tracked_path_count": 982,

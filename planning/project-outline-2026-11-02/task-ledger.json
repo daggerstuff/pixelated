@@ -3147,7 +3147,7 @@
   },
   {
     "canonical_id": "linear:PIX-4624",
-    "title": "Error: Unable to resolve [/home/vivi/pixelated/apps/web/src/components/ThemeSwitcher.astro?astro&type=script&index=0&lang.ts]",
+    "title": "Error: Unable to resolve [<repo-root>/apps/web/src/components/ThemeSwitcher.astro?astro&type=script&index=0&lang.ts]",
     "category": "developer-tooling",
     "triage_required": false,
     "projects": [],
@@ -3160,7 +3160,7 @@
         "id": "PIX-4624",
         "uuid": "08ac6db0-ae2c-4860-bb5d-1cb99851cb13",
         "url": "https://linear.app/pixelated/issue/PIX-4624/error-unable-to-resolve",
-        "title": "Error: Unable to resolve [/home/vivi/pixelated/apps/web/src/components/ThemeSwitcher.astro?astro&type=script&index=0&lang.ts]",
+        "title": "Error: Unable to resolve [<repo-root>/apps/web/src/components/ThemeSwitcher.astro?astro&type=script&index=0&lang.ts]",
         "status": "Done",
         "status_type": "completed",
         "archived_at": "2026-10-08T07:05:41.155Z"
@@ -14015,7 +14015,7 @@
   },
   {
     "canonical_id": "linear:PIX-4018",
-    "title": "ImportError: cannot import name '_create_basic_model' from 'bias_detection.services.model_service' (/home/vivi/pixelated/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py)",
+    "title": "ImportError: cannot import name '_create_basic_model' from 'bias_detection.services.model_service' (<repo-root>/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py)",
     "category": "developer-tooling",
     "triage_required": false,
     "projects": [],
@@ -14028,7 +14028,7 @@
         "id": "PIX-4018",
         "uuid": "3e56e63d-3ac7-4dbc-8194-80651520de3b",
         "url": "https://linear.app/pixelated/issue/PIX-4018/importerror-cannot-import-name-create-basic-model-from-bias",
-        "title": "ImportError: cannot import name '_create_basic_model' from 'bias_detection.services.model_service' (/home/vivi/pixelated/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py)",
+        "title": "ImportError: cannot import name '_create_basic_model' from 'bias_detection.services.model_service' (<repo-root>/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py)",
         "status": "Done",
         "status_type": "completed",
         "archived_at": "2026-07-23T07:29:40.793Z"
@@ -14103,7 +14103,7 @@
   },
   {
     "canonical_id": "linear:PIX-4014",
-    "title": "{\"model_path\": \"models/bias_detection_pt\", \"error\": \"Can't get attribute 'BiasDetectionModel' on <module 'bias_detection.services.model_service' from '/home/vivi/pixelated/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py...",
+    "title": "{\"model_path\": \"models/bias_detection_pt\", \"error\": \"Can't get attribute 'BiasDetectionModel' on <module 'bias_detection.services.model_service' from '<repo-root>/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py...",
     "category": "model-evaluation",
     "triage_required": false,
     "projects": [],
@@ -14116,7 +14116,7 @@
         "id": "PIX-4014",
         "uuid": "f308c35f-16d2-4d68-90a1-f8157945ddd1",
         "url": "https://linear.app/pixelated/issue/PIX-4014/model-path-modelsbias-detection-pt-error-cant-get-attribute",
-        "title": "{\"model_path\": \"models/bias_detection_pt\", \"error\": \"Can't get attribute 'BiasDetectionModel' on <module 'bias_detection.services.model_service' from '/home/vivi/pixelated/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py...",
+        "title": "{\"model_path\": \"models/bias_detection_pt\", \"error\": \"Can't get attribute 'BiasDetectionModel' on <module 'bias_detection.services.model_service' from '<repo-root>/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py...",
         "status": "Canceled",
         "status_type": "canceled",
         "archived_at": "2026-07-23T07:29:49.611Z"
@@ -31126,7 +31126,7 @@
   },
   {
     "canonical_id": "github:pixelated#4596",
-    "title": "{\"model_path\": \"models/bias_detection_pt\", \"error\": \"Can't get attribute 'BiasDetectionModel' on <module 'bias_detection.services.model_service' from '/home/vivi/pixelated/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py...",
+    "title": "{\"model_path\": \"models/bias_detection_pt\", \"error\": \"Can't get attribute 'BiasDetectionModel' on <module 'bias_detection.services.model_service' from '<repo-root>/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py...",
     "category": "model-evaluation",
     "triage_required": true,
     "projects": [],
@@ -31139,7 +31139,7 @@
         "repo": "pixelated",
         "id": 4596,
         "url": "https://github.com/daggerstuff/pixelated/issues/4596",
-        "title": "{\"model_path\": \"models/bias_detection_pt\", \"error\": \"Can't get attribute 'BiasDetectionModel' on <module 'bias_detection.services.model_service' from '/home/vivi/pixelated/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py...",
+        "title": "{\"model_path\": \"models/bias_detection_pt\", \"error\": \"Can't get attribute 'BiasDetectionModel' on <module 'bias_detection.services.model_service' from '<repo-root>/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py...",
         "status": "CLOSED/NOT_PLANNED",
         "state": "CLOSED",
         "state_reason": "NOT_PLANNED"
@@ -31222,7 +31222,7 @@
   },
   {
     "canonical_id": "github:pixelated#4632",
-    "title": "ImportError: cannot import name '_create_basic_model' from 'bias_detection.services.model_service' (/home/vivi/pixelated/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py)",
+    "title": "ImportError: cannot import name '_create_basic_model' from 'bias_detection.services.model_service' (<repo-root>/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py)",
     "category": "developer-tooling",
     "triage_required": true,
     "projects": [],
@@ -31235,7 +31235,7 @@
         "repo": "pixelated",
         "id": 4632,
         "url": "https://github.com/daggerstuff/pixelated/issues/4632",
-        "title": "ImportError: cannot import name '_create_basic_model' from 'bias_detection.services.model_service' (/home/vivi/pixelated/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py)",
+        "title": "ImportError: cannot import name '_create_basic_model' from 'bias_detection.services.model_service' (<repo-root>/src/lib/ai/bias-detection/python-service/bias_detection/services/model_service.py)",
         "status": "CLOSED/COMPLETED",
         "state": "CLOSED",
         "state_reason": "COMPLETED"
@@ -45052,7 +45052,7 @@
   },
   {
     "canonical_id": "github:pixelated#5904",
-    "title": "Error: Unable to resolve [/home/vivi/pixelated/apps/web/src/components/ThemeSwitcher.astro?astro&type=script&index=0&lang.ts]",
+    "title": "Error: Unable to resolve [<repo-root>/apps/web/src/components/ThemeSwitcher.astro?astro&type=script&index=0&lang.ts]",
     "category": "developer-tooling",
     "triage_required": true,
     "projects": [],
@@ -45065,7 +45065,7 @@
         "repo": "pixelated",
         "id": 5904,
         "url": "https://github.com/daggerstuff/pixelated/issues/5904",
-        "title": "Error: Unable to resolve [/home/vivi/pixelated/apps/web/src/components/ThemeSwitcher.astro?astro&type=script&index=0&lang.ts]",
+        "title": "Error: Unable to resolve [<repo-root>/apps/web/src/components/ThemeSwitcher.astro?astro&type=script&index=0&lang.ts]",
         "status": "CLOSED/COMPLETED",
         "state": "CLOSED",
         "state_reason": "COMPLETED"
