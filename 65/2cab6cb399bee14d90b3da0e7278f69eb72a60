@@ -1,0 +1,63 @@
+apps/web/src/lib/memory/gates/crisis-detector.ts
+  s_3fc85a888f3bb5::t_13481bae13f9c0 2
+tests/memory/test_reflection_memory_gate_integration.py
+  s_3fc85a888f3bb5::t_4e17eb37072945 1
+  s_3fc85a888f3bb5::t_90c8af6fe005bb 38,44,52,58-60
+  s_3fc85a888f3bb5::t_1f7d9e37faadb0 4-6
+apps/web/src/lib/memory/reverie/fishhook-detector.ts
+  s_3fc85a888f3bb5::t_8fa724d5237e32 14
+tests/memory/test_unified_memory.py
+  s_3fc85a888f3bb5::t_376cc7d4e89a94 11-12
+apps/web/src/lib/memory/importance-scorer.ts
+  s_3fc85a888f3bb5::t_57cfca0ec40d07 3
+apps/web/src/lib/memory/__tests__/importance-scorer.test.ts
+  s_3fc85a888f3bb5::t_7bd9dc1090238e 3
+scripts/devops/cleanup-linear-tickets.py
+  s_3fc85a888f3bb5::t_07e0b132050e88 152-154
+PROJECT_OUTLINE.md
+  s_3fc85a888f3bb5::t_9853655b37e9b7 123
+apps/web/src/types/reverie.ts
+  s_3fc85a888f3bb5::t_60305eba026885 12
+apps/web/src/types/memory.ts
+  s_3fc85a888f3bb5::t_f9fed16510ef58 5-6
+apps/web/src/lib/memory/emotion-classifier.ts
+  s_3fc85a888f3bb5::t_bfb57d6c375598 3
+apps/web/src/lib/memory/__tests__/emotion-classifier.test.ts
+  s_3fc85a888f3bb5::t_b2f90c31ffe52b 3
+apps/web/src/lib/memory/gates/trauma-filter.ts
+  s_3fc85a888f3bb5::t_b04bdfc34ca468 2
+apps/web/src/lib/memory/reverie/latent-surfacer.ts
+  s_3fc85a888f3bb5::t_5a505400ff42d5 12
+tests/memory/test_reflection_subagent.py
+  s_3fc85a888f3bb5::t_e54eebdb706101 249
+  s_3fc85a888f3bb5::t_4f597435987754 230
+  s_3fc85a888f3bb5::t_7523c9f44be11d 10,15-16,23,29
+tests/memory/test_gating_pipeline.py
+  s_3fc85a888f3bb5::t_2a07cd4c238776 1-6
+apps/web/src/lib/memory/reverie/reverie-engine.ts
+  s_3fc85a888f3bb5::t_63783d3c699b8f 19
+packages/memory-schema/src/reflection.ts
+  s_3fc85a888f3bb5::t_a39165056e7db7 6
+apps/web/src/lib/memory/gates/pii-redactor.ts
+  s_3fc85a888f3bb5::t_20d3ce829fec90 4
+apps/web/src/lib/memory/gates/consent-gate.ts
+  s_3fc85a888f3bb5::t_2f98ba9a67ccd5 2
+ai
+  s_3fc85a888f3bb5::t_92bdb6139ec97a 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "652cab6cb399bee14d90b3da0e7278f69eb72a60",
+  "prompts": {},
+  "sessions": {
+    "s_3fc85a888f3bb5": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "fa504c8f-f9cb-4ef9-bade-8b05b7b5262e",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
