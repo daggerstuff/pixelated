@@ -1,0 +1,70 @@
+scripts/backup/rclone-nightly-backup.sh
+  s_e04edf9ee6a8c4::t_a0e28fa4e54882 72
+scripts/devops/start_lightning_stage1_entrypoint.sh
+  s_e04edf9ee6a8c4::t_4987c27c1416ab 48
+  s_e04edf9ee6a8c4::t_d6096142a49946 5
+packages/autoreview/scripts/e2b-validate.py
+  s_e04edf9ee6a8c4::t_ecedcbe056d78a 18,25,39-40,49,58
+  s_e04edf9ee6a8c4::t_253da4640153ed 141
+  s_e04edf9ee6a8c4::t_ceb31e94303a1c 23,29,36
+  s_e04edf9ee6a8c4::t_dc41fa4d64483e 24
+scripts/backup/install-backup-watchdog.sh
+  s_e04edf9ee6a8c4::t_294678e33da379 28
+  s_e04edf9ee6a8c4::t_d5329fbb81df60 4-6
+  s_e04edf9ee6a8c4::t_a130c8b0f5ba26 14
+scripts/backup/run-whitebat-backup.sh
+  s_e04edf9ee6a8c4::t_05e277c34f44f4 2-3
+  s_e04edf9ee6a8c4::t_7ab067ac9c429b 16
+scripts/systemd/config-backup.service
+  s_e04edf9ee6a8c4::t_199d6229a45307 9
+  s_e04edf9ee6a8c4::t_a06174ad7052d4 10
+scripts/vps/vps-dev-setup.sh
+  s_e04edf9ee6a8c4::t_fa2c0afbe60b2c 39-40,50
+  s_e04edf9ee6a8c4::t_b94d2eb046ed4d 1120-1122,1129,1135-1136,1140-1141,1145-1146,1150-1151
+tools/px/src/commands/serve.ts
+  s_e04edf9ee6a8c4::t_77e683765c69c3 7
+  s_e04edf9ee6a8c4::t_29114ffcfaea39 38-40
+scripts/deploy/install-backup-home-vivi-service.sh
+  s_e04edf9ee6a8c4::t_eaa961c3e2616e 190,192
+scripts/deploy/run-training-stack.sh
+  s_e04edf9ee6a8c4::t_d67cf5100d9241 6-7
+scripts/backup/create-config-backup.sh
+  s_e04edf9ee6a8c4::t_8cb30ec1b5b8ff 442
+  s_e04edf9ee6a8c4::t_39700c6f2e8640 310,312
+  s_e04edf9ee6a8c4::t_0cbb3f7f2ced50 23-25
+scripts/systemd/backup-home-vivi.service
+  s_e04edf9ee6a8c4::t_f6ebbf5a0a2310 35
+scripts/backup/backup-schedule.cron
+  s_e04edf9ee6a8c4::t_6063025969e8db 3,7,11,15,19
+scripts/generate_niche_data.sh
+  s_e04edf9ee6a8c4::t_44a48fa0c284d8 27-30,32-33
+  s_e04edf9ee6a8c4::t_5a65db88aa3cd8 353,355,358-359,364
+agents/eve-agent/agent/lib/hackathon.ts
+  s_e04edf9ee6a8c4::t_077ebd8b1df882 3
+  s_e04edf9ee6a8c4::t_56784f86f77b60 16
+apps/web/src/pages/dev/portal.astro
+  s_e04edf9ee6a8c4::t_636d98b5bb7796 15-18
+  s_e04edf9ee6a8c4::t_42319c1bb2921d 2-4
+scripts/check_generation.sh
+  s_e04edf9ee6a8c4::t_e7e7621aebf247 6-8
+scripts/devops/nemo-recovery.sh
+  s_e04edf9ee6a8c4::t_a1992814f5720a 18-21
+scripts/systemd/s3-processing.service
+  s_e04edf9ee6a8c4::t_27ae6a962de8ec 9-10,15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "da141d3482a43037e42c891504c7b3e55009e924",
+  "prompts": {},
+  "sessions": {
+    "s_e04edf9ee6a8c4": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "27fb6b80-d6db-47f5-8e84-3a2125d8893f",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
