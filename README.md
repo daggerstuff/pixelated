@@ -147,7 +147,7 @@ pnpm e2e:ui               # Interactive E2E
 ### Python (ai/ and foresight/ submodules)
 
 ```bash
-uv run pytest             # Root Python gate (tests and ai/core/tests)
+uv run pytest             # Root Python gate (tests)
 uv run ruff check .       # Lint Python
 uv run ruff format .      # Format Python
 ```
