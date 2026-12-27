@@ -5,8 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from ai.tools.utilities.common.dataset_registry import to_portable_path
-
 from ai.data.synthetic import (
     DEFAULT_WAVE1_MANIFEST_PATH,
     DEFAULT_WAVE1_REGISTRY_PATH,
@@ -57,6 +55,7 @@ from ai.data.synthetic.wave1_package import build_wave1_seed_corpus
 from ai.data.synthetic.wave2_package import build_wave2_seed_corpus
 from ai.data.synthetic.wave3_package import build_wave3_seed_corpus
 from ai.data.synthetic.wave4_package import build_wave4_seed_corpus
+from ai.tools.utilities.common.dataset_registry import to_portable_path
 
 
 def test_assign_split_is_deterministic() -> None:
