@@ -1,0 +1,19 @@
+ai
+  s_0ef32c9edd0793::t_98de1a199409b3 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "78fc078af03a61050c5f1e6258d6d4dd4073db23",
+  "prompts": {},
+  "sessions": {
+    "s_0ef32c9edd0793": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "285d54a0-a6a0-454c-aff1-ac0ac75bb333",
+        "model": "unknown"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
