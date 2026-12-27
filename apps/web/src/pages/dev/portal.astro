@@ -27,7 +27,7 @@ if (registryDbReady) {
   try {
     const stats = db
       .prepare(
-        'SELECT COUNT(*) as shards, SUM(total_records) as records FROM sources',
+        'SELECT COUNT(*) as shards, COALESCE(SUM(total_records), 0) as records FROM sources',
       )
       .get()
     totalShards = stats.shards

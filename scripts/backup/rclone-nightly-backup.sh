@@ -69,4 +69,4 @@ echo "Backup process completed."
 
 # CRON SETUP INSTRUCTIONS:
 # To run this every 6 hours (or copy your preferred interval), run 'crontab -e' and add:
-# 0 */6 * * * ${PIXELATED_ROOT:-$HOME/pixelated}/scripts/backup/rclone-nightly-backup.sh >> ${PIXELATED_ROOT:-$HOME/pixelated}/scripts/backup/backup.log 2>&1
+# 0 */6 * * * "${PIXELATED_ROOT:-$HOME/pixelated}/scripts/backup/rclone-nightly-backup.sh" >> "${PIXELATED_ROOT:-$HOME/pixelated}/scripts/backup/backup.log" 2>&1
