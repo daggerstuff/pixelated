@@ -1,0 +1,21 @@
+README.md
+  s_3fe293a86f6a90::t_fa44e00602d0e0 150
+pyproject.toml
+  s_3fe293a86f6a90::t_784b2ec4f445ac 396
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "224d667c1ebf49894efbbbb966304b3f2fec1af5",
+  "prompts": {},
+  "sessions": {
+    "s_3fe293a86f6a90": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "9a11b961-3491-473e-815e-0779c0715e3f",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
