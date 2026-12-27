@@ -1,0 +1,37 @@
+planning/pilot-readiness-2026-11-04/evidence/hardening-residual-repairs-2026-11-11.md
+  s_33175d49000890::t_2131697f8698b5 11
+planning/pilot-readiness-2026-11-04/evidence/linear-status-2026-11-04.csv
+  s_33175d49000890::t_dd4538ceaf782a 161,655,659
+planning/pilot-readiness-2026-11-04/evidence/mission-decision-2026-11-09.md
+  s_33175d49000890::t_424aa88884be73 455
+planning/pilot-readiness-2026-11-04/evidence/mission-decision-2026-11-10.md
+  s_33175d49000890::t_649583ad7592e4 391
+planning/pilot-readiness-2026-11-04/evidence/request-path-diagnosis-2026-11-09.md
+  s_33175d49000890::t_a9f396836df99d 933
+planning/project-outline-2026-11-02/manifest.json
+  s_33175d49000890::t_25b428d2ec77b6 6
+planning/project-outline-2026-11-02/repository-inventory.json
+  s_33175d49000890::t_8290aa2feab416 4,117,212,259
+planning/project-outline-2026-11-02/task-ledger.csv
+  s_33175d49000890::t_6f2780849c8b0c 145,639,643,1350,1354,1939
+planning/project-outline-2026-11-02/task-ledger.json
+  s_33175d49000890::t_59cba4c8a60dbf 3150,3163,14018,14031,14106,14119,31129,31142,31225,31238,45055,45068
+training/output/ovh-v28-qwen3-8b/tinker-dataset.json
+  s_33175d49000890::t_5ecaa090d3f33a 21,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "398e959bbd7b0f4a8ccccd4115268952e2630e0c",
+  "prompts": {},
+  "sessions": {
+    "s_33175d49000890": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "6f744b76-32b0-4348-8c38-920392bec6d2",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
