@@ -1,0 +1,31 @@
+tests/unit/ai/test_path_portable_resolution.py
+  s_164f1233f3f798::t_086321ccb411f9 1-34,36-37,39-43,45-49,51-52,54-56,61-65,69-134,136-150
+  s_164f1233f3f798::t_a767d461b1bed1 35,38,44,50,53,57-60,66-68
+  s_164f1233f3f798::t_df13fb9cb367e0 135
+ai
+  s_f9fa19850ccdd6::t_e5a76ec244c595 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b2303cd1c2645612179546e1176797744edbc49d",
+  "prompts": {},
+  "sessions": {
+    "s_164f1233f3f798": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "1ffad0c1-a03c-4a0b-bbb8-39c9ee0656a9",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_f9fa19850ccdd6": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "9b1b56e2-d8aa-49f7-8d14-744b54bc1f1b",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
