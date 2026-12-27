@@ -24,8 +24,6 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-load_dotenv()
-
 # Add the repository root to Python path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
@@ -38,16 +36,22 @@ from scripts.task_sync.provider_bridge import (
     export_jira_issues,
 )
 
+
+def _resolve_env_config() -> tuple[str | None, str, set[str]]:
+    linear_token = os.environ.get("LINEAR_API_KEY") or os.environ.get("LINEAR_TOKEN")
+    team = os.environ.get("SYNC_LINEAR_TEAM", "").strip()
+    providers = {
+        p.strip().lower() for p in os.environ.get("SYNC_PROVIDERS", "github,jira,asana,gitlab").split(",") if p.strip()
+    }
+    return linear_token, team, providers
+
+
 LINEAR_API = "https://api.linear.app/graphql"
-LINEAR_TOKEN = os.environ.get("LINEAR_API_KEY") or os.environ.get("LINEAR_TOKEN")
 REPO = "daggerstuff/pixelated"
 
 # Scope controls. Defaults preserve the historical behaviour (every team,
 # every provider), so an unset env means "sync everything".
-SYNC_LINEAR_TEAM = os.environ.get("SYNC_LINEAR_TEAM", "").strip()
-SYNC_PROVIDERS = {
-    p.strip().lower() for p in os.environ.get("SYNC_PROVIDERS", "github,jira,asana,gitlab").split(",") if p.strip()
-}
+LINEAR_TOKEN, SYNC_LINEAR_TEAM, SYNC_PROVIDERS = _resolve_env_config()
 
 
 def apply_github_repo_defaults() -> None:
@@ -727,4 +731,6 @@ def main() -> None:  # noqa: PLR0912, PLR0915
 
 
 if __name__ == "__main__":
+    load_dotenv()
+    LINEAR_TOKEN, SYNC_LINEAR_TEAM, SYNC_PROVIDERS = _resolve_env_config()
     main()
