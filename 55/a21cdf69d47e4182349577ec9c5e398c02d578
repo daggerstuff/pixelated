@@ -1,0 +1,24 @@
+tests/unit/ai/test_training_corpus_builder.py
+  s_0ef32c9edd0793::t_1e0ae49fbb0355 603,672
+  s_0ef32c9edd0793::t_fe9d02cc715e42 633,783
+  s_0ef32c9edd0793::t_a80f55daf00aab 613,709
+  s_0ef32c9edd0793::t_0dfef9016205ca 623,746
+ai
+  s_0ef32c9edd0793::t_35b162b155b539 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "55a21cdf69d47e4182349577ec9c5e398c02d578",
+  "prompts": {},
+  "sessions": {
+    "s_0ef32c9edd0793": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "285d54a0-a6a0-454c-aff1-ac0ac75bb333",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
