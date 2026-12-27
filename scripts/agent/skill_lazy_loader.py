@@ -68,13 +68,18 @@ GLOBAL_RELAY_DIR = Path.home() / ".factory" / "skills"
 
 
 def _skill_body(content: str) -> str:
-    """The content after any leading frontmatter block."""
-    text = content.strip()
-    if text.startswith("---"):
-        parts = text.split("---", 2)
-        if len(parts) == 3:
-            return parts[2].strip()
-    return text
+    """The content after a complete frontmatter block.
+
+    The markers are whole lines: a quoted description may contain `---`, and a
+    substring split would read that as the closing marker and return a body
+    that does not exist.
+    """
+    lines = content.splitlines()
+    if lines and lines[0].strip() == "---":
+        for index, line in enumerate(lines[1:], start=1):
+            if line.strip() == "---":
+                return "\n".join(lines[index + 1 :]).strip()
+    return content.strip()
 
 
 def _is_within(path: Path, base: Path) -> bool:
