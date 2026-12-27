@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.data.designer.common import CONSTRUCTION_SPEC_VERSION, PROMPT_VERSION
+from scripts.data.designer.constants import CONSTRUCTION_SPEC_VERSION, PROMPT_VERSION
 from scripts.data.designer.release_manifest import (
     ApprovalState,
     DVCPointer,

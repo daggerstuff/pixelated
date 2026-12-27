@@ -46,6 +46,8 @@ class ConstructionSummary(StrictModel):
     analysis_ids: list[str] = Field(min_length=1)
     source_unit_refs: list[str] = Field(min_length=1)
     judge_score_summary: dict[str, float] = Field(default_factory=dict)
+    policy_modes: list[str] = Field(default_factory=list)
+    contribution_modes: list[str] = Field(default_factory=list)
     human_review_status: HumanReviewStatus
 
 
@@ -68,6 +70,7 @@ class ReleaseManifest(StrictModel):
     approved_by: str | None = None
     approved_at: str | None = None
     gate_p13_passed: bool = False
+    p13_manifest_pointer: DVCPointer | None = None
     created_at: str = Field(min_length=1)
     created_by: str = Field(min_length=1)
     notes: str | None = None
@@ -83,6 +86,11 @@ class ReleaseManifest(StrictModel):
                 raise ValueError("approved release requires human_review_status=approved")
         if self.approval_state is ApprovalState.PENDING and self.approved_by is not None:
             raise ValueError("pending release must not have approved_by")
+        if self.gate_p13_passed:
+            if not self.split_info:
+                raise ValueError("gate_p13_passed requires split_info")
+            if self.p13_manifest_pointer is None:
+                raise ValueError("gate_p13_passed requires p13_manifest_pointer")
         return self
 
     def approve(self, *, approved_by: str, approved_at: str) -> ReleaseManifest:
@@ -121,6 +129,7 @@ def build_manifest_from_records(
     construction_spec_version: str | None = None,
     prompt_version: str | None = None,
     gate_p13_passed: bool = False,
+    p13_manifest_pointer: DVCPointer | None = None,
     notes: str | None = None,
 ) -> ReleaseManifest:
     """Build a ReleaseManifest from construction records and DVC pointers."""
@@ -140,6 +149,8 @@ def build_manifest_from_records(
         for name, result in r.judge_results.items():
             judge_sums.setdefault(name, []).append(result.score)
     judge_score_summary = {name: sum(scores) / len(scores) for name, scores in judge_sums.items()}
+    policy_modes = sorted({policy.value for r in records for policy in r.use_policies})
+    contribution_modes = sorted({r.contribution_mode.value for r in records})
 
     review_statuses = {r.human_review_status for r in records}
     if review_statuses == {HumanReviewStatus.APPROVED}:
@@ -165,6 +176,8 @@ def build_manifest_from_records(
             analysis_ids=analysis_ids,
             source_unit_refs=source_unit_refs,
             judge_score_summary=judge_score_summary,
+            policy_modes=policy_modes,
+            contribution_modes=contribution_modes,
             human_review_status=overall_review,
         ),
         split_info=split_info or [],
@@ -173,6 +186,7 @@ def build_manifest_from_records(
         approved_by=None,
         approved_at=None,
         gate_p13_passed=gate_p13_passed,
+        p13_manifest_pointer=p13_manifest_pointer,
         created_at=created_at,
         created_by=created_by,
         notes=notes,

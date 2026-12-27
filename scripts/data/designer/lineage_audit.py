@@ -6,8 +6,21 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from scripts.data.designer.schemas import ContributionMode, HumanReviewStatus, UsePolicy
 from scripts.data.designer.source_registry import SourceRegistry
 from scripts.data.designer.validators import assert_release_eligible
+
+_RESTRICTED_RELEASE_POLICIES = frozenset(
+    {
+        UsePolicy.EVAL_ONLY,
+        UsePolicy.RESEARCH_ONLY,
+        UsePolicy.PROVENANCE_AUDIT,
+        UsePolicy.MANIFEST_ONLY,
+    }
+)
+_RESTRICTED_RELEASE_POLICY_VALUES = frozenset(policy.value for policy in _RESTRICTED_RELEASE_POLICIES)
+_RESTRICTED_RELEASE_MODES = frozenset({ContributionMode.EVALUATION_STRUCTURE, ContributionMode.RESEARCH_ONLY})
+_RESTRICTED_RELEASE_MODE_VALUES = frozenset(mode.value for mode in _RESTRICTED_RELEASE_MODES)
 
 
 class AuditStatus(StrEnum):
@@ -114,6 +127,10 @@ def audit_lineage(
             continue
 
         selected_analyses = {sel.analysis_id for sel in source_record.selected_information}
+        selected_match = next(
+            (selection for selection in source_record.selected_information if selection.analysis_id == analysis_id),
+            None,
+        )
         if analysis_id not in selected_analyses:
             findings.append(
                 AuditFinding(
@@ -132,6 +149,16 @@ def audit_lineage(
                     message=f"construction record for {source_id} has no source_unit_refs",
                 )
             )
+        elif selected_match is not None:
+            unknown_refs = sorted(set(source_unit_refs) - set(selected_match.source_unit_refs))
+            if unknown_refs:
+                findings.append(
+                    AuditFinding(
+                        level="error",
+                        record_id=source_id,
+                        message=f"source_unit_refs {unknown_refs} are not declared by analysis {analysis_id}",
+                    )
+                )
 
         record_policies = set(record.get("use_policies", []))
         source_policies = {policy.value for policy in source_record.license_and_use_policy}
@@ -152,14 +179,26 @@ def audit_lineage(
                     message=f"construction record policies {extra} not declared by {source_id}",
                 )
             )
+        restricted_policies = record_policies & _RESTRICTED_RELEASE_POLICY_VALUES
+        if restricted_policies:
+            findings.append(
+                AuditFinding(
+                    level="error",
+                    record_id=source_id,
+                    message=f"restricted policies {sorted(restricted_policies)} cannot enter a construction release",
+                )
+            )
 
         record_mode = record.get("contribution_mode")
+        if record_mode in _RESTRICTED_RELEASE_MODE_VALUES:
+            findings.append(
+                AuditFinding(
+                    level="error",
+                    record_id=source_id,
+                    message=f"contribution_mode {record_mode} is restricted and cannot enter a construction release",
+                )
+            )
         if record_mode:
-            selected_match = None
-            for sel in source_record.selected_information:
-                if sel.analysis_id == analysis_id:
-                    selected_match = sel
-                    break
             if selected_match and record_mode != selected_match.contribution_mode.value:
                 findings.append(
                     AuditFinding(
@@ -168,14 +207,22 @@ def audit_lineage(
                         message=f"contribution_mode {record_mode} does not match source {selected_match.contribution_mode.value}",
                     )
                 )
+            if record_mode == ContributionMode.DIRECT_SEED.value and not source_record.direct_use_approved:
+                findings.append(
+                    AuditFinding(
+                        level="error",
+                        record_id=source_id,
+                        message=f"direct_seed construction for {source_id} requires direct_use_approved",
+                    )
+                )
 
         review_status = record.get("human_review_status")
-        if review_status != "approved":
+        if review_status != HumanReviewStatus.APPROVED.value:
             findings.append(
                 AuditFinding(
-                    level="warning",
+                    level="error",
                     record_id=source_id,
-                    message=f"construction record for {source_id} has human_review_status={review_status} (expected approved)",
+                    message=f"construction record for {source_id} has human_review_status={review_status} (release requires approved)",
                 )
             )
 

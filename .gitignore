@@ -296,6 +296,8 @@ qualified_channels.json
 *.h5
 *.hdf5
 *.jsonl
+# Tracked construction-registry fixtures for the designer tests and dry run.
+!scripts/data/designer/fixtures/*.jsonl
 *.model
 *.onnx
 *.pickle
