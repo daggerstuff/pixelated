@@ -2,6 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
 if [[ -f "${SCRIPT_DIR}/lib/vault-env.sh" ]]; then
   # shellcheck source=/dev/null
@@ -44,7 +45,7 @@ validate_repo_url() {
 }
 
 resolve_workdir() {
-  for candidate in "${WORKDIR}" "/home/zeus/pixelated" "/home/vivi/pixelated" "/workspace" "/workspace/pixelated"; do
+  for candidate in "${WORKDIR}" "${REPO_ROOT}" "/home/zeus/pixelated" "/workspace" "/workspace/pixelated"; do
     if [[ -f "${candidate}/${STAGE1_TRAINING_SCRIPT}" ]]; then
       echo "${candidate}"
       return 0

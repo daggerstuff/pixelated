@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 const moduleDir = dirname(fileURLToPath(import.meta.url))
 
-function findRepoRoot(startDir = process.cwd()): string {
+export function findRepoRoot(startDir = process.cwd()): string {
   let current = resolve(startDir)
 
   while (true) {

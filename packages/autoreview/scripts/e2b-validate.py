@@ -15,24 +15,27 @@ exit_code semantics: 0 = validation passed, 1 = validation failed,
 2 = wrapper/setup error (missing keys, sandbox create failure).
 """
 
+import contextlib
 import json
 import os
 import sys
 import time
+from pathlib import Path
 
 DEFAULT_COMMAND = "pnpm install --frozen-lockfile && pnpm test && pnpm lint"
 DEFAULT_TIMEOUT = 300
+DEFAULT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 
 def read_env(key):
     value = os.environ.get(key)
     if value:
         return value
-    env_file = os.environ.get("ENV_FILE", "/home/vivi/pixelated/.env")
+    env_file = os.environ.get("ENV_FILE", str(DEFAULT_ENV_FILE))
     try:
         with open(env_file, encoding="utf-8") as handle:
-            for line in handle:
-                line = line.strip()
+            for raw_line in handle:
+                line = raw_line.strip()
                 if line.startswith(key + "="):
                     return line.split("=", 1)[1].strip().strip('"').strip("'")
     except OSError:
@@ -41,7 +44,7 @@ def read_env(key):
 
 
 def emit(exit_code, stdout, stderr, duration_ms):
-    print(
+    sys.stdout.write(
         json.dumps(
             {
                 "exit_code": exit_code,
@@ -50,6 +53,7 @@ def emit(exit_code, stdout, stderr, duration_ms):
                 "duration_ms": duration_ms,
             }
         )
+        + "\n"
     )
 
 
@@ -81,6 +85,21 @@ def parse_args(argv):
     return repo, ref, command, timeout
 
 
+def load_sandbox_class():
+    """Import the E2B client where it is used.
+
+    A wrapper that emits JSON must not die on import: a python3 without the
+    dependency still has to answer usage and missing-key calls, and report the
+    import failure in the same shape as any other setup error.
+    """
+    try:
+        from e2b import Sandbox
+    except Exception as exc:
+        emit(2, "", f"e2b client unavailable: {exc}", 0)
+        return None
+    return Sandbox
+
+
 def main():
     repo, ref, command, timeout = parse_args(sys.argv)
     if not repo or not ref:
@@ -96,10 +115,12 @@ def main():
     os.environ["E2B_API_KEY"] = api_key
     started = time.time()
 
-    from e2b import Sandbox
+    sandbox_class = load_sandbox_class()
+    if sandbox_class is None:
+        return
 
     try:
-        sandbox = Sandbox.create(template="base", timeout=timeout)
+        sandbox = sandbox_class.create(template="base", timeout=timeout)
     except Exception as exc:
         emit(2, "", f"sandbox create failed: {exc}", int((time.time() - started) * 1000))
         return
@@ -134,10 +155,8 @@ exit $EXIT_CODE
     except Exception as exc:
         emit(2, "", f"validation run failed: {exc}", int((time.time() - started) * 1000))
     finally:
-        try:
+        with contextlib.suppress(Exception):
             sandbox.kill()
-        except Exception:
-            pass
 
 
 if __name__ == "__main__":

@@ -452,7 +452,7 @@ diffs from `git show --patch` (0 of 8 value/commit pairs), and
 
 - The two evidence records are formatted with `oxfmt --write`, re-verified
   (markdownlint, credential scan, artifact check) and **committed to
-  `/home/vivi/pixelated` by explicit path** in commit `44a0353f3`, so the
+  `<repo-root>` by explicit path** in commit `44a0353f3`, so the
   deliverable survives a working-tree clean. They were previously untracked, and
   an uncommitted evidence artifact does not exist.
 - This decision record is committed by explicit path in a separate commit on the

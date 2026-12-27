@@ -388,7 +388,7 @@ the evaluation/release bundle and the public claims.
 
 This record, the corrected evidence record, the evidence index, the gap register
 and the register's L02/L03/L04 and G2/G4 rows are committed by **explicit path**
-in `/home/vivi/pixelated` after `oxfmt --write` and markdownlint. Nothing is
+in `<repo-root>` after `oxfmt --write` and markdownlint. Nothing is
 staged with a wildcard, and no path belonging to the parallel session appears in
 any of these commits. The test case is committed on
 `mission/session-validation-cache-write-test` (`fa9a0b88a`), based on the pinned

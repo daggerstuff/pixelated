@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 export BACKUP_SKIP_SECTIONS=".cache .cargo .claude .claude-mem .codeql .cursor .cursor-server .codex .gemini .gemini-* .kube .antigravity-server .aitk .hermes .local .npm .pnpm-store .yarn .gradle .rustup .android .tmp .Trash .cache-browser .venvs .virtualenvs"
 export BACKUP_RCLONE_EXCLUDE_EXTRA="node_modules/**,.git/**,.venv/**,venv/**,__pycache__/**,.nvm/**,.vscode-server/**,.avm/**,.bun/**,.docker/**,google-cloud-sdk/**,Downloads/**,Music/**,Videos/**,Pictures/**,Desktop/**,rclone-current-linux-amd64.zip,Terax_0.8.2_amd64.deb,.npm/**,.local/**,.rustup/**,.cargo/**,.cache/**,.casino-postgres/**,.payram-core/**,.gemini/**,.hermes/**,.pnpm-store/**,.vercel/**,.ruff_cache/**,.hypothesis/**"
 export RCLONE_TARGET="whitebat:training"
@@ -11,4 +13,4 @@ export BACKUP_RCLONE_CHECKERS=2
 export BACKUP_RCLONE_EXTRA_ARGS="--tpslimit 4 --tpslimit-burst 4"
 export GODEBUG=http2client=0
 
-bash /home/vivi/pixelated/scripts/backup/backup-home-vivi.sh
+bash "${SCRIPT_DIR}/backup-home-vivi.sh"

@@ -4,11 +4,13 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from 'node:http'
+import { resolve } from 'node:path'
 
 import type { Command } from 'commander'
 import pc from 'picocolors'
 
 import { loadConfig } from '../config/loader.js'
+import { findRepoRoot } from '../lib/paths.js'
 
 /**
  * Stubs for each agent tool. Keys are tool names; values are functions
@@ -34,7 +36,9 @@ const TOOL_STUBS: Record<string, (body: unknown) => unknown> = {
   }),
   get_worktree: (body) => ({
     branch: (body as { branch?: string })?.branch ?? 'feature/foo',
-    root: '/home/vivi/pixelated/.worktrees/feature-foo',
+    root:
+      process.env.PX_WORKTREE_ROOT ??
+      resolve(findRepoRoot(), '.worktrees', 'feature-foo'),
     is_clean: true,
   }),
   read_file: (body) => ({

@@ -3,7 +3,7 @@
   "generator_sha256": "1e62431dd7112cfc1d75af3928edf9a8b0f14127a462ebfb808b67173e26f982",
   "inputs": [
     {
-      "path": "/home/vivi/pixelated/PROJECT_OUTLINE.md",
+      "path": "<repo-root>/PROJECT_OUTLINE.md",
       "sha256": "d36fab56d5cb263715e72936792eb2c2a6d80deb2ad11f4a92cc1b0f9408dbec"
     },
     {

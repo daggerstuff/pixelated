@@ -186,7 +186,8 @@ echo "[info] Current timer status:"
 echo
 echo "[success] Backup service update complete."
 echo
+RUN_NOW="$(printf "%q" "${PROJECT_ROOT}/scripts/backup/run-backup-home-vivi-now.sh")"
 echo "[help] To run a one-off backup without blocking this terminal:"
-echo "  sudo /home/vivi/pixelated/scripts/backup/run-backup-home-vivi-now.sh"
+echo "  sudo ${RUN_NOW}"
 echo "  # add a second argument of 0 to skip live tail"
-echo "  sudo /home/vivi/pixelated/scripts/backup/run-backup-home-vivi-now.sh backup-home-vivi.service 0"
+echo "  sudo ${RUN_NOW} backup-home-vivi.service 0"
