@@ -1,0 +1,19 @@
+docs
+  s_3b27505665929f::t_8a57f7fc782e2c 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "802e70c79a3a540f75d22095150b8d8b3125e90f",
+  "prompts": {},
+  "sessions": {
+    "s_3b27505665929f": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "65416dd3-83a4-467a-b068-3cb8c69ea87b",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
