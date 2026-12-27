@@ -600,7 +600,7 @@ def test_build_wave1_seed_registry_returns_lane_specific_entries() -> None:
     registry = build_wave1_seed_registry(DEFAULT_WAVE1_SOURCE_PATHS)
 
     assert registry["datasets"]["professional_therapeutic"]["wave1_seed_simulation"]["fallback_paths"] == {
-        "local": str(DEFAULT_WAVE1_SOURCE_PATHS["simulation"])
+        "local": to_portable_path(DEFAULT_WAVE1_SOURCE_PATHS["simulation"])
     }
     assert registry["supplementary"]["wave1_seed_evaluator"]["type"] == "knowledge_base"
     assert registry["edge_case_sources"]["wave1_seed_benchmark"]["focus"] == "benchmark"
@@ -610,7 +610,7 @@ def test_build_wave2_seed_registry_returns_lane_specific_entries() -> None:
     registry = build_wave2_seed_registry(DEFAULT_WAVE2_SOURCE_PATHS)
 
     assert registry["datasets"]["professional_therapeutic"]["wave2_seed_simulation"]["fallback_paths"] == {
-        "local": str(DEFAULT_WAVE2_SOURCE_PATHS["simulation"])
+        "local": to_portable_path(DEFAULT_WAVE2_SOURCE_PATHS["simulation"])
     }
     assert registry["supplementary"]["wave2_seed_evaluator"]["type"] == "knowledge_base"
     assert registry["edge_case_sources"]["wave2_seed_benchmark"]["focus"] == "benchmark"
@@ -620,7 +620,7 @@ def test_build_wave3_seed_registry_returns_lane_specific_entries() -> None:
     registry = build_wave3_seed_registry(DEFAULT_WAVE3_SOURCE_PATHS)
 
     assert registry["datasets"]["professional_therapeutic"]["wave3_seed_simulation"]["fallback_paths"] == {
-        "local": str(DEFAULT_WAVE3_SOURCE_PATHS["simulation"])
+        "local": to_portable_path(DEFAULT_WAVE3_SOURCE_PATHS["simulation"])
     }
     assert registry["supplementary"]["wave3_seed_evaluator"]["type"] == "knowledge_base"
     assert registry["edge_case_sources"]["wave3_seed_benchmark"]["focus"] == "benchmark"
@@ -630,7 +630,7 @@ def test_build_wave4_seed_registry_returns_lane_specific_entries() -> None:
     registry = build_wave4_seed_registry(DEFAULT_WAVE4_SOURCE_PATHS)
 
     assert registry["datasets"]["professional_therapeutic"]["wave4_seed_simulation"]["fallback_paths"] == {
-        "local": str(DEFAULT_WAVE4_SOURCE_PATHS["simulation"])
+        "local": to_portable_path(DEFAULT_WAVE4_SOURCE_PATHS["simulation"])
     }
     assert registry["supplementary"]["wave4_seed_evaluator"]["type"] == "knowledge_base"
     assert registry["edge_case_sources"]["wave4_seed_benchmark"]["focus"] == "benchmark"
@@ -669,7 +669,7 @@ def test_default_wave1_registry_asset_exists() -> None:
     assert DEFAULT_WAVE1_REGISTRY_PATH.exists()
     payload = json.loads(DEFAULT_WAVE1_REGISTRY_PATH.read_text(encoding="utf-8"))
     assert payload["datasets"]["professional_therapeutic"]["wave1_seed_simulation"]["fallback_paths"] == {
-        "local": str(DEFAULT_WAVE1_SOURCE_PATHS["simulation"])
+        "local": to_portable_path(DEFAULT_WAVE1_SOURCE_PATHS["simulation"])
     }
 
 
@@ -706,7 +706,7 @@ def test_default_wave2_registry_asset_exists() -> None:
     assert DEFAULT_WAVE2_REGISTRY_PATH.exists()
     payload = json.loads(DEFAULT_WAVE2_REGISTRY_PATH.read_text(encoding="utf-8"))
     assert payload["datasets"]["professional_therapeutic"]["wave2_seed_simulation"]["fallback_paths"] == {
-        "local": str(DEFAULT_WAVE2_SOURCE_PATHS["simulation"])
+        "local": to_portable_path(DEFAULT_WAVE2_SOURCE_PATHS["simulation"])
     }
 
 
@@ -743,7 +743,7 @@ def test_default_wave3_registry_asset_exists() -> None:
     assert DEFAULT_WAVE3_REGISTRY_PATH.exists()
     payload = json.loads(DEFAULT_WAVE3_REGISTRY_PATH.read_text(encoding="utf-8"))
     assert payload["datasets"]["professional_therapeutic"]["wave3_seed_simulation"]["fallback_paths"] == {
-        "local": str(DEFAULT_WAVE3_SOURCE_PATHS["simulation"])
+        "local": to_portable_path(DEFAULT_WAVE3_SOURCE_PATHS["simulation"])
     }
 
 
@@ -780,7 +780,7 @@ def test_default_wave4_registry_asset_exists() -> None:
     assert DEFAULT_WAVE4_REGISTRY_PATH.exists()
     payload = json.loads(DEFAULT_WAVE4_REGISTRY_PATH.read_text(encoding="utf-8"))
     assert payload["datasets"]["professional_therapeutic"]["wave4_seed_simulation"]["fallback_paths"] == {
-        "local": str(DEFAULT_WAVE4_SOURCE_PATHS["simulation"])
+        "local": to_portable_path(DEFAULT_WAVE4_SOURCE_PATHS["simulation"])
     }
 
 
