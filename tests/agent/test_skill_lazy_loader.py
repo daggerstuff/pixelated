@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-LOADER_PATH = REPO_ROOT / ".agent" / "scripts" / "skill_lazy_loader.py"
+LOADER_PATH = REPO_ROOT / "scripts" / "agent" / "skill_lazy_loader.py"
 
 
 def load_loader(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, path_value: str | None = None):

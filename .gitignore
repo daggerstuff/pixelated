@@ -415,7 +415,9 @@ notebooks
 .test-coverage-analysis.md
 .security-audit-report.md
 /.security/
-/security/
+# Ignore runtime security artifacts but keep the compliance monitor test dependency tracked.
+/security/*
+!/security/compliance-monitor.py
 opencode.json
 launch_ovh_job.sh
 run_all.sh
