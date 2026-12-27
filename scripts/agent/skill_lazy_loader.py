@@ -19,29 +19,37 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
+AGENT_DIR_NAMES = (".agents", ".agent")
+
+
 def _discover_agent_root() -> Path:
-    """Resolve the `.agent` root from the environment or repository layout."""
+    """Resolve the agent root from the environment or the repository layout.
+
+    Project skills live under `.agents`, the manifest's own root; `.agent` is
+    accepted only as a legacy name. Nothing is required to exist: a checkout
+    without a generated index resolves the repo-relative `.agents` path and lets
+    `_load_index()` handle the missing file, so importing this module cannot
+    fail on a clean checkout.
+    """
 
     env_root = os.environ.get("AGENT_ROOT")
     if env_root:
-        candidate = Path(env_root).expanduser().resolve()
-        if candidate.exists() and candidate.is_dir():
-            return candidate
+        return Path(env_root).expanduser().resolve()
 
-    for candidate in (
-        Path(__file__).resolve().parents[1],
-        Path(__file__).resolve().parents[2] / ".agent",
-    ):
-        if candidate.name == ".agent" and candidate.exists() and candidate.is_dir():
-            return candidate
-
-    cwd = Path.cwd().resolve()
-    for candidate in [cwd, *cwd.parents]:
-        probe = candidate / ".agent"
-        if probe.exists() and probe.is_dir():
+    repo_root = Path(__file__).resolve().parents[2]
+    for name in AGENT_DIR_NAMES:
+        probe = repo_root / name
+        if probe.is_dir():
             return probe
 
-    raise FileNotFoundError("Could not resolve .agent root. Set AGENT_ROOT or run from the repo root.")
+    cwd = Path.cwd().resolve()
+    for base in (cwd, *cwd.parents):
+        for name in AGENT_DIR_NAMES:
+            probe = base / name
+            if probe.is_dir():
+                return probe
+
+    return repo_root / AGENT_DIR_NAMES[0]
 
 
 AGENT_ROOT = _discover_agent_root()
@@ -57,6 +65,16 @@ SKILLS_DIR = AGENT_ROOT / "skills"
 # tracked in this repo).
 GLOBAL_SKILLS_DIR = Path.home() / ".agents" / "skills"
 GLOBAL_RELAY_DIR = Path.home() / ".factory" / "skills"
+
+
+def _skill_body(content: str) -> str:
+    """The content after any leading frontmatter block."""
+    text = content.strip()
+    if text.startswith("---"):
+        parts = text.split("---", 2)
+        if len(parts) == 3:
+            return parts[2].strip()
+    return text
 
 
 def _is_within(path: Path, base: Path) -> bool:
@@ -222,9 +240,16 @@ class SkillLazyLoader:
         return dict(metadata)
 
     def get_skill_path(self, skill_name: str) -> Path | None:
-        """Resolve the file path for a skill without reading the file."""
+        """Resolve the file path for a skill without reading the file.
+
+        A stale index can name a skill it no longer describes; with no metadata
+        there is no handle to hand out, so `exists` stays false instead of
+        promising a file that `load()` then refuses.
+        """
 
         metadata = self.get_skill_metadata(skill_name)
+        if metadata is None:
+            return None
         return self._resolve_skill_file_path(skill_name, metadata)
 
     def get_skill_category(self, skill_name: str) -> str:
@@ -255,23 +280,22 @@ class SkillLazyLoader:
             return handle
 
     def _resolve_skill_file_path(self, skill_name: str, metadata: dict[str, Any] | None) -> Path | None:
-        """Resolve `SKILL.md` with global-first precedence.
+        """Resolve `SKILL.md` with project-first precedence.
 
         Lookup order (first existing match wins):
-            1. `~/.agents/skills/<name>/SKILL.md`  (canonical global)
-            2. `~/.factory/skills/<name>/SKILL.md` (relay)
-            3. Path from index metadata (legacy `.agents/`, custom)
-            4. `.agent/skills/<name>/SKILL.md` (project-local fill-in)
+            1. `.agents/skills/<name>/SKILL.md`    (project copy)
+            2. `~/.agents/skills/<name>/SKILL.md`  (canonical global)
+            3. `~/.factory/skills/<name>/SKILL.md` (relay)
+            4. Path from index metadata (legacy, custom)
 
-        Project-local is only consulted as a fill-in because the index
-        always favours globals on name conflict. To intentionally diverge
-        from a global install, place the customised SKILL.md under
-        `~/.agents/skills/` rather than in the repo-local `.agent/skills/`.
+        The project copy wins so a checkout can customise a skill without
+        writing into the user's home; the global stores remain the source for a
+        checkout that carries no local copy.
         """
 
         candidates: list[Path] = []
 
-        # Globals win first.
+        candidates.append((SKILLS_DIR / skill_name / "SKILL.md").resolve())
         candidates.append((GLOBAL_SKILLS_DIR / skill_name / "SKILL.md").resolve())
         candidates.append((GLOBAL_RELAY_DIR / skill_name / "SKILL.md").resolve())
 
@@ -285,9 +309,6 @@ class SkillLazyLoader:
                 else:
                     candidates.append((REPO_ROOT / candidate).resolve())
                     candidates.append((AGENT_ROOT / candidate).resolve())
-
-        # Final repo-local fallback for fill-in scenarios.
-        candidates.append((AGENT_ROOT / "skills" / skill_name / "SKILL.md").resolve())
 
         allowed_bases = (AGENT_ROOT, REPO_ROOT, GLOBAL_SKILLS_DIR, GLOBAL_RELAY_DIR)
         for candidate in candidates:
@@ -310,6 +331,9 @@ class SkillLazyLoader:
             return None
 
         content = skill_file.read_text(encoding="utf-8")
+        if not _skill_body(content):
+            logger.warning("Skill file for %s has no body: %s", skill_name, skill_file)
+            return None
         return SkillDocument(name=skill_name, path=skill_file, metadata=metadata, content=content)
 
     def load_skill_document(self, skill_name: str) -> SkillDocument | None:

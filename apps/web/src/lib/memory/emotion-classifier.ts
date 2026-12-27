@@ -1,6 +1,8 @@
 /**
- * PIX-510 Task 3: Emotional Tagging System — TypeScript mirror
- * Mirrors ai/research/emotion_classifier.py exactly.
+ * PIX-510 Task 3: Emotional Tagging System — TypeScript port
+ * Ports the VAD + Plutchik scoring path of ai/research/emotion_classifier.py.
+ * The Python classifier also supports a model-backed mode and the behaviours
+ * that depend on it; this port covers the rule-based path only.
  *
  * Supports: VAD scoring, Plutchik wheel classification (multi-label),
  * crisis detection, session trajectory tracking.

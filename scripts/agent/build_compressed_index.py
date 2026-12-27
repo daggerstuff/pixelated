@@ -33,7 +33,7 @@ def discover_repo_root() -> Path:
 
 
 REPO_ROOT = discover_repo_root()
-AGENT_ROOT = REPO_ROOT / ".agent"
+AGENT_ROOT = REPO_ROOT / ".agents"
 SKILLS_DIR = AGENT_ROOT / "skills"
 COMPRESSED_INDEX = AGENT_ROOT / "skills-index-compressed.json"
 GENERATOR = "pixelated/scripts/agent/build_compressed_index.py"
@@ -164,7 +164,7 @@ def stable_now_utc() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
-def _iter_skill_dirs(source: Path, _dedupe: set | None = None) -> list[Path]:
+def _iter_skill_dirs(source: Path, _dedupe: set[Path] | None = None) -> list[Path]:
     """Iterate skill directories under `source` following symlinks safely.
 
     Returns directories in name-sorted order. Symlinks and nested repos
@@ -206,34 +206,62 @@ def list_global_skill_dirs() -> list[Path]:
     Deduplicates across sources by real path. Skips directories that look
     like the nested skill-index subrepo (no SKILL.md, has package.json).
     """
-    dedupe: set = set()
-    out: list[Path] = []
+    return [path for _label, path in iter_global_skill_dirs()]
+
+
+def iter_global_skill_dirs() -> list[tuple[str, Path]]:
+    """Global skill directories with the store they came from.
+
+    The label keeps the canonical store ahead of the relay: both are global,
+    but a relay entry must not replace canonical metadata for the same name.
+    """
+    dedupe: set[Path] = set()
+    out: list[tuple[str, Path]] = []
     sources = [
         ("global", GLOBAL_SKILLS_DIR),
         ("global_relay", GLOBAL_RELAY_DIR),
     ]
-    for _label, src in sources:
+    for label, src in sources:
         for p in _iter_skill_dirs(src, dedupe):
             if not (p / "SKILL.md").exists() and (p / "package.json").exists():
                 # Looks like a subrepo holding skill sources, not a skill itself.
                 continue
-            out.append(p)
+            out.append((label, p))
     return out
 
 
+def _entry_status(skill_file: Path, summary: str, totals: dict[str, int]) -> str:
+    """Classify one skill file, counting it in the matching total.
+
+    A file that could not be read is an error, not a populated entry: the index
+    must not report an unusable skill as present.
+    """
+    if not skill_file.exists():
+        totals["missing"] += 1
+        return "missing"
+    if summary.startswith("Error reading SKILL.md:"):
+        totals["errors"] += 1
+        return "error"
+    try:
+        size = skill_file.stat().st_size
+    except OSError:
+        totals["errors"] += 1
+        return "error"
+    totals["populated"] += 1
+    return "sparse" if size < 80 else "populated"
+
+
 def scan_skills() -> tuple[dict[str, Any], dict[str, int]]:
-    """Scan global + project-local skill stores with global-first precedence.
+    """Scan project-local and global skill stores, project-first.
 
-    Precedence (lowest -> highest):
-        1. `~/.factory/skills/`  (relay)
+    Precedence (highest -> lowest):
+        1. `.agents/skills/`     (project copy)
         2. `~/.agents/skills/`   (canonical global)
-        3. `.agents/skills/`     (legacy project-local)
-        4. `.agent/skills/`      (current project-local)
+        3. `~/.factory/skills/`  (relay)
 
-    Globals always win. Project-local skills only fill a slot when no
-    global with the same name exists. To intentionally diverge from the
-    global install, place the customised SKILL.md in `~/.agents/skills/`
-    (or its relay) — not in the project's `.agent/skills/`.
+    The project copy wins so the index describes the file the loader will
+    resolve for that checkout; canonical globals beat the relay on a name
+    collision.
     """
     skills: dict[str, Any] = {}
     totals = {"total": 0, "populated": 0, "missing": 0, "errors": 0}
@@ -257,19 +285,7 @@ def scan_skills() -> tuple[dict[str, Any], dict[str, int]]:
             except ValueError:
                 rel_path = str(skill_dir / "SKILL.md")
 
-        status = "populated"
-        if not skill_file.exists():
-            status = "missing"
-            totals["missing"] += 1
-        else:
-            try:
-                size = skill_file.stat().st_size
-                if size < 80:
-                    status = "sparse"
-                totals["populated"] += 1
-            except Exception:
-                status = "error"
-                totals["errors"] += 1
+        status = _entry_status(skill_file, summary, totals)
 
         entry: dict[str, Any] = {
             "name": skill_name,
@@ -284,18 +300,17 @@ def scan_skills() -> tuple[dict[str, Any], dict[str, int]]:
             if frontmatter.get(k):
                 entry[k] = frontmatter[k]
 
-        if scope == "global":
+        if scope == "local":
             skills[skill_name] = entry
         else:
-            # Locals fill gaps only — globals always win.
+            # The relay and then canonical globals fill gaps only.
             skills.setdefault(skill_name, entry)
-
-    # Globals first (canonical + relay), then locals fill any remaining gaps.
-    for skill_dir in list_global_skill_dirs():
-        _scan(skill_dir, "global")
 
     for skill_dir in list_skill_dirs():
         _scan(skill_dir, "local")
+
+    for label, skill_dir in iter_global_skill_dirs():
+        _scan(skill_dir, label)
 
     return skills, totals
 
@@ -359,8 +374,8 @@ def write_index(index: dict[str, Any]) -> None:
 
 
 def main() -> int:
-    if not SKILLS_DIR.exists():
-        sys.stdout.write(f"Error: skills directory not found: {SKILLS_DIR}\n")
+    if not SKILLS_DIR.exists() and not any(path.exists() for path in (GLOBAL_SKILLS_DIR, GLOBAL_RELAY_DIR)):
+        sys.stdout.write(f"Error: no skills to index: {SKILLS_DIR} is absent and neither global store exists\n")
         return 1
 
     index = build_index()

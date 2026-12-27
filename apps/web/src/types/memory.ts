@@ -39,7 +39,7 @@ export interface MemoryEmotions {
 }
 
 /** Safety and consent gating metadata */
-export interface MemoryGating {
+interface MemoryGating {
   piiStatus: PIIStatus
   crisisFlag: boolean
   traumaIndicators: string[]
@@ -47,7 +47,7 @@ export interface MemoryGating {
 }
 
 /** Memory consolidation / lifecycle state */
-export interface MemoryConsolidation {
+interface MemoryConsolidation {
   phase: ConsolidationPhase
   lastProcessed: number // Unix timestamp ms
   remCycles: number // Remaining consolidation cycles
@@ -68,42 +68,6 @@ export interface MemoryBlock {
   emotions: MemoryEmotions
   gating: MemoryGating
   consolidation: MemoryConsolidation
-}
-
-/** Lightweight memory reference for search results / listings */
-export interface MemoryRef {
-  'id': string
-  'tenantId': string
-  'sessionId': string
-  'content': string // Truncated / redacted
-  'timestamp': number
-  'importance.raw': number
-  'emotions.valence': number
-  'gating.crisisFlag': boolean
-}
-
-/** Search / query filter params */
-export interface MemorySearchFilters {
-  tenantId: string
-  sessionId?: string
-  minImportance?: number
-  maxImportance?: number
-  emotions?: string[]
-  crisisOnly?: boolean
-  dateFrom?: number
-  dateTo?: number
-  consolidationPhases?: ConsolidationPhase[]
-  limit?: number
-  offset?: number
-}
-
-/** Memory write input (id/server-generated if omitted) */
-export interface MemoryWriteInput {
-  tenantId: string
-  sessionId: string
-  content: string
-  emotions?: Partial<MemoryEmotions>
-  gating?: Partial<MemoryGating>
 }
 
 /** Importance scoring weights (configurable via env) */
