@@ -33,7 +33,7 @@ def test_scan_skills_skips_package_directories_without_skill_markdown(
 ) -> None:
     module = load_builder(tmp_path, monkeypatch)
 
-    skills_dir = tmp_path / ".agent" / "skills"
+    skills_dir = module.GLOBAL_SKILLS_DIR
     real_skill_dir = skills_dir / "demo-skill"
     real_skill_dir.mkdir(parents=True)
     (real_skill_dir / "SKILL.md").write_text("# Demo Skill\n\nShort description.", encoding="utf-8")
@@ -45,10 +45,26 @@ def test_scan_skills_skips_package_directories_without_skill_markdown(
     hidden_dir = skills_dir / ".cache"
     hidden_dir.mkdir()
 
-    monkeypatch.setattr(module, "list_global_skill_dirs", list)
-    monkeypatch.setattr(module, "list_skill_dirs", lambda: module._iter_skill_dirs(skills_dir))
-
     skills, totals = module.scan_skills()
 
     assert list(skills.keys()) == ["demo-skill"]
     assert totals == {"total": 1, "populated": 1, "missing": 0, "errors": 0}
+
+
+def test_scan_skills_reads_the_installed_home_not_a_project_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = load_builder(tmp_path, monkeypatch)
+
+    project_copy = module.REPO_ROOT / ".agents" / "skills" / "demo-skill"
+    project_copy.mkdir(parents=True)
+    (project_copy / "SKILL.md").write_text("# Demo Skill\n\nThe project copy of the demo skill.", encoding="utf-8")
+
+    installed = module.GLOBAL_SKILLS_DIR / "demo-skill"
+    installed.mkdir(parents=True)
+    (installed / "SKILL.md").write_text("# Demo Skill\n\nThe installed copy of the demo skill.", encoding="utf-8")
+
+    skills, _totals = module.scan_skills()
+
+    assert skills["demo-skill"]["summary"] == "The installed copy of the demo skill."
+    assert skills["demo-skill"]["scope"] == "global"

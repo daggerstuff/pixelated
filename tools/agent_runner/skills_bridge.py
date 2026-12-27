@@ -10,13 +10,11 @@ logger = logging.getLogger("agent_runner.skills")
 
 
 class SkillsBridge:
-    """Discovers available skills in project and global directories."""
+    """Discovers available skills in the installed skill home."""
 
     def __init__(self, workspace_root: str | None = None):
         self.workspace_root = workspace_root or os.getcwd()
         self.skills_dirs = [
-            os.path.join(self.workspace_root, ".agents", "skills"),
-            os.path.join(self.workspace_root, ".gemini", "skills"),
             os.path.expanduser("~/.agents/skills"),
             os.path.expanduser("~/.gemini/skills"),
         ]
