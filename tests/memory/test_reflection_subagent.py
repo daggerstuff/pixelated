@@ -7,26 +7,26 @@ from unittest.mock import Mock
 
 import pytest
 
-from ai.memory.consolidation_rules import (
+from ai.research.consolidation_rules import (
     ConsolidationConfig,
     ConsolidationRule,
     ConsolidationRules,
 )
-from ai.memory.reflection_memory import LocalReflectionMemoryClient
-from ai.memory.reflection_prompts import (
+from ai.research.reflection_memory import LocalReflectionMemoryClient
+from ai.research.reflection_prompts import (
     CRISIS_AWARE_REFLECTION,
     CRISIS_DETECTION_PROMPT,
     STANDARD_REFLECTION,
     get_all_prompts,
     get_reflection_prompt,
 )
-from ai.memory.reflection_subagent import (
+from ai.research.reflection_subagent import (
     ReflectionConfig,
     ReflectionResult,
     ReflectionSubagent,
     ReflectionTrigger,
 )
-from ai.memory.unified_memory import (
+from ai.research.unified_memory import (
     CrisisSeverity,
     Memory,
     MemoryCategory,
@@ -227,7 +227,7 @@ class TestReflectionSubagent:
             "recommendations": ["Consolidate general memories"]
         }"""
 
-        async def mock_llm(prompt: str) -> str:
+        async def mock_llm(_prompt: str) -> str:
             return llm_response
 
         subagent = ReflectionSubagent(cast(LocalReflectionMemoryClient, mock_provider), llm_callback=mock_llm)
@@ -246,7 +246,7 @@ class TestReflectionSubagent:
         # Track which prompt we're responding to
         call_count = [0]
 
-        async def mock_llm(prompt: str) -> str:
+        async def mock_llm(_prompt: str) -> str:
             call_count[0] += 1
             # First call is crisis detection, second is analysis
             if call_count[0] == 1:

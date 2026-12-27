@@ -1,6 +1,6 @@
 /**
  * PIX-510 Task 3: Emotional Tagging System — TypeScript mirror
- * Mirrors ai/memory/emotion_classifier.py exactly.
+ * Mirrors ai/research/emotion_classifier.py exactly.
  *
  * Supports: VAD scoring, Plutchik wheel classification (multi-label),
  * crisis detection, session trajectory tracking.

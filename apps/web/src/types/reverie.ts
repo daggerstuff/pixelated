@@ -9,7 +9,7 @@
  * influence LLM behavior through system-level behavioral modifiers, without
  * being explicitly retrieved into the context window.
  *
- * TS/Python parity: ai/memory/reverie_types.py mirrors this file.
+ * TS/Python parity: ai/research/reverie_types.py mirrors this file.
  */
 
 // ─── Reverie Phase ──────────────────────────────────────────────────────

@@ -9,7 +9,7 @@
  * behavioral modifiers. The output is a "reverie" — a subtle influence
  * on generation behavior, not an explicit memory retrieval.
  *
- * TS/Python parity: ai/memory/reverie/latent_surfacer.py
+ * TS/Python parity: ai/research/reverie/latent_surfacer.py
  */
 
 import type { MemoryBlock } from '../../../types/memory'

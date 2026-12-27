@@ -1,5 +1,5 @@
 /**
- * PIX-511: Trauma Filter — TypeScript mirror of ai/memory/gates/trauma_filter.py
+ * PIX-511: Trauma Filter — TypeScript mirror of ai/research/gates/trauma_filter.py
  */
 
 export type TraumaSeverity = 'high' | 'medium' | 'low' | 'none'

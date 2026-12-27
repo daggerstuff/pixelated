@@ -8,8 +8,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from ai.memory.foresight_provider import ForesightMemoryProvider
-from ai.memory.unified_memory import (
+from ai.research.foresight_provider import ForesightMemoryProvider
+from ai.research.unified_memory import (
     CrisisSeverity,
     Memory,
     MemoryCategory,

@@ -1,6 +1,6 @@
 /**
  * Unit tests for src/lib/memory/emotion-classifier.ts — PIX-510 Task 3.
- * Mirrors ai/memory/test_emotion_classifier.py exactly.
+ * Mirrors ai/research/test_emotion_classifier.py exactly.
  */
 
 import {

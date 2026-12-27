@@ -1,5 +1,5 @@
 /**
- * PIX-511: Crisis Detector — TypeScript mirror of ai/memory/gates/crisis_detector.py
+ * PIX-511: Crisis Detector — TypeScript mirror of ai/research/gates/crisis_detector.py
  */
 
 export type CrisisTier = 'critical' | 'high' | 'moderate' | 'none'

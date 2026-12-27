@@ -2,8 +2,8 @@
  * PIX-510: Sprint 1 - Memory Schema & Unification
  * Canonical memory block schema for therapeutic AI system.
  *
- * TypeScript/Python parity required — see ai/memory/schema.py for Python mirror.
- * JSON Schema validation: ai/memory/schema.json
+ * TypeScript/Python parity required — see ai/research/schema.py for Python mirror.
+ * JSON Schema validation: ai/research/schema.json
  */
 
 export type PIIStatus = 'absent' | 'redacted' | 'present'

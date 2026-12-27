@@ -1,6 +1,6 @@
 /**
  * Unit tests for src/lib/memory/importance-scorer.ts — PIX-510 Task 2.
- * Mirrors ai/memory/test_importance_scorer.py exactly.
+ * Mirrors ai/research/test_importance_scorer.py exactly.
  */
 
 import type { MemoryBlock } from '@/types/memory'
