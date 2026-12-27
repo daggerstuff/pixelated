@@ -28,12 +28,33 @@ const DIST_INDEX = join(__dirname, '..', 'dist', 'index.mjs')
 
 let tempRepo: string
 
+// Ambient command-line git config (GIT_CONFIG_PARAMETERS and the
+// GIT_CONFIG_COUNT/KEY/VALUE family) outranks repo-local config, so strip it
+// from child git processes to keep these tests hermetic.
+function isolatedGitEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env }
+  delete env.GIT_CONFIG_PARAMETERS
+  delete env.GIT_CONFIG_COUNT
+  for (const key of Object.keys(env)) {
+    if (
+      key.startsWith('GIT_CONFIG_KEY_') ||
+      key.startsWith('GIT_CONFIG_VALUE_')
+    ) {
+      delete env[key]
+    }
+  }
+  return env
+}
+
+const CHILD_ENV = isolatedGitEnv()
+
 function exec(
   cmd: string,
   cwd: string,
 ): { stdout: string; stderr: string; status: number | null } {
   const result = spawnSync('sh', ['-c', cmd], {
     cwd,
+    env: CHILD_ENV,
     encoding: 'utf-8',
     timeout: 15000,
   })
@@ -129,6 +150,7 @@ function runHookCmd(
 ): { stdout: string; stderr: string; status: number | null } {
   const result = spawnSync('node', [DIST_INDEX, 'hook', event, ...extraArgs], {
     cwd,
+    env: CHILD_ENV,
     encoding: 'utf-8',
     timeout: 15000,
   })
@@ -248,8 +270,8 @@ describe('hook scripts: px init integration', () => {
     const result = exec(`node ${DIST_INDEX} init`, initRepo)
     expect(result.status).toBe(0)
 
-    // Verify hooksPath is set
-    const hooksPath = exec('git config core.hooksPath', initRepo)
+    // Verify hooksPath is set in the repo-local config
+    const hooksPath = exec('git config --local core.hooksPath', initRepo)
     expect(hooksPath.stdout.trim()).toBe('cli/px/hooks')
 
     // Verify scripts are executable
