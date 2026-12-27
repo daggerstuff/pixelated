@@ -1,0 +1,35 @@
+tests/test_therapy_bench_persistence.py
+  s_aa07d6b24980ff::t_b1474c34020625 4
+  s_aa07d6b24980ff::t_9597081021a7e1 51
+tests/unit/infrastructure/test_s3_loader.py
+  s_aa07d6b24980ff::t_2b59a28a39433d 3
+tests/ai/utils/test_transcript_corrector.py
+  s_aa07d6b24980ff::t_9a9820b82b4377 29
+  s_aa07d6b24980ff::t_e5fe6a282807bc 6
+ai
+  s_3fc85a888f3bb5::t_dc9d039d9afd9b 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c10bb6b01f9d26209011e1952f3bdb19272544d5",
+  "prompts": {},
+  "sessions": {
+    "s_3fc85a888f3bb5": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "fa504c8f-f9cb-4ef9-bade-8b05b7b5262e",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_aa07d6b24980ff": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "6fa989f1-1185-4f1f-9470-09d130b87889",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
