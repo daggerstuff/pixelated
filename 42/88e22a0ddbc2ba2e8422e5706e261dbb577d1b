@@ -1,0 +1,21 @@
+tools/px/src/hooks.test.ts
+  s_e8004f1966b3cb::t_da744cc6a04a97 273-274
+  s_e8004f1966b3cb::t_5c2d5056b043bb 31-50,57
+  s_e8004f1966b3cb::t_2bdb7594ff3011 153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4288e22a0ddbc2ba2e8422e5706e261dbb577d1b",
+  "prompts": {},
+  "sessions": {
+    "s_e8004f1966b3cb": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "546a1e90-22ce-4412-a79a-28ba367a1785",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
