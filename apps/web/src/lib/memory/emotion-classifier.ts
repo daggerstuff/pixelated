@@ -21,7 +21,7 @@ export const PLUTCHIK_PRIMARY = new Set([
   'anticipation',
 ])
 
-export const PLUTCHIK_SECONDARY = new Set([
+const PLUTCHIK_SECONDARY = new Set([
   'optimism',
   'love',
   'submission',
@@ -30,11 +30,6 @@ export const PLUTCHIK_SECONDARY = new Set([
   'remorse',
   'contempt',
   'aggression',
-])
-
-export const ALL_EMOTION_CATEGORIES = new Set([
-  ...PLUTCHIK_PRIMARY,
-  ...PLUTCHIK_SECONDARY,
 ])
 
 // ─── Emotion-to-multiplier mapping ───────────────────────────────────────────
@@ -203,7 +198,7 @@ export interface EmotionClassificationResult {
   multiplier: number
 }
 
-export type TrajectoryTrend =
+type TrajectoryTrend =
   | 'escalating'
   | 'de-escalating'
   | 'stable'

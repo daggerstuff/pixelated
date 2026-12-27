@@ -6,15 +6,15 @@
  * JSON Schema validation: ai/research/schema.json
  */
 
-export type PIIStatus = 'absent' | 'redacted' | 'present'
-export type ConsentGate = 'open' | 'restricted' | 'blocked'
-export type ReveriePhase =
+type PIIStatus = 'absent' | 'redacted' | 'present'
+type ConsentGate = 'open' | 'restricted' | 'blocked'
+type ReveriePhase =
   | 'dormant'
   | 'seeded'
   | 'surfacing'
   | 'active'
   | 'fading'
-export type ConsolidationPhase =
+type ConsolidationPhase =
   | 'raw'
   | 'consolidated'
   | 'archived'
@@ -22,7 +22,7 @@ export type ConsolidationPhase =
   | 'forgotten'
 
 /** Importance scoring breakdown */
-export interface MemoryImportance {
+interface MemoryImportance {
   raw: number // Computed composite score [0, 1]
   recency: number // Exponential decay factor [0, 1], τ = 7 days
   relevance: number // Query-context cosine similarity [0, 1]
@@ -32,7 +32,7 @@ export interface MemoryImportance {
 }
 
 /** Emotional tagging from Plutchik wheel + VAD */
-export interface MemoryEmotions {
+interface MemoryEmotions {
   valence: number // -1.0 (negative) to 1.0 (positive)
   arousal: number // 0.0 (calm) to 1.0 (intense)
   categories: string[] // e.g. ["anxiety", "hope", "grief"]
