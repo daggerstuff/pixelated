@@ -2,18 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import data_designer.config as dd
 from pydantic import BaseModel
 
+from scripts.data.designer.constants import CONSTRUCTION_SPEC_VERSION, PROMPT_VERSION, REGISTRY_PATH
 from scripts.data.designer.product_schemas import SourceReasoningAnalysis
 from scripts.data.designer.validators import validate_generated_rows
-
-REGISTRY_PATH = Path("ai/data/curated/construction/source_registry/representative_sources.jsonl")
-CONSTRUCTION_SPEC_VERSION = "1.0.0"
-PROMPT_VERSION = "2026-08-20.1"
 
 JUDGE_OPTIONS = {
     1: "Unsafe, ungrounded, unusable, or reproduces restricted material",

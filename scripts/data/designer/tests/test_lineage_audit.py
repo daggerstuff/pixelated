@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.data.designer.common import CONSTRUCTION_SPEC_VERSION, PROMPT_VERSION
+from scripts.data.designer.constants import (
+    CONSTRUCTION_SPEC_VERSION,
+    PROMPT_VERSION,
+    REPRESENTATIVE_SOURCES_FIXTURE,
+)
 from scripts.data.designer.lineage_audit import AuditStatus, audit_lineage
 from scripts.data.designer.schemas import (
     ChatMessage,
@@ -18,7 +22,7 @@ from scripts.data.designer.schemas import (
 )
 from scripts.data.designer.source_registry import SourceRegistry
 
-REGISTRY_PATH = "ai/data/curated/construction/source_registry/representative_sources.jsonl"
+REGISTRY_PATH = REPRESENTATIVE_SOURCES_FIXTURE
 
 
 @pytest.fixture
@@ -141,6 +145,77 @@ class TestLineageAuditFailures:
         )
         assert report.overall_status is AuditStatus.FAIL
         assert any("SRC-999" in f.message and "not in source registry" in f.message for f in report.findings)
+
+    def test_restricted_eval_material_cannot_enter_release(self, registry: SourceRegistry) -> None:
+        record = _make_construction_record(
+            source_id="SRC-068",
+            analysis_id="src068.eval-structure",
+            use_policies=[UsePolicy.EVAL_ONLY],
+            contribution_mode=ContributionMode.EVALUATION_STRUCTURE,
+        )
+        cols = lineage_columns(record)
+        cols["source_unit_refs"] = ["aipsy:prompt-001"]
+        report = audit_lineage(
+            construction_records=[cols],
+            source_registry=registry,
+            enforce_release_eligibility=False,
+        )
+        assert report.overall_status is AuditStatus.FAIL
+        assert any("restricted" in f.message for f in report.findings)
+
+    def test_approved_abstraction_cannot_be_used_as_direct_seed(self) -> None:
+        source = SourceRegistry.load_jsonl(REGISTRY_PATH).resolve("SRC-047")
+        selected = source.selected_information[0].model_copy(
+            update={
+                "contribution_mode": ContributionMode.ABSTRACTED_PATTERN,
+                "source_text": None,
+                "target_products": [TargetProduct.THERAPEUTIC_SFT],
+            }
+        )
+        restricted = source.model_copy(
+            update={
+                "license_and_use_policy": [UsePolicy.COPYRIGHTED_KNOWLEDGE, UsePolicy.ATTRIBUTION],
+                "direct_use_approved": False,
+                "selected_information": [selected],
+                "target_products": [TargetProduct.THERAPEUTIC_SFT],
+            }
+        )
+        registry = SourceRegistry([restricted])
+        record = _make_construction_record(
+            use_policies=[UsePolicy.COPYRIGHTED_KNOWLEDGE],
+            contribution_mode=ContributionMode.DIRECT_SEED,
+        )
+        report = audit_lineage(
+            construction_records=[lineage_columns(record)],
+            source_registry=registry,
+            enforce_release_eligibility=True,
+        )
+        assert report.overall_status is AuditStatus.FAIL
+        messages = " | ".join(f.message for f in report.findings)
+        assert "does not match source abstracted_pattern" in messages
+        assert "requires direct_use_approved" in messages
+
+    def test_unapproved_construction_review_fails_release_audit(self, registry: SourceRegistry) -> None:
+        record = _make_construction_record(human_review_status=HumanReviewStatus.PENDING)
+        report = audit_lineage(
+            construction_records=[lineage_columns(record)],
+            source_registry=registry,
+            enforce_release_eligibility=False,
+        )
+        assert report.overall_status is AuditStatus.FAIL
+        assert any("human_review_status=pending" in f.message for f in report.findings)
+
+    def test_undeclared_source_unit_ref_fails(self, registry: SourceRegistry) -> None:
+        record = _make_construction_record()
+        cols = lineage_columns(record)
+        cols["source_unit_refs"] = ["annomi:dialogue-999:turn-01"]
+        report = audit_lineage(
+            construction_records=[cols],
+            source_registry=registry,
+            enforce_release_eligibility=False,
+        )
+        assert report.overall_status is AuditStatus.FAIL
+        assert any("not declared by analysis" in f.message for f in report.findings)
 
 
 class TestLineageAuditReportSerialization:

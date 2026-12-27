@@ -9,6 +9,7 @@ from typing import Any, TypedDict
 
 import pytest
 
+from scripts.data.designer.constants import DRY_RUN_SOURCES_FIXTURE, REPRESENTATIVE_SOURCES_FIXTURE
 from scripts.data.designer.schemas import (
     ChatMessage,
     ConstructionRecord,
@@ -25,7 +26,7 @@ from scripts.data.designer.schemas import (
 from scripts.data.designer.source_registry import SourceRegistry, collapse_aliases
 from scripts.data.designer.validators import PolicyViolationError, assert_release_eligible, validate_source_record
 
-FIXTURE_PATH = Path("ai/data/curated/construction/source_registry/representative_sources.jsonl")
+FIXTURE_PATH = REPRESENTATIVE_SOURCES_FIXTURE
 
 
 def load_fixture_records() -> list[SourceAnalysisRecord]:
@@ -163,3 +164,11 @@ def test_registry_round_trip(tmp_path: Path) -> None:
     ]
     for line in output.read_text().splitlines():
         assert isinstance(json.loads(line), dict)
+
+
+def test_dry_run_fixture_sources_are_release_eligible() -> None:
+    registry = SourceRegistry.load_jsonl(DRY_RUN_SOURCES_FIXTURE)
+
+    assert len(registry.records) == 7
+    for record in registry.records:
+        assert_release_eligible(record)

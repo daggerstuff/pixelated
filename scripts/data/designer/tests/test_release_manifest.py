@@ -5,12 +5,13 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from scripts.data.designer.common import CONSTRUCTION_SPEC_VERSION, PROMPT_VERSION
+from scripts.data.designer.constants import CONSTRUCTION_SPEC_VERSION, PROMPT_VERSION
 from scripts.data.designer.release_manifest import (
     ApprovalState,
     ConstructionSummary,
     DVCPointer,
     ReleaseManifest,
+    SplitInfo,
     build_manifest_from_records,
 )
 from scripts.data.designer.schemas import (
@@ -103,6 +104,8 @@ class TestReleaseManifest:
         assert manifest.approval_state is ApprovalState.PENDING
         assert manifest.construction_summary.record_count == 1
         assert "SRC-047" in manifest.construction_summary.source_ids
+        assert manifest.construction_summary.policy_modes == ["direct"]
+        assert manifest.construction_summary.contribution_modes == ["direct_seed"]
         assert manifest.human_review_status is HumanReviewStatus.APPROVED
 
     def test_build_manifest_empty_records_rejected(self) -> None:
@@ -262,3 +265,56 @@ class TestReleaseManifest:
                 created_at="2026-08-27T00:00:00Z",
                 created_by="test-runner",
             )
+
+    def test_gate_p13_passed_requires_split_and_p13_pointer(self) -> None:
+        with pytest.raises(ValidationError, match="split_info"):
+            build_manifest_from_records(
+                release_id="REL-001",
+                release_version="1.0.0",
+                product=TargetProduct.THERAPEUTIC_SFT,
+                records=[_make_record()],
+                source_registry_version="2026-08-20.1",
+                builder_config_hash=BUILDER_HASH,
+                dvc_pointers=[_make_dvc_pointer()],
+                created_at="2026-08-27T00:00:00Z",
+                created_by="test-runner",
+                gate_p13_passed=True,
+            )
+        split_info = [
+            SplitInfo(
+                split_path="split/train.jsonl",
+                split_type="train",
+                record_count=1,
+                dvc_pointer=_make_dvc_pointer("split/train.jsonl", file_type="split_train"),
+            )
+        ]
+        with pytest.raises(ValidationError, match="p13_manifest_pointer"):
+            build_manifest_from_records(
+                release_id="REL-001",
+                release_version="1.0.0",
+                product=TargetProduct.THERAPEUTIC_SFT,
+                records=[_make_record()],
+                source_registry_version="2026-08-20.1",
+                builder_config_hash=BUILDER_HASH,
+                dvc_pointers=[_make_dvc_pointer()],
+                split_info=split_info,
+                created_at="2026-08-27T00:00:00Z",
+                created_by="test-runner",
+                gate_p13_passed=True,
+            )
+        manifest = build_manifest_from_records(
+            release_id="REL-001",
+            release_version="1.0.0",
+            product=TargetProduct.THERAPEUTIC_SFT,
+            records=[_make_record()],
+            source_registry_version="2026-08-20.1",
+            builder_config_hash=BUILDER_HASH,
+            dvc_pointers=[_make_dvc_pointer()],
+            split_info=split_info,
+            created_at="2026-08-27T00:00:00Z",
+            created_by="test-runner",
+            gate_p13_passed=True,
+            p13_manifest_pointer=_make_dvc_pointer("p13_release_manifest.json", file_type="p13_manifest"),
+        )
+        assert manifest.gate_p13_passed is True
+        assert manifest.p13_manifest_pointer is not None
