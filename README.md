@@ -147,10 +147,13 @@ pnpm e2e:ui               # Interactive E2E
 ### Python (ai/ and foresight/ submodules)
 
 ```bash
-uv run pytest             # Run Python tests
+uv run pytest             # Root Python gate (tests and ai/core/tests)
 uv run ruff check .       # Lint Python
 uv run ruff format .      # Format Python
 ```
+
+Foresight memory and research modules live canonically under `ai/research/`
+(`ai.memory` is retired).
 
 ### The ai/ Training Submodule
 
