@@ -1,0 +1,21 @@
+scripts/task_sync/sync_from_linear.py
+  s_3f465a822e21a3::t_2dfc532361dedb 39
+  s_3f465a822e21a3::t_0448ff1cc56d3c 40-48,54
+  s_3f465a822e21a3::t_2c6b5b85327538 734-735
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f17fa8ed026bc922842ac81059e34078fffb02a9",
+  "prompts": {},
+  "sessions": {
+    "s_3f465a822e21a3": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "af82d403-27ed-400c-ad7b-373c9d45b349",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
