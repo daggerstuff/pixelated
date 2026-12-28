@@ -1,12 +1,13 @@
 import hashlib
 import json
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_rc4_historical_receipt():
-    release = json.loads((ROOT / "docs/production-ready/release.json").read_text())
+def test_rc4_historical_receipt() -> None:
+    release: dict[str, Any] = json.loads((ROOT / "docs/production-ready/release.json").read_text())
     rc4 = release["interactive_readiness"]["rc4"]
     expected = {
         "release": "0ca19711be730faa3be8987e91e4416c935fe1e2d685b2438516c0bebf8c9008",

@@ -5,19 +5,19 @@ import os
 from pathlib import Path
 
 
-def digest(path):
+def digest(path: Path) -> str:
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def freeze(source, destination, api, device="cpu"):
+def freeze(source: Path, destination: Path, api: Path, device: str = "cpu") -> None:
     original = source / "bundle/manifest.json"
     raw = original.read_bytes()
     if digest(original) != (source / "release.sha256").read_text().strip():
         raise ValueError("source release pin mismatch")
     spec = json.loads(raw)
     bundle = source / "bundle"
-    files = {}
+    files: dict[str, str] = {}
     for path in bundle.rglob("*"):
         if path.is_symlink():
             raise ValueError("symlink in source bundle")
@@ -49,7 +49,7 @@ def freeze(source, destination, api, device="cpu"):
     destination.chmod(0o500)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)

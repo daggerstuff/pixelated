@@ -3,6 +3,7 @@ import runpy
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -12,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = ROOT / "docs/production-ready/operations-owners.template.json"
 
 
-def record(assignment, tmp_path):
+def record(assignment: dict[str, Any], tmp_path: Path) -> subprocess.CompletedProcess[str]:
     path = tmp_path / "record.json"
     path.write_text(json.dumps(assignment))
     return subprocess.run(
@@ -23,7 +24,7 @@ def record(assignment, tmp_path):
     )
 
 
-def valid():
+def valid() -> dict[str, Any]:
     return {
         "schema": "pixelated-coach-operations-owners-v1",
         "assignment_id": "ops-2026-12-27-01",
@@ -54,8 +55,8 @@ def valid():
     }
 
 
-def test_template_is_valid_json_and_pinned():
-    template = json.loads(TEMPLATE.read_text())
+def test_template_is_valid_json_and_pinned() -> None:
+    template: dict[str, Any] = json.loads(TEMPLATE.read_text())
     assert template.keys() == set(TOOL["FIELDS"])
     assert template["release"] == TOOL["EXPECTED_RELEASE"]
     assert template["candidate"] == TOOL["EXPECTED_CANDIDATE"]
@@ -65,13 +66,13 @@ def test_template_is_valid_json_and_pinned():
         assert template[label].keys() == set(TOOL["PERSON_FIELDS"])
 
 
-def test_assignment(tmp_path):
+def test_assignment(tmp_path: Path) -> None:
     result = record(valid(), tmp_path)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["state"] == "operations_owners_record_valid"
 
 
-def test_blank_template_rejected(tmp_path):
+def test_blank_template_rejected(tmp_path: Path) -> None:
     result = record(json.loads(TEMPLATE.read_text()), tmp_path)
     assert result.returncode == 1
     assert "blank or incomplete operations record" in result.stderr
@@ -89,26 +90,26 @@ def test_blank_template_rejected(tmp_path):
         ("scope", "allowlisted pilot cohort"),
     ],
 )
-def test_invalid_field(tmp_path, field, value):
+def test_invalid_field(tmp_path: Path, field: str, value: str) -> None:
     result = record({**valid(), field: value}, tmp_path)
     assert result.returncode == 1
 
 
-def test_backup_must_be_different(tmp_path):
+def test_backup_must_be_different(tmp_path: Path) -> None:
     assignment = {**valid(), "backup": {**valid()["backup"], "name": "Fixture Alert"}}
     result = record(assignment, tmp_path)
     assert result.returncode == 1
     assert "different person" in result.stderr
 
 
-def test_contact_route_required(tmp_path):
+def test_contact_route_required(tmp_path: Path) -> None:
     assignment = {**valid(), "alert_recipient": {**valid()["alert_recipient"], "contact_route": ""}}
     result = record(assignment, tmp_path)
     assert result.returncode == 1
     assert "alert_recipient.contact_route" in result.stderr
 
 
-def test_duplicate_key():
+def test_duplicate_key() -> None:
     raw = json.dumps(valid())
     raw = raw[:-1] + ', "assignment_id": "ops-2026-12-27-01"}'
     with pytest.raises(ValueError, match="duplicate JSON key"):

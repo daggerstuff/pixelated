@@ -22,7 +22,7 @@ const ctx = (method = 'POST') =>
       method,
       headers: { origin: 'http://localhost' },
     }),
-  }) as Parameters<typeof POST>[0]
+  }) as unknown as Parameters<typeof POST>[0]
 const snap = {
   tenant: 'org',
   epoch: 'assignment',

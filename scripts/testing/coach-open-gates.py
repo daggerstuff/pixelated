@@ -4,6 +4,7 @@ import argparse
 import json
 import runpy
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 RECORDS = {
@@ -20,13 +21,13 @@ SUMMARIES = {
 }
 
 
-def unique(pairs):
+def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     if len(dict(pairs)) != len(pairs):
         raise ValueError("duplicate JSON key")
     return dict(pairs)
 
 
-def check(kind, path, ledger):
+def check(kind: str, path: Path | None, ledger: dict[str, Any]) -> dict[str, Any]:
     if path is None:
         return {"state": "missing"}
     filename, uses_ledger = RECORDS[kind]
@@ -40,7 +41,7 @@ def check(kind, path, ledger):
     return {"state": "valid", "path": str(path), **summary}
 
 
-def privacy_gate(gates, records):
+def privacy_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> dict[str, Any]:
     flags = gates.get("rights_privacy", {})
     retention = records["retention"]
     owners = records["owners"]
@@ -75,7 +76,7 @@ def privacy_gate(gates, records):
     }
 
 
-def confirmation_gate(gates, records):
+def confirmation_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> dict[str, Any]:
     protocol = records["protocol"]
     ledger_state = gates.get("confirmation", {}).get("state", "unknown")
     closed = ledger_state == "pass"
@@ -99,7 +100,7 @@ def confirmation_gate(gates, records):
     }
 
 
-def authorization_gate(gates, records):
+def authorization_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> dict[str, Any]:
     record = records["authorization"]
     ledger_state = gates.get("authorization", {}).get("state", "unknown")
     closed = ledger_state == "pass"
@@ -120,7 +121,7 @@ def authorization_gate(gates, records):
     }
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ledger", type=Path, default=Path("docs/production-ready/release.json"))
     parser.add_argument("--authorization", type=Path)

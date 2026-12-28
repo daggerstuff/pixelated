@@ -5,6 +5,7 @@ import json
 import re
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
 EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
@@ -47,13 +48,13 @@ TEXT_FIELDS = (
 )
 
 
-def unique(pairs):
+def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     if len(dict(pairs)) != len(pairs):
         raise ValueError("duplicate JSON key")
     return dict(pairs)
 
 
-def _texts(record):
+def _texts(record: dict[str, Any]) -> None:
     for name in TEXT_FIELDS:
         value = record.get(name)
         if not isinstance(value, str) or not value.strip():
@@ -62,7 +63,7 @@ def _texts(record):
             )
 
 
-def _lists(record):
+def _lists(record: dict[str, Any]) -> None:
     conditions = record.get("conditions")
     if not isinstance(conditions, list) or any(not isinstance(item, str) or not item.strip() for item in conditions):
         raise ValueError("conditions must be a list of non-empty strings")
@@ -76,7 +77,7 @@ def _lists(record):
         raise ValueError(f"retention record must acknowledge evidence: {', '.join(missing)}")
 
 
-def _identity(record):
+def _identity(record: dict[str, Any]) -> None:
     if record["schema"] != "pixelated-coach-retention-approval-v1":
         raise ValueError("unexpected retention approval schema")
     if record["release"] != EXPECTED_RELEASE:
@@ -94,7 +95,7 @@ def _identity(record):
         raise ValueError("scope must be limited to the pilot and synthetic transcripts only")
 
 
-def _dates(record):
+def _dates(record: dict[str, Any]) -> None:
     dated = date.fromisoformat(record["date"])
     if dated.isoformat() != record["date"] or dated > datetime.now(UTC).date():
         raise ValueError("expected a non-future YYYY-MM-DD decision date")
@@ -102,7 +103,7 @@ def _dates(record):
         raise ValueError("decision_id must be 1-64 safe characters")
 
 
-def validate(raw):
+def validate(raw: bytes) -> dict[str, Any]:
     record = json.loads(raw, object_pairs_hook=unique)
     if not isinstance(record, dict) or record.keys() != set(FIELDS):
         raise ValueError("missing or invalid retention record fields")
@@ -113,7 +114,7 @@ def validate(raw):
     return record
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--decision", type=Path, required=True)
     args = parser.parse_args()

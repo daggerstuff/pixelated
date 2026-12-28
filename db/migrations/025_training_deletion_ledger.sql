@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS public.training_deletion_scope (
 );
 REVOKE ALL ON public.training_deletion_scope FROM PUBLIC;
 
-CREATE FUNCTION public.remember_training_deletion_scope() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.remember_training_deletion_scope() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
   INSERT INTO public.training_deletion_scope VALUES (NEW.session_id, NEW.tenant)
@@ -57,7 +57,7 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.remember_training_deletion_scope() FROM PUBLIC;
-CREATE FUNCTION public.wire_training_deletion_scope() RETURNS void
+CREATE OR REPLACE FUNCTION public.wire_training_deletion_scope() RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 BEGIN
   CREATE OR REPLACE TRIGGER remember_training_deletion_scope AFTER INSERT OR UPDATE OF tenant, session_id
@@ -116,7 +116,7 @@ CREATE OR REPLACE TRIGGER protect_training_deletion_history BEFORE UPDATE OR DEL
 CREATE OR REPLACE TRIGGER reject_training_deletion_ledger_truncate BEFORE TRUNCATE
   ON public.training_deletion_ledger FOR EACH STATEMENT EXECUTE FUNCTION public.protect_training_deletion_history();
 
-CREATE FUNCTION public.capture_training_turn_deletion() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.capture_training_turn_deletion() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE
   next_marker bigint;
@@ -134,10 +134,10 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.capture_training_turn_deletion() FROM PUBLIC;
-CREATE TRIGGER capture_training_turn_deletion BEFORE DELETE ON public.training_session_messages
+CREATE OR REPLACE TRIGGER capture_training_turn_deletion BEFORE DELETE ON public.training_session_messages
   FOR EACH ROW EXECUTE FUNCTION public.capture_training_turn_deletion();
 ALTER TABLE public.training_session_messages ENABLE ALWAYS TRIGGER capture_training_turn_deletion;
-CREATE TRIGGER reject_training_message_truncate BEFORE TRUNCATE ON public.training_session_messages
+CREATE OR REPLACE TRIGGER reject_training_message_truncate BEFORE TRUNCATE ON public.training_session_messages
   FOR EACH STATEMENT EXECUTE FUNCTION public.capture_training_turn_deletion();
 ALTER TABLE public.training_session_messages ENABLE ALWAYS TRIGGER reject_training_message_truncate;
 COMMIT;

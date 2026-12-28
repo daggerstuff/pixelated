@@ -180,7 +180,13 @@ declare module 'pg' {
     on(event: 'remove', listener: (client: PoolClient) => void): this
   }
 
-  export { Pool, PoolClient, PoolConfig }
+  class Client extends PoolClient {
+    constructor(config?: PoolConfig)
+    connect(): Promise<void>
+    end(): Promise<void>
+  }
+
+  export { Pool, PoolClient, PoolConfig, Client }
 }
 declare module 'ioredis-mock'
 declare module 'eslint-plugin-node'
