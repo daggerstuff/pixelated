@@ -77,10 +77,10 @@ def test_experiment_variants_include_wave1_synthesis_family() -> None:
 
     assert [variant.variant_id for variant in variants] == ["I1.1", "I1.2", "I1.3"]
     assert "wave1_seed_simulation" not in variants[0].source_limits
-    assert variants[1].source_limits["wave1_seed_simulation"] == 6
+    assert variants[1].source_limits["wave1_seed_simulation"] == 8
     assert "wave1_seed_evaluator" not in variants[1].source_limits
-    assert variants[2].source_limits["wave1_seed_simulation"] == 6
-    assert variants[2].source_limits["wave1_seed_evaluator"] == 6
+    assert variants[2].source_limits["wave1_seed_simulation"] == 8
+    assert variants[2].source_limits["wave1_seed_evaluator"] == 8
     assert variants[2].source_limits["wave1_seed_benchmark"] == 10
 
 
@@ -89,7 +89,7 @@ def test_experiment_variants_include_wave2_synthesis_family() -> None:
 
     assert [variant.variant_id for variant in variants] == ["J1.1", "J1.2", "J1.3"]
     assert "wave2_seed_simulation" not in variants[0].source_limits
-    assert variants[0].source_limits["wave1_seed_simulation"] == 6
+    assert variants[0].source_limits["wave1_seed_simulation"] == 8
     assert variants[1].source_limits["wave2_seed_simulation"] == 9
     assert "wave2_seed_evaluator" not in variants[1].source_limits
     assert variants[2].source_limits["wave2_seed_simulation"] == 9
@@ -581,11 +581,11 @@ def test_release_candidate_source_limits_follow_wave1_winner() -> None:
 
     assert "wave1_seed_simulation" not in _release_candidate_source_limits({"A": placeholder, "I": no_wave1})
     simulation_limits = _release_candidate_source_limits({"A": placeholder, "I": simulation_only})
-    assert simulation_limits["wave1_seed_simulation"] == 6
+    assert simulation_limits["wave1_seed_simulation"] == 8
     assert "wave1_seed_evaluator" not in simulation_limits
     full_limits = _release_candidate_source_limits({"A": placeholder, "I": full_stack})
-    assert full_limits["wave1_seed_simulation"] == 6
-    assert full_limits["wave1_seed_evaluator"] == 6
+    assert full_limits["wave1_seed_simulation"] == 8
+    assert full_limits["wave1_seed_evaluator"] == 8
     assert full_limits["wave1_seed_benchmark"] == 10
     held_out_wave2 = VariantOutcome(
         variant=ExperimentVariant("J", "J1.3", "wave2 full", {}),

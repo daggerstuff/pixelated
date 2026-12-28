@@ -11,7 +11,7 @@
  *   3. Pattern — recurring emotion categories (thematic echoes)
  *   4. Surprise — Bayesian surprise (deviation from expected pattern)
  *
- * TS/Python parity: ai/memory/reverie/fishhook_detector.py mirrors this file.
+ * TS/Python parity: ai/research/reverie/fishhook_detector.py mirrors this file.
  */
 
 import type { MemoryBlock } from '@/types/memory'

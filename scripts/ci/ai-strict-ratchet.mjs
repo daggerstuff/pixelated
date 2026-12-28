@@ -336,8 +336,10 @@ function main() {
   }
   if (cleaned.length > 0) {
     console.log(`\n  Cleaned (${cleaned.length}) — re-pin with --update to bank the fixes:`)
-    for (const c of cleaned.slice(0, 10)) console.log(`    ${c}`)
-    if (cleaned.length > 10) console.log(`    … and ${cleaned.length - 10} more`)
+    // Every entry, not the first ten: a re-pin from a CI log alone needs the
+    // whole list, and a run on a machine whose mypy resolves a different error
+    // set has nothing else to go on.
+    for (const c of cleaned) console.log(`    ${c}`)
   }
 
   if (regressions.length > 0 || newFileWithErrors.length > 0) {

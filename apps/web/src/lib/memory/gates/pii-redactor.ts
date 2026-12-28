@@ -1,7 +1,7 @@
 /**
  * PIX-511: PII redaction gate for therapeutic memory ingestion.
  *
- * Mirrors ai/memory/gates/pii_redactor.py conservative behavior: redact only
+ * Mirrors ai/research/gates/pii_redactor.py conservative behavior: redact only
  * high-confidence identifiers while preserving dates, addresses, and therapy
  * context that may be clinically meaningful.
  */

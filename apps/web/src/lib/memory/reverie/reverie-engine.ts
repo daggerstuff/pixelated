@@ -16,7 +16,7 @@
  *   - getLatentPool: filter memories by consolidation phase
  *   - getActiveReveries: read-only access to current active reveries
  *
- * TS/Python parity: ai/memory/reverie/reverie_engine.py
+ * TS/Python parity: ai/research/reverie/reverie_engine.py
  */
 
 import type { MemoryBlock } from '../../../types/memory'

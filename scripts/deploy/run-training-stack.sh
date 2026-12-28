@@ -3,7 +3,8 @@
 
 set -euo pipefail
 
-PROJECT_ROOT="/home/vivi/pixelated"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 cd "$PROJECT_ROOT"
 
 REDIS_AUDIT="${PROJECT_ROOT}/scripts/check-redis-hardening.sh"

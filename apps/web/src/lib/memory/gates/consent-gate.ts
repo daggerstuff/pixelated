@@ -1,5 +1,5 @@
 /**
- * PIX-511: Consent Gate — TypeScript mirror of ai/memory/gates/consent_gate.py
+ * PIX-511: Consent Gate — TypeScript mirror of ai/research/gates/consent_gate.py
  */
 
 export type ConsentGateValue = 'open' | 'restricted' | 'blocked'

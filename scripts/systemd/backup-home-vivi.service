@@ -11,6 +11,7 @@ Environment="BACKUP_MODE=sectioned"
 User=vivi
 Group=vivi
 Environment=HOME=/home/vivi
+Environment=PIXELATED_WORKSPACE=%h/pixelated
 Environment=RCLONE_CONFIG=/home/vivi/.config/rclone/rclone.conf
 Environment=SOURCE_DIR=/home/vivi
 Environment=BACKUP_DIR=/home/vivi/.local/share/home_backups
@@ -32,7 +33,7 @@ Environment=BACKUP_HEARTBEAT_INTERVAL=30
 Environment=BACKUP_RUN_STATE_MAX_AGE_SECONDS=0
 # Optional: comma/newline-separated list of sections; defaults to all top-level home folders.
 Environment=BACKUP_SECTIONS=
-ExecStart=/usr/bin/env bash /home/vivi/pixelated/scripts/backup/backup-home-vivi.sh
+ExecStart=/usr/bin/env bash ${PIXELATED_WORKSPACE}/scripts/backup/backup-home-vivi.sh
 Restart=on-failure
 RestartSec=3m
 StandardOutput=journal

@@ -11,6 +11,7 @@ from ai.evals.diagnosis_arena import (
     Difficulty,
     EvaluationReport,
     GeneratedDiagnosis,
+    HeuristicJudge,
     JudgmentResult,
     Leaderboard,
     OpenAIBenchmarkPipeline,
@@ -23,6 +24,11 @@ from ai.evals.diagnosis_arena import (
 )
 
 FIXTURE = Path("ai/evals/diagnosis_arena/fixtures/seed_cases.jsonl")
+
+
+def _fixture_line_count() -> int:
+    with FIXTURE.open(encoding="utf-8") as handle:
+        return sum(1 for _ in handle)
 
 
 def mock_producer(label):
@@ -69,8 +75,6 @@ class TestBenchmark:
 
 class TestJudge:
     def test_heuristic_identical(self):
-        from ai.evals.diagnosis_arena.judge import HeuristicJudge
-
         judge = HeuristicJudge()
         case = case_from_dict(
             {
@@ -147,7 +151,7 @@ class TestErrorTaxonomy:
 
 class TestPipeline:
     def test_multi_system_run(self):
-        if not FIXTURE.exists() or len(open(FIXTURE, encoding="utf-8").readlines()) < 10:
+        if not FIXTURE.exists() or _fixture_line_count() < 10:
             pytest.skip("need fixture with >=10 cases")
         benchmark = DiagnosisArenaBenchmark.from_jsonl(FIXTURE)
         systems = {
@@ -165,7 +169,7 @@ class TestPipeline:
         assert leaderboard.rank("baseline") >= 1
 
     def test_reports_written(self, tmp_path):
-        if not FIXTURE.exists() or len(open(FIXTURE, encoding="utf-8").readlines()) < 10:
+        if not FIXTURE.exists() or _fixture_line_count() < 10:
             pytest.skip("need fixture with >=10 cases")
         benchmark = DiagnosisArenaBenchmark.from_jsonl(FIXTURE)
         pipeline = OpenAIBenchmarkPipeline(
@@ -174,7 +178,7 @@ class TestPipeline:
             formats=(ResponseFormat.OPEN_ENDED,),
         )
         pipeline.run()
-        outputs = pipeline.write_reports(tmp_path)
+        pipeline.write_reports(tmp_path)
         assert (tmp_path / "leaderboard.md").exists()
         assert (tmp_path / "leaderboard.json").exists()
 

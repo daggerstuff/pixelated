@@ -149,9 +149,9 @@ Build the client-side/agent-side self-reflection and learning logic that analyze
 
 ### Atlassian & Code Linkages
 - **Primary Source Code**:
-  - Reflection client: `ai/memory/reflection_memory.py`
-  - Prompts & Prompts Provider: `ai/memory/reflection_prompts.py`, `ai/memory/reflection_prompt_provider.py`
-  - Subagent Handler: `ai/memory/reflection_subagent.py`
+  - Reflection client: `ai/research/reflection_memory.py`
+  - Prompts & Prompts Provider: `ai/research/reflection_prompts.py`, `ai/research/reflection_prompt_provider.py`
+  - Subagent Handler: `ai/research/reflection_subagent.py`
 
 ### Verification & Testing Checklist
 - [ ] **Unit and Integration Tests**: Run `uv run pytest ai/tests/test_reflection_memory.py` and verify all reflection generation, parsing, and update tests pass.

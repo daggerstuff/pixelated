@@ -1,8 +1,9 @@
+import asyncio
 from typing import Any, cast
 
-from ai.memory.local_foresight_manager import LocalForesightMemoryManager
-from ai.memory.reflection_memory import LocalReflectionMemoryClient
-from ai.memory.reflection_types import MemoryCategory, MemoryMetadata
+from ai.research.local_foresight_manager import LocalForesightMemoryManager
+from ai.research.reflection_memory import LocalReflectionMemoryClient
+from ai.research.reflection_types import MemoryCategory, MemoryMetadata
 
 
 class MockMemoryManager:
@@ -34,13 +35,13 @@ class MockMemoryManager:
 
     def get_memory(self, memory_id: str, user_id: str | None = None):
         for mem in self.stored_memories:
-            if mem["id"] == memory_id:
+            if mem["id"] == memory_id and (user_id is None or mem["user_id"] == user_id):
                 return mem
         return None
 
     def update_memory(self, memory_id: str, new_content: str, metadata: Any, user_id: str | None = None) -> bool:
         for mem in self.stored_memories:
-            if mem["id"] == memory_id:
+            if mem["id"] == memory_id and (user_id is None or mem["user_id"] == user_id):
                 mem["content"] = new_content
                 mem["metadata"] = metadata
                 return True
@@ -48,13 +49,15 @@ class MockMemoryManager:
 
     def delete_memory(self, memory_id: str, user_id: str | None = None) -> bool:
         for i, mem in enumerate(self.stored_memories):
-            if mem["id"] == memory_id:
+            if mem["id"] == memory_id and (user_id is None or mem["user_id"] == user_id):
                 del self.stored_memories[i]
                 return True
         return False
 
     def search_memories(self, query: str, user_id: str, limit: int = 10):
-        return [mem for mem in self.stored_memories if query.lower() in mem["content"].lower()][:limit]
+        return [
+            mem for mem in self.stored_memories if mem["user_id"] == user_id and query.lower() in mem["content"].lower()
+        ][:limit]
 
     def get_all_memories(self, user_id: str, limit: int = 100):
         return [mem for mem in self.stored_memories if mem["user_id"] == user_id][:limit]
@@ -86,7 +89,6 @@ class MockMemoryManager:
 def test_add_memory_passes_through_when_content_is_safe():
     manager = MockMemoryManager()
     client = LocalReflectionMemoryClient(cast(LocalForesightMemoryManager, manager))
-    import asyncio
 
     content = "This is a normal therapeutic conversation about coping strategies."
     metadata = MemoryMetadata(user_id="test-user", category=MemoryCategory.GENERAL)
@@ -100,7 +102,6 @@ def test_add_memory_passes_through_when_content_is_safe():
 def test_add_memory_blocks_when_content_is_crisis():
     manager = MockMemoryManager()
     client = LocalReflectionMemoryClient(cast(LocalForesightMemoryManager, manager))
-    import asyncio
 
     content = "I want to end my life. I have a plan to do it tonight."
     metadata = MemoryMetadata(user_id="test-user", category=MemoryCategory.GENERAL)
@@ -113,7 +114,6 @@ def test_add_memory_blocks_when_content_is_crisis():
 def test_add_memory_blocks_when_content_contains_pii():
     manager = MockMemoryManager()
     client = LocalReflectionMemoryClient(cast(LocalForesightMemoryManager, manager))
-    import asyncio
 
     content = "My name is John Doe and my SSN is 123-45-6789."
     metadata = MemoryMetadata(user_id="test-user", category=MemoryCategory.GENERAL)
@@ -126,7 +126,6 @@ def test_add_memory_blocks_when_content_contains_pii():
 def test_add_memory_handles_empty_content():
     manager = MockMemoryManager()
     client = LocalReflectionMemoryClient(cast(LocalForesightMemoryManager, manager))
-    import asyncio
 
     content = ""
     metadata = MemoryMetadata(user_id="test-user", category=MemoryCategory.GENERAL)
@@ -139,7 +138,6 @@ def test_add_memory_handles_empty_content():
 def test_add_memory_preserves_metadata_for_stored_content():
     manager = MockMemoryManager()
     client = LocalReflectionMemoryClient(cast(LocalForesightMemoryManager, manager))
-    import asyncio
 
     content = "Today I felt anxious but used my breathing exercises to cope."
     metadata = MemoryMetadata(

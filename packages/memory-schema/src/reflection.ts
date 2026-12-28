@@ -3,7 +3,7 @@
  *
  * Canonicalizes shapes that previously drifted across:
  * - src/lib/memory/reflection/reflexion.ts
- * - ai/memory/reflection_subagent.py
+ * - ai/research/reflection_subagent.py
  * - src/lib/memory/reprioritization_engine.ts
  *
  * PIX-3897 / PIX-1914 (Sprint 4: Reflection & Learning)

@@ -6,13 +6,13 @@ After=network.target
 Type=simple
 User=vivi
 Group=vivi
-WorkingDirectory=/home/vivi/pixelated
-Environment="PYTHONPATH=/home/vivi/pixelated"
+WorkingDirectory=~
+Environment="HOME=/home/vivi"
 Environment="HETZNER_S3_ACCESS_KEY=YOUR_ACCESS_KEY"
 Environment="HETZNER_S3_SECRET_KEY=YOUR_SECRET_KEY"
 Environment="HETZNER_S3_ENDPOINT=https://hel1.your-objectstorage.com"
 Environment="HETZNER_S3_BUCKET=pixel-data"
-ExecStart=/home/vivi/.local/bin/uv run python -u /home/vivi/pixelated/scripts/data/process_all_s3_full_pipeline.py
+ExecStart=/usr/bin/env bash -c 'cd ~/pixelated && export PYTHONPATH=~/pixelated && exec /home/vivi/.local/bin/uv run python -u ~/pixelated/scripts/data/process_all_s3_full_pipeline.py'
 StandardOutput=append:/tmp/s3_processing_service.log
 StandardError=append:/tmp/s3_processing_service.log
 Restart=on-failure

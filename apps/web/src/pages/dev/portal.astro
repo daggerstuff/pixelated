@@ -1,6 +1,10 @@
 ---
 // MANDATE: Live Registry Stats for Task D.1
 // In Astro, this server-side script runs at build/request time
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import process from 'node:process'
+
 import sqlite3 from 'better-sqlite3'
 
 import Button from '../../components/ui/Button.astro'
@@ -9,18 +13,29 @@ import CardContent from '../../components/ui/CardContent.astro'
 import CardHeader from '../../components/ui/CardHeader.astro'
 import CardTitle from '../../components/ui/CardTitle.astro'
 import Layout from '../../layouts/Layout.astro'
-const db = new sqlite3(
-  '/home/vivi/pixelated/ai/training_corpus/assets/registry.db',
-)
-const stats = db
-  .prepare(
-    'SELECT COUNT(*) as shards, SUM(total_records) as records FROM sources',
-  )
-  .get()
-db.close()
-
-const totalShards = stats.shards
-const totalRecords = stats.records
+const registryDbPath =
+  process.env.PIXELATED_REGISTRY_DB ??
+  resolve(process.cwd(), 'ai/training_corpus/assets/registry.db')
+// The registry database is a build artifact: it ships with the image that renders
+// this page, or PIXELATED_REGISTRY_DB points at one. A deployment without either
+// renders the portal with an explicit notice instead of a sqlite open error.
+const registryDbReady = existsSync(registryDbPath)
+let totalShards: number | null = null
+let totalRecords: number | null = null
+if (registryDbReady) {
+  const db = new sqlite3(registryDbPath, { readonly: true })
+  try {
+    const stats = db
+      .prepare(
+        'SELECT COUNT(*) as shards, COALESCE(SUM(total_records), 0) as records FROM sources',
+      )
+      .get()
+    totalShards = stats.shards
+    totalRecords = stats.records
+  } finally {
+    db.close()
+  }
+}
 const sdkVersion = '0.42.0-beta'
 ---
 
@@ -41,9 +56,11 @@ const sdkVersion = '0.42.0-beta'
           <CardTitle>Corpus Metrics</CardTitle>
         </CardHeader>
         <CardContent>
-          <div class="text-3xl font-bold">{totalRecords.toLocaleString()}</div>
+          <div class="text-3xl font-bold">
+            {totalRecords?.toLocaleString() ?? 'not configured'}
+          </div>
           <p class="text-sm text-muted-foreground">Records Tracked</p>
-          <div class="mt-4 text-2xl font-semibold">{totalShards}</div>
+          <div class="mt-4 text-2xl font-semibold">{totalShards ?? '—'}</div>
           <p class="text-sm text-muted-foreground">S3 Shards Linked</p>
         </CardContent>
       </Card>
