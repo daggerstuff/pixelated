@@ -4,7 +4,7 @@ import type { APIRoute } from 'astro'
 
 import { resolveInternalUserId } from '@/lib/auth/internal-identity'
 import { getSession } from '@/lib/auth/session'
-import { query } from '@/lib/db'
+import { query, transaction } from '@/lib/db'
 
 type Snapshot = {
   tenant: string
@@ -57,11 +57,34 @@ function restoredDatabase(release: string): string | null {
     ? database
     : null
 }
+function coachEndpoint(): string | null {
+  const upstream = process.env['COACH_UPSTREAM_URL']
+  if (upstream === undefined)
+    return import.meta.env.DEV ? 'http://127.0.0.1:18732/coach' : null
+  try {
+    const url = new URL(upstream)
+    if (
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      url.pathname !== '/' ||
+      url.protocol !== 'https:'
+    )
+      return null
+    return `${url.origin}/coach`
+  } catch {
+    return null
+  }
+}
 const handle: APIRoute = async ({ request, params }) => {
   const release = process.env['COACH_RELEASE'],
-    key = process.env['COACH_LOCAL_KEY']
+    key = process.env['COACH_LOCAL_KEY'],
+    canary = process.env['COACH_CANARY'] === '1',
+    endpoint = coachEndpoint()
   if (
-    !import.meta.env.DEV ||
+    (!import.meta.env.DEV && !canary) ||
+    !endpoint ||
     !release ||
     !/^[a-f0-9]{64}$/.test(release) ||
     !key ||
@@ -78,7 +101,22 @@ const handle: APIRoute = async ({ request, params }) => {
   const id = params['sessionId']
   if (!id || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))
     return reply(400)
-  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15000)])
+  const deadline = new Date(Date.now() + 15_000)
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
+  const write = <T extends import('pg').QueryResultRow>(
+    sql: string,
+    args: string[],
+  ) =>
+    transaction(async (client) => {
+      signal.throwIfAborted()
+      const remaining = deadline.getTime() - Date.now()
+      if (remaining <= 0) throw new Error('Coach deadline exceeded')
+      await client.query("SELECT set_config('statement_timeout', $1, true)", [
+        String(Math.min(remaining, 2000)),
+      ])
+      signal.throwIfAborted()
+      return client.query<T>(sql, args)
+    })
   async function run() {
     if (restored !== null) {
       const binding = await query<{ database: string }>(
@@ -102,12 +140,12 @@ const handle: APIRoute = async ({ request, params }) => {
     const scope = [...args, snap.tenant, snap.epoch, snap.revision]
     const ticket = crypto.randomUUID()
     signal.throwIfAborted()
-    const claim = await query<{ ticket: string }>(
+    const claim = await write<{ ticket: string }>(
       `INSERT INTO coach_result(session_id,tenant,epoch,revision,release,ticket,lease)
-    SELECT c.session_id,c.tenant,c.epoch,c.revision,c.release,$7,now()+interval '30 seconds' ${same}
+    SELECT c.session_id,c.tenant,c.epoch,c.revision,c.release,$7,$8::timestamptz ${same} AND clock_timestamp()<$8::timestamptz
     ON CONFLICT(session_id,tenant,epoch,revision,release) DO UPDATE SET ticket=excluded.ticket,lease=excluded.lease
-    WHERE coach_result.skill IS NULL AND coach_result.lease<now() RETURNING ticket`,
-      [...scope, ticket],
+    WHERE coach_result.skill IS NULL AND coach_result.lease<=clock_timestamp() AND excluded.lease>clock_timestamp() RETURNING ticket`,
+      [...scope, ticket, deadline.toISOString()],
     )
     if (!claim.rows.length) {
       const saved = (
@@ -126,17 +164,22 @@ const handle: APIRoute = async ({ request, params }) => {
         text: t.text,
       })),
     ]
-    const response = await fetch('http://127.0.0.1:18732/coach', {
+    const response = await fetch(endpoint, {
       method: 'POST',
       signal,
-      redirect: 'error',
+      // workerd rejects 'error' without the fetch_redirect_error flag; 'manual'
+      // still never follows redirects and non-2xx is refused below.
+      redirect: 'manual',
       headers: {
         'Authorization': `Bearer ${key}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ release, turns }),
     })
-    if (!response.ok) return reply(503)
+    if (!response.ok) {
+      console.error('[coach] upstream rejected', response.status)
+      return reply(503)
+    }
     const a: unknown = await response.json()
     if (
       !a ||
@@ -150,11 +193,12 @@ const handle: APIRoute = async ({ request, params }) => {
     const turn = snap.turns.find((_, i) => a.turn === `t${i}`)
     if (!turn) return reply(502)
     signal.throwIfAborted()
-    const result = await query<Answer>(
+    const result = await write<Answer>(
       `UPDATE coach_result r SET turn_id=$8,skill=$9 ${same}
     AND r.session_id=c.session_id AND r.tenant=c.tenant AND r.epoch=c.epoch AND r.revision=c.revision
-    AND r.release=c.release AND r.ticket=$7 AND r.lease>now() AND r.skill IS NULL RETURNING r.turn_id,r.skill`,
-      [...scope, ticket, turn.id, a.skill],
+    AND r.release=c.release AND r.ticket=$7 AND r.lease>clock_timestamp()
+    AND clock_timestamp()<$10::timestamptz AND r.skill IS NULL RETURNING r.turn_id,r.skill`,
+      [...scope, ticket, turn.id, a.skill, deadline.toISOString()],
     )
     if (!result.rows.length) return reply(409)
     const row = (
@@ -176,7 +220,11 @@ const handle: APIRoute = async ({ request, params }) => {
           })
       }),
     ])
-  } catch {
+  } catch (error) {
+    console.error(
+      '[coach] upstream failed',
+      error instanceof Error ? error.name : 'unknown',
+    )
     return reply(signal.aborted ? 504 : 503)
   }
 }

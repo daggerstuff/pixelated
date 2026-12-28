@@ -3,8 +3,13 @@ import { createHash } from 'node:crypto'
 import { expect, it, vi, beforeEach } from 'vitest'
 
 import { POST, GET } from '../[sessionId]/coach'
-const m = vi.hoisted(() => ({ db: vi.fn(), send: vi.fn(), auth: vi.fn() }))
-vi.mock('@/lib/db', () => ({ query: m.db }))
+const m = vi.hoisted(() => ({
+  db: vi.fn(),
+  send: vi.fn(),
+  auth: vi.fn(),
+  tx: vi.fn(),
+}))
+vi.mock('@/lib/db', () => ({ query: m.db, transaction: m.tx }))
 vi.mock('@/lib/auth/session', () => ({ getSession: m.auth }))
 vi.mock('@/lib/auth/internal-identity', () => ({
   resolveInternalUserId: async (user: { id?: string }) => user.id ?? 'internal',
@@ -28,6 +33,12 @@ const snap = {
 const rows = (...items: unknown[]) => ({ rows: items })
 beforeEach(() => {
   vi.resetAllMocks()
+  m.tx.mockImplementation((run) =>
+    run({
+      query: (sql: string, args: unknown[]) =>
+        sql.includes('set_config') ? Promise.resolve(rows()) : m.db(sql, args),
+    }),
+  )
   vi.stubEnv('COACH_RELEASE', 'a'.repeat(64))
   vi.stubEnv('COACH_LOCAL_KEY', crypto.randomUUID())
   vi.stubGlobal('fetch', m.send)
@@ -53,6 +64,48 @@ it.each([
     }
   },
 )
+it.each([
+  ['missing canary flag', { COACH_UPSTREAM_URL: 'https://coach.example.test' }],
+  [
+    'http upstream',
+    { COACH_CANARY: '1', COACH_UPSTREAM_URL: 'http://coach.example.test' },
+  ],
+  [
+    'path upstream',
+    {
+      COACH_CANARY: '1',
+      COACH_UPSTREAM_URL: 'https://coach.example.test/api',
+    },
+  ],
+  ['missing upstream', { COACH_CANARY: '1' }],
+] as const)(
+  'denies both request paths before auth in production when %s',
+  async (_name, env) => {
+    vi.stubEnv('DEV', false)
+    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value)
+    try {
+      expect((await GET(ctx('GET'))).status).toBe(404)
+      expect((await POST(ctx())).status).toBe(404)
+      expect(m.auth).not.toHaveBeenCalled()
+      expect(m.send).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  },
+)
+it('serves production canary requests through the pinned https upstream', async () => {
+  vi.stubEnv('DEV', false)
+  vi.stubEnv('COACH_CANARY', '1')
+  vi.stubEnv('COACH_UPSTREAM_URL', 'https://coach.example.test/')
+  m.db.mockResolvedValue(rows())
+  try {
+    expect((await GET(ctx('GET'))).status).toBe(404)
+    expect(m.auth).toHaveBeenCalledTimes(1)
+    expect(m.send).not.toHaveBeenCalled()
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
 it.each([
   'missing',
   'stale',
@@ -205,9 +258,30 @@ it.skipIf(process.env['COACH_SQL_TEST'] !== '1')(
       m.db.mockImplementation((sql: string, args: unknown[]) =>
         db.query(sql, args),
       )
+      m.tx.mockImplementation(async (run) => {
+        await db.query('BEGIN')
+        try {
+          const result = await run(db)
+          await db.query('COMMIT')
+          return result
+        } catch (error) {
+          await db.query('ROLLBACK')
+          throw error
+        }
+      })
       const login = (who: string) =>
         m.auth.mockResolvedValue({ user: { id: who } })
       login(trainee)
+      await writer.query('BEGIN; LOCK coach_result IN ACCESS EXCLUSIVE MODE')
+      try {
+        expect((await POST(ctx())).status).toBe(503)
+        expect(m.send).not.toHaveBeenCalled()
+      } finally {
+        await writer.query('ROLLBACK')
+      }
+      expect((await db.query('SHOW statement_timeout')).rows[0]).toEqual({
+        statement_timeout: '3s',
+      })
       for (const change of [
         'UPDATE coach_assignment SET revoked=true',
         `INSERT INTO training_session_messages(session_id,therapist_id,content) SELECT session_id,trainee,'Next' FROM coach_assignment`,
@@ -222,6 +296,11 @@ it.skipIf(process.env['COACH_SQL_TEST'] !== '1')(
           await vi.waitFor(() => expect(m.send).toHaveBeenCalledTimes(1))
           expect((await POST(ctx())).status).toBe(409)
           expect(m.send).toHaveBeenCalledTimes(1)
+          const lease = await writer.query<{ bounded: boolean }>(
+            `SELECT lease <= clock_timestamp() + interval '15 seconds' AS bounded
+             FROM coach_result WHERE lease > clock_timestamp()`,
+          )
+          expect(lease.rows).toContainEqual({ bounded: true })
           await writer.query(change)
         } finally {
           gate.resolve()
