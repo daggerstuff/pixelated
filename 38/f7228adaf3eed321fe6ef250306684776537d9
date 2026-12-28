@@ -1,0 +1,81 @@
+scripts/testing/run-coach-stop-rehearsal-thunder.sh
+  s_1a76db56c3e4f9::t_988912fd6ccdae 1-168
+scripts/testing/coach-canary-deployed.py
+  s_3b27505665929f::t_b4142d8992e319 121-218,235,264-265,267-270,276,297,303,306,308-309,311-314,323,326,332,336,343
+  s_3b27505665929f::t_8e7353775e98dd 118-120
+  s_3b27505665929f::t_e94c11a5999511 219-221,232-234
+  s_3b27505665929f::t_c277ee911698ab 236-238,261-263
+  s_3b27505665929f::t_838f733a6419ab 266
+  s_3b27505665929f::t_cbb1179df47500 271-275
+  s_3b27505665929f::t_2c76e54bea4792 277-279,294-296
+  s_3b27505665929f::t_a3eb361c875faa 298-302
+  s_3b27505665929f::t_627096aedb0c8b 304-305
+  s_3b27505665929f::t_7800896c3e6c34 307
+  s_3b27505665929f::t_ba545f56a274ea 310
+  s_3b27505665929f::t_814d40b8867844 315-317,320-322
+  s_3b27505665929f::t_4976b2f23f8910 324-325
+  s_3b27505665929f::t_ca96486cbadea7 327-331
+  s_3b27505665929f::t_252ff6d4814ba9 333-335
+  s_3b27505665929f::t_01982ab6a7d098 337-342
+  s_3b27505665929f::t_71302ee4341b7e 344-346
+scripts/testing/coach-confirmation-protocol.py
+  s_3b27505665929f::t_fd05753abe44ec 1-154
+scripts/testing/coach-open-gates.py
+  s_f9fa19850ccdd6::t_356112eed05229 1-157
+scripts/testing/coach-operations-owners.py
+  s_3b27505665929f::t_db88f1b7265663 1-125
+scripts/testing/coach-retention-approval.py
+  s_3b27505665929f::t_b5f2cf8b75684b 1-140
+scripts/testing/run_empathy_style_validation.py
+  s_28be09c59334dc::t_ca159b4d3df60f 12-13
+scripts/testing/test_coach_authorization.py
+  s_f9fa19850ccdd6::t_7c1459fab94aaa 1-147
+scripts/testing/test_coach_confirmation_protocol.py
+  s_f9fa19850ccdd6::t_f5c8ef4b078fd4 1-139
+scripts/testing/test_coach_open_gates.py
+  s_f9fa19850ccdd6::t_1533c41415d0d2 1-101
+scripts/testing/test_coach_operations_owners.py
+  s_3b27505665929f::t_87f7848d0958b6 1-115
+scripts/testing/test_coach_retention_approval.py
+  s_3b27505665929f::t_09354de01ff4d3 1-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "38f7228adaf3eed321fe6ef250306684776537d9",
+  "prompts": {},
+  "sessions": {
+    "s_1a76db56c3e4f9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b553-803c-77b1-a354-5e12432e35f7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_28be09c59334dc": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "9efcbf84-fa43-46f0-b97d-be3b7f8e72a6",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_3b27505665929f": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "65416dd3-83a4-467a-b068-3cb8c69ea87b",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_f9fa19850ccdd6": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "9b1b56e2-d8aa-49f7-8d14-744b54bc1f1b",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
