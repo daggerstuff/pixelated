@@ -215,7 +215,7 @@ overrides:
   # oxc-resolver: the dev bump moved the direct dependency to 11.25.1 while a
   # transitive consumer still pinned 11.25.0, so the lock carried both copies and
   # every platform binding twice. One pin collapses the family.
-  oxc-resolver: "11.25.1"
+  oxc-resolver: '11.25.1'
   # rollup 5: every 4.x consumer moves with the root devDependency, so the lock carries
   # 2.80.0 (the spectral bundler's exact pin) and one 5.x only. Scoped to the 4.71.0
   # resolution so the spectral chain keeps its rollup 2; 5.2.1 is the newest the
