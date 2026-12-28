@@ -1,0 +1,29 @@
+tests/unit/ai/test_training_corpus_experiments.py
+  s_4b1b08c90b7c84::t_cc27d9b6a76a13 584,587-588
+  s_4b1b08c90b7c84::t_9e58f8fe46a435 92
+  s_4b1b08c90b7c84::t_cb22b6f8333491 80,82-83
+tests/unit/ai/test_training_corpus_builder.py
+  s_4b1b08c90b7c84::t_57af747fccc6dc 479-480,486-487
+  s_4b1b08c90b7c84::t_da6dab63133b54 794-795
+  s_4b1b08c90b7c84::t_5184df6ebf4b93 501,503
+  s_4b1b08c90b7c84::t_23274ab49993a8 266-267
+  s_4b1b08c90b7c84::t_d133cc2769285f 565
+  s_4b1b08c90b7c84::t_7e651695523fb4 298-299,303
+  s_4b1b08c90b7c84::t_feb81b170b5dd1 225-226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2947d1c1b06cf3080d02304ce2d613cac479c251",
+  "prompts": {},
+  "sessions": {
+    "s_4b1b08c90b7c84": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "08307a29-1c23-44c4-b35b-51e76d3aedce",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
