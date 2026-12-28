@@ -214,6 +214,24 @@ jobs:
           tar --extract --gzip --file artifact/cf-deploy-*.tar.gz --directory .cloudflare/output
           test -f .cloudflare/output/v1/workers/default/worker.config.json || { echo "::error::worker.config.json missing from artifact"; exit 1; }
 
+      # Coach pilot (allowlisted_pilot_cohort, window 2026-12-28 to
+      # 2027-01-25 UTC per authorization-decision-2026-12-27): add the
+      # non-secret coach vars to the Build Output config so the deployed
+      # Worker serves the coach route gated on the named tunnel upstream.
+      - name: Add coach pilot vars to Worker config
+        run: |
+          node --input-type=module -e '
+          import { readFileSync, writeFileSync } from "node:fs";
+          const p = ".cloudflare/output/v1/workers/default/worker.config.json";
+          const cfg = JSON.parse(readFileSync(p, "utf8"));
+          cfg.env ??= {};
+          cfg.env.COACH_CANARY = { type: "text", value: "1" };
+          cfg.env.COACH_UPSTREAM_URL = { type: "text", value: "https://coach-pilot.pixelatedempathy.com" };
+          cfg.env.COACH_RELEASE = { type: "text", value: "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3" };
+          writeFileSync(p, JSON.stringify(cfg, null, 2));
+          console.log("coach pilot vars added:", Object.keys(cfg.env).filter((k) => k.startsWith("COACH")).join(","));
+          '
+
       # The deploy token carries Workers Scripts:Edit but not Workers
       # Routes:Edit, so the deploy never writes routes. They are static and
       # already live, so assert them read-only against the API before the
@@ -261,6 +279,13 @@ jobs:
           CF_WORKER_SLACK_WEBHOOK_URL: ${{ secrets.CF_WORKER_SLACK_WEBHOOK_URL }}
           CF_WORKER_UPSTASH_REDIS_REST_TOKEN: ${{ secrets.CF_WORKER_UPSTASH_REDIS_REST_TOKEN }}
           CF_WORKER_UPSTASH_REDIS_REST_URL: ${{ secrets.CF_WORKER_UPSTASH_REDIS_REST_URL }}
+          # Coach pilot (release 63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3):
+          # the listener bearer key (COACH_LOCAL_KEY) is the only coach secret;
+          # CANARY, UPSTREAM_URL and RELEASE are non-secret vars set in the
+          # Build Output below. UPSTREAM_URL targets the named tunnel
+          # coach-pilot (4c897208-8e47-49e3-be83-5021a9878cce), which the
+          # pilot L40 listener connects to from the Thunder host.
+          CF_WORKER_COACH_LOCAL_KEY: ${{ secrets.CF_WORKER_COACH_LOCAL_KEY }}
           CF_WORKER_AUTH0_AUDIENCE: ${{ secrets.CF_WORKER_AUTH0_AUDIENCE }}
           CF_WORKER_AUTH0_CALLBACK_URL: ${{ secrets.CF_WORKER_AUTH0_CALLBACK_URL }}
           CF_WORKER_AUTH0_CLIENT_ID: ${{ secrets.CF_WORKER_AUTH0_CLIENT_ID }}
