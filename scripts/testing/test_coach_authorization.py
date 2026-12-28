@@ -3,6 +3,7 @@ import runpy
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -13,15 +14,17 @@ TEMPLATE = ROOT / "docs/production-ready/authorization-decision.template.json"
 LEDGER = ROOT / "docs/production-ready/release.json"
 
 
-def no_go_ledger():
+def no_go_ledger() -> dict[str, Any]:
     """Repo ledger pinned to its pre-activation NO-GO state for validator tests."""
-    ledger = json.loads(LEDGER.read_text())
+    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
     ledger["external_interactive"] = "NO-GO"
     ledger.pop("external_interactive_activation", None)
     return ledger
 
 
-def record(decision, tmp_path, ledger="no-go"):
+def record(
+    decision: dict[str, Any], tmp_path: Path, ledger: dict[str, Any] | str | None = "no-go"
+) -> subprocess.CompletedProcess[str]:
     ledger_path = LEDGER
     if ledger is not None:
         if ledger == "no-go":
@@ -38,7 +41,7 @@ def record(decision, tmp_path, ledger="no-go"):
     )
 
 
-def valid():
+def valid() -> dict[str, Any]:
     return {
         "schema": "pixelated-coach-authorization-v1",
         "decision_id": "auth-2026-12-27-01",
@@ -69,8 +72,8 @@ def valid():
     }
 
 
-def test_template_is_valid_json_and_pinned():
-    template = json.loads(TEMPLATE.read_text())
+def test_template_is_valid_json_and_pinned() -> None:
+    template: dict[str, Any] = json.loads(TEMPLATE.read_text())
     assert template.keys() == set(TOOL["FIELDS"])
     assert template["release"] == TOOL["EXPECTED_RELEASE"]
     assert template["candidate"] == TOOL["EXPECTED_CANDIDATE"]
@@ -81,13 +84,13 @@ def test_template_is_valid_json_and_pinned():
 
 
 @pytest.mark.parametrize("decision", ["approve", "reject", "defer"])
-def test_decision(tmp_path, decision):
+def test_decision(tmp_path: Path, decision: str) -> None:
     result = record({**valid(), "decision": decision}, tmp_path)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["state"] == "authorization_record_valid"
 
 
-def test_blank_template_rejected(tmp_path):
+def test_blank_template_rejected(tmp_path: Path) -> None:
     result = record(json.loads(TEMPLATE.read_text()), tmp_path)
     assert result.returncode == 1
     assert "blank or incomplete decision record" in result.stderr
@@ -106,7 +109,7 @@ def test_blank_template_rejected(tmp_path):
         ("decision_id", "bad id"),
     ],
 )
-def test_invalid_field(tmp_path, field, value):
+def test_invalid_field(tmp_path: Path, field: str, value: str) -> None:
     result = record({**valid(), field: value}, tmp_path)
     assert result.returncode == 1
 
@@ -119,28 +122,28 @@ def test_invalid_field(tmp_path, field, value):
         ({"start": "", "end": "2027-01-29", "timezone": "UTC"}, "blank or incomplete"),
     ],
 )
-def test_invalid_window(tmp_path, window, message):
+def test_invalid_window(tmp_path: Path, window: dict[str, str], message: str) -> None:
     decision = {**valid(), "exposure_window": window}
     result = record(decision, tmp_path)
     assert result.returncode == 1
     assert message in result.stderr
 
 
-def test_duplicate_authority_rejected(tmp_path):
+def test_duplicate_authority_rejected(tmp_path: Path) -> None:
     decision = {**valid(), "disable_authority": {**valid()["disable_authority"], "backup": "Fixture Primary"}}
     result = record(decision, tmp_path)
     assert result.returncode == 1
     assert "different people" in result.stderr
 
 
-def test_non_no_go_ledger_rejected(tmp_path):
-    ledger = json.loads(LEDGER.read_text())
+def test_non_no_go_ledger_rejected(tmp_path: Path) -> None:
+    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
     result = record(valid(), tmp_path, {**ledger, "external_interactive": "GO"})
     assert result.returncode == 1
     assert "NO-GO" in result.stderr
 
 
-def test_duplicate_key():
+def test_duplicate_key() -> None:
     raw = json.dumps(valid())
     raw = raw[:-1] + ', "decision": "approve"}'
     with pytest.raises(ValueError, match="duplicate JSON key"):

@@ -4,7 +4,7 @@ import type { APIRoute } from 'astro'
 
 import { resolveInternalUserId } from '@/lib/auth/internal-identity'
 import { getSession } from '@/lib/auth/session'
-import { query, transaction } from '@/lib/db'
+import { query, transaction, type QueryResultRow } from '@/lib/db'
 
 type Snapshot = {
   tenant: string
@@ -103,10 +103,7 @@ const handle: APIRoute = async ({ request, params }) => {
     return reply(400)
   const deadline = new Date(Date.now() + 15_000)
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
-  const write = <T extends import('pg').QueryResultRow>(
-    sql: string,
-    args: string[],
-  ) =>
+  const write = <T extends QueryResultRow>(sql: string, args: string[]) =>
     transaction(async (client) => {
       signal.throwIfAborted()
       const remaining = deadline.getTime() - Date.now()

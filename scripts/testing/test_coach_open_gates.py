@@ -2,19 +2,22 @@ import json
 import runpy
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 SCRIPT = Path(__file__).with_name("coach-open-gates.py")
 ROOT = Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "docs/production-ready/release.json"
 
 
-def fixture_valid(name):
+def fixture_valid(name: str) -> dict[str, Any]:
     module = runpy.run_path(str(Path(__file__).with_name(name)))
-    return module["valid"]()
+    valid_fn: Callable[[], dict[str, Any]] = module["valid"]
+    return valid_fn()
 
 
-def run(tmp_path, ledger=None, **records):
+def run(tmp_path: Path, ledger: dict[str, Any] | None = None, **records: Any) -> dict[str, Any]:
     ledger_path = LEDGER
     if ledger is not None:
         ledger_path = tmp_path / "release.json"
@@ -26,13 +29,14 @@ def run(tmp_path, ledger=None, **records):
         args += [f"--{kind}", str(path)]
     result = subprocess.run(args, capture_output=True, check=False, text=True)
     assert result.returncode == 0, result.stderr
-    return json.loads(result.stdout)
+    report: dict[str, Any] = json.loads(result.stdout)
+    return report
 
 
-def open_gates_ledger():
+def open_gates_ledger() -> dict[str, Any]:
     """Baseline ledger with all three human gates unknown and interactive use
     still NO-GO, for aggregator flow tests."""
-    ledger = json.loads(LEDGER.read_text())
+    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
     ledger["external_interactive"] = "NO-GO"
     ledger.pop("external_interactive_activation", None)
     for gate in ("rights_privacy", "confirmation", "authorization"):
@@ -40,7 +44,7 @@ def open_gates_ledger():
     return ledger
 
 
-def test_missing_records_report_actions(tmp_path):
+def test_missing_records_report_actions(tmp_path: Path) -> None:
     report = run(tmp_path, ledger=open_gates_ledger())
     assert report["external_interactive"] == "NO-GO"
     assert report["closed"] == []
@@ -55,7 +59,7 @@ def test_missing_records_report_actions(tmp_path):
     assert gates["authorization"]["next"]
 
 
-def test_valid_records_without_ledger_update(tmp_path):
+def test_valid_records_without_ledger_update(tmp_path: Path) -> None:
     report = run(
         tmp_path,
         ledger=open_gates_ledger(),
@@ -76,16 +80,18 @@ def test_valid_records_without_ledger_update(tmp_path):
     assert report["closed"] == []
 
 
-def test_rejected_record_reason(tmp_path):
-    blank = json.loads((ROOT / "docs/production-ready/authorization-decision.template.json").read_text())
+def test_rejected_record_reason(tmp_path: Path) -> None:
+    blank: dict[str, Any] = json.loads(
+        (ROOT / "docs/production-ready/authorization-decision.template.json").read_text()
+    )
     report = run(tmp_path, authorization=blank)
     decision = report["gates"]["authorization"]["decision"]
     assert decision["state"] == "rejected"
     assert "blank or incomplete" in decision["reason"]
 
 
-def test_closed_ledger_reports_closed(tmp_path):
-    ledger = json.loads(LEDGER.read_text())
+def test_closed_ledger_reports_closed(tmp_path: Path) -> None:
+    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
     ledger["gates"]["rights_privacy"]["state"] = "pass"
     ledger["gates"]["confirmation"]["state"] = "pass"
     ledger["gates"]["authorization"]["state"] = "pass"

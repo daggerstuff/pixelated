@@ -5,6 +5,7 @@ import json
 import re
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
 EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
@@ -55,21 +56,21 @@ FIELDS = (
 )
 
 
-def unique(pairs):
+def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     if len(dict(pairs)) != len(pairs):
         raise ValueError("duplicate JSON key")
     return dict(pairs)
 
 
-def _texts(record):
+def _texts(record: dict[str, Any]) -> None:
     for name in TEXT_FIELDS:
         value = record.get(name)
         if not isinstance(value, str) or not value.strip():
             raise ValueError("blank or incomplete protocol record: fill every required field from the signed protocol")
 
 
-def _signers(record):
-    names = []
+def _signers(record: dict[str, Any]) -> None:
+    names: list[str] = []
     for label in SIGNERS:
         signer = record.get(label)
         if not isinstance(signer, dict) or signer.keys() != set(SIGNER_FIELDS):
@@ -83,7 +84,7 @@ def _signers(record):
         raise ValueError("clinical lead and methodologist must be different people")
 
 
-def _lists(record):
+def _lists(record: dict[str, Any]) -> None:
     for label in LIST_FIELDS:
         items = record.get(label)
         if (
@@ -94,7 +95,7 @@ def _lists(record):
             raise ValueError(f"{label} must be a non-empty list of non-empty strings")
 
 
-def _identity(record, ledger):
+def _identity(record: dict[str, Any], ledger: dict[str, Any]) -> None:
     if record["schema"] != "pixelated-coach-confirmation-protocol-v1":
         raise ValueError("unexpected confirmation protocol schema")
     if record["release"] != EXPECTED_RELEASE:
@@ -105,7 +106,7 @@ def _identity(record, ledger):
         raise ValueError("external interactive use must remain NO-GO until gates close")
 
 
-def _dates(record):
+def _dates(record: dict[str, Any]) -> None:
     dated = date.fromisoformat(record["date"])
     if dated.isoformat() != record["date"] or dated > datetime.now(UTC).date():
         raise ValueError("expected a non-future YYYY-MM-DD protocol date")
@@ -113,7 +114,7 @@ def _dates(record):
         raise ValueError("protocol_id must be 1-64 safe characters")
 
 
-def validate(raw, ledger):
+def validate(raw: bytes, ledger: dict[str, Any]) -> dict[str, Any]:
     record = json.loads(raw, object_pairs_hook=unique)
     if not isinstance(record, dict) or record.keys() != set(FIELDS):
         raise ValueError("missing or invalid protocol fields")
@@ -125,7 +126,7 @@ def validate(raw, ledger):
     return record
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--protocol", type=Path, required=True)
     parser.add_argument("--ledger", type=Path, default=Path("docs/production-ready/release.json"))

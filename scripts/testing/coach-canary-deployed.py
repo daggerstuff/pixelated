@@ -27,6 +27,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 REVIEWED_TRAINEE_TEXT = "It sounds like you felt like you didn\u2019t belong there."
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -43,10 +44,10 @@ class Client:
         self,
         method: str,
         path: str,
-        body: dict | None = None,
+        body: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
         timeout: float = 30.0,
-    ) -> tuple[int, dict | str, float]:
+    ) -> tuple[int, dict[str, Any] | str, float]:
         url = self.worker + path
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(url, data=data, method=method)
@@ -69,7 +70,7 @@ class Client:
             raw = exc.read().decode(errors="replace")
         elapsed = time.monotonic() - started
         try:
-            payload: dict | str = json.loads(raw) if raw else {}
+            payload: dict[str, Any] | str = json.loads(raw) if raw else {}
         except json.JSONDecodeError:
             payload = raw
         return status, payload, elapsed
@@ -89,13 +90,13 @@ class Client:
         return status
 
 
-def save(out: str, data: dict) -> None:
+def save(out: str, data: dict[str, Any]) -> None:
     Path(out).write_text(json.dumps(data, indent=2))
     print(json.dumps(data, indent=2))
 
 
-def load_users(path: str) -> dict:
-    data = json.loads(Path(path).read_text())
+def load_users(path: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(Path(path).read_text())
     entries = data.get("users")
     if isinstance(entries, list):
         for entry in entries:
@@ -103,7 +104,7 @@ def load_users(path: str) -> dict:
     return data
 
 
-def unauth_checks(worker: str, sid: str, receipt: dict) -> None:
+def unauth_checks(worker: str, sid: str, receipt: dict[str, Any]) -> None:
     anon = Client(worker)
     probes = (
         ("unauth_session_get", "GET", f"/api/training/sessions/{sid}"),
@@ -123,7 +124,7 @@ def isolation_checks(
     faculty: Client,
     unrelated: Client,
     sid: str,
-    receipt: dict,
+    receipt: dict[str, Any],
 ) -> None:
     status, payload, _ = faculty.request("GET", f"/api/training/sessions/{sid}/coach")
     receipt["checks"]["faculty_coach_get"] = {
@@ -154,7 +155,7 @@ def journey(args: argparse.Namespace) -> int:
     users = load_users(args.users)
     worker = args.worker
     sid = args.session
-    receipt: dict = {
+    receipt: dict[str, Any] = {
         "phase": "journey",
         "worker": worker,
         "session_id": sid,
@@ -251,7 +252,7 @@ def disabled(args: argparse.Namespace) -> int:
     users = load_users(args.users)
     worker = args.worker
     sid = args.session
-    receipt: dict = {"phase": "disabled", "worker": worker, "session_id": sid, "checks": {}}
+    receipt: dict[str, Any] = {"phase": "disabled", "worker": worker, "session_id": sid, "checks": {}}
     anon = Client(worker)
     status, payload, _ = anon.request("GET", f"/api/training/sessions/{sid}/coach")
     receipt["checks"]["unauth_coach_get"] = {"status": status}
@@ -287,7 +288,7 @@ def restored(args: argparse.Namespace) -> int:
     worker = args.worker
     sid = args.session
     second = args.second_session
-    receipt: dict = {
+    receipt: dict[str, Any] = {
         "phase": "restored",
         "worker": worker,
         "session_id": sid,

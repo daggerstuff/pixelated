@@ -5,6 +5,7 @@ import json
 import re
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
 EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
@@ -30,7 +31,7 @@ FIELDS = (
 )
 
 
-def unique(pairs):
+def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     if len(dict(pairs)) != len(pairs):
         raise ValueError("duplicate JSON key")
     return dict(pairs)
@@ -48,7 +49,7 @@ IDENTITY = (
 )
 
 
-def _complete(decision):
+def _complete(decision: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     window = decision.get("exposure_window")
     authority = decision.get("disable_authority")
     texts = tuple(decision.get(name) for name in IDENTITY)
@@ -72,7 +73,7 @@ def _complete(decision):
     return window, authority
 
 
-def _identity(decision):
+def _identity(decision: dict[str, Any]) -> None:
     if decision["schema"] != "pixelated-coach-authorization-v1":
         raise ValueError("unexpected authorization schema")
     if decision["decider_role"].strip().lower() != "founder":
@@ -83,7 +84,7 @@ def _identity(decision):
         raise ValueError("decision is for a different candidate")
 
 
-def _stage(decision, ledger):
+def _stage(decision: dict[str, Any], ledger: dict[str, Any]) -> None:
     if ledger.get("external_interactive") != "NO-GO":
         raise ValueError("external interactive use must remain NO-GO until gates close")
     if decision["decision"] not in DECISIONS:
@@ -92,7 +93,7 @@ def _stage(decision, ledger):
         raise ValueError("unexpected stage")
 
 
-def _dates(decision, window):
+def _dates(decision: dict[str, Any], window: dict[str, Any]) -> None:
     dated = date.fromisoformat(decision["date"])
     if dated.isoformat() != decision["date"] or dated > datetime.now(UTC).date():
         raise ValueError("expected a non-future YYYY-MM-DD decision date")
@@ -104,7 +105,7 @@ def _dates(decision, window):
         raise ValueError("expected an ordered YYYY-MM-DD exposure window")
 
 
-def _lists(decision, authority):
+def _lists(decision: dict[str, Any], authority: dict[str, Any]) -> None:
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", decision["decision_id"]):
         raise ValueError("decision_id must be 1-64 safe characters")
     if not isinstance(decision["conditions"], list) or any(
@@ -119,7 +120,7 @@ def _lists(decision, authority):
         raise ValueError("primary and backup disable authorities must be different people")
 
 
-def validate(raw, ledger):
+def validate(raw: bytes, ledger: dict[str, Any]) -> dict[str, Any]:
     decision = json.loads(raw, object_pairs_hook=unique)
     if not isinstance(decision, dict) or decision.keys() != set(FIELDS):
         raise ValueError("missing or invalid decision fields")
@@ -131,7 +132,7 @@ def validate(raw, ledger):
     return decision
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--decision", type=Path, required=True)
     parser.add_argument("--ledger", type=Path, default=Path("docs/production-ready/release.json"))

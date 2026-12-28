@@ -9,9 +9,11 @@ import subprocess
 import sys
 import time
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from math import ceil
 from pathlib import Path
+from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -20,17 +22,20 @@ MIN_MATCH_RATIO = 0.99
 EXPECTED = {"turn": "t0", "skill": "reflect"}
 
 
-def measure(release, turns, key, receipt, checkpoint):
+def measure(
+    release: str, turns: Any, key: str, receipt: dict[str, Any], checkpoint: Callable[[], None]
+) -> dict[str, Any]:
     body = json.dumps({"release": release, "turns": turns}).encode()
 
-    def request(_=None):
+    def request(_: int | None = None) -> dict[str, Any]:
         req = Request(
             "http://127.0.0.1:18732/coach",
             body,
             {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
         )
         start = time.monotonic()
-        status, answer = None, None
+        status: int | None = None
+        answer: dict[str, str] | None = None
         try:
             with urlopen(req, timeout=15) as response:
                 status = response.status
@@ -73,7 +78,7 @@ def measure(release, turns, key, receipt, checkpoint):
     return receipt
 
 
-def wait_ready(release, key, child, start):
+def wait_ready(release: str, key: str, child: subprocess.Popen[bytes] | None, start: float) -> None:
     ready = Request("http://127.0.0.1:18732/ready", headers={"Authorization": f"Bearer {key}"})
     while True:
         if (child is not None and child.poll() is not None) or time.monotonic() - start > 2400:
@@ -89,7 +94,7 @@ def wait_ready(release, key, child, start):
             time.sleep(1)
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("turns", type=Path)
     parser.add_argument("receipt", type=Path)
@@ -103,7 +108,7 @@ def main():
     manifest = None if args.fixture else Path(os.environ["COACH_ROOT"]) / "manifest.json"
     if manifest is not None and hashlib.sha256(manifest.read_bytes()).hexdigest() != release:
         parser.error("bundle manifest does not match COACH_RELEASE")
-    receipt = {
+    receipt: dict[str, Any] = {
         "release": release,
         "fixture": args.fixture,
         "state": "starting",
@@ -116,14 +121,14 @@ def main():
     with args.receipt.open("x") as stream:
         json.dump(receipt, stream)
 
-    def checkpoint():
+    def checkpoint() -> None:
         temp = args.receipt.with_suffix(args.receipt.suffix + ".tmp")
         with temp.open("x") as stream:
             json.dump(receipt, stream, indent=2)
             stream.write("\n")
         temp.replace(args.receipt)
 
-    child = None
+    child: subprocess.Popen[bytes] | None = None
     try:
         start = time.monotonic()
         if not args.fixture:

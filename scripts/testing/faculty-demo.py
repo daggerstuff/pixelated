@@ -10,23 +10,24 @@ import tempfile
 import zipfile
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 FILES = ("REVIEW.md", "inference.json", "walkthrough.webm")
 MANIFEST = "SHA256SUMS"
 
 
-def digest(data):
+def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def unique(pairs):
+def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     if len(dict(pairs)) != len(pairs):
         raise ValueError("duplicate JSON key")
     return dict(pairs)
 
 
-def packet(root):
-    data = {}
+def packet(root: Path) -> dict[str, bytes]:
+    data: dict[str, bytes] = {}
     for name in (*FILES, MANIFEST):
         path = root / name
         if path.is_symlink() or not path.is_file() or stat.S_IMODE(path.stat().st_mode) != 0o400:
@@ -39,11 +40,11 @@ def packet(root):
     return data
 
 
-def pins(data):
+def pins(data: dict[str, bytes]) -> dict[str, str]:
     return {"manifest_sha256": digest(data[MANIFEST]), "video_sha256": digest(data["walkthrough.webm"])}
 
 
-def validate(raw, expected):
+def validate(raw: bytes, expected: dict[str, str]) -> dict[str, Any]:
     decision = json.loads(raw, object_pairs_hook=unique)
     fields = {"reviewer", "date", "decision", "written_decision", *expected}
     identity = ("reviewer", "date", "decision", "written_decision")
@@ -72,7 +73,7 @@ def validate(raw, expected):
     return decision
 
 
-def bundle_bytes(data):
+def bundle_bytes(data: dict[str, bytes]) -> bytes:
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, content in data.items():
@@ -83,7 +84,7 @@ def bundle_bytes(data):
     return stream.getvalue()
 
 
-def verify_archive(path, data, pinned):
+def verify_archive(path: Path | None, data: dict[str, bytes], pinned: str) -> str:
     if path is None:
         raise ValueError("exact pinned archive is required")
     payload = path.read_bytes()
@@ -98,7 +99,7 @@ def verify_archive(path, data, pinned):
     return actual
 
 
-def parse_args():
+def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("packet", type=Path)
     parser.add_argument("ledger", type=Path)
@@ -109,7 +110,7 @@ def parse_args():
     actions.add_argument(
         "--record-verified-decision",
         type=Path,
-        help="Record the faculty lead’s named, dated written decision on this exact packet",
+        help="Record the faculty lead's named, dated written decision on this exact packet",
     )
     actions.add_argument(
         "--activate-revision",
@@ -120,7 +121,7 @@ def parse_args():
     return parser.parse_args()
 
 
-def check_revision(args, demo, expected):
+def check_revision(args: argparse.Namespace, demo: dict[str, Any], expected: dict[str, str]) -> None:
     if args.replace_undelivered:
         if demo["state"] != "not_approved" or "review" in demo or demo.get("delivery") != "unsent":
             raise ValueError("replacement requires an explicitly unsent, undecided packet")
@@ -130,7 +131,7 @@ def check_revision(args, demo, expected):
         raise ValueError("revision requires a change request and new manifest and video hashes")
 
 
-def main():
+def main() -> None:
     args = parse_args()
     data = packet(args.packet)
     expected = pins(data)
