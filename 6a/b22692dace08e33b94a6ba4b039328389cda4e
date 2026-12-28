@@ -1,0 +1,52 @@
+ai
+  h_07d84030f79d30 1
+apps/web/src/pages/api/training/sessions/[sessionId]/coach.ts
+  h_07d84030f79d30 7,106
+apps/web/src/pages/api/training/sessions/__tests__/coach.test.ts
+  h_07d84030f79d30 25
+apps/web/src/types/module-shims.d.ts
+  h_07d84030f79d30 183-189
+db/migrations/025_training_deletion_ledger.sql
+  h_07d84030f79d30 51,60,119,137,140
+scripts/testing/coach-authorization.py
+  h_07d84030f79d30 8,34,52,76,87,96,108,123,135
+scripts/testing/coach-canary-deployed.py
+  h_07d84030f79d30 30,47,50,73,93,98-99,107,127,158,255,291
+scripts/testing/coach-candidate.py
+  h_07d84030f79d30 8,13,20,52
+scripts/testing/coach-capacity.py
+  h_07d84030f79d30 12,16,25-27,30,37-38,81,97,111,124,131
+scripts/testing/coach-confirmation-protocol.py
+  h_07d84030f79d30 8,59,65,72-73,87,98,109,117,129
+scripts/testing/coach-open-gates.py
+  h_07d84030f79d30 7,24,30,44,79,103,124
+scripts/testing/coach-operations-owners.py
+  h_07d84030f79d30 8,42,48,55-56,70,82,90,101
+scripts/testing/coach-retention-approval.py
+  h_07d84030f79d30 8,51,57,66,80,98,106,117
+scripts/testing/faculty-demo.py
+  h_07d84030f79d30 13,19,23,29-30,43,47,76,87,102,113,124,134
+scripts/testing/test_coach_authorization.py
+  h_07d84030f79d30 6,17,19,25-27,44,75-76,87,93,112,125,132,139-140,146
+scripts/testing/test_coach_confirmation_protocol.py
+  h_07d84030f79d30 6,17,19,25-27,44,80-81,91,97,113,118,125,131-132,138
+scripts/testing/test_coach_open_gates.py
+  h_07d84030f79d30 5,7,14,16-17,20,32-33,36,39,47,62,83-86,93-94
+scripts/testing/test_coach_operations_owners.py
+  h_07d84030f79d30 6,16,27,58-59,69,75,93,98,105,112
+scripts/testing/test_coach_rc4_receipt.py
+  h_07d84030f79d30 4,9-10
+scripts/testing/test_coach_retention_approval.py
+  h_07d84030f79d30 6,16,27,51-52,69,75,95,100,107,114,121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6ab22692dace08e33b94a6ba4b039328389cda4e",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
