@@ -1,0 +1,16 @@
+apps/web/src/pages/api/training/sessions/[sessionId]/coach.ts
+  h_07d84030f79d30 7,60-79,82-84,86-87,104-119,143,145,147-148,167,170-172,179-182,196,199-201,223-227
+apps/web/src/pages/api/training/sessions/__tests__/coach.test.ts
+  h_07d84030f79d30 6-12,36-41,67-108,261-271,275-284,299-303
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "85da65ce799c42589cc699b85a1598644131d48d",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
