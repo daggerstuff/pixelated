@@ -1,0 +1,200 @@
+.github/workflows/bias-detection-ci.yml
+  s_a2115af2889ed9::t_2f299baef80e80 247,391
+.github/workflows/security-deep.yml
+  s_a2115af2889ed9::t_8787a368641ee3 274,288
+.gitignore
+  s_a2115af2889ed9::t_cf0239d1794711 418-420
+PROJECT_OUTLINE.md
+  s_a2115af2889ed9::t_62fc1c18df3bab 123
+README.md
+  s_a2115af2889ed9::t_6f49570cb91ac5 150,155-157
+agents/advisor-agent/package.json
+  s_a2115af2889ed9::t_bacfc2cc10ea0d 18
+agents/content-agent/package.json
+  s_a2115af2889ed9::t_08c4f26d9c4336 20
+agents/eve-agent/agent/lib/hackathon.ts
+  s_a2115af2889ed9::t_ac1f3bccb33ec2 3,11,16
+agents/eve-agent/package.json
+  s_a2115af2889ed9::t_73b92126f45739 19
+agents/intake-agent/package.json
+  s_a2115af2889ed9::t_88f79b6ae6a41b 20
+agents/pipeline-agent/package.json
+  s_a2115af2889ed9::t_d4395cbbae9d5f 26
+agents/qa-agent/package.json
+  s_a2115af2889ed9::t_3ab8b3b68adc04 26
+agents/session-agent/package.json
+  s_a2115af2889ed9::t_7f1ffd5ded5056 26
+agents/supervisor-agent/package.json
+  s_a2115af2889ed9::t_e44ac8fb2e9374 20
+apps/web/src/lib/memory/__tests__/emotion-classifier.test.ts
+  s_a2115af2889ed9::t_cfd96c96142f66 3
+apps/web/src/lib/memory/__tests__/importance-scorer.test.ts
+  s_a2115af2889ed9::t_718acac6294a6b 3
+apps/web/src/lib/memory/emotion-classifier.ts
+  s_a2115af2889ed9::t_1e359503c63b10 2-5,24,201
+apps/web/src/lib/memory/gates/consent-gate.ts
+  s_a2115af2889ed9::t_248ac77a9f1f71 2
+apps/web/src/lib/memory/gates/crisis-detector.ts
+  s_a2115af2889ed9::t_f40ce204b5729a 2
+apps/web/src/lib/memory/gates/pii-redactor.ts
+  s_a2115af2889ed9::t_b145330d7c1a10 4
+apps/web/src/lib/memory/gates/trauma-filter.ts
+  s_a2115af2889ed9::t_9014a7a101c55d 2
+apps/web/src/lib/memory/importance-scorer.ts
+  s_a2115af2889ed9::t_671b1d3e97c31b 3
+apps/web/src/lib/memory/reverie/fishhook-detector.ts
+  s_a2115af2889ed9::t_c5f1c6af6eba78 14
+apps/web/src/lib/memory/reverie/latent-surfacer.ts
+  s_a2115af2889ed9::t_4c8ebbb2dd2930 12
+apps/web/src/lib/memory/reverie/reverie-engine.ts
+  s_a2115af2889ed9::t_c5728134c28533 19
+apps/web/src/pages/dev/portal.astro
+  s_a2115af2889ed9::t_7fb6164ec50e48 4-7,16-38,59-61,63
+apps/web/src/types/memory.ts
+  s_a2115af2889ed9::t_be00447b17187a 5-6,9-12,20,30,37,45
+apps/web/src/types/reverie.ts
+  s_a2115af2889ed9::t_0844b025cccc3c 12
+docs
+  s_0732ebe3ee156c::t_6e98881d03e4f9 1
+package.json
+  s_a2115af2889ed9::t_1a8dc84cc824fa 220-221,268,295,306,316,318,340,352,379-380,426,440,449,489,502
+packages/autoreview/scripts/e2b-validate.py
+  s_a2115af2889ed9::t_4ece930bcb833f 18,23,27,34,37-38,47,56,88-102,118-120,123,158
+packages/memory-schema/src/reflection.ts
+  s_a2115af2889ed9::t_db349cdf0b3891 6
+planning/pilot-readiness-2026-11-04/evidence/hardening-residual-repairs-2026-11-11.md
+  s_a2115af2889ed9::t_36c81fdf702693 11
+planning/pilot-readiness-2026-11-04/evidence/linear-status-2026-11-04.csv
+  s_a2115af2889ed9::t_55f4b79659102e 161,655,659
+planning/pilot-readiness-2026-11-04/evidence/mission-decision-2026-11-09.md
+  s_a2115af2889ed9::t_373ea8777a9808 455
+planning/pilot-readiness-2026-11-04/evidence/mission-decision-2026-11-10.md
+  s_a2115af2889ed9::t_08ff33e668a06f 391
+planning/pilot-readiness-2026-11-04/evidence/request-path-diagnosis-2026-11-09.md
+  s_a2115af2889ed9::t_45d3c4b239e8c7 933
+planning/project-outline-2026-11-02/manifest.json
+  s_a2115af2889ed9::t_860289a465cfb5 6
+planning/project-outline-2026-11-02/repository-inventory.json
+  s_a2115af2889ed9::t_d210f194aff37d 4,117,212,259
+planning/project-outline-2026-11-02/task-ledger.csv
+  s_a2115af2889ed9::t_8aec6d38594e0e 145,639,643,1350,1354,1939
+planning/project-outline-2026-11-02/task-ledger.json
+  s_a2115af2889ed9::t_d4e406114c3ab3 3150,3163,14018,14031,14106,14119,31129,31142,31225,31238,45055,45068
+pnpm-workspace.yaml
+  s_a2115af2889ed9::t_13fae2fd08a110 215-218
+pyproject.toml
+  s_a2115af2889ed9::t_e8188260f99ce2 396
+scripts/agent/build_compressed_index.py
+  s_a2115af2889ed9::t_7445140503db8f 1,3-14,17-288,291-353,355,358-363,366-369,371-372,374-375,377-385,387-392,394-395,397-399
+scripts/agent/skill_lazy_loader.py
+  s_a2115af2889ed9::t_28ead876893832 1-425
+scripts/backup/backup-schedule.cron
+  s_a2115af2889ed9::t_3289f6dcbfe553 3,7,11,15,19
+scripts/backup/create-config-backup.sh
+  s_a2115af2889ed9::t_4d049736f36924 23-25,310,312,442
+scripts/backup/install-backup-watchdog.sh
+  s_a2115af2889ed9::t_2880aed40555fa 4-6,14,28
+scripts/backup/rclone-nightly-backup.sh
+  s_a2115af2889ed9::t_a8643371970a68 5,9,72
+scripts/backup/run-whitebat-backup.sh
+  s_a2115af2889ed9::t_25757928573be0 2-3,16
+scripts/check_generation.sh
+  s_a2115af2889ed9::t_f947727db3f8cb 6-8
+scripts/ci/ai-strict-baseline.json
+  s_a2115af2889ed9::t_a86f3d0da21b35 1658,1686-1687
+scripts/ci/ai-strict-ratchet.mjs
+  s_a2115af2889ed9::t_e0b5018dcd8d10 339-342
+scripts/ci/version-drift-baseline.json
+  s_a2115af2889ed9::t_81cc70d1936c15 171
+scripts/deploy/install-backup-home-vivi-service.sh
+  s_a2115af2889ed9::t_13a36ee526e24e 23,162-187,200-202,219,221,223
+scripts/deploy/run-training-stack.sh
+  s_a2115af2889ed9::t_9cd6cb28b3cc61 6-7
+scripts/devops/cleanup-linear-tickets.py
+  s_a2115af2889ed9::t_2bb943a1e6b67c 152-154
+scripts/devops/nemo-recovery.sh
+  s_a2115af2889ed9::t_4fa8aa64a4432c 18-21
+scripts/devops/start_lightning_stage1_entrypoint.sh
+  s_a2115af2889ed9::t_e874b55af3aa74 5,48
+scripts/generate_niche_data.sh
+  s_a2115af2889ed9::t_a1f5086b7ddc91 27-30,32-33,64-65,353,355,358-359,364
+scripts/systemd/backup-home-vivi.service
+  s_a2115af2889ed9::t_c5f808f4f0596f 14,36
+scripts/systemd/config-backup.service
+  s_a2115af2889ed9::t_25e3469a6c4be3 9-11
+scripts/systemd/s3-processing.service
+  s_a2115af2889ed9::t_188e291fdac122 9-10,15
+scripts/task_sync/sync_from_linear.py
+  s_a2115af2889ed9::t_c329c12716bbc7 39-48,54,734-735
+scripts/vps/vps-dev-setup.sh
+  s_a2115af2889ed9::t_6d119f5b5d6fb7 39-40,50,1120-1122,1129,1135-1136,1140-1141,1145-1146,1150-1157
+security/compliance-monitor.py
+  s_a2115af2889ed9::t_34a7c40313a7e7 1-12,15-16,18-19,21-45,47-52,55-65,68-78,81-90,92,94-167,169-196
+tests/agent/test_build_compressed_index.py
+  s_a2115af2889ed9::t_6996993216aa97 10,36,52-70
+tests/agent/test_skill_lazy_loader.py
+  s_a2115af2889ed9::t_d95c352613add9 11
+tests/ai/utils/test_transcript_corrector.py
+  s_a2115af2889ed9::t_276c2bfdab9b65 6,29
+tests/evals/test_diagnosis_arena.py
+  s_a2115af2889ed9::t_3cb60af9eca1a8 14,29-33,154,172,181
+tests/memory/test_gating_pipeline.py
+  s_a2115af2889ed9::t_16420684e5224d 1-6
+tests/memory/test_reflection_memory_gate_integration.py
+  s_a2115af2889ed9::t_9930df1a6d46f4 1,4-6,38,44,52,58-60
+tests/memory/test_reflection_subagent.py
+  s_a2115af2889ed9::t_e6f9871817c6ca 10,15-16,23,29,230,249
+tests/memory/test_unified_memory.py
+  s_a2115af2889ed9::t_7e9e60cf00d1e6 11-12
+tests/test_therapy_bench_persistence.py
+  s_a2115af2889ed9::t_4de72f6de7e7b8 4,51
+tests/unit/ai/test_path_portable_resolution.py
+  s_a2115af2889ed9::t_9d1ac96830a5e0 1-208
+tests/unit/ai/test_training_corpus_builder.py
+  s_a2115af2889ed9::t_80e8f64865992a 58,225-226,266-267,298-299,303,479-480,486-487,501,503,565-566,576,586,596,603,613,623,633,672,709,746,783,794-795
+tests/unit/ai/test_training_corpus_experiments.py
+  s_a2115af2889ed9::t_60a6b070fc3190 80,82-83,92,584,587-588
+tests/unit/infrastructure/test_s3_loader.py
+  s_a2115af2889ed9::t_1b048f1258e2b1 3
+tools/agent_runner/skills_bridge.py
+  s_a2115af2889ed9::t_183a450c9f89ec 13
+tools/px/src/commands/serve.ts
+  s_a2115af2889ed9::t_e26e396ad07ed8 7,13,39-41
+tools/px/src/hooks.test.ts
+  s_a2115af2889ed9::t_b44129bccf664f 31-50,57,153,273-274
+tools/px/src/lib/paths.ts
+  s_a2115af2889ed9::t_ad33536fab3e93 8
+training/output/ovh-v28-qwen3-8b/tinker-dataset.json
+  s_a2115af2889ed9::t_366981bfb4d572 21,24
+uv.lock
+  s_a2115af2889ed9::t_d7459e9fd4fbc0 651,658,660,844,846,848-859,1046-1059,1436,1440-1442,1444-1445,1450,1452-1461,2477,2482-2534,3402,3409,4236,4246,4248,5191,5197,5199,5365-5425,5887-5931
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "006387323c8e552ad43e79070a4fe600170ed18e",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  },
+  "sessions": {
+    "s_0732ebe3ee156c": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "73471c39-fde5-40d8-bb0f-6a057094972e",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_a2115af2889ed9": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "f3ad99e5-984e-4c43-b316-1bc6825fd5b7",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
