@@ -168,7 +168,7 @@
     "gaxios": 3,
     "gcp-metadata": 3,
     "get-stream": 2,
-    "get-tsconfig": 2,
+    "get-tsconfig": 3,
     "glob-parent": 2,
     "google-auth-library": 2,
     "google-logging-utils": 2,
