@@ -1,0 +1,65 @@
+tests/unit/ai/test_path_portable_resolution.py
+  s_da620868f586ea::t_50d74b2d9303bf 112-168
+  s_da620868f586ea::t_cd3c47577dd5a0 14
+tests/unit/ai/test_training_corpus_experiments.py
+  s_4b1b08c90b7c84::t_cc27d9b6a76a13 584,587-588
+  s_4b1b08c90b7c84::t_9e58f8fe46a435 92
+  s_4b1b08c90b7c84::t_cb22b6f8333491 80,82-83
+tests/unit/ai/test_training_corpus_builder.py
+  s_4b1b08c90b7c84::t_57af747fccc6dc 479-480,486-487
+  s_4b1b08c90b7c84::t_da6dab63133b54 794-795
+  s_4b1b08c90b7c84::t_5184df6ebf4b93 501,503
+  s_4b1b08c90b7c84::t_23274ab49993a8 266-267
+  s_4b1b08c90b7c84::t_d133cc2769285f 565
+  s_4b1b08c90b7c84::t_7e651695523fb4 298-299,303
+  s_4b1b08c90b7c84::t_feb81b170b5dd1 225-226
+scripts/deploy/install-backup-home-vivi-service.sh
+  s_797931cc234f78::t_7975cc836242e5 162-187
+  s_797931cc234f78::t_71d062592b07d0 23
+  s_797931cc234f78::t_c23ecad4df9eb6 200-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "984a9e4eb01ff8a233c8473685165f2d7863a78a",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  },
+  "sessions": {
+    "s_4b1b08c90b7c84": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "08307a29-1c23-44c4-b35b-51e76d3aedce",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_797931cc234f78": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "c85ac566-d28c-45c9-beba-034dca1a936f",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_da620868f586ea": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "3290f35d-3bb0-4945-b69b-b7d8bdc7c7c9",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    },
+    "s_f9fa19850ccdd6": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "9b1b56e2-d8aa-49f7-8d14-744b54bc1f1b",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
