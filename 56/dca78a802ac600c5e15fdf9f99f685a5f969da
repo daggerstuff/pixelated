@@ -1,0 +1,14 @@
+db/migrations/026_coach_pilot_schema.rollback.sql
+  h_07d84030f79d30 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "56dca78a802ac600c5e15fdf9f99f685a5f969da",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
