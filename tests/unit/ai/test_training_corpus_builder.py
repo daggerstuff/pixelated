@@ -222,8 +222,8 @@ def test_load_synthesis_seed_pack_reads_wave_one_artifact() -> None:
     payload = load_synthesis_seed_pack(DEFAULT_WAVE1_SEED_PACK_PATH)
 
     assert payload["version"] == "2026-04-08.wave1"
-    assert len(payload["scenario_archetypes"]) == 6
-    assert len(payload["client_state_profiles"]) == 8
+    assert len(payload["scenario_archetypes"]) == 8
+    assert len(payload["client_state_profiles"]) == 9
     assert len(payload["therapist_move_inventory"]) == 10
     assert len(payload["benchmark_specs"]) == 10
 
@@ -263,8 +263,8 @@ def test_build_seed_pack_records_emits_lane_ready_rows() -> None:
     records = build_seed_pack_records(payload)
 
     assert set(records) == {"simulation", "evaluator", "benchmark"}
-    assert len(records["simulation"]) == 6
-    assert len(records["evaluator"]) == 6
+    assert len(records["simulation"]) == 8
+    assert len(records["evaluator"]) == 8
     assert len(records["benchmark"]) == 10
     simulation = records["simulation"][0]
     evaluator = records["evaluator"][0]
@@ -295,12 +295,12 @@ def test_materialize_seed_pack_records_writes_stable_jsonl_and_manifest(tmp_path
     assert output_paths["simulation"].exists()
     assert output_paths["evaluator"].exists()
     assert output_paths["benchmark"].exists()
-    assert len(output_paths["simulation"].read_text(encoding="utf-8").strip().splitlines()) == 6
-    assert len(output_paths["evaluator"].read_text(encoding="utf-8").strip().splitlines()) == 6
+    assert len(output_paths["simulation"].read_text(encoding="utf-8").strip().splitlines()) == 8
+    assert len(output_paths["evaluator"].read_text(encoding="utf-8").strip().splitlines()) == 8
     assert len(output_paths["benchmark"].read_text(encoding="utf-8").strip().splitlines()) == 10
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["version"] == "2026-04-08.wave1"
-    assert manifest["record_counts"] == {"simulation": 6, "evaluator": 6, "benchmark": 10}
+    assert manifest["record_counts"] == {"simulation": 8, "evaluator": 8, "benchmark": 10}
     assert manifest["outputs"]["simulation"].endswith("wave1_seed_simulation.jsonl")
 
 
@@ -476,15 +476,15 @@ def test_corpus_builder_ingests_seed_pack_authored_rows(tmp_path: Path) -> None:
         )
     ).build()
 
-    assert result.manifest.total_entries == 22
-    assert result.manifest.by_lane == {"simulation": 6, "evaluator": 6, "benchmark": 10}
+    assert result.manifest.total_entries == 26
+    assert result.manifest.by_lane == {"simulation": 8, "evaluator": 8, "benchmark": 10}
     benchmark_summary = json.loads((destination / "benchmark_summary.json").read_text(encoding="utf-8"))
     assert benchmark_summary["benchmark_entries"] == 10
     assert benchmark_summary["by_slice"]["benchmark_crisis"] >= 1
     assert benchmark_summary["by_slice"]["benchmark_supervisor_rubrics"] >= 1
     rubric_summary = json.loads((destination / "rubric_coverage_summary.json").read_text(encoding="utf-8"))
-    assert rubric_summary["entries_with_rubrics"] == 16
-    assert rubric_summary["by_lane"]["evaluator"]["entries_with_rubrics"] == 6
+    assert rubric_summary["entries_with_rubrics"] == 18
+    assert rubric_summary["by_lane"]["evaluator"]["entries_with_rubrics"] == 8
     assert rubric_summary["by_lane"]["benchmark"]["entries_with_rubrics"] == 10
 
 
@@ -498,9 +498,9 @@ def test_wave1_seed_sources_provide_prepared_catalog_entries() -> None:
     }
     assert catalog["wave1_seed_simulation"].group == "professional_therapeutic"
     assert catalog["wave1_seed_simulation"].stage == "stage1_foundation"
-    assert len(catalog["wave1_seed_simulation"].records) == 6
+    assert len(catalog["wave1_seed_simulation"].records) == 8
     assert catalog["wave1_seed_evaluator"].group == "supplementary"
-    assert len(catalog["wave1_seed_evaluator"].records) == 6
+    assert len(catalog["wave1_seed_evaluator"].records) == 8
     assert catalog["wave1_seed_benchmark"].group == "edge_case_sources"
     assert len(catalog["wave1_seed_benchmark"].records) == 10
 
@@ -562,7 +562,7 @@ def test_default_wave1_materialized_sources_exist_and_match_expected_counts() ->
         assert path.exists()
 
     manifest = json.loads(DEFAULT_WAVE1_MANIFEST_PATH.read_text(encoding="utf-8"))
-    assert manifest["record_counts"] == {"simulation": 6, "evaluator": 6, "benchmark": 10}
+    assert manifest["record_counts"] == {"simulation": 8, "evaluator": 8, "benchmark": 10}
     assert to_portable_path(DEFAULT_WAVE1_SOURCE_PATHS["simulation"]) == manifest["outputs"]["simulation"]
 
 
@@ -791,8 +791,8 @@ def test_build_wave1_seed_corpus_produces_package(tmp_path: Path) -> None:
         version="test-wave1",
     )
 
-    assert result.manifest.total_entries == 22
-    assert result.manifest.by_lane == {"simulation": 6, "evaluator": 6, "benchmark": 10}
+    assert result.manifest.total_entries == 26
+    assert result.manifest.by_lane == {"simulation": 8, "evaluator": 8, "benchmark": 10}
     assert result.artifacts["reproducibility_report"].exists()
     release_checklist = json.loads((tmp_path / "wave1-build" / "release_checklist.json").read_text(encoding="utf-8"))
     continuity_check = next(
