@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import pytest
 
+from ai.tools.utilities.common import dataset_registry
 from ai.tools.utilities.common.dataset_registry import (
     iter_dataset_refs,
     load_registry,
@@ -106,6 +107,63 @@ def test_resolve_portable_path_normalizes_parent_segments_within_checkout() -> N
 def test_resolve_portable_path_rejects_checkout_escapes(escaping_path: str) -> None:
     with pytest.raises(ValueError, match="escapes the checkout"):
         resolve_portable_path(escaping_path)
+
+
+def test_resolve_portable_path_standalone_ai_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ai_root = tmp_path
+    target = ai_root / "data/generated/dpo_preference_pairs_10k.jsonl"
+    target.parent.mkdir(parents=True)
+    target.write_text("{}\n", encoding="utf-8")
+    monkeypatch.setattr(dataset_registry, "get_repo_root", lambda: ai_root)
+    monkeypatch.setattr(dataset_registry, "get_ai_root", lambda: ai_root)
+
+    assert resolve_portable_path("data/generated/dpo_preference_pairs_10k.jsonl") == target
+    assert resolve_portable_path("data/generated/missing.jsonl") == ai_root / "data/generated/missing.jsonl"
+
+
+def test_resolve_portable_path_prefers_ai_root_in_parent_checkout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ai_root = tmp_path / "ai"
+    ai_candidate = ai_root / "data/generated/dpo_preference_pairs_10k.jsonl"
+    repo_candidate = tmp_path / "data/generated/dpo_preference_pairs_10k.jsonl"
+    repo_prefixed = tmp_path / "ai/data/generated/repo_prefixed.jsonl"
+    ai_root_prefixed = ai_root / "ai/data/generated/repo_prefixed.jsonl"
+    for path in (ai_candidate, repo_candidate, repo_prefixed, ai_root_prefixed):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{}\n", encoding="utf-8")
+    monkeypatch.setattr(dataset_registry, "get_ai_root", lambda: ai_root)
+    monkeypatch.setattr(dataset_registry, "get_repo_root", lambda: tmp_path)
+
+    assert resolve_portable_path("data/generated/dpo_preference_pairs_10k.jsonl") == ai_candidate
+    assert resolve_portable_path("ai/data/generated/repo_prefixed.jsonl") == repo_prefixed
+    with pytest.raises(ValueError, match="escapes the checkout"):
+        resolve_portable_path("../outside.json")
+
+
+@pytest.mark.parametrize(
+    "registry_relpath",
+    [
+        "ai/configs/dataset_registry.json",
+        "ai/config/dataset_registry.json",
+    ],
+)
+def test_registry_fallback_values_are_ai_root_relative(registry_relpath: str) -> None:
+    registry = json.loads((REPO_ROOT / registry_relpath).read_text(encoding="utf-8"))
+    local = registry["edge_case_sources"]["safety_dpo_pairs_10k"]["fallback_paths"]["local"]
+
+    assert local == "data/generated/dpo_preference_pairs_10k.jsonl"
+    assert not local.startswith("ai/")
+    assert "../" not in local
+
+
+def test_resolve_portable_path_leaves_absolute_urls_and_blank_unchanged() -> None:
+    absolute = REPO_ROOT / "ai/configs/dataset_registry.json"
+
+    assert resolve_portable_path(str(absolute)) == absolute
+    assert resolve_portable_path("gdrive://datasets/example") == Path("gdrive://datasets/example")
+    assert resolve_portable_path("") == Path("")
+    assert resolve_portable_path("   ") == Path("   ")
 
 
 def test_registry_fallback_paths_stay_inside_checkout() -> None:
