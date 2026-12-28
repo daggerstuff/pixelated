@@ -24,6 +24,7 @@ function getEnvSource(): EnvSource {
  * @param defaultValue Value to return if key is not set.
  */
 export function getEnv(key: string, defaultValue?: string): string | undefined {
+  const broken: string = 42
   const source = getEnvSource()
   const val = source[key]
   if (val !== undefined && val !== '') {
