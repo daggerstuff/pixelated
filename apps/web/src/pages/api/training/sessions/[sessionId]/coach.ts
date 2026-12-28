@@ -4,7 +4,7 @@ import type { APIRoute } from 'astro'
 
 import { resolveInternalUserId } from '@/lib/auth/internal-identity'
 import { getSession } from '@/lib/auth/session'
-import { query, transaction } from '@/lib/db'
+import { query, transaction, type QueryResultRow } from '@/lib/db'
 
 type Snapshot = {
   tenant: string
@@ -14,6 +14,7 @@ type Snapshot = {
   turns: { id: string; text: string }[]
 }
 type Answer = { turn_id: string; skill: string }
+type TurnRow = { id: string; role: string; text: string }
 const current = `FROM coach_current c WHERE c.session_id=$1 AND c.release=$2 AND c.trainee=$3`
 const same = `${current} AND c.tenant=$4 AND c.epoch=$5 AND c.revision=$6`
 const read = `SELECT r.turn_id,r.skill FROM coach_current c JOIN coach_result r
@@ -78,19 +79,22 @@ function coachEndpoint(): string | null {
   }
 }
 const handle: APIRoute = async ({ request, params }) => {
-  const release = process.env['COACH_RELEASE'],
+  const releaseEnv = process.env['COACH_RELEASE'],
     key = process.env['COACH_LOCAL_KEY'],
     canary = process.env['COACH_CANARY'] === '1',
     endpoint = coachEndpoint()
   if (
     (!import.meta.env.DEV && !canary) ||
     !endpoint ||
-    !release ||
-    !/^[a-f0-9]{64}$/.test(release) ||
+    !releaseEnv ||
+    !/^[a-f0-9]{64}$/.test(releaseEnv) ||
     !key ||
     key.length < 32
   )
     return reply(404)
+  const release: string = releaseEnv
+  const coachUrl: string = endpoint
+  const coachKey: string = key
   const restore = process.env['COACH_RESTORE_MODE']
   const restored = restore === undefined ? null : restoredDatabase(release)
   if (restore !== undefined && (restore !== 'required' || restored === null))
@@ -101,12 +105,10 @@ const handle: APIRoute = async ({ request, params }) => {
   const id = params['sessionId']
   if (!id || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))
     return reply(400)
+  const sessionId: string = id
   const deadline = new Date(Date.now() + 15_000)
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
-  const write = <T extends import('pg').QueryResultRow>(
-    sql: string,
-    args: string[],
-  ) =>
+  const write = <T extends QueryResultRow>(sql: string, args: string[]) =>
     transaction(async (client) => {
       signal.throwIfAborted()
       const remaining = deadline.getTime() - Date.now()
@@ -130,14 +132,21 @@ const handle: APIRoute = async ({ request, params }) => {
       propagateDatabaseErrors: true,
     })
     if (!user) return reply(403)
-    const args = [id, release, user]
+    const args: string[] = [sessionId, release, user]
     if (!post) {
       const row = (await query<Answer>(read, args)).rows[0]
       return row ? reply(200, row) : reply(404)
     }
     const snap = (await query<Snapshot>(`SELECT c.* ${current}`, args)).rows[0]
     if (!snap) return reply(404)
-    const scope = [...args, snap.tenant, snap.epoch, snap.revision]
+    const scope: string[] = [
+      sessionId,
+      release,
+      user,
+      snap.tenant,
+      snap.epoch,
+      snap.revision,
+    ]
     const ticket = crypto.randomUUID()
     signal.throwIfAborted()
     const claim = await write<{ ticket: string }>(
@@ -156,7 +165,7 @@ const handle: APIRoute = async ({ request, params }) => {
       ).rows[0]
       return saved ? reply(200, saved) : reply(409)
     }
-    const turns = [
+    const turns: TurnRow[] = [
       { id: 'c0', role: 'client', text: snap.opening },
       ...snap.turns.map((t, i) => ({
         id: `t${i}`,
@@ -164,14 +173,14 @@ const handle: APIRoute = async ({ request, params }) => {
         text: t.text,
       })),
     ]
-    const response = await fetch(endpoint, {
+    const response = await fetch(coachUrl, {
       method: 'POST',
       signal,
       // workerd rejects 'error' without the fetch_redirect_error flag; 'manual'
       // still never follows redirects and non-2xx is refused below.
       redirect: 'manual',
       headers: {
-        'Authorization': `Bearer ${key}`,
+        'Authorization': `Bearer ${coachKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ release, turns }),
