@@ -1,0 +1,19 @@
+docs
+  s_e8f376914bdf33::t_04e8ee99640395 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f5198502b9c0ac309fa50d8af8756adf0a7ff6da",
+  "prompts": {},
+  "sessions": {
+    "s_e8f376914bdf33": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a29d8f-466d-7546-870a-9479385c0d48",
+        "model": "deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
