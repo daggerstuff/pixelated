@@ -20,6 +20,7 @@ BACKUP_SERVICE_TARGET="$SYSTEMD_TARGET_DIR/$SERVICE_NAME"
 BACKUP_TIMER_TARGET="$SYSTEMD_TARGET_DIR/$TIMER_NAME"
 BACKUP_OVERRIDES_DIR="$SYSTEMD_TARGET_DIR/${SERVICE_NAME}.d"
 BACKUP_OVERRIDES_FILE="$BACKUP_OVERRIDES_DIR/10-local-env.conf"
+BACKUP_WORKSPACE_OVERRIDES_FILE="$BACKUP_OVERRIDES_DIR/10-workspace.conf"
 BACKUP_LEGACY_OVERRIDE_FILE="$BACKUP_OVERRIDES_DIR/override.conf"
 
 usage() {
@@ -158,6 +159,32 @@ build_override_file() {
   } > "$BACKUP_OVERRIDES_FILE"
 }
 
+format_workspace_environment() {
+  local value="$1"
+  value="${value//%/%%}"
+  if [[ "$value" =~ [[:space:]\"\'\\] ]]; then
+    value="${value//\\/\\\\}"
+    value="${value//\"/\\\"}"
+    printf 'Environment="PIXELATED_WORKSPACE=%s"\n' "$value"
+  else
+    printf 'Environment=PIXELATED_WORKSPACE=%s\n' "$value"
+  fi
+}
+
+write_workspace_override_file() {
+  local tmp_file
+  tmp_file="$(mktemp)"
+  {
+    echo "[Service]"
+    format_workspace_environment "$PROJECT_ROOT"
+  } > "$tmp_file"
+  if ! "${SUDO[@]}" install -D -m 0644 "$tmp_file" "$BACKUP_WORKSPACE_OVERRIDES_FILE"; then
+    rm -f "$tmp_file"
+    die "Failed to install workspace override drop-in: $BACKUP_WORKSPACE_OVERRIDES_FILE"
+  fi
+  rm -f "$tmp_file"
+}
+
 echo "[info] Copying systemd service/timer files..."
 "${SUDO[@]}" install -m 0644 "$BACKUP_SERVICE_SOURCE" "$BACKUP_SERVICE_TARGET"
 "${SUDO[@]}" install -m 0644 "$BACKUP_TIMER_SOURCE" "$BACKUP_TIMER_TARGET"
@@ -169,6 +196,9 @@ fi
 
 echo "[info] Applying optional environment overrides..."
 build_override_file
+
+echo "[info] Writing workspace override drop-in..."
+write_workspace_override_file
 
 echo "[info] Reloading systemd and restarting timer..."
 "${SUDO[@]}" systemctl daemon-reload
