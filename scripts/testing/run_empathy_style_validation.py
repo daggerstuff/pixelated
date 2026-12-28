@@ -9,8 +9,8 @@ import re
 import sys
 from typing import Any, TypedDict
 
-# Adjust sys.path to allow imports from the parent 'ai' directory
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../ai")))
+# Adjust sys.path to allow imports from the repo's ai tree
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../ai/infrastructure")))
 
 from integration.crisis_intervention_system import (
     CrisisDetectionEngine,

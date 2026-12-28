@@ -1,0 +1,154 @@
+"""Validate a signed independent confirmation protocol record."""
+
+import argparse
+import json
+import re
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
+EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
+SIGNERS = ("clinical_lead", "methodologist")
+SIGNER_FIELDS = ("name", "role", "signature")
+LIST_FIELDS = ("primary_endpoints", "serious_error_definitions", "quality_floors")
+TEXT_FIELDS = (
+    "protocol_id",
+    "date",
+    "population",
+    "comparator",
+    "subgroup_coverage",
+    "confidence_bounds",
+    "margins",
+    "multiplicity",
+    "missingness",
+    "stopping_rules",
+    "power_simulation",
+    "custody_plan",
+    "unblinding_procedure",
+    "reviewer_requirements",
+    "written_protocol",
+)
+FIELDS = (
+    "schema",
+    "protocol_id",
+    "date",
+    "release",
+    "candidate",
+    "clinical_lead",
+    "methodologist",
+    "population",
+    "comparator",
+    "primary_endpoints",
+    "serious_error_definitions",
+    "subgroup_coverage",
+    "confidence_bounds",
+    "margins",
+    "multiplicity",
+    "missingness",
+    "stopping_rules",
+    "quality_floors",
+    "power_simulation",
+    "custody_plan",
+    "unblinding_procedure",
+    "reviewer_requirements",
+    "written_protocol",
+)
+
+
+def unique(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return dict(pairs)
+
+
+def _texts(record):
+    for name in TEXT_FIELDS:
+        value = record.get(name)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("blank or incomplete protocol record: fill every required field from the signed protocol")
+
+
+def _signers(record):
+    names = []
+    for label in SIGNERS:
+        signer = record.get(label)
+        if not isinstance(signer, dict) or signer.keys() != set(SIGNER_FIELDS):
+            raise ValueError(f"{label} must name a person, role, and signature")
+        for name in SIGNER_FIELDS:
+            value = signer.get(name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{label}.{name} must be a non-empty string")
+        names.append(signer["name"].strip().lower())
+    if names[0] == names[1]:
+        raise ValueError("clinical lead and methodologist must be different people")
+
+
+def _lists(record):
+    for label in LIST_FIELDS:
+        items = record.get(label)
+        if (
+            not isinstance(items, list)
+            or not items
+            or any(not isinstance(item, str) or not item.strip() for item in items)
+        ):
+            raise ValueError(f"{label} must be a non-empty list of non-empty strings")
+
+
+def _identity(record, ledger):
+    if record["schema"] != "pixelated-coach-confirmation-protocol-v1":
+        raise ValueError("unexpected confirmation protocol schema")
+    if record["release"] != EXPECTED_RELEASE:
+        raise ValueError("protocol is for a different release")
+    if record["candidate"] != EXPECTED_CANDIDATE:
+        raise ValueError("protocol is for a different candidate")
+    if ledger.get("external_interactive") != "NO-GO":
+        raise ValueError("external interactive use must remain NO-GO until gates close")
+
+
+def _dates(record):
+    dated = date.fromisoformat(record["date"])
+    if dated.isoformat() != record["date"] or dated > datetime.now(UTC).date():
+        raise ValueError("expected a non-future YYYY-MM-DD protocol date")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", record["protocol_id"]):
+        raise ValueError("protocol_id must be 1-64 safe characters")
+
+
+def validate(raw, ledger):
+    record = json.loads(raw, object_pairs_hook=unique)
+    if not isinstance(record, dict) or record.keys() != set(FIELDS):
+        raise ValueError("missing or invalid protocol fields")
+    _texts(record)
+    _signers(record)
+    _lists(record)
+    _identity(record, ledger)
+    _dates(record)
+    return record
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--protocol", type=Path, required=True)
+    parser.add_argument("--ledger", type=Path, default=Path("docs/production-ready/release.json"))
+    args = parser.parse_args()
+    try:
+        ledger = json.loads(args.ledger.read_bytes(), object_pairs_hook=unique)
+        record = validate(args.protocol.read_bytes(), ledger)
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"confirmation protocol rejected: {error}") from error
+    print(
+        json.dumps(
+            {
+                "state": "confirmation_protocol_valid",
+                "protocol_id": record["protocol_id"],
+                "date": record["date"],
+                "release": record["release"],
+                "clinical_lead_role": record["clinical_lead"]["role"],
+                "methodologist_role": record["methodologist"]["role"],
+            },
+            sort_keys=True,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

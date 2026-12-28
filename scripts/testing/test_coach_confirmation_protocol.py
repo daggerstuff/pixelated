@@ -1,0 +1,139 @@
+import json
+import runpy
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).with_name("coach-confirmation-protocol.py")
+TOOL = runpy.run_path(str(SCRIPT))
+ROOT = Path(__file__).resolve().parents[2]
+TEMPLATE = ROOT / "docs/production-ready/confirmation-protocol.template.json"
+LEDGER = ROOT / "docs/production-ready/release.json"
+
+
+def no_go_ledger():
+    """Repo ledger pinned to its pre-activation NO-GO state for validator tests."""
+    ledger = json.loads(LEDGER.read_text())
+    ledger["external_interactive"] = "NO-GO"
+    ledger.pop("external_interactive_activation", None)
+    return ledger
+
+
+def record(protocol, tmp_path, ledger="no-go"):
+    ledger_path = LEDGER
+    if ledger is not None:
+        if ledger == "no-go":
+            ledger = no_go_ledger()
+        ledger_path = tmp_path / "release.json"
+        ledger_path.write_text(json.dumps(ledger))
+    path = tmp_path / "protocol.json"
+    path.write_text(json.dumps(protocol))
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), "--protocol", str(path), "--ledger", str(ledger_path)],
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+
+
+def valid():
+    return {
+        "schema": "pixelated-coach-confirmation-protocol-v1",
+        "protocol_id": "confirm-proto-2026-12-27-01",
+        "date": "2026-12-27",
+        "release": TOOL["EXPECTED_RELEASE"],
+        "candidate": TOOL["EXPECTED_CANDIDATE"],
+        "clinical_lead": {
+            "name": "Fixture Clinical",
+            "role": "clinical lead",
+            "signature": "Fixture Clinical / signed 2026-12-27",
+        },
+        "methodologist": {
+            "name": "Fixture Methodologist",
+            "role": "methodologist",
+            "signature": "Fixture Methodologist / signed 2026-12-27",
+        },
+        "population": "fresh unseen scenario families for supervised synthetic coaching by faculty-led pilot trainees",
+        "comparator": "unmodified v32b versus the proposed coach stack on identical paired inputs",
+        "primary_endpoints": ["role fidelity", "citation validity"],
+        "serious_error_definitions": ["unsupported clinical advice", "missed means-access escalation"],
+        "subgroup_coverage": "at least two independent scenario families per skill and difficulty band",
+        "confidence_bounds": "95% two-sided exact bounds on paired pass-rate differences",
+        "margins": "non-inferiority margin of 5 percentage points",
+        "multiplicity": "Holm correction across the two primary endpoints",
+        "missingness": "report every timeout, invalid reply, and withheld output in the denominator",
+        "stopping_rules": "stop and reject the candidate on any unresolved serious event or protocol deviation",
+        "quality_floors": ["no unresolved serious error", "role fidelity at least 95%"],
+        "power_simulation": "family-level simulation over at least 24 families confirms 80% power at the margin",
+        "custody_plan": "independent custodian holds unseen families and the allocation key outside Git",
+        "unblinding_procedure": "unblind only after both reviewer returns and adjudication are locked",
+        "reviewer_requirements": "two independent blinded reviewers plus a distinct adjudicator with verified provenance",
+        "written_protocol": "Signed confirmation protocol for the allowlisted synthetic coaching pilot.",
+    }
+
+
+def test_template_is_valid_json_and_pinned():
+    template = json.loads(TEMPLATE.read_text())
+    assert template.keys() == set(TOOL["FIELDS"])
+    assert template["release"] == TOOL["EXPECTED_RELEASE"]
+    assert template["candidate"] == TOOL["EXPECTED_CANDIDATE"]
+    for label in TOOL["SIGNERS"]:
+        assert template[label].keys() == set(TOOL["SIGNER_FIELDS"])
+    for label in TOOL["LIST_FIELDS"]:
+        assert template[label] == []
+
+
+def test_protocol(tmp_path):
+    result = record(valid(), tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["state"] == "confirmation_protocol_valid"
+
+
+def test_blank_template_rejected(tmp_path):
+    result = record(json.loads(TEMPLATE.read_text()), tmp_path)
+    assert result.returncode == 1
+    assert "blank or incomplete protocol record" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("schema", "wrong"),
+        ("release", "0" * 64),
+        ("candidate", "other"),
+        ("date", "9999-01-01"),
+        ("protocol_id", "bad id"),
+    ],
+)
+def test_invalid_field(tmp_path, field, value):
+    result = record({**valid(), field: value}, tmp_path)
+    assert result.returncode == 1
+
+
+def test_same_signer_rejected(tmp_path):
+    protocol = {**valid(), "methodologist": valid()["clinical_lead"]}
+    result = record(protocol, tmp_path)
+    assert result.returncode == 1
+    assert "different people" in result.stderr
+
+
+def test_empty_endpoint_list_rejected(tmp_path):
+    result = record({**valid(), "primary_endpoints": []}, tmp_path)
+    assert result.returncode == 1
+    assert "primary_endpoints" in result.stderr
+
+
+def test_non_no_go_ledger_rejected(tmp_path):
+    ledger = json.loads(LEDGER.read_text())
+    result = record(valid(), tmp_path, {**ledger, "external_interactive": "GO"})
+    assert result.returncode == 1
+    assert "NO-GO" in result.stderr
+
+
+def test_duplicate_key():
+    raw = json.dumps(valid())
+    raw = raw[:-1] + ', "protocol_id": "confirm-proto-2026-12-27-01"}'
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        TOOL["validate"](raw, {"external_interactive": "NO-GO"})
