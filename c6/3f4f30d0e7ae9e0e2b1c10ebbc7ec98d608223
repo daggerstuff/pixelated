@@ -1,0 +1,21 @@
+scripts/deploy/install-backup-home-vivi-service.sh
+  s_797931cc234f78::t_7975cc836242e5 162-187
+  s_797931cc234f78::t_71d062592b07d0 23
+  s_797931cc234f78::t_c23ecad4df9eb6 200-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c63f4f30d0e7ae9e0e2b1c10ebbc7ec98d608223",
+  "prompts": {},
+  "sessions": {
+    "s_797931cc234f78": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "c85ac566-d28c-45c9-beba-034dca1a936f",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
