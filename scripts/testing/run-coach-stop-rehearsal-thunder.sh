@@ -59,22 +59,29 @@ headers={'Authorization':'Bearer '+key,'User-Agent':'Go-http-client/1.1'}
 base='https://api.thundercompute.com:8443/v1'
 pub=(d/'key.pub').read_text().split()[1]
 identity=d/'instance.json'
+issued=False
+last_error=None
 for i in range(15):
     try:
         with urllib.request.urlopen(urllib.request.Request(base+'/instances/list',headers=headers),timeout=8) as r:
             instances=json.load(r)
         uid=json.loads(identity.read_text())['uuid'] if identity.exists() else None
         rows=[(idx,row['uuid']) for idx,row in instances.items() if (row.get('uuid')==uid if uid else pub in json.dumps(row.get('sshPublicKeys')))]
-        if not rows and ((uid and i>0) or not instances and i>=2):
-            print('Instance deletion verified'); break
+        if not rows and issued:
+            print('Instance deletion verified after a delete request'); break
+        if not rows and not issued:
+            if i >= 3:
+                print('instance vanished without a delete request; nothing to verify'); break
+            time.sleep(5)
+            continue
         for idx, instance_uuid in rows:
             req=urllib.request.Request(f'{base}/instances/{idx}/delete?expected_uuid={instance_uuid}',data=b'',headers=headers,method='POST')
-            with urllib.request.urlopen(req,timeout=8): pass
-    except OSError:
-        pass
+            with urllib.request.urlopen(req,timeout=8): issued=True
+    except OSError as exc:
+        last_error=type(exc).__name__
     time.sleep(5)
 else:
-    raise SystemExit('Deletion not confirmed')
+    raise SystemExit(f'Deletion not confirmed (issued={issued}, last error={last_error})')
 PY
 cat > "$D/start_coach.sh" <<'SH'
 #!/bin/bash
@@ -114,7 +121,7 @@ for i in {1..90}; do
 done
 jq -e --arg uid "$(jq -r .uuid "$D/instance.json")" '.uuid==$uid and (.ip|length>0)' "$D/ssh.json" >/dev/null
 host=ubuntu@$(jq -er .ip "$D/ssh.json"); port=$(jq -er .port "$D/ssh.json")
-opts=(-i "$D/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$D/hosts" -o ConnectTimeout=10)
+opts=(-i "$D/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$D/hosts" -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=8)
 ssh "${opts[@]}" -p "$port" "$host" 'nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv; mkdir -p ~/v32-journey/inference/api; df -h ~' > "$D/gpu.txt"
 ssh "${opts[@]}" -p "$port" "$host" 'set -e; mkdir -p ~/.local/bin; curl -fsSL https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh; ~/.local/bin/uv venv --python 3.14.8 ~/v32-journey/venv; ~/.local/bin/uv pip install --python ~/v32-journey/venv/bin/python torch==2.13.0 transformers==5.23.0 peft==0.20.0 safetensors==0.8.0 tokenizers==0.23.2; ~/v32-journey/venv/bin/python -c "import torch; print(torch.__version__,torch.version.cuda); assert torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False)"' > "$D/runtime.log" 2>&1
 scp "${opts[@]}" -P "$port" -r "$C/bundle" "$C/release.sha256" "$host:v32-journey/"

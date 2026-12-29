@@ -253,7 +253,7 @@ try {
   ) {
     throw new Error(`generation did not restore: ${restoredStatus} ${JSON.stringify(restoredAnswer)}`)
   }
-  const restoredSessionRead = await request(`/api/training/sessions/${session}`)
+  const restoredSessionRead = await request(`/api/training/sessions/${restoreSession}`)
   const restoredSessionBody = await restoredSessionRead.json()
   if (restoredSessionRead.status !== 200 || restoredSessionBody.messages?.length !== 2) {
     throw new Error(`restored session read failed: ${restoredSessionRead.status}`)
