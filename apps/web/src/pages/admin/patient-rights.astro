@@ -1,196 +1,194 @@
 ---
 export const prerender = false
-import { Icon } from 'astro-icon/components'
-
-// patient-rights.astro
-// Admin page for managing patient data access rights and requests
 import AdminLayout from '@/layouts/AdminLayout.astro'
+import { getUserRoles, resolvePageSession } from '@/lib/auth/session'
+import { resolvePatientRightsActor } from '@/lib/services/patient-rights/patientExportService'
+import {
+  loadPatientRightsAdminData,
+  type PatientRightsAdminData,
+} from '@/lib/services/patient-rights/patientRightsAdmin'
 
-import AccessRequestsLog from '../../components/admin/AccessRequestsLog.astro'
-import DataDeletionLog from '../../components/admin/DataDeletionLog.astro'
 import PatientRightsSystem from '../../components/admin/PatientRightsSystem.astro'
 
-// Page configuration
 const title = 'Patient Rights Management'
 const description =
-  'Manage patient access requests, data deletion, and HIPAA compliance for patient rights'
+  'Workspace export requests, deletion-request status, and audit activity'
 
-// Compliance status summary data
-const statusData = {
-  fulfilled: 29,
-  pending: 8,
-  overdue: 2,
-  totalRequests: 39,
-}
-
-// Quick stats
-const quickStats = [
-  {
-    id: 'access-requests',
-    label: 'Access Requests',
-    value: '32',
-    change: '+15%',
-    trend: 'up',
-    icon: 'document-search',
-  },
-  {
-    id: 'deletion-requests',
-    label: 'Deletion Requests',
-    value: '7',
-    change: '+3',
-    trend: 'up',
-    icon: 'trash',
-  },
-  {
-    id: 'avg-response',
-    label: 'Avg. Response Time',
-    value: '2.3 days',
-    change: '-12%',
-    trend: 'down',
-    icon: 'clock',
-  },
-  {
-    id: 'compliance-rate',
-    label: 'Compliance Rate',
-    value: '95%',
-    change: '+2%',
-    trend: 'up',
-    icon: 'shield-check',
-  },
-]
-
-// Get trend class for styling
-const getTrendClass = (trend: string) => {
-  return trend === 'up'
-    ? 'text-muted-foreground'
-    : 'text-foreground font-semibold'
-}
-
-// Calculate fulfillment percentage
-const fulfillmentPercentage = Math.round(
-  (statusData.fulfilled / statusData.totalRequests) * 100,
+// AdminLayout redirects any unauthorized caller to /login, which loops for an
+// authenticated non-admin (the login page bounces signed-in users back to the
+// redirect target). Answer authenticated non-admins with a plain 403 instead.
+const localsUser = Astro.locals.user
+const { session, providerUnavailable } = await resolvePageSession(
+  Astro.request,
+  Astro.locals,
 )
+const roles = session ? getUserRoles(session) : []
+const isAuthenticated = Boolean(localsUser || session)
+const isAdmin = Boolean(
+  localsUser?.role === 'admin' ||
+  session?.user.role === 'admin' ||
+  roles.includes('admin'),
+)
+
+if (!providerUnavailable && isAuthenticated && !isAdmin) {
+  return new Response('Forbidden: admin access required', {
+    status: 403,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  })
+}
+
+let adminData: PatientRightsAdminData | null = null
+let dataUnavailable = false
+let workspaceMissing = false
+
+if (isAdmin && session) {
+  try {
+    const actor = await resolvePatientRightsActor(session)
+    if (!actor) {
+      dataUnavailable = true
+    } else if (!actor.workspaceId) {
+      workspaceMissing = true
+    } else {
+      adminData = await loadPatientRightsAdminData(actor.workspaceId)
+    }
+  } catch {
+    dataUnavailable = true
+  }
+}
+
+const summary = adminData?.summary ?? {
+  total: 0,
+  completed: 0,
+  inProgress: 0,
+  closedUnsuccessful: 0,
+}
+const exports = adminData?.exports ?? []
+const auditEvents = adminData?.auditEvents ?? []
+
+function formatTimestamp(value: string | null | undefined): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`
+}
+
+function getSeverityBadgeClass(severity: string | null): string {
+  switch ((severity ?? '').toUpperCase()) {
+    case 'HIGH':
+      return 'bg-primary font-semibold text-primary-foreground'
+    case 'MEDIUM':
+      return 'border border-ring bg-secondary font-medium text-foreground'
+    default:
+      return 'border border-input bg-secondary text-muted-foreground'
+  }
+}
+
+function getAuditStatusBadgeClass(status: string | null): string {
+  return status === 'success'
+    ? 'border border-input bg-secondary text-muted-foreground'
+    : 'bg-primary font-semibold text-primary-foreground'
+}
 ---
 
 <AdminLayout {title} {description} activeItem="patient-rights">
-  <div class="space-y-6">
-    <!-- Header Section -->
+  <div class="space-y-6 p-4 md:p-6">
     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
       <div>
         <h1 class="text-2xl font-bold text-foreground">{title}</h1>
         <p class="mt-1 text-muted-foreground">
-          Manage patient data rights and access requests in compliance with
-          HIPAA regulations
+          Export requests and workspace audit activity for patient data rights
         </p>
       </div>
-
-      <div class="flex items-center gap-3">
-        <button
-          type="button"
-          class="flex items-center rounded-none bg-primary px-4 py-2 text-primary-foreground hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-        >
-          <Icon name="plus" class="mr-2 h-5 w-5" />
-          New Request
-        </button>
-
-        <button
-          type="button"
-          class="flex items-center rounded-none border border-input px-4 py-2 text-foreground hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-        >
-          <Icon name="refresh" class="mr-2 h-5 w-5" />
-          Refresh
-        </button>
-      </div>
+      <a
+        href="/admin/audit-logs"
+        class="inline-flex w-fit items-center rounded-none border border-input px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+      >
+        Open audit log
+      </a>
     </div>
 
-    <!-- Compliance Summary -->
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-5">
-      <!-- Fulfillment Status Card -->
-      <div class="rounded-none bg-card p-5 md:col-span-2">
-        <h3 class="mb-4 text-lg font-medium text-foreground">
-          Request Fulfillment Status
-        </h3>
-
-        <div class="mb-4 flex items-center">
-          <div class="relative h-4 w-full rounded-none bg-secondary">
-            <div
-              class="h-4 rounded-none bg-primary"
-              style={`width: ${fulfillmentPercentage}%`}
-            ></div>
-          </div>
-          <span class="ml-3 text-sm font-medium text-foreground">
-            {fulfillmentPercentage}%
-          </span>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div>
-            <div class="text-2xl font-bold text-foreground">
-              {statusData.fulfilled}
-            </div>
-            <div class="text-xs text-muted-foreground">Fulfilled</div>
-          </div>
-          <div>
-            <div class="text-2xl font-bold text-foreground">
-              {statusData.pending}
-            </div>
-            <div class="text-xs text-muted-foreground">Pending</div>
-          </div>
-          <div>
-            <div class="text-2xl font-bold text-foreground">
-              {statusData.overdue}
-            </div>
-            <div class="text-xs text-muted-foreground">Overdue</div>
-          </div>
-        </div>
+    {dataUnavailable ? (
+      <div
+        id="patient-rights-summary-unavailable"
+        class="rounded-none border border-ring bg-secondary p-5"
+      >
+        <h2 class="text-lg font-medium text-foreground">
+          Workspace data unavailable
+        </h2>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Export requests and audit activity could not be read from the
+          workspace store.
+        </p>
       </div>
-
-      <!-- Quick Stats Cards -->
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:col-span-3 lg:grid-cols-2">
-        {quickStats.map((stat) => (
+    ) : workspaceMissing ? (
+      <div
+        id="patient-rights-summary-workspace-missing"
+        class="rounded-none border border-ring bg-secondary p-5"
+      >
+        <h2 class="text-lg font-medium text-foreground">Workspace required</h2>
+        <p class="mt-1 text-sm text-muted-foreground">
+          This admin account is not associated with a workspace, so workspace
+          export requests and audit activity cannot be listed.
+        </p>
+      </div>
+    ) : (
+      <section aria-label="Workspace export summary">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div class="rounded-none bg-card p-5">
-            <div class="flex items-start justify-between">
-              <div>
-                <p class="text-sm font-medium text-muted-foreground">
-                  {stat.label}
-                </p>
-                <p class="mt-1 text-2xl font-bold text-foreground">
-                  {stat.value}
-                </p>
-              </div>
-              <div class="rounded-none border border-input bg-secondary p-3">
-                <Icon name={stat.icon} class="h-6 w-6 text-foreground" />
-              </div>
-            </div>
-            <div class={`mt-4 flex items-center ${getTrendClass(stat.trend)}`}>
-              <Icon
-                name={stat.trend === 'up' ? 'trending-up' : 'trending-down'}
-                class="mr-1 h-4 w-4"
-              />
-              <span class="text-sm font-medium">
-                {stat.change} from last month
-              </span>
-            </div>
+            <p class="text-sm font-medium text-muted-foreground">
+              Export Requests
+            </p>
+            <p class="mt-1 text-2xl font-bold text-foreground">
+              {summary.total}
+            </p>
           </div>
-        ))}
-      </div>
-    </div>
+          <div class="rounded-none bg-card p-5">
+            <p class="text-sm font-medium text-muted-foreground">Completed</p>
+            <p class="mt-1 text-2xl font-bold text-foreground">
+              {summary.completed}
+            </p>
+          </div>
+          <div class="rounded-none bg-card p-5">
+            <p class="text-sm font-medium text-muted-foreground">In Progress</p>
+            <p class="mt-1 text-2xl font-bold text-foreground">
+              {summary.inProgress}
+            </p>
+          </div>
+          <div class="rounded-none bg-card p-5">
+            <p class="text-sm font-medium text-muted-foreground">
+              Closed Unsuccessful
+            </p>
+            <p class="mt-1 text-2xl font-bold text-foreground">
+              {summary.closedUnsuccessful}
+            </p>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-muted-foreground">
+          Counts reflect data_exports rows in the current workspace.
+        </p>
+      </section>
+    )}
 
-    <!-- Main Content -->
-    <div class="overflow-hidden rounded-none bg-card">
+    <div class="overflow-hidden rounded-none border border-border bg-card">
       <div class="border-b border-border">
-        <nav class="flex space-x-2 px-4" aria-label="Tabs">
+        <nav
+          class="flex space-x-2 px-4"
+          aria-label="Patient rights sections"
+          data-patient-rights-tabs
+        >
           <button
             id="tab-requests"
             type="button"
+            data-patient-rights-tab="requests"
             class="border-b-2 border-ring px-1 py-4 text-sm font-medium text-foreground"
             aria-selected="true"
           >
-            Access Requests
+            Export Requests
           </button>
           <button
             id="tab-deletions"
             type="button"
+            data-patient-rights-tab="deletions"
             class="border-transparent border-b-2 px-1 py-4 text-sm font-medium text-muted-foreground hover:border-input hover:text-foreground"
             aria-selected="false"
           >
@@ -199,29 +197,178 @@ const fulfillmentPercentage = Math.round(
           <button
             id="tab-compliance"
             type="button"
+            data-patient-rights-tab="compliance"
             class="border-transparent border-b-2 px-1 py-4 text-sm font-medium text-muted-foreground hover:border-input hover:text-foreground"
             aria-selected="false"
           >
-            Compliance Reports
+            Audit Ledger
           </button>
         </nav>
       </div>
 
-      <!-- Tab Content -->
       <div class="p-4">
-        <!-- Access Requests Panel (Default Active) -->
-        <div id="panel-requests" class="block">
-          <PatientRightsSystem />
+        <div
+          id="panel-requests"
+          data-patient-rights-panel="requests"
+          class="block"
+        >
+          <PatientRightsSystem
+            exports={exports}
+            auditEvents={auditEvents}
+            summary={summary}
+            unavailable={dataUnavailable}
+            workspaceMissing={workspaceMissing}
+          />
         </div>
 
-        <!-- Deletion Requests Panel (Initially Hidden) -->
-        <div id="panel-deletions" class="hidden">
-          <DataDeletionLog />
+        <div
+          id="panel-deletions"
+          data-patient-rights-panel="deletions"
+          class="hidden"
+        >
+          <div
+            id="deletion-requests-unavailable"
+            class="rounded-none border border-border bg-card p-6"
+          >
+            <h2 class="text-lg font-medium text-foreground">
+              Deletion Requests Unavailable
+            </h2>
+            <p class="mt-2 text-sm text-muted-foreground">
+              Deletion requests are not tracked in this deployment. No
+              deletion-request store is provisioned, so there are no deletion
+              requests to list or process here.
+            </p>
+          </div>
         </div>
 
-        <!-- Compliance Reports Panel (Initially Hidden) -->
-        <div id="panel-compliance" class="hidden">
-          <AccessRequestsLog />
+        <div
+          id="panel-compliance"
+          data-patient-rights-panel="compliance"
+          class="hidden"
+        >
+          <div class="mb-4">
+            <h2 class="text-lg font-medium text-foreground">
+              Workspace Audit Ledger
+            </h2>
+            <p class="mt-1 text-sm text-muted-foreground">
+              Most recent audit events recorded for this workspace.
+            </p>
+          </div>
+
+          {dataUnavailable ? (
+            <div
+              id="audit-ledger-unavailable"
+              class="rounded-none border border-ring bg-secondary p-6"
+            >
+              <p class="text-sm text-muted-foreground">
+                Audit activity is unavailable because the workspace store could
+                not be read.
+              </p>
+            </div>
+          ) : workspaceMissing ? (
+            <div
+              id="audit-ledger-workspace-missing"
+              class="rounded-none border border-ring bg-secondary p-6"
+            >
+              <p class="text-sm text-muted-foreground">
+                No workspace is associated with this admin account.
+              </p>
+            </div>
+          ) : auditEvents.length === 0 ? (
+            <div
+              id="audit-ledger-empty"
+              class="rounded-none border border-border bg-card p-6"
+            >
+              <p class="text-sm text-muted-foreground">
+                No audit events recorded for this workspace yet.
+              </p>
+            </div>
+          ) : (
+            <div
+              id="audit-ledger-table"
+              class="overflow-hidden rounded-none border border-border bg-card"
+            >
+              <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-border">
+                  <thead class="bg-secondary">
+                    <tr>
+                      <th
+                        scope="col"
+                        class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                      >
+                        Timestamp
+                      </th>
+                      <th
+                        scope="col"
+                        class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                      >
+                        Action
+                      </th>
+                      <th
+                        scope="col"
+                        class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                      >
+                        User
+                      </th>
+                      <th
+                        scope="col"
+                        class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                      >
+                        Resource
+                      </th>
+                      <th
+                        scope="col"
+                        class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                      >
+                        Status
+                      </th>
+                      <th
+                        scope="col"
+                        class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                      >
+                        Severity
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border bg-card">
+                    {auditEvents.map((event) => (
+                      <tr class="hover:bg-secondary" data-audit-id={event.id}>
+                        <td class="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                          <time datetime={event.timestamp}>
+                            {formatTimestamp(event.timestamp)}
+                          </time>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-foreground">
+                          {event.action}
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
+                          {event.userId ?? '—'}
+                        </td>
+                        <td class="px-4 py-3 text-xs text-muted-foreground">
+                          {event.resourceType ?? '—'}
+                          {event.resourceId ? ` · ${event.resourceId}` : ''}
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                          <span
+                            class={`inline-flex rounded-none px-2 py-1 text-xs font-medium ${getAuditStatusBadgeClass(event.status)}`}
+                          >
+                            {event.status ?? 'unknown'}
+                          </span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                          <span
+                            class={`inline-flex rounded-none px-2 py-1 text-xs font-medium ${getSeverityBadgeClass(event.severity)}`}
+                          >
+                            {event.severity ?? 'LOW'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -229,47 +376,50 @@ const fulfillmentPercentage = Math.round(
 </AdminLayout>
 
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    // Tab functionality
-    const tabs = document.querySelectorAll('[id^="tab-"]')
-    const panels = document.querySelectorAll('[id^="panel-"]')
+  const initPatientRightsTabs = () => {
+    const container = document.querySelector<HTMLElement>(
+      '[data-patient-rights-tabs]',
+    )
+    if (!container || container.dataset['bound'] === 'true') return
+    container.dataset['bound'] = 'true'
 
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        // Toggle tabs
-        tabs.forEach((t) => {
-          t.classList.remove('border-ring', 'text-foreground', '', '')
-          t.classList.add(
-            'border-transparent',
-            'text-muted-foreground',
-            'hover:text-foreground',
-            'hover:border-input',
-            '',
-            '',
-            '',
-          )
-          t.setAttribute('aria-selected', 'false')
-        })
+    const tabs = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(
+        '[data-patient-rights-tab]',
+      ),
+    )
+    const panels = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-patient-rights-panel]'),
+    )
+    if (tabs.length === 0) return
 
-        tab.classList.remove(
-          'border-transparent',
-          'text-muted-foreground',
-          'hover:text-foreground',
-          'hover:border-input',
-          '',
-          '',
-          '',
+    const activate = (selected: HTMLButtonElement) => {
+      const target = selected.dataset['patientRightsTab']
+      for (const tab of tabs) {
+        const active = tab === selected
+        tab.setAttribute('aria-selected', String(active))
+        tab.classList.toggle('border-ring', active)
+        tab.classList.toggle('text-foreground', active)
+        tab.classList.toggle('border-transparent', !active)
+        tab.classList.toggle('text-muted-foreground', !active)
+      }
+      for (const panel of panels) {
+        panel.classList.toggle(
+          'hidden',
+          panel.dataset['patientRightsPanel'] !== target,
         )
-        tab.classList.add('border-ring', 'text-foreground', '', '')
-        tab.setAttribute('aria-selected', 'true')
+      }
+    }
 
-        // Toggle panels
-        const tabName = tab.id.replace('tab-', '')
-        panels.forEach((panel) => {
-          panel.classList.add('hidden')
-        })
-        document.getElementById(`panel-${tabName}`)?.classList.remove('hidden')
-      })
-    })
-  })
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => activate(tab))
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPatientRightsTabs)
+  } else {
+    initPatientRightsTabs()
+  }
+  document.addEventListener('astro:page-load', initPatientRightsTabs)
 </script>
