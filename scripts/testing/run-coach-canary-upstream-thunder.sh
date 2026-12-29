@@ -12,8 +12,17 @@ D=$(mktemp -d planning/v32b-reconstruction/thunder-canary.XXXXXX)
 D=$(cd "$D" && pwd)
 export D
 RELEASE=$(cat "$C/release.sha256")
-COACH_KEY=$(python3 -c 'import secrets;print(secrets.token_hex(32))')
+COACH_KEY=${COACH_LOCAL_KEY:-$(python3 -c 'import secrets;print(secrets.token_hex(32))')}
 printf '%s' "$COACH_KEY" > "$D/coach_key"
+printf 'header = "Authorization: Bearer %s"\n' "$COACH_KEY" > "$D/curl-auth.cfg"
+if [[ -z "${COACH_LOCAL_KEY:-}" ]]; then
+  echo "WARNING: COACH_LOCAL_KEY is unset, so this run generated a fresh listener key." >&2
+  echo "         The Worker presents CF_WORKER_COACH_LOCAL_KEY; redeploy it with this key ($D/coach_key) or every upstream call is refused 401." >&2
+fi
+if [[ -z "${COACH_TUNNEL_TOKEN:-}" ]]; then
+  echo "WARNING: COACH_TUNNEL_TOKEN is unset, so this run uses a quick tunnel; the Worker's COACH_UPSTREAM_URL names the coach-pilot tunnel and cannot reach it." >&2
+fi
+trap 'echo "provisioning failed; tearing down" >&2; bash "$D/teardown.sh" || true' ERR
 
 cat > "$D/create.py" <<'PY'
 from pathlib import Path
@@ -179,7 +188,7 @@ printf 'export COACH_RELEASE=%q\nexport COACH_LOCAL_KEY=%q\n' "$RELEASE" "$COACH
 ssh "${opts[@]}" -p "$port" "$host" 'cd ~/v32-journey; nohup ./start_coach.sh > listener.log 2>&1 & echo $! > listener.pid'
 ready=0
 for i in {1..300}; do
-  code=$(ssh "${opts[@]}" -p "$port" "$host" "curl -sS -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer $COACH_KEY' http://127.0.0.1:18732/ready" 2>/dev/null || true)
+  code=$(printf 'header = "Authorization: Bearer %s"\n' "$COACH_KEY" | ssh "${opts[@]}" -p "$port" "$host" "curl -sS -K - -o /dev/null -w '%{http_code}' http://127.0.0.1:18732/ready" 2>/dev/null || true)
   if [[ "$code" == "204" ]]; then ready=1; break; fi
   if ! ssh "${opts[@]}" -p "$port" "$host" 'kill -0 $(cat ~/v32-journey/listener.pid)' 2>/dev/null; then
     echo 'listener exited early' >&2; ssh "${opts[@]}" -p "$port" "$host" 'cat ~/v32-journey/listener.log' >&2 || true; exit 1
@@ -196,14 +205,18 @@ echo "listener ready after ${i} checks"
 setsid nohup ssh -N -L 18732:127.0.0.1:18732 "${opts[@]}" -p "$port" "$host" > "$D/ssh-tunnel.log" 2>&1 &
 echo $! > "$D/ssh-tunnel.pid"
 for i in {1..30}; do
-  code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $COACH_KEY" http://127.0.0.1:18732/ready 2>/dev/null || true)
+  code=$(curl -sS -K "$D/curl-auth.cfg" -o /dev/null -w '%{http_code}' http://127.0.0.1:18732/ready 2>/dev/null || true)
   [[ "$code" == "204" ]] && break
   sleep 1
 done
 [[ "$code" == "204" ]] || { echo "local tunnel not ready ($code)" >&2; exit 1; }
 
 : > "$D/cf-empty.yml"
-setsid nohup cloudflared --config "$D/cf-empty.yml" tunnel --no-autoupdate --url http://127.0.0.1:18732 > "$D/cloudflared.log" 2>&1 &
+if [[ -n "${COACH_TUNNEL_TOKEN:-}" ]]; then
+  setsid nohup cloudflared --no-autoupdate tunnel --url http://127.0.0.1:18732 run --token "$COACH_TUNNEL_TOKEN" > "$D/cloudflared.log" 2>&1 &
+else
+  setsid nohup cloudflared --config "$D/cf-empty.yml" tunnel --no-autoupdate --url http://127.0.0.1:18732 > "$D/cloudflared.log" 2>&1 &
+fi
 echo $! > "$D/cloudflared.pid"
 upstream=""
 for i in {1..60}; do
@@ -214,7 +227,7 @@ done
 [[ -n "$upstream" ]] || { echo 'quick tunnel did not start' >&2; cat "$D/cloudflared.log" >&2; exit 1; }
 pub=0
 for i in {1..60}; do
-  code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $COACH_KEY" "$upstream/ready" 2>/dev/null || true)
+  code=$(curl -sS -K "$D/curl-auth.cfg" -m 10 -o /dev/null -w '%{http_code}' "$upstream/ready" 2>/dev/null || true)
   if [[ "$code" == "204" ]]; then pub=1; break; fi
   sleep 2
 done
