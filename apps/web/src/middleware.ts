@@ -156,7 +156,6 @@ const routeAuthConfig: RouteConfig[] = [
   { pattern: /^\/api\/interventions(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/users\/(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/consent(.*)/, strategy: 'jwtOnly' },
-  { pattern: /^\/api\/audit(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/journal-research(.*)/, strategy: 'jwtOnly' },
 ]
 
@@ -218,8 +217,11 @@ function isSessionRequiredPage(pathname: string): boolean {
  * not turn it into a 503 for a browser that happens to carry a cookie.
  */
 const SESSION_BEARING_API_PREFIXES = [
+  '/api/admin/',
   '/api/ai/',
+  '/api/audit/',
   '/api/crisis/',
+  '/api/dashboard',
   '/api/export/',
   '/api/patient-rights/',
   '/api/training/',

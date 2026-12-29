@@ -10,206 +10,152 @@ title: Security Audit API
 
 # Security Audit API
 
-The Security Audit API provides endpoints for retrieving and analyzing
-security-related events in the system.
+The Security Audit API exposes workspace-scoped reads over the append-only
+`audit_logs` table. It has two endpoints: aggregated metrics
+(`/api/audit/metrics`) and paginated log records (`/api/audit/logs`).
 
 ## Authentication
 
-All audit endpoints require authentication and the 'audit' role. Include your
-JWT token in the Authorization header:
+Both endpoints require an authenticated session with the `admin` role. The
+session token can be sent as the `auth_token` cookie or as a bearer token:
 
 ```bash
 Authorization: Bearer your-jwt-token
 ```
 
-## Rate Limiting
+Non-admin callers receive `403 Forbidden`; unauthenticated callers receive
+`401 Unauthorized`. Results are always scoped to the caller's workspace
+(`users.workspace_id`); events from other workspaces are never returned.
 
-Audit endpoints have a specific rate limit:
-
-- 100 requests per 15 minutes per IP address
-- Rate limit headers are included in responses
+Every response, including errors, carries `Cache-Control: no-store`.
 
 ## Endpoints
 
+### Get Audit Metrics
+
+Retrieve aggregated audit event counts for a UTC time range.
+
+```http
+GET /api/audit/metrics?startTime=2026-12-29T00:00:00.000Z&endTime=2026-12-30T00:00:00.000Z&interval=day
+```
+
+#### Query Parameters
+
+| Parameter | Type   | Required | Description                                                    |
+| --------- | ------ | -------- | -------------------------------------------------------------- |
+| startTime | string | yes      | Start of the range as an ISO 8601 timestamp                    |
+| endTime   | string | yes      | End of the range as an ISO 8601 timestamp (inclusive)          |
+| interval  | string | no       | UTC bucket interval: `hour`, `day`, `week`, or `month` (default `day`) |
+
+Invalid timestamps, a `startTime` after `endTime`, or an unsupported interval
+returns `400`.
+
+#### Response
+
+`200` returns a JSON array of buckets. Only buckets containing events are
+returned; a valid range with no events returns `[]`. The bucket list is capped
+at 1000 buckets.
+
+```json
+[
+  {
+    "bucket": "2026-12-29T00:00:00.000Z",
+    "count": 3,
+    "severity": {
+      "LOW": 2,
+      "MEDIUM": 1,
+      "HIGH": 0
+    }
+  }
+]
+```
+
+- `bucket` — UTC start of the truncated interval
+- `count` — number of matching events in the bucket
+- `severity` — matching event counts by severity (`LOW`, `MEDIUM`, `HIGH`)
+
+#### Errors
+
+- `400` — invalid `startTime`, `endTime`, or `interval`
+- `401` — missing or invalid session
+- `403` — caller is not an `admin` or has no workspace
+- `503` with `Retry-After` — database temporarily unavailable
+- `500` — unexpected server error (generic body; no SQL details)
+
 ### Get Audit Logs
 
-Retrieve audit logs with optional filters.
+Retrieve audit log records for the caller's workspace, newest first.
 
 ```http
-GET /api/audit/logs
+GET /api/audit/logs?limit=100&offset=0&severity=HIGH
 ```
 
 #### Query Parameters
 
-| Parameter    | Type   | Description                                  |
-| ------------ | ------ | -------------------------------------------- |
-| startTime    | string | Start time in ISO format (required)          |
-| endTime      | string | End time in ISO format (required)            |
-| eventType    | string | Filter by event type                         |
-| userId       | string | Filter by user ID                            |
-| sessionId    | string | Filter by session ID                         |
-| resourceType | string | Filter by resource type                      |
-| status       | string | Filter by status ('success' or 'failure')    |
-| severity     | string | Filter by severity ('LOW', 'MEDIUM', 'HIGH') |
+| Parameter    | Type   | Description                                                              |
+| ------------ | ------ | ------------------------------------------------------------------------ |
+| limit        | number | Page size, default `100`, maximum `500`                                  |
+| offset       | number | Rows to skip, default `0`, maximum `10000`                               |
+| eventType    | string | Filter by stored `audit_logs.action` (for example `AUTH_SUCCESS`)        |
+| userId       | string | Filter by `audit_logs.user_id`                                           |
+| sessionId    | string | Match `resource_id` or `changes->>'sessionId'`                           |
+| resourceType | string | Filter by `audit_logs.resource_type`                                     |
+| status       | string | Filter by status: `success`, `failure`, or `error`                       |
+| severity     | string | Filter by severity: `LOW`, `MEDIUM`, or `HIGH`                           |
+
+Invalid pagination values or filter values return `400`.
 
 #### Response
 
-```json
-[
-  {
-    "id": "uuid",
-    "eventType": "AUTH_SUCCESS",
-    "userId": "user-uuid",
-    "resourceType": "security",
-    "resourceId": "resource-uuid",
-    "action": "AUTH_SUCCESS",
-    "status": "success",
-    "details": {
-      "method": "password",
-      "ip": "127.0.0.1",
-      "userAgent": "Mozilla/5.0..."
-    },
-    "metadata": {
-      "timestamp": "2024-03-05T12:00:00Z"
-    },
-    "createdAt": "2024-03-05T12:00:00Z"
-  }
-]
-```
-
-### Get Security Metrics
-
-Retrieve aggregated security metrics for a time period.
-
-```http
-GET /api/audit/metrics
-```
-
-#### Query Parameters
-
-| Parameter | Type   | Description                                           |
-| --------- | ------ | ----------------------------------------------------- |
-| startTime | string | Start time in ISO format (required)                   |
-| endTime   | string | End time in ISO format (required)                     |
-| interval  | string | Time bucket interval ('hour', 'day', 'week', 'month') |
-
-#### Response
+`200` returns the matching records and pagination metadata:
 
 ```json
-[
-  {
-    "time_bucket": "2024-03-05T12:00:00Z",
-    "total_events": 100,
-    "failure_events": 5,
-    "auth_successes": 80,
-    "auth_failures": 3,
-    "security_alerts": 2,
-    "rate_limit_events": 10,
-    "session_events": 20,
-    "data_access_events": 15
+{
+  "logs": [
+    {
+      "id": "uuid",
+      "timestamp": "2026-12-29T07:40:16.000Z",
+      "createdAt": "2026-12-29T07:40:16.000Z",
+      "eventType": "AUDIT_METRICS_READ",
+      "action": "AUDIT_METRICS_READ",
+      "userId": "user-uuid",
+      "resourceType": "audit_metrics",
+      "resourceId": null,
+      "resource": { "type": "audit_metrics", "id": null },
+      "status": "success",
+      "severity": "LOW",
+      "metadata": { "interval": "day", "count": 3 }
+    }
+  ],
+  "pagination": {
+    "limit": 100,
+    "offset": 0,
+    "total": 1,
+    "hasMore": false
   }
-]
+}
 ```
 
-### Get Security Alerts
-
-Retrieve recent security alerts.
-
-```http
-GET /api/audit/alerts
-```
-
-#### Response
-
-```json
-[
-  {
-    "id": "uuid",
-    "eventType": "SECURITY_ALERT",
-    "details": {
-      "type": "SUSPICIOUS_ACTIVITY",
-      "severity": "HIGH",
-      "ip": "127.0.0.1",
-      "reason": "Multiple failed login attempts"
-    },
-    "metadata": {
-      "timestamp": "2024-03-05T12:00:00Z"
-    },
-    "createdAt": "2024-03-05T12:00:00Z"
-  }
-]
-```
-
-### Get Rate Limit Events
-
-Retrieve rate limit events for an IP or user.
-
-```http
-GET /api/audit/rate-limits
-```
-
-#### Query Parameters
-
-| Parameter | Type   | Description                        |
-| --------- | ------ | ---------------------------------- |
-| ip        | string | IP address to filter by (optional) |
-| userId    | string | User ID to filter by (optional)    |
-
-Note: Either `ip` or `userId` must be provided.
-
-#### Response
-
-```json
-[
-  {
-    "id": "uuid",
-    "eventType": "RATE_LIMIT",
-    "details": {
-      "ip": "127.0.0.1",
-      "endpoint": "/api/resource",
-      "status": "exceeded",
-      "limit": 100,
-      "windowMs": 900000
-    },
-    "metadata": {
-      "timestamp": "2024-03-05T12:00:00Z"
-    },
-    "createdAt": "2024-03-05T12:00:00Z"
-  }
-]
-```
+`metadata` is the redacted JSONB object stored in `audit_logs.changes`; it
+never contains tokens, cookies, passwords, emails, transcript text, or client
+profiles.
 
 ## Event Types
 
-The system logs the following types of events:
+Audit events are written through the redaction allowlist and stored with the
+caller's workspace. Actions include:
 
-### Authentication Events
+- Authentication: `AUTH_SUCCESS`, `AUTH_FAILURE`, `AUTH_LOGOUT`
+- Training journey: `TRAINING_SESSION_CREATED`, `TRAINING_SESSION_READ`,
+  `TRAINING_MESSAGE_SENT`, `TRAINING_COACH_READ`, `TRAINING_COACH_GENERATED`,
+  `TRAINING_FEEDBACK_GENERATED`, `TRAINING_RETRY_CREATED`
+- Faculty review: `FACULTY_REVIEW_READ`, `FACULTY_FEEDBACK_CREATED`
+- Exports: `EXPORT_REQUESTED`, `EXPORT_DOWNLOADED`
+- Audit reads: `AUDIT_LOGS_READ`, `AUDIT_METRICS_READ`
 
-- `AUTH_SUCCESS`: Successful authentication
-- `AUTH_FAILURE`: Failed authentication attempt
-- `USER_SIGNUP_SUCCESS`: Successful user registration
-- `USER_SIGNUP_FAILED`: Failed user registration
-
-### Session Events
-
-- `SESSION_CREATED`: New session created
-- `SESSION_UPDATED`: Session updated
-- `SESSION_DELETED`: Session deleted
-- `SESSION_CREATE_FAILED`: Failed to create session
-- `SESSION_UPDATE_FAILED`: Failed to update session
-- `SESSION_DELETE_FAILED`: Failed to delete session
-
-### Security Events
-
-- `SECURITY_ALERT`: Security-related alert
-- `RATE_LIMIT`: Rate limit exceeded
-- `IP_MARKED_SUSPICIOUS`: IP added to suspicious list
-- `IP_BLACKLISTED`: IP blacklisted
-- `IP_TEMPORARILY_BLOCKED`: IP temporarily blocked
-
-### Data Access Events
-
-- `DATA_ACCESS`: Data access event
+Each audit read is itself audited: calling `/api/audit/metrics` writes
+`AUDIT_METRICS_READ` and calling `/api/audit/logs` writes `AUDIT_LOGS_READ`
+for the calling admin.
 
 ## Error Responses
 
@@ -217,14 +163,7 @@ The system logs the following types of events:
 
 ```json
 {
-  "error": "Invalid query parameters",
-  "details": [
-    {
-      "code": "invalid_string",
-      "path": ["startTime"],
-      "message": "Invalid datetime string"
-    }
-  ]
+  "error": "Invalid interval; expected hour, day, week, or month"
 }
 ```
 
@@ -240,15 +179,17 @@ The system logs the following types of events:
 
 ```json
 {
-  "error": "Insufficient permissions"
+  "error": "Forbidden"
 }
 ```
 
-### 429 Too Many Requests
+### 503 Service Unavailable
+
+Carries a `Retry-After` header when the database is temporarily unavailable.
 
 ```json
 {
-  "error": "Too many audit log requests from this IP, please try again later."
+  "error": "Audit metrics are temporarily unavailable"
 }
 ```
 
