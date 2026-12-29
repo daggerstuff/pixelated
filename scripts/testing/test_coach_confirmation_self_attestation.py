@@ -73,6 +73,10 @@ def test_blank_template_rejected(tmp_path: Path) -> None:
         ("scope", "production patient care"),
         ("scope", "allowlisted pilot cohort"),
         ("scope", "production patient care; pilot training transcripts"),
+        (
+            "scope",
+            "allowlisted pilot cohort: training transcripts only, 5-10 trainees, 3-5 practice scenarios over 2-4 weeks",
+        ),
         ("no_independent_confirmation_performed", "false"),
     ],
 )
