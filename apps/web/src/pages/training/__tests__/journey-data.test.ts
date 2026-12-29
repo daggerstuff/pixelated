@@ -17,7 +17,7 @@ import {
   messageAuthorRole,
   messageBubbleClass,
   normalizeAttemptChain,
-  normalizeFeedbackSummary,
+  parseFeedbackResponse,
   parseSessionHistoryResponse,
 } from '../_journey-data'
 
@@ -232,40 +232,95 @@ describe('normalizeAttemptChain', () => {
   })
 })
 
-describe('normalizeFeedbackSummary', () => {
-  it('returns an honest empty summary when nothing is stored', () => {
-    expect(normalizeFeedbackSummary(undefined)).toEqual({
-      count: 0,
-      latest: null,
+describe('parseFeedbackResponse', () => {
+  const feedbackFixture = {
+    count: 2,
+    feedback: [
+      {
+        id: '33333333-3333-4333-8333-333333333333',
+        authorRole: 'system',
+        authorUserId: null,
+        transcriptRevisionHash: 'a'.repeat(64),
+        rubricVersion: '2026.12.1',
+        dimensions: [
+          {
+            id: 'empathy',
+            label: 'Empathy',
+            description: 'Reflects the client feeling.',
+            score: 2,
+            maxScore: 3,
+            weight: 0.4,
+            weightedScore: 0.2667,
+            matchedIndicators: ['feel'],
+            citedTurnIds: ['44444444-4444-4444-8444-444444444444'],
+          },
+        ],
+        citedTurnIds: ['44444444-4444-4444-8444-444444444444', 7],
+        comments: 'Synthetic practice feedback.',
+        createdAt: '2026-12-29T11:00:00.000Z',
+      },
+      {
+        id: '55555555-5555-4555-8555-555555555555',
+        authorRole: 'faculty',
+        authorUserId: '66666666-6666-4666-8666-666666666666',
+        transcriptRevisionHash: 'b'.repeat(64),
+        rubricVersion: '2026.12.1',
+        dimensions: [],
+        citedTurnIds: [],
+        comments: null,
+        createdAt: '2026-12-29T12:00:00.000Z',
+      },
+    ],
+  }
+
+  it('returns null for a missing or malformed payload', () => {
+    expect(parseFeedbackResponse(undefined)).toBeNull()
+    expect(parseFeedbackResponse({ feedback: 'nope' })).toBeNull()
+    expect(
+      parseFeedbackResponse({
+        feedback: [{ id: 'only-an-id' }],
+      }),
+    ).toBeNull()
+  })
+
+  it('parses stored system and faculty feedback with dimensions and cited turns', () => {
+    const parsed = parseFeedbackResponse(feedbackFixture)
+
+    expect(parsed).not.toBeNull()
+    expect(parsed?.count).toBe(2)
+    expect(parsed?.items).toHaveLength(2)
+    expect(parsed?.items[0]).toMatchObject({
+      id: '33333333-3333-4333-8333-333333333333',
+      authorRole: 'system',
+      rubricVersion: '2026.12.1',
+      citedTurnIds: ['44444444-4444-4444-8444-444444444444'],
+      comments: 'Synthetic practice feedback.',
     })
-    expect(normalizeFeedbackSummary({ count: 0, latest: null })).toEqual({
-      count: 0,
-      latest: null,
+    expect(parsed?.items[0]?.dimensions[0]).toMatchObject({
+      id: 'empathy',
+      label: 'Empathy',
+      score: 2,
+      maxScore: 3,
+      citedTurnIds: ['44444444-4444-4444-8444-444444444444'],
+    })
+    expect(parsed?.items[1]).toMatchObject({
+      authorRole: 'faculty',
+      comments: '',
+      citedTurnIds: [],
     })
   })
 
-  it('keeps the latest stored feedback fields and cited turns', () => {
-    const summary = normalizeFeedbackSummary({
-      count: 2,
-      latest: {
-        id: '33333333-3333-4333-8333-333333333333',
-        authorRole: 'faculty',
-        rubricVersion: '2026.12.1',
-        citedTurnIds: ['44444444-4444-4444-8444-444444444444', 7],
-        comments: 'Strong open question.',
-        createdAt: '2026-12-29T11:00:00.000Z',
-      },
-    })
-
-    expect(summary.count).toBe(2)
-    expect(summary.latest).toEqual({
-      id: '33333333-3333-4333-8333-333333333333',
-      authorRole: 'faculty',
-      rubricVersion: '2026.12.1',
-      citedTurnIds: ['44444444-4444-4444-8444-444444444444'],
-      comments: 'Strong open question.',
-      createdAt: '2026-12-29T11:00:00.000Z',
-    })
+  it('rejects a malformed dimension instead of rendering unchecked scores', () => {
+    expect(
+      parseFeedbackResponse({
+        feedback: [
+          {
+            ...feedbackFixture.feedback[0],
+            dimensions: [{ id: 'empathy', label: 'Empathy', score: 'high' }],
+          },
+        ],
+      }),
+    ).toBeNull()
   })
 })
 

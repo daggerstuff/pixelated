@@ -55,18 +55,33 @@ export interface AttemptChainEntry {
   readonly createdAt: string | null
 }
 
-export interface FeedbackLatest {
+export interface FeedbackDimension {
+  readonly id: string
+  readonly label: string
+  readonly description: string
+  readonly score: number
+  readonly maxScore: number
+  readonly weight: number
+  readonly weightedScore: number
+  readonly matchedIndicators: readonly string[]
+  readonly citedTurnIds: readonly string[]
+}
+
+export interface StoredFeedback {
   readonly id: string
   readonly authorRole: string
+  readonly authorUserId: string | null
+  readonly transcriptRevisionHash: string
   readonly rubricVersion: string
+  readonly dimensions: readonly FeedbackDimension[]
   readonly citedTurnIds: readonly string[]
   readonly comments: string
   readonly createdAt: string
 }
 
-export interface FeedbackSummary {
+export interface StoredFeedbackList {
   readonly count: number
-  readonly latest: FeedbackLatest | null
+  readonly items: readonly StoredFeedback[]
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -231,38 +246,82 @@ export const normalizeAttemptChain = (
   return entries.sort((a, b) => a.attemptNumber - b.attemptNumber)
 }
 
-const parseLatestFeedback = (value: unknown): FeedbackLatest | null => {
+const parseFeedbackDimension = (value: unknown): FeedbackDimension | null => {
+  if (!isRecord(value)) return null
+  if (!isString(value['id'])) return null
+  if (!isString(value['label'])) return null
+  if (!isString(value['description'])) return null
+  if (!isFiniteNumber(value['score'])) return null
+  if (!isFiniteNumber(value['maxScore'])) return null
+  if (!isFiniteNumber(value['weight'])) return null
+  if (!isFiniteNumber(value['weightedScore'])) return null
+  if (!Array.isArray(value['matchedIndicators'])) return null
+  if (!Array.isArray(value['citedTurnIds'])) return null
+
+  return {
+    id: value['id'],
+    label: value['label'],
+    description: value['description'],
+    score: value['score'],
+    maxScore: value['maxScore'],
+    weight: value['weight'],
+    weightedScore: value['weightedScore'],
+    matchedIndicators: value['matchedIndicators'].filter(isString),
+    citedTurnIds: value['citedTurnIds'].filter(isString),
+  }
+}
+
+const parseStoredFeedback = (value: unknown): StoredFeedback | null => {
   if (!isRecord(value)) return null
   if (!isString(value['id'])) return null
   if (!isString(value['authorRole'])) return null
+  if (!isNullableString(value['authorUserId'])) return null
+  if (!isString(value['transcriptRevisionHash'])) return null
   if (!isString(value['rubricVersion'])) return null
-  if (!isString(value['createdAt'])) return null
+  if (!Array.isArray(value['dimensions'])) return null
+  if (!Array.isArray(value['citedTurnIds'])) return null
   const comments = value['comments']
   if (comments !== null && !isString(comments)) return null
+  if (!isString(value['createdAt'])) return null
 
-  const rawCitedTurnIds = value['citedTurnIds']
-  const citedTurnIds = Array.isArray(rawCitedTurnIds)
-    ? rawCitedTurnIds.filter(isString)
-    : []
+  const dimensions: FeedbackDimension[] = []
+  for (const rawDimension of value['dimensions']) {
+    const parsed = parseFeedbackDimension(rawDimension)
+    if (!parsed) return null
+    dimensions.push(parsed)
+  }
 
   return {
     id: value['id'],
     authorRole: value['authorRole'],
+    authorUserId: value['authorUserId'],
+    transcriptRevisionHash: value['transcriptRevisionHash'],
     rubricVersion: value['rubricVersion'],
-    citedTurnIds,
+    dimensions,
+    citedTurnIds: value['citedTurnIds'].filter(isString),
     comments: comments ?? '',
     createdAt: value['createdAt'],
   }
 }
 
-export const normalizeFeedbackSummary = (value: unknown): FeedbackSummary => {
-  if (!isRecord(value)) return { count: 0, latest: null }
+export const parseFeedbackResponse = (
+  value: unknown,
+): StoredFeedbackList | null => {
+  if (!isRecord(value)) return null
+  if (!Array.isArray(value['feedback'])) return null
+
+  const items: StoredFeedback[] = []
+  for (const rawFeedback of value['feedback']) {
+    const parsed = parseStoredFeedback(rawFeedback)
+    if (!parsed) return null
+    items.push(parsed)
+  }
 
   const rawCount = value['count']
-  const count = isFiniteNumber(rawCount) && rawCount > 0 ? rawCount : 0
-  const latest = count > 0 ? parseLatestFeedback(value['latest']) : null
-
-  return { count, latest }
+  return {
+    count: isFiniteNumber(rawCount) ? rawCount : items.length,
+    items,
+  }
 }
 
 export const messageAuthorRole = (message: {

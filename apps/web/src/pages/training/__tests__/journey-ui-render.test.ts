@@ -10,6 +10,9 @@
  * and the honest empty/unavailable states the journey contract requires.
  */
 
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { describe, expect, it } from 'vitest'
 
@@ -247,27 +250,30 @@ describe('SessionHistory', () => {
 })
 
 describe('AttemptHistory', () => {
+  const attempts = [
+    {
+      sessionId: '22222222-2222-4222-8222-222222222222',
+      attemptNumber: 1,
+      parentSessionId: null,
+      isCurrent: false,
+      state: 'completed',
+      createdAt: '2026-12-28T10:00:00.000Z',
+    },
+    {
+      sessionId: '11111111-1111-4111-8111-111111111111',
+      attemptNumber: 2,
+      parentSessionId: '22222222-2222-4222-8222-222222222222',
+      isCurrent: true,
+      state: 'active',
+      createdAt: '2026-12-29T10:00:00.000Z',
+    },
+  ]
+
   it('renders the attempt badge and links to every attempt in the chain', async () => {
     const html = await render(AttemptHistory, {
-      attempts: [
-        {
-          sessionId: '22222222-2222-4222-8222-222222222222',
-          attemptNumber: 1,
-          parentSessionId: null,
-          isCurrent: false,
-          state: 'completed',
-          createdAt: '2026-12-28T10:00:00.000Z',
-        },
-        {
-          sessionId: '11111111-1111-4111-8111-111111111111',
-          attemptNumber: 2,
-          parentSessionId: '22222222-2222-4222-8222-222222222222',
-          isCurrent: true,
-          state: 'active',
-          createdAt: '2026-12-29T10:00:00.000Z',
-        },
-      ],
+      attempts,
       currentSessionId: '11111111-1111-4111-8111-111111111111',
+      canRetry: true,
     })
 
     expect(html).toContain('id="attempt-badge"')
@@ -280,39 +286,155 @@ describe('AttemptHistory', () => {
     expect(html).toContain(
       '/training/session/11111111-1111-4111-8111-111111111111',
     )
+    expect(html).toContain('id="retry-session"')
+    expect(html).toContain(
+      'data-session="11111111-1111-4111-8111-111111111111"',
+    )
+    expect(html).toContain('Retry session')
+  })
+
+  it('omits the retry action for viewers who cannot retry', async () => {
+    const html = await render(AttemptHistory, {
+      attempts,
+      currentSessionId: '11111111-1111-4111-8111-111111111111',
+      canRetry: false,
+    })
+
+    expect(html).not.toContain('id="retry-session"')
   })
 })
 
 describe('FeedbackSummary', () => {
-  it('renders an honest empty slot when no feedback is stored', async () => {
+  const systemFeedback = {
+    id: '33333333-3333-4333-8333-333333333333',
+    authorRole: 'system',
+    authorUserId: null,
+    transcriptRevisionHash: 'a'.repeat(64),
+    rubricVersion: '2026.12.1',
+    dimensions: [
+      {
+        id: 'empathy',
+        label: 'Empathy',
+        description: 'Reflects the client feeling.',
+        score: 2,
+        maxScore: 3,
+        weight: 0.4,
+        weightedScore: 0.2667,
+        matchedIndicators: ['feel'],
+        citedTurnIds: ['44444444-4444-4444-8444-444444444444'],
+      },
+    ],
+    citedTurnIds: ['44444444-4444-4444-8444-444444444444'],
+    comments: 'Synthetic practice feedback.',
+    createdAt: '2026-12-29T11:00:00.000Z',
+  }
+
+  const facultyFeedback = {
+    id: '55555555-5555-4555-8555-555555555555',
+    authorRole: 'faculty',
+    authorUserId: '66666666-6666-4666-8666-666666666666',
+    transcriptRevisionHash: 'b'.repeat(64),
+    rubricVersion: '2026.12.1',
+    dimensions: [
+      {
+        id: 'open-question',
+        label: 'Open question',
+        description: 'Invites elaboration.',
+        score: 1,
+        maxScore: 2,
+        weight: 0.3,
+        weightedScore: 0.15,
+        matchedIndicators: ['what'],
+        citedTurnIds: ['77777777-7777-4777-8777-777777777777'],
+      },
+    ],
+    citedTurnIds: ['77777777-7777-4777-8777-777777777777'],
+    comments: 'Faculty review note.',
+    createdAt: '2026-12-29T12:00:00.000Z',
+  }
+
+  it('renders the request action and an honest empty slot when no feedback is stored', async () => {
     const html = await render(FeedbackSummary, {
-      summary: { count: 0, latest: null },
+      sessionId: '11111111-1111-4111-8111-111111111111',
+      feedback: [],
+      unavailable: false,
+      canRequest: true,
     })
 
     expect(html).toContain('id="feedback-panel"')
+    expect(html).toContain('id="request-feedback"')
     expect(html).toContain(
+      'data-session="11111111-1111-4111-8111-111111111111"',
+    )
+    expect(html).toContain(
+      'No feedback has been requested for this session yet.',
+    )
+    expect(html).not.toContain('id="feedback-list"')
+  })
+
+  it('renders system and faculty feedback distinctly with dimension scores and cited turns', async () => {
+    const html = await render(FeedbackSummary, {
+      sessionId: '11111111-1111-4111-8111-111111111111',
+      feedback: [systemFeedback, facultyFeedback],
+      unavailable: false,
+      canRequest: true,
+    })
+
+    expect(html).toContain('id="feedback-system"')
+    expect(html).toContain('System feedback')
+    expect(html).toContain('id="feedback-faculty"')
+    expect(html).toContain('Faculty feedback')
+    expect(html).toContain(
+      'id="feedback-item-33333333-3333-4333-8333-333333333333"',
+    )
+    expect(html).toContain(
+      'id="feedback-item-55555555-5555-4555-8555-555555555555"',
+    )
+    expect(html).toContain('data-feedback-author="system"')
+    expect(html).toContain('data-feedback-author="faculty"')
+
+    // Rubric dimensions render their score and cited trainee turn id.
+    expect(html).toContain('Empathy')
+    expect(html).toContain('2 / 3')
+    expect(html).toContain('Open question')
+    expect(html).toContain('1 / 2')
+    expect(html).toContain('data-dimension-id="empathy"')
+    expect(html).toContain('44444444-4444-4444-8444-444444444444')
+    expect(html).toContain('77777777-7777-4777-8777-777777777777')
+    expect(html).toContain(
+      'data-cited-turn-id="44444444-4444-4444-8444-444444444444"',
+    )
+    expect(html).toContain(
+      'data-cited-turn-id="77777777-7777-4777-8777-777777777777"',
+    )
+    expect(html).toContain('Synthetic practice feedback.')
+    expect(html).toContain('Faculty review note.')
+  })
+
+  it('renders an honest unavailable state when stored feedback cannot be read', async () => {
+    const html = await render(FeedbackSummary, {
+      sessionId: '11111111-1111-4111-8111-111111111111',
+      feedback: [],
+      unavailable: true,
+      canRequest: true,
+    })
+
+    expect(html).toContain('id="feedback-unavailable"')
+    expect(html).toContain('Feedback is temporarily unavailable')
+    expect(html).not.toContain(
       'No feedback has been requested for this session yet.',
     )
   })
 
-  it('renders the stored feedback summary with cited turns', async () => {
+  it('omits the request action for viewers who cannot request feedback', async () => {
     const html = await render(FeedbackSummary, {
-      summary: {
-        count: 1,
-        latest: {
-          id: '33333333-3333-4333-8333-333333333333',
-          authorRole: 'faculty',
-          rubricVersion: '2026.12.1',
-          citedTurnIds: ['44444444-4444-4444-8444-444444444444'],
-          comments: 'Strong open question.',
-          createdAt: '2026-12-29T11:00:00.000Z',
-        },
-      },
+      sessionId: '11111111-1111-4111-8111-111111111111',
+      feedback: [],
+      unavailable: false,
+      canRequest: false,
     })
 
-    expect(html).toContain('2026.12.1')
-    expect(html).toContain('1 cited turn')
-    expect(html).toContain('Strong open question.')
+    expect(html).not.toContain('id="request-feedback"')
   })
 })
 
@@ -326,5 +448,77 @@ describe('ClientReplyState', () => {
     expect(html).toContain('scripted')
     expect(html).toContain('When a goal was missed')
     expect(html).not.toMatch(/not approved|awaiting the approved/i)
+  })
+})
+
+describe('feedback and retry controls call the real journey endpoints', () => {
+  const readSource = (relativePath: string): string =>
+    readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8')
+  const feedbackSummarySource = readSource('../_FeedbackSummary.astro')
+  const feedbackItemSource = readSource('../_FeedbackItem.astro')
+  const attemptHistorySource = readSource('../_AttemptHistory.astro')
+  const sessionPageSource = readSource('../session/[sessionId].astro')
+
+  it('posts to the feedback endpoint and reloads the stored list', () => {
+    expect(feedbackSummarySource).toMatch(
+      /\/api\/training\/sessions\/\$\{encodeURIComponent\(session\)\}\/feedback/,
+    )
+    expect(feedbackSummarySource).toMatch(/method: 'POST'/)
+    expect(feedbackSummarySource).toMatch(/method: 'GET'/)
+    expect(feedbackSummarySource).toContain('coaching-transcript-one-sided')
+    expect(feedbackSummarySource).toContain('renderFeedback(panel, items)')
+  })
+
+  it('renders stored rubric dimensions and cited turns from persisted rows', () => {
+    expect(feedbackItemSource).toContain('dimension.score')
+    expect(feedbackItemSource).toContain('dimension.maxScore')
+    expect(feedbackItemSource).toContain('data-cited-turn-id')
+    expect(feedbackSummarySource).toContain('System feedback')
+    expect(feedbackSummarySource).toContain('Faculty feedback')
+  })
+
+  it('posts to the retry endpoint and navigates to the new attempt', () => {
+    expect(attemptHistorySource).toMatch(
+      /\/api\/training\/sessions\/\$\{encodeURIComponent\(retrySession\)\}\/retry/,
+    )
+    expect(attemptHistorySource).toMatch(/method: 'POST'/)
+    expect(attemptHistorySource).toContain('window.location.assign(')
+    expect(attemptHistorySource).toContain(
+      '/training/session/${encodeURIComponent(newSessionId)}',
+    )
+    expect(attemptHistorySource).toContain('attempt-limit-reached')
+  })
+
+  it('loads stored feedback on the session page through the GET endpoint', () => {
+    expect(sessionPageSource).toContain('getTrainingFeedbackResponse(')
+    expect(sessionPageSource).toMatch(
+      /<FeedbackSummary[\s\S]*?feedback=\{feedbackItems\}/,
+    )
+    expect(sessionPageSource).toMatch(
+      /<AttemptHistory[\s\S]*?canRetry=\{isTrainee\}/,
+    )
+    expect(sessionPageSource).toMatch(
+      /<FeedbackSummary[\s\S]*?canRequest=\{isTrainee\}/,
+    )
+  })
+
+  it('prevents cached session HTML from hiding new attempts', () => {
+    expect(sessionPageSource).toContain(
+      "Astro.response.headers.set('Cache-Control', 'no-store')",
+    )
+  })
+
+  it('keeps the zero-chroma, 0px-radius, no-shadow design system', () => {
+    const chromaticChrome =
+      /\b(?:bg|text|border|ring)-(?:emerald|indigo|red|green|blue|amber|purple|slate|gray|neutral|teal|pink|rose|cyan|yellow|orange)-/
+    for (const source of [
+      feedbackSummarySource,
+      feedbackItemSource,
+      attemptHistorySource,
+    ]) {
+      expect(source).not.toMatch(chromaticChrome)
+      expect(source).not.toMatch(/\brounded-(?!none)/)
+      expect(source).not.toMatch(/\bshadow-/)
+    }
   })
 })

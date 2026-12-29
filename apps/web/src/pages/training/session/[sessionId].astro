@@ -11,6 +11,7 @@ import {
 } from '@/lib/auth/training-roles'
 import { query } from '@/lib/db'
 import { getTrainingSessionResponse } from '@/lib/services/training/session-api'
+import { getTrainingFeedbackResponse } from '@/lib/services/training/session-feedback'
 
 import AttemptHistory from '../_AttemptHistory.astro'
 import ClientReplyState from '../_ClientReplyState.astro'
@@ -27,7 +28,8 @@ import {
   messageAuthorRole,
   messageBubbleClass,
   normalizeAttemptChain,
-  normalizeFeedbackSummary,
+  parseFeedbackResponse,
+  type StoredFeedback,
 } from '../_journey-data'
 import LocalCoachPanel from '../_LocalCoachPanel.astro'
 import { classifyTrainingSessionLoad } from '../_session-load-state'
@@ -69,7 +71,6 @@ type TrainingSessionResponse = {
   }
   difficultyLevel: string | number
   attemptChain?: unknown
-  feedbackSummary?: unknown
 }
 
 const isTrainingSessionResponse = (
@@ -115,6 +116,10 @@ if (!session && !authUnavailable) {
 if (!sessionId) {
   return Astro.redirect('/training?error=session-not-found')
 }
+
+// Prefetch or history caching would serve a pre-retry snapshot and hide the
+// newest attempt link until the trainee reloads.
+Astro.response.headers.set('Cache-Control', 'no-store')
 
 const escapeJsonForScriptTag = (value: unknown): string => {
   const serialized = JSON.stringify(value)
@@ -176,7 +181,34 @@ const attemptChain = sessionData
       attemptNumber: sessionData.attemptNumber ?? 1,
     })
   : []
-const feedbackSummary = normalizeFeedbackSummary(sessionData?.feedbackSummary)
+
+// Stored feedback is read through its GET endpoint on every page render so a
+// reload shows the same persisted rows without re-requesting or recomputing.
+let feedbackItems: StoredFeedback[] = []
+let feedbackUnavailable = false
+if (sessionData && session) {
+  try {
+    const feedbackResponse = await getTrainingFeedbackResponse(
+      Astro.request,
+      sessionId,
+    )
+    if (feedbackResponse.status === 200) {
+      const feedbackPayload: unknown = await feedbackResponse
+        .json()
+        .catch(() => null)
+      const parsedFeedback = parseFeedbackResponse(feedbackPayload)
+      if (parsedFeedback) {
+        feedbackItems = [...parsedFeedback.items]
+      } else {
+        feedbackUnavailable = true
+      }
+    } else {
+      feedbackUnavailable = true
+    }
+  } catch {
+    feedbackUnavailable = true
+  }
+}
 
 // Journey authorization goes through the shared capability helpers. Trainees
 // and legacy therapist accounts use the trainee journey; faculty and admin
@@ -340,6 +372,7 @@ const showCoachPanel = shouldRenderCoachPanel({
             <AttemptHistory
               attempts={attemptChain}
               currentSessionId={sessionData.sessionId}
+              canRetry={isTrainee}
             />
           </div>
         </header>
@@ -515,7 +548,12 @@ const showCoachPanel = shouldRenderCoachPanel({
                   {transcript}
                   sessionId={sessionData.sessionId}
                 />
-                <FeedbackSummary summary={feedbackSummary} />
+                <FeedbackSummary
+                  sessionId={sessionData.sessionId}
+                  feedback={feedbackItems}
+                  unavailable={feedbackUnavailable}
+                  canRequest={isTrainee}
+                />
                 {showCoachPanel && (
                   <LocalCoachPanel sessionId={sessionData.sessionId} />
                 )}
