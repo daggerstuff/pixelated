@@ -70,7 +70,10 @@ for i in range(15):
         if not rows and issued:
             print('Instance deletion verified after a delete request'); break
         if not rows and not issued:
-            print('instance vanished without a delete request; nothing to verify'); break
+            if i >= 3:
+                print('instance vanished without a delete request; nothing to verify'); break
+            time.sleep(5)
+            continue
         for idx, instance_uuid in rows:
             req=urllib.request.Request(f'{base}/instances/{idx}/delete?expected_uuid={instance_uuid}',data=b'',headers=headers,method='POST')
             with urllib.request.urlopen(req,timeout=8): issued=True

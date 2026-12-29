@@ -22,7 +22,17 @@ fi
 if [[ -z "${COACH_TUNNEL_TOKEN:-}" ]]; then
   echo "WARNING: COACH_TUNNEL_TOKEN is unset, so this run uses a quick tunnel; the Worker's COACH_UPSTREAM_URL names the coach-pilot tunnel and cannot reach it." >&2
 fi
-trap 'echo "provisioning failed; tearing down" >&2; bash "$D/teardown.sh" || true' ERR
+cat > "$D/teardown.sh" <<EOF
+#!/bin/bash
+set -u
+for f in "$D/cloudflared.pid" "$D/ssh-tunnel.pid"; do
+  [[ -f "\$f" ]] && kill "\$(cat "\$f")" 2>/dev/null || true
+done
+pkill -f 'cloudflared --config $D/cf-empty.yml' 2>/dev/null || true
+D="$D" python3 "$D/delete.py" && touch "$D/deleted"
+EOF
+chmod 700 "$D/teardown.sh"
+trap 'status=$?; echo "provisioning failed; tearing down" >&2; bash "$D/teardown.sh" || true; exit $status' ERR
 
 cat > "$D/create.py" <<'PY'
 from pathlib import Path
@@ -212,19 +222,22 @@ done
 [[ "$code" == "204" ]] || { echo "local tunnel not ready ($code)" >&2; exit 1; }
 
 : > "$D/cf-empty.yml"
+upstream=""
 if [[ -n "${COACH_TUNNEL_TOKEN:-}" ]]; then
-  setsid nohup cloudflared --no-autoupdate tunnel --url http://127.0.0.1:18732 run --token "$COACH_TUNNEL_TOKEN" > "$D/cloudflared.log" 2>&1 &
+  TUNNEL_TOKEN="$COACH_TUNNEL_TOKEN" setsid nohup cloudflared --no-autoupdate tunnel --url http://127.0.0.1:18732 run > "$D/cloudflared.log" 2>&1 &
+  echo $! > "$D/cloudflared.pid"
+  upstream=${COACH_UPSTREAM_URL:-https://coach-pilot.pixelatedempathy.com}
+  upstream=${upstream%/}
 else
   setsid nohup cloudflared --config "$D/cf-empty.yml" tunnel --no-autoupdate --url http://127.0.0.1:18732 > "$D/cloudflared.log" 2>&1 &
+  echo $! > "$D/cloudflared.pid"
+  for i in {1..60}; do
+    upstream=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$D/cloudflared.log" | head -1 || true)
+    [[ -n "$upstream" ]] && break
+    sleep 1
+  done
+  [[ -n "$upstream" ]] || { echo 'quick tunnel did not start' >&2; cat "$D/cloudflared.log" >&2; exit 1; }
 fi
-echo $! > "$D/cloudflared.pid"
-upstream=""
-for i in {1..60}; do
-  upstream=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$D/cloudflared.log" | head -1 || true)
-  [[ -n "$upstream" ]] && break
-  sleep 1
-done
-[[ -n "$upstream" ]] || { echo 'quick tunnel did not start' >&2; cat "$D/cloudflared.log" >&2; exit 1; }
 pub=0
 for i in {1..60}; do
   code=$(curl -sS -K "$D/curl-auth.cfg" -m 10 -o /dev/null -w '%{http_code}' "$upstream/ready" 2>/dev/null || true)
@@ -253,14 +266,4 @@ print('UPSTREAM=' + upstream)
 print('STATE_DIR=' + d)
 PY
 
-cat > "$D/teardown.sh" <<EOF
-#!/bin/bash
-set -u
-for f in "$D/cloudflared.pid" "$D/ssh-tunnel.pid"; do
-  [[ -f "\$f" ]] && kill "\$(cat "\$f")" 2>/dev/null || true
-done
-pkill -f 'cloudflared --config $D/cf-empty.yml' 2>/dev/null || true
-D="$D" python3 "$D/delete.py" && touch "$D/deleted"
-EOF
-chmod 700 "$D/teardown.sh"
 echo "canary upstream ready"
