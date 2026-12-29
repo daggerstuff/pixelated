@@ -36,7 +36,7 @@ def valid() -> dict[str, Any]:
         "candidate": TOOL["EXPECTED_CANDIDATE"],
         "decision": "approve",
         "retention_posture": "accept_6h_pitr_no_scheduled_backups",
-        "scope": "allowlisted pilot cohort: synthetic transcripts only",
+        "scope": "allowlisted pilot cohort: synthetic transcripts only, 5-10 trainees, 3-5 fictional scenarios over 2-4 weeks",
         "conditions": [],
         "deletion_handling": (
             "Deleted rows remain in point-in-time history for at most six hours; "
@@ -46,6 +46,13 @@ def valid() -> dict[str, Any]:
         "written_decision": "Approve the measured six-hour PITR posture for the allowlisted synthetic pilot.",
         "signature": "Fixture Reviewer / signed 2026-12-27",
     }
+
+
+def test_negated_scope_rejected(tmp_path: Path) -> None:
+    candidate = {**valid(), "scope": "non-pilot, non-synthetic production transcripts"}
+    result = record(candidate, tmp_path)
+    assert result.returncode == 1
+    assert "scope must read exactly" in result.stderr
 
 
 def test_template_is_valid_json_and_pinned() -> None:

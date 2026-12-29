@@ -10,6 +10,8 @@ from typing import Any
 EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
 EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
 STAGES = ("isolated_staff_rehearsal", "faculty_only_preview", "allowlisted_pilot_cohort", "expansion")
+PILOT_WINDOW_START = date(2026, 12, 28)
+PILOT_WINDOW_END = date(2027, 1, 25)
 DECISIONS = ("approve", "reject", "defer")
 FIELDS = (
     "schema",
@@ -104,6 +106,10 @@ def _dates(decision: dict[str, Any], window: dict[str, Any]) -> None:
     end = date.fromisoformat(window["end"])
     if start.isoformat() != window["start"] or end.isoformat() != window["end"] or end < start:
         raise ValueError("expected an ordered YYYY-MM-DD exposure window")
+    if (start, end) != (PILOT_WINDOW_START, PILOT_WINDOW_END):
+        raise ValueError(
+            f"exposure window must be the authorized pilot window {PILOT_WINDOW_START} to {PILOT_WINDOW_END}"
+        )
 
 
 def _lists(decision: dict[str, Any], authority: dict[str, Any]) -> None:

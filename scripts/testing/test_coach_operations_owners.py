@@ -55,6 +55,20 @@ def valid() -> dict[str, Any]:
     }
 
 
+def test_negated_scope_rejected(tmp_path: Path) -> None:
+    candidate = {**valid(), "scope": "non-pilot, non-synthetic production transcripts"}
+    result = record(candidate, tmp_path)
+    assert result.returncode == 1
+    assert "scope must read exactly" in result.stderr
+
+
+def test_unapproved_assigning_role_rejected(tmp_path: Path) -> None:
+    candidate = {**valid(), "assigned_by_role": "intern"}
+    result = record(candidate, tmp_path)
+    assert result.returncode == 1
+    assert "assigned_by_role must be one of" in result.stderr
+
+
 def test_template_is_valid_json_and_pinned() -> None:
     template: dict[str, Any] = json.loads(TEMPLATE.read_text())
     assert template.keys() == set(TOOL["FIELDS"])
