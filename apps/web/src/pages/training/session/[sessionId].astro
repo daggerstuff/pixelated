@@ -3,15 +3,22 @@
 // Integrates with existing Astro architecture for immersive training experience
 
 import Layout from '@/layouts/Layout.astro'
+import { resolveInternalUserId } from '@/lib/auth/internal-identity'
 import { resolvePageSession } from '@/lib/auth/session'
 import {
   canUseTraineeJourney,
   isFacultyReviewer,
 } from '@/lib/auth/training-roles'
+import { query } from '@/lib/db'
 import { getTrainingSessionResponse } from '@/lib/services/training/session-api'
 
 import AttemptHistory from '../_AttemptHistory.astro'
 import ClientReplyState from '../_ClientReplyState.astro'
+import {
+  coachPanelEnvironmentReady,
+  shouldRenderCoachPanel,
+  type CoachAssignment,
+} from '../_coach-panel'
 import FacultyReviewPanel from '../_FacultyReviewPanel.astro'
 import FeedbackSummary from '../_FeedbackSummary.astro'
 import {
@@ -177,6 +184,43 @@ const feedbackSummary = normalizeFeedbackSummary(sessionData?.feedbackSummary)
 const userRole = session?.user.role
 const isTrainee = canUseTraineeJourney(userRole)
 const isSupervisor = isFacultyReviewer(userRole)
+
+// The coach panel is a pilot rehearsal surface. Resolve the assignment only
+// when the environment is configured so ordinary session loads pay no extra
+// query; a lookup failure hides the panel instead of breaking the page.
+const coachEnvironment = {
+  dev: import.meta.env.DEV,
+  canary: process.env['COACH_CANARY'],
+  release: process.env['COACH_RELEASE'],
+  localKey: process.env['COACH_LOCAL_KEY'],
+}
+const UUID_PATTERN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
+let coachViewerId: string | null = null
+let coachAssignment: CoachAssignment | null = null
+if (
+  session &&
+  sessionData &&
+  UUID_PATTERN.test(sessionId) &&
+  coachPanelEnvironmentReady(coachEnvironment)
+) {
+  try {
+    coachViewerId = await resolveInternalUserId(session.user)
+    if (coachViewerId) {
+      const assignmentResult = await query<CoachAssignment>(
+        `SELECT trainee, faculty FROM coach_assignment WHERE session_id = $1`,
+        [sessionId],
+      )
+      coachAssignment = assignmentResult.rows[0] ?? null
+    }
+  } catch {
+    coachAssignment = null
+  }
+}
+const showCoachPanel = shouldRenderCoachPanel({
+  ...coachEnvironment,
+  viewerId: coachViewerId,
+  assignment: coachAssignment,
+})
 ---
 
 <Layout
@@ -472,11 +516,9 @@ const isSupervisor = isFacultyReviewer(userRole)
                   sessionId={sessionData.sessionId}
                 />
                 <FeedbackSummary summary={feedbackSummary} />
-                {import.meta.env.DEV &&
-                  /^[a-f0-9]{64}$/.test(process.env['COACH_RELEASE'] ?? '') &&
-                  (process.env['COACH_LOCAL_KEY']?.length ?? 0) >= 32 && (
-                    <LocalCoachPanel sessionId={sessionData.sessionId} />
-                  )}
+                {showCoachPanel && (
+                  <LocalCoachPanel sessionId={sessionData.sessionId} />
+                )}
 
                 {/* $1 */}
                 <div
