@@ -1,6 +1,24 @@
 -- ===========================================
 -- PIXELATED DATABASE SCHEMA
 -- ===========================================
+-- Schema notes: db/migrations/ is the authoritative migration-managed schema.
+-- This bootstrap file mirrors the session-related tables for reference. In
+-- particular migration 029 adds sessions.workspace_id, scenario_id,
+-- scenario_version, attempt_number, and parent_session_id (plus the
+-- attempt-chain trigger and indexes mirrored below), and migration 017 adds
+-- training_session_messages.
+
+-- Workspaces table (multi-tenant scoping; mirrors migration 010)
+CREATE TABLE IF NOT EXISTS workspaces (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(255) NOT NULL,
+  slug VARCHAR(255) UNIQUE NOT NULL,
+  status VARCHAR(50) NOT NULL DEFAULT 'active'
+    CHECK (status IN ('active', 'suspended', 'archived')),
+  settings JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
 
 -- Users table (for therapists and administrators)
 CREATE TABLE IF NOT EXISTS users (
@@ -15,6 +33,7 @@ CREATE TABLE IF NOT EXISTS users (
   is_active BOOLEAN DEFAULT true,
   email_verified BOOLEAN DEFAULT false,
   last_login_at TIMESTAMP,
+  workspace_id UUID REFERENCES workspaces(id) ON DELETE RESTRICT,
   created_at TIMESTAMP DEFAULT NOW(),
   updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -38,6 +57,11 @@ CREATE TABLE IF NOT EXISTS sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   therapist_id UUID REFERENCES users(id) ON DELETE CASCADE,
   client_id UUID, -- Anonymous client identifier
+  workspace_id UUID REFERENCES workspaces(id), -- Added by migration 029
+  scenario_id TEXT, -- Added by migration 029
+  scenario_version TEXT, -- Added by migration 029
+  attempt_number INTEGER NOT NULL DEFAULT 1, -- Added by migration 029
+  parent_session_id UUID REFERENCES sessions(id), -- Added by migration 029
   started_at TIMESTAMP NOT NULL,
   ended_at TIMESTAMP,
   duration_minutes INTEGER,
@@ -48,6 +72,15 @@ CREATE TABLE IF NOT EXISTS sessions (
   summary TEXT, -- AI-generated session summary
   created_at TIMESTAMP DEFAULT NOW(),
   updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Training session messages (mirrors migration 017; extended by migration 030)
+CREATE TABLE IF NOT EXISTS training_session_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  therapist_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  content TEXT NOT NULL CHECK (char_length(content) BETWEEN 1 AND 1000),
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
 
 -- Bias analysis results
@@ -195,9 +228,16 @@ CREATE INDEX IF NOT EXISTS idx_users_institution ON users(institution);
 
 -- Sessions table indexes
 CREATE INDEX IF NOT EXISTS idx_sessions_therapist_id ON sessions(therapist_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_workspace_id ON sessions(workspace_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_scenario_id ON sessions(scenario_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_parent_session_id ON sessions(parent_session_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_state ON sessions(state);
 CREATE INDEX IF NOT EXISTS idx_sessions_started_at ON sessions(started_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_created_at ON sessions(created_at);
+
+-- Training session messages indexes
+CREATE INDEX IF NOT EXISTS idx_training_session_messages_session_created
+  ON training_session_messages (session_id, created_at);
 
 -- Bias analyses indexes
 CREATE INDEX IF NOT EXISTS idx_bias_analyses_session_id ON bias_analyses(session_id);
