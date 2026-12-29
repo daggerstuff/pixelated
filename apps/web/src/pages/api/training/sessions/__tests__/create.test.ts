@@ -33,6 +33,7 @@ vi.mock('@/lib/db', () => ({
     (error as { code?: string } | null)?.code === 'DB_UNAVAILABLE',
 }))
 
+import { JOURNEY_EVENTS_TABLE_SQL } from '@/lib/services/training/journey-events'
 import { resolveScenarioForCreation } from '@/lib/services/training/session-create'
 import { deriveDeterministicUuidV8 } from '@/lib/services/training/session-http'
 import { loadScenarioCatalog } from '@/lib/training/catalog'
@@ -79,6 +80,7 @@ const openingMessageRow = (id = '11111111-1111-4111-8111-111111111111') => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockQuery.mockReset()
   mockGetSession.mockResolvedValue({
     user: { id: 'auth0|trainee', role: 'trainee' },
   })
@@ -143,7 +145,7 @@ describe('POST /api/training/sessions', () => {
     expect(mockQuery).not.toHaveBeenCalled()
   })
 
-  it('creates the session, opening client turn, and audit event transactionally', async () => {
+  it('creates the session, opening turn, and audit event before migration 032', async () => {
     const sessionId = await deriveDeterministicUuidV8('training-session:v1', [
       WORKSPACE_ID,
       USER_ID,
@@ -153,6 +155,7 @@ describe('POST /api/training/sessions', () => {
       .mockResolvedValueOnce(actorRow('trainee'))
       .mockResolvedValueOnce({ rows: [sessionRow(sessionId)] })
       .mockResolvedValueOnce({ rows: [openingMessageRow()] })
+      .mockResolvedValueOnce({ rows: [{ present: false }] })
 
     const response = await invoke(
       jsonRequest({ scenario: SCENARIO_ID }, { 'Idempotency-Key': 'create-1' }),
@@ -236,11 +239,15 @@ describe('POST /api/training/sessions', () => {
       },
     })
     expect(auditCall?.[1]).toBeDefined()
+    expect(mockQuery).toHaveBeenCalledWith(JOURNEY_EVENTS_TABLE_SQL)
+    expect(mockQuery).not.toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO training_journey_events'),
+      expect.any(Array),
+    )
   })
 
-  it('replays the same idempotency key without duplicating the session or opening turn', async () => {
+  it('writes one journey event and replays without repeating any writes', async () => {
     const sessions = new Map<string, ReturnType<typeof sessionRow>>()
-    let auditCount = 0
     mockQuery.mockImplementation(
       async (sql: string, params: unknown[] = []) => {
         if (sql.includes('SELECT workspace_id, role FROM users')) {
@@ -256,6 +263,9 @@ describe('POST /api/training/sessions', () => {
         if (sql.includes('INSERT INTO training_session_messages')) {
           return { rows: [openingMessageRow()] }
         }
+        if (sql === JOURNEY_EVENTS_TABLE_SQL) {
+          return { rows: [{ present: true }] }
+        }
         if (sql.includes('FROM sessions') && sql.includes('WHERE id = $1')) {
           const row = sessions.get(params[0] as string)
           return { rows: row ? [row] : [] }
@@ -266,9 +276,6 @@ describe('POST /api/training/sessions', () => {
         return { rows: [] }
       },
     )
-    mockWriteAuditEventStrict.mockImplementation(async () => {
-      auditCount += 1
-    })
 
     const headers = { 'Idempotency-Key': 'replay-key-1' }
     const first = await invoke(jsonRequest({ scenario: SCENARIO_ID }, headers))
@@ -281,7 +288,33 @@ describe('POST /api/training/sessions', () => {
     expect(secondBody.sessionId).toBe(firstBody.sessionId)
     expect(secondBody.idempotentReplay).toBe(true)
     expect(sessions.size).toBe(1)
-    expect(auditCount).toBe(1)
+    expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
+    expect(
+      mockQuery.mock.calls.filter(([sql]) =>
+        String(sql).includes('INSERT INTO training_session_messages'),
+      ),
+    ).toHaveLength(1)
+    const eventWrites = mockQuery.mock.calls.filter(([sql]) =>
+      String(sql).includes('INSERT INTO training_journey_events'),
+    )
+    expect(eventWrites).toEqual([
+      [
+        expect.any(String),
+        [
+          expect.any(String),
+          firstBody.sessionId,
+          WORKSPACE_ID,
+          'TRAINING_SESSION_CREATED',
+          USER_ID,
+          JSON.stringify({
+            sessionId: firstBody.sessionId,
+            scenarioId: SCENARIO_ID,
+            scenarioVersion: '2.0.0',
+            attemptNumber: 1,
+          }),
+        ],
+      ],
+    ])
   })
 
   it('answers form submissions with a 303 redirect to the created session', async () => {

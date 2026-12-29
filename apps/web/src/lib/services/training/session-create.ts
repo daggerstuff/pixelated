@@ -2,10 +2,9 @@
  * POST /api/training/sessions — create a synthetic training session.
  *
  * One transaction writes the session row, the scenario's opening client turn,
- * and the strict audit event. An idempotency key maps to a deterministic
- * UUIDv8 session id, so a replay hits the primary-key conflict and returns the
- * existing session without writing a second session, opening turn, or audit
- * row.
+ * and the strict audit event. It also writes the journey event when that table
+ * is available. An idempotency key maps to a deterministic UUIDv8 session id,
+ * so a replay returns the existing session without repeating any writes.
  */
 import { writeAuditEventStrict } from '@/lib/audit/postgres'
 import { getSession } from '@/lib/auth/session'
@@ -18,6 +17,10 @@ import {
   type ScenarioCatalogSnapshot,
 } from '@/lib/training/catalog'
 
+import {
+  journeyEventsTableExists,
+  writeJourneyEventStrict,
+} from './journey-events'
 import {
   TrainingDataDeadlineExceededError,
   TRAINING_DATA_DEADLINE_MS,
@@ -335,6 +338,12 @@ const handleCreateSession = async (request: Request): Promise<Response> => {
             scenario.openingClientTurn.content,
           ],
         )
+        const metadata = {
+          sessionId,
+          scenarioId: scenario.id,
+          scenarioVersion,
+          attemptNumber: 1,
+        }
         await writeAuditEventStrict(
           {
             action: 'TRAINING_SESSION_CREATED',
@@ -344,15 +353,23 @@ const handleCreateSession = async (request: Request): Promise<Response> => {
             resourceType: 'training_session',
             resourceId: sessionId,
             status: 'success',
-            metadata: {
-              sessionId,
-              scenarioId: scenario.id,
-              scenarioVersion,
-              attemptNumber: 1,
-            },
+            metadata,
           },
           client,
         )
+        if (await journeyEventsTableExists(client)) {
+          await writeJourneyEventStrict(
+            {
+              eventType: 'TRAINING_SESSION_CREATED',
+              sessionId,
+              workspaceId: actor.workspaceId,
+              actorUserId: actor.userId,
+              messageId: openingMessageId,
+              metadata,
+            },
+            client,
+          )
+        }
         return {
           created: true,
           session: insertedSession,

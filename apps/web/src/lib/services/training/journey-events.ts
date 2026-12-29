@@ -3,15 +3,18 @@
  *
  * `training_journey_events` is introduced by the journey-events migration. Until
  * that migration is applied, callers check for the table inside the same
- * transaction and skip event writes instead of failing a message mutation.
- * Metadata is limited to ids, roles, turn indices, and rule ids — never
- * transcript text or other free text.
+ * transaction and skip event writes instead of failing a journey mutation.
+ * Metadata contains only identifiers, roles, and counters. Transcript and
+ * profile content stay in their source tables.
  */
 import type { AuditQueryExecutor } from '@/lib/audit/postgres'
 
 import { deriveDeterministicUuidV8 } from './session-http'
 
-export type JourneyEventType = 'trainee_message_sent' | 'client_reply_sent'
+export type JourneyEventType =
+  | 'TRAINING_SESSION_CREATED'
+  | 'trainee_message_sent'
+  | 'client_reply_sent'
 
 export interface JourneyEventInput {
   readonly eventType: JourneyEventType
