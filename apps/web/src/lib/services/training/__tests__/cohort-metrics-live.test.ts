@@ -596,7 +596,7 @@ describe.skipIf(!sqlTestEnabled)(
         feedbackCount: 0,
         daily: [],
       })
-      expect(empty.reconciliation.balanced).toBe(true)
+      expect(empty.reconciliation['balanced']).toBe(true)
 
       const traineeResponse = await invokeCohortMetrics(ownerSub)
       expect(traineeResponse.status).toBe(403)

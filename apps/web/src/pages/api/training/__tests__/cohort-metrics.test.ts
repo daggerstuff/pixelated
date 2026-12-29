@@ -373,7 +373,7 @@ describe('GET /api/training/cohort-metrics', () => {
       TRAINING_RETRY_CREATED: 0,
       FACULTY_FEEDBACK_CREATED: 0,
     })
-    expect(body.source.sessions).toBe(0)
+    expect(body.source['sessions']).toBe(0)
     expect(body.cohort.sessionCount).toBe(0)
     expect(body.cohort.daily).toEqual([])
     expect(body.reconciliation.balanced).toBe(true)
