@@ -39,6 +39,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -315,9 +316,12 @@ describe('the panel renders its blocker (VAL-SCAF-001 rendered text)', () => {
   // UnoCSS reset stylesheet, and the test environment has no CSS loader.
   const render = async (sessionId: string): Promise<string> => {
     const container = await AstroContainer.create()
-    return container.renderToString(FacultyReviewPanel, {
-      props: { sessionId },
-    })
+    return container.renderToString(
+      FacultyReviewPanel as AstroComponentFactory,
+      {
+        props: { sessionId },
+      },
+    )
   }
 
   it('renders the headline, the reason, and the closing migration', async () => {
