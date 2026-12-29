@@ -186,18 +186,9 @@ const handle: APIRoute = async ({ request, params }) => {
       body: JSON.stringify({ release, turns }),
     })
     if (!response.ok) {
-      const upstreamBody = await response.text().catch(() => '<unreadable>')
-      console.error(
-        '[coach] upstream rejected',
-        response.status,
-        upstreamBody.slice(0, 200),
-      )
-      return reply(503, {
-        coachUpstream: {
-          status: response.status,
-          body: upstreamBody.slice(0, 160),
-        },
-      })
+      console.error('[coach] upstream rejected', response.status)
+      await response.body?.cancel()
+      return reply(503)
     }
     const a: unknown = await response.json()
     if (
@@ -242,16 +233,9 @@ const handle: APIRoute = async ({ request, params }) => {
   } catch (error) {
     console.error(
       '[coach] upstream failed',
-      error instanceof Error
-        ? `${error.name}: ${error.message} cause=${String(error.cause)}`
-        : 'unknown',
+      error instanceof Error ? error.name : 'unknown',
     )
-    return reply(signal.aborted ? 504 : 503, {
-      coachUpstream: {
-        error: error instanceof Error ? error.message : 'unknown',
-        cause: String((error as Error)?.cause),
-      },
-    })
+    return reply(signal.aborted ? 504 : 503)
   }
 }
 export const POST = handle
