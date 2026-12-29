@@ -1,0 +1,51 @@
+---
+/**
+ * The feedback summary slot for a training session.
+ *
+ * Shows the latest stored faculty feedback when one exists; otherwise states
+ * that no feedback has been requested yet instead of rendering placeholder copy.
+ */
+import { formatUtcTimestamp } from './_journey-data'
+import type { FeedbackSummary } from './_journey-data'
+
+interface Props {
+  summary: FeedbackSummary
+}
+
+const { summary } = Astro.props
+const latest = summary.latest
+const citedCount = latest?.citedTurnIds.length ?? 0
+const citedLabel = `${citedCount} cited turn${citedCount === 1 ? '' : 's'}`
+---
+
+<div class="border-b border-border p-6">
+  <h3 class="text-md mb-2 font-semibold text-foreground">Feedback summary</h3>
+  <div
+    id="feedback-panel"
+    class="rounded-none border border-border bg-secondary p-4"
+  >
+    {latest ? (
+      <div>
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <p class="text-sm font-medium text-foreground">
+            {latest.authorRole} feedback · rubric {latest.rubricVersion}
+          </p>
+          <p class="font-mono text-[11px] text-muted-foreground">
+            {citedLabel}
+          </p>
+        </div>
+        <p class="mt-2 text-sm leading-relaxed text-foreground">
+          {latest.comments}
+        </p>
+        <p class="mt-2 text-xs text-muted-foreground">
+          {summary.count} feedback item{summary.count === 1 ? '' : 's'} stored
+          {latest.createdAt ? ` · ${formatUtcTimestamp(latest.createdAt)}` : ''}
+        </p>
+      </div>
+    ) : (
+      <p class="text-sm text-muted-foreground">
+        No feedback has been requested for this session yet.
+      </p>
+    )}
+  </div>
+</div>

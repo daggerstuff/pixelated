@@ -2,7 +2,6 @@
 // Pixelated Empathy Training Session - Individual Session Page
 // Integrates with existing Astro architecture for immersive training experience
 
-import VitalsMonitorIsland from '@/components/simulation/VitalsMonitorIsland.tsx'
 import Layout from '@/layouts/Layout.astro'
 import { resolvePageSession } from '@/lib/auth/session'
 import {
@@ -11,15 +10,47 @@ import {
 } from '@/lib/auth/training-roles'
 import { getTrainingSessionResponse } from '@/lib/services/training/session-api'
 
+import AttemptHistory from '../_AttemptHistory.astro'
 import ClientReplyState from '../_ClientReplyState.astro'
 import FacultyReviewPanel from '../_FacultyReviewPanel.astro'
+import FeedbackSummary from '../_FeedbackSummary.astro'
+import {
+  formatUtcTimestamp,
+  messageAuthorLabel,
+  messageAuthorRole,
+  messageBubbleClass,
+  normalizeAttemptChain,
+  normalizeFeedbackSummary,
+} from '../_journey-data'
 import LocalCoachPanel from '../_LocalCoachPanel.astro'
 import { classifyTrainingSessionLoad } from '../_session-load-state'
+import SessionClientPanel from '../_SessionClientPanel.astro'
 import SessionGuidancePanel from '../_SessionGuidancePanel.astro'
+
+type TrainingSessionMessage = {
+  id: string
+  content: string
+  createdAt: string
+  authorRole?: string | null
+  scenarioTurnIndex?: number | null
+  replyRuleId?: string | null
+}
 
 type TrainingSessionResponse = {
   sessionId: string
-  messages: Array<{ id: string; content: string; createdAt: string }>
+  scenarioId?: string | null
+  scenarioVersion?: string | null
+  attemptNumber?: number
+  parentSessionId?: string | null
+  rootSessionId?: string | null
+  state?: string
+  createdAt?: string
+  scenario?: {
+    title?: string | null
+    difficulty?: string | null
+    disclaimer?: string | null
+  } | null
+  messages: TrainingSessionMessage[]
   clientProfile: {
     name: string
     age: number
@@ -30,6 +61,8 @@ type TrainingSessionResponse = {
     strengths?: string[]
   }
   difficultyLevel: string | number
+  attemptChain?: unknown
+  feedbackSummary?: unknown
 }
 
 const isTrainingSessionResponse = (
@@ -123,9 +156,20 @@ if (unavailable) {
   Astro.response.headers.set('Retry-After', '1')
 }
 
-// The reply path and the coaching surface are structure only. Each surface
-// below asks its own path and renders the refusal (see `_reply-and-coaching.ts`).
+// Persisted turns render by author role; the scripted reply disclosure and the
+// coaching surface read the same transcript.
 const transcript = sessionData?.messages ?? []
+const scenarioTitle =
+  sessionData?.scenario?.title ??
+  sessionData?.scenarioId ??
+  'approved synthetic scenario'
+const attemptChain = sessionData
+  ? normalizeAttemptChain(sessionData.attemptChain, {
+      sessionId: sessionData.sessionId,
+      attemptNumber: sessionData.attemptNumber ?? 1,
+    })
+  : []
+const feedbackSummary = normalizeFeedbackSummary(sessionData?.feedbackSummary)
 
 // Journey authorization goes through the shared capability helpers. Trainees
 // and legacy therapist accounts use the trainee journey; faculty and admin
@@ -244,9 +288,15 @@ const isSupervisor = isFacultyReviewer(userRole)
               </div>
             </div>
             <p class="mt-3 text-sm text-muted-foreground" role="status">
-              Messages save to this synthetic session. Automated client replies,
-              coaching analysis, and supervisor alerts are not active.
+              Messages save to this synthetic session with scripted client
+              replies. Coaching analysis and supervisor alerts are not active.
             </p>
+          </div>
+          <div class="mt-3">
+            <AttemptHistory
+              attempts={attemptChain}
+              currentSessionId={sessionData.sessionId}
+            />
           </div>
         </header>
 
@@ -256,172 +306,7 @@ const isSupervisor = isFacultyReviewer(userRole)
             <div class="flex flex-1">
               {/* $1 */}
               <aside class="session-aside flex w-80 flex-col border-r border-border bg-card">
-                {/* $1 */}
-                <div class="border-b border-border p-6">
-                  <h2 class="mb-4 text-lg font-semibold text-foreground">
-                    Client Information
-                  </h2>
-
-                  <div class="space-y-4">
-                    <div>
-                      <label class="text-sm font-medium text-muted-foreground">
-                        Demographics
-                      </label>
-                      <p class="text-sm text-foreground">
-                        {sessionData.clientProfile.age} year old{' '}
-                        {sessionData.clientProfile.gender}
-                      </p>
-                    </div>
-
-                    <div>
-                      <label class="text-sm font-medium text-muted-foreground">
-                        Presenting Problem
-                      </label>
-                      <p class="text-sm text-foreground">
-                        {sessionData.clientProfile.presentingProblem}
-                      </p>
-                    </div>
-
-                    <div>
-                      <label class="text-sm font-medium text-muted-foreground">
-                        Key Triggers
-                      </label>
-                      <div class="mt-1 flex flex-wrap gap-1">
-                        {sessionData.clientProfile.triggers?.map(
-                          (trigger: string) => (
-                            <span class="rounded-none bg-foreground px-2 py-1 text-xs text-background">
-                              {trigger}
-                            </span>
-                          ),
-                        )}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label class="text-sm font-medium text-muted-foreground">
-                        Strengths
-                      </label>
-                      <div class="mt-1 flex flex-wrap gap-1">
-                        {sessionData.clientProfile.strengths?.map(
-                          (strength: string) => (
-                            <span class="rounded-none bg-secondary px-2 py-1 text-xs text-foreground">
-                              {strength}
-                            </span>
-                          ),
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* $1 */}
-                <div class="border-b border-border p-6">
-                  <h3 class="text-md mb-4 font-semibold text-foreground">
-                    Client State
-                  </h3>
-
-                  <div class="mb-4 text-center">
-                    <div
-                      id="client-avatar"
-                      class="mx-auto mb-4 flex h-32 w-32 items-center justify-center rounded-none border-4 border-border bg-secondary transition-all duration-1000"
-                    >
-                      <span class="text-4xl" id="avatar-emotion">
-                        😐
-                      </span>
-                    </div>
-
-                    <div
-                      id="emotional-state"
-                      class="mb-2 text-sm font-medium text-muted-foreground"
-                    >
-                      Neutral
-                    </div>
-                  </div>
-
-                  {/* $1 */}
-                  <div class="space-y-3">
-                    <div>
-                      <div class="mb-1 flex justify-between text-xs text-muted-foreground">
-                        <span>Trust Level</span>
-                        <span id="trust-percentage">0%</span>
-                      </div>
-                      <div class="h-2 w-full rounded-none bg-secondary">
-                        <div
-                          id="trust-meter"
-                          class="h-2 rounded-none bg-primary transition-all duration-500"
-                          style="width: 0%"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div class="mb-1 flex justify-between text-xs text-muted-foreground">
-                        <span>Resistance Level</span>
-                        <span id="resistance-percentage">0%</span>
-                      </div>
-                      <div class="h-2 w-full rounded-none bg-secondary">
-                        <div
-                          id="resistance-meter"
-                          class="h-2 rounded-none bg-primary transition-all duration-500"
-                          style="width: 0%"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div class="mb-1 flex justify-between text-xs text-muted-foreground">
-                        <span>Crisis Risk</span>
-                        <span id="crisis-percentage">0%</span>
-                      </div>
-                      <div class="h-2 w-full rounded-none bg-secondary">
-                        <div
-                          id="crisis-meter"
-                          class="h-2 rounded-none bg-primary transition-all duration-500"
-                          style="width: 0%"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* $1 */}
-                <div class="flex-1 p-6">
-                  <h3 class="text-md mb-4 font-semibold text-foreground">
-                    Nonverbal Cues
-                  </h3>
-
-                  <div class="space-y-3 text-sm">
-                    <div>
-                      <span class="font-medium text-muted-foreground">
-                        Body Language:
-                      </span>
-                      <span id="body-language" class="ml-2 text-foreground">
-                        Neutral posture
-                      </span>
-                    </div>
-                    <div>
-                      <span class="font-medium text-muted-foreground">
-                        Voice Tone:
-                      </span>
-                      <span id="voice-tone" class="ml-2 text-foreground">
-                        Normal tone
-                      </span>
-                    </div>
-                    <div>
-                      <span class="font-medium text-muted-foreground">
-                        Eye Contact:
-                      </span>
-                      <span id="eye-contact" class="ml-2 text-foreground">
-                        Appropriate
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* $1 */}
-                <div class="border-t border-border p-6">
-                  <VitalsMonitorIsland client:load {sessionId} />
-                </div>
+                <SessionClientPanel clientProfile={sessionData.clientProfile} />
               </aside>
 
               {/* $1 */}
@@ -433,13 +318,32 @@ const isSupervisor = isFacultyReviewer(userRole)
                     id="messages-container"
                     class="session-messages flex-1 space-y-4 overflow-y-auto p-6"
                   >
-                    {/* $1 */}
-                    <div class="py-8 text-center text-muted-foreground">
-                      <p>
-                        Session starting... The client will begin speaking
-                        shortly.
-                      </p>
-                    </div>
+                    {transcript.length === 0 ? (
+                      <div class="py-8 text-center text-muted-foreground">
+                        <p>
+                          Session starting... The client will begin speaking
+                          shortly.
+                        </p>
+                      </div>
+                    ) : (
+                      transcript.map((message) => (
+                        <div
+                          class={`message-bubble ${messageBubbleClass(message)}`}
+                          data-message-id={message.id}
+                          data-author-role={messageAuthorRole(message)}
+                        >
+                          <div class="message-author text-[11px] uppercase tracking-[0.14em] opacity-70">
+                            {messageAuthorLabel(message)}
+                          </div>
+                          <p class="message-content whitespace-pre-wrap text-sm">
+                            {message.content}
+                          </p>
+                          <div class="message-meta mt-1 text-xs opacity-75">
+                            {formatUtcTimestamp(message.createdAt)}
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
 
                   {/* $1 */}
@@ -480,10 +384,7 @@ const isSupervisor = isFacultyReviewer(userRole)
                             <span id="character-count">0/1000</span>
                           </div>
 
-                          <ClientReplyState
-                            {transcript}
-                            sessionId={sessionData.sessionId}
-                          />
+                          <ClientReplyState scenarioTitle={scenarioTitle} />
                         </div>
 
                         <button
@@ -570,6 +471,7 @@ const isSupervisor = isFacultyReviewer(userRole)
                   {transcript}
                   sessionId={sessionData.sessionId}
                 />
+                <FeedbackSummary summary={feedbackSummary} />
                 {import.meta.env.DEV &&
                   /^[a-f0-9]{64}$/.test(process.env['COACH_RELEASE'] ?? '') &&
                   (process.env['COACH_LOCAL_KEY']?.length ?? 0) >= 32 && (
@@ -699,29 +601,28 @@ const isSupervisor = isFacultyReviewer(userRole)
   .message-bubble {
     max-width: 80%;
     padding: 12px 16px;
-    border-radius: 18px;
+    border-radius: 0;
     margin-bottom: 8px;
+    border: 1px solid var(--np-line);
   }
 
   .message-therapist {
-    background: #3b82f6;
-    color: white;
+    background: var(--np-elevated);
+    color: var(--np-text);
     margin-left: auto;
-    border-bottom-right-radius: 4px;
   }
 
   .message-client {
-    background: #f3f4f6;
-    color: #1f2937;
+    background: var(--np-surface);
+    color: var(--np-text);
     margin-right: auto;
-    border-bottom-left-radius: 4px;
   }
 
   .typing-indicator {
     display: flex;
     align-items: center;
     padding: 16px;
-    color: #6b7280;
+    color: var(--np-muted);
   }
 
   .typing-dots {
@@ -732,8 +633,8 @@ const isSupervisor = isFacultyReviewer(userRole)
   .typing-dots span {
     height: 8px;
     width: 8px;
-    background: #9ca3af;
-    border-radius: 50%;
+    background: var(--np-muted);
+    border-radius: 0;
     display: inline-block;
     margin: 0 2px;
     animation: typing 1.4s infinite;

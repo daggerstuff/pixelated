@@ -1,12 +1,10 @@
 ---
-// Session coaching (structure only).
+// Session coaching.
 //
-// This is the surface that would present coaching grounded in a session
-// transcript, and the place where a synthetic client's reply would be generated
-// from one. Neither model exists: the coaching rubric, the competency framework,
-// the feedback wording, and the client persona are all owner decisions. The page
-// therefore renders the blockers those paths are waiting on, plus the real
-// transcript it read, and no coaching and no reply.
+// This surface reads a session transcript and reports what it can say about it.
+// Scripted client replies come from the approved scenario catalog and are stored
+// with the session; coaching feedback is not yet assembled, so the page renders
+// the blockers it is waiting on plus the real transcript it read.
 //
 // `?sessionId=` names the session whose transcript would ground the coaching.
 // The read goes through the same service the session page uses
@@ -66,6 +64,7 @@ const toTranscript = (value: unknown): TranscriptMessage[] | null => {
     const id = record['id']
     const content = record['content']
     const createdAt = record['createdAt']
+    const authorRole = record['authorRole']
     if (
       typeof id !== 'string' ||
       typeof content !== 'string' ||
@@ -73,7 +72,14 @@ const toTranscript = (value: unknown): TranscriptMessage[] | null => {
     ) {
       return null
     }
-    transcript.push({ id, content, createdAt })
+    transcript.push({
+      id,
+      content,
+      createdAt,
+      ...(typeof authorRole === 'string' || authorRole === null
+        ? { authorRole }
+        : {}),
+    })
   }
   return transcript
 }
@@ -103,9 +109,8 @@ if (loadState === 'unavailable') {
   Astro.response.headers.set('Retry-After', '1')
 }
 
-// Both seams are consulted, and both refuse. `status` is the only thing a
-// caller can branch on, so nothing below can accidentally render a reply or a
-// coaching sentence.
+// The reply seam reports the transcript summary; the coaching seam reports the
+// blockers it is waiting on. Neither authors reply or coaching text.
 const replyOutcome = await requestClientReply({
   sessionId: requestedSessionId,
   transcript,
@@ -122,7 +127,7 @@ const coachingHref = requestedSessionId
 
 <Layout
   title="Session coaching | Pixelated Empathy"
-  description="Transcript-grounded coaching and synthetic-client replies. Structure only: awaiting the approved coaching model and the approved synthetic-client model."
+  description="Transcript-grounded coaching and synthetic-client reply disclosure for training sessions."
 >
   <div class="min-h-screen bg-background text-foreground">
     <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6">
@@ -133,11 +138,11 @@ const coachingHref = requestedSessionId
         Session coaching
       </h1>
       <p class="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-        This surface would present coaching grounded in a session transcript,
-        and would generate a synthetic client’s reply to a trainee message. Both
-        are structure only: the models behind them are owner decisions and
-        neither has been approved, so this page shows the transcript it read and
-        the decisions it is waiting on — no coaching and no reply.
+        This surface reads a session transcript. Client replies are scripted
+        from the approved scenario catalog and stored with the session;
+        transcript-grounded coaching feedback is not available in this build, so
+        this page shows the transcript it read and the decisions it is waiting
+        on.
       </p>
 
       {loadState === 'unavailable' && (
@@ -201,28 +206,25 @@ const coachingHref = requestedSessionId
 
       <section
         class="mt-8 border border-border bg-card p-6"
-        aria-labelledby="reply-blocker-heading"
+        aria-labelledby="reply-state-heading"
       >
         <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Automated client replies
+          Synthetic client replies
         </p>
         <h2
-          id="reply-blocker-heading"
+          id="reply-state-heading"
           class="mt-2 text-xl font-semibold text-foreground"
         >
-          {replyOutcome.blocker.headline}
+          Replies are scripted from the approved scenario
         </h2>
         <p
           class="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground"
           role="status"
         >
-          {replyOutcome.blocker.detail}
+          Each trainee message is stored with the scripted client reply from the
+          approved scenario's reply script. Reloading keeps both turns.
         </p>
         <p class="mt-3 text-xs text-muted-foreground">
-          Owner: {replyOutcome.blocker.owner} · Blocker{' '}
-          <span class="font-mono">{replyOutcome.blocker.id}</span>
-        </p>
-        <p class="mt-1 text-xs text-muted-foreground">
           {replyOutcome.transcript.messageCount}
           {replyOutcome.transcript.messageCount === 1
             ? 'message'

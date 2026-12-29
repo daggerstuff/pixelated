@@ -1,52 +1,33 @@
 ---
 /**
- * The synthetic-client reply state, rendered beside the composer.
+ * The scripted-reply disclosure, rendered beside the composer.
  *
- * A trainee who sends a message expects a client to answer. Nothing answers,
- * and that has to be visible at the point where the answer would appear — not
- * in a footnote — or the silence reads as a bug. The panel asks the reply path
- * for the current transcript and renders its refusal: the decision it is
- * waiting on, the role that owns it, and the real transcript it would have been
- * grounded in.
- *
- * It renders no reply, and cannot: `ClientReplyOutcome` has no variant that
- * carries one (see `_reply-and-coaching.ts`).
+ * Client replies come from the approved scenario's reply script and are stored
+ * atomically with the trainee message. The disclosure says so at the point
+ * where the reply appears, so a trainee never mistakes a scripted turn for a
+ * live model.
  */
-import {
-  requestClientReply,
-  type TranscriptMessage,
-} from './_reply-and-coaching'
-
 interface Props {
-  transcript: readonly TranscriptMessage[]
-  sessionId?: string
+  scenarioTitle?: string
 }
 
-const { transcript, sessionId } = Astro.props
-const { blocker, transcript: summary } = await requestClientReply({
-  sessionId,
-  transcript,
-})
-const messageLabel = summary.messageCount === 1 ? 'message' : 'messages'
+const { scenarioTitle } = Astro.props
 ---
 
 <div
   id="client-reply-state"
-  class="mt-2 border border-border bg-secondary px-3 py-2"
+  class="mt-2 rounded-none border border-border bg-secondary px-3 py-2"
   role="status"
 >
   <p class="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-    Automated client replies
+    Synthetic client replies
   </p>
-  <p class="mt-1 text-sm font-medium text-foreground">{blocker.headline}</p>
+  <p class="mt-1 text-sm font-medium text-foreground">
+    Replies are scripted from the approved scenario
+    {scenarioTitle ? `: ${scenarioTitle}` : ''}.
+  </p>
   <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
-    {blocker.detail}
-  </p>
-  <p class="mt-1 text-xs text-muted-foreground">
-    Owner: {blocker.owner} · {summary.messageCount}
-    {messageLabel} in this transcript
-  </p>
-  <p class="mt-1 font-mono text-[11px] text-muted-foreground">
-    Blocker {blocker.id}
+    Sending a message stores your turn and the scripted client reply together.
+    Reloading keeps both turns.
   </p>
 </div>

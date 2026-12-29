@@ -162,18 +162,30 @@ class TrainingSession {
       empathy: 0,
     })
 
-    // Show initial client message if available
+    // Server-rendered transcripts already carry the persisted bubbles; only
+    // render from session data when the container is still empty.
+    const messagesContainer = document.getElementById('messages-container')
+    if (messagesContainer?.querySelector('.message-bubble')) return
+
     if (this.sessionData?.initialMessage) {
-      this.addMessage('client', this.sessionData.initialMessage, {
+      this.handleClientResponse({
+        content: this.sessionData.initialMessage,
         emotionalState: 'neutral',
-        timestamp: new Date(),
+        createdAt: new Date().toISOString(),
       })
     }
 
     for (const message of this.sessionData?.messages ?? []) {
-      this.addMessage('therapist', message.content, {
-        timestamp: new Date(message.createdAt),
-      })
+      if (message.authorRole === 'client') {
+        this.handleClientResponse({
+          content: message.content,
+          createdAt: message.createdAt,
+        })
+      } else {
+        this.addMessage('therapist', message.content, {
+          timestamp: new Date(message.createdAt),
+        })
+      }
     }
   }
 
@@ -263,13 +275,20 @@ class TrainingSession {
       const result = await response.json()
       if (!response.ok) throw new Error('Training message was not saved')
 
-      // No client reply is requested here. The reply path has no approved
-      // model (`apps/web/src/pages/training/_reply-and-coaching.ts`), and the
-      // page renders that state beside this composer instead.
       this.addMessage('therapist', result.content, {
         timestamp: new Date(result.createdAt),
         interventionType: interventionSelect?.value ?? 'reflection',
       })
+
+      if (
+        result.clientReply &&
+        typeof result.clientReply.content === 'string'
+      ) {
+        this.handleClientResponse({
+          content: result.clientReply.content,
+          createdAt: result.clientReply.createdAt,
+        })
+      }
       // The action is complete. The next send — even of identical text — is a
       // new submission with its own identity.
       this.pendingSubmission = null
@@ -288,10 +307,12 @@ class TrainingSession {
     // Remove typing indicator
     this.hideTypingIndicator()
 
+    const timestamp = data.createdAt ?? data.timestamp
+
     // Add client message
     this.addMessage('client', data.content, {
       emotionalState: data.emotionalState,
-      timestamp: new Date(data.timestamp),
+      timestamp: timestamp ? new Date(timestamp) : new Date(),
     })
 
     // Update client state
@@ -337,11 +358,15 @@ class TrainingSession {
     const messageDiv = document.createElement('div')
     messageDiv.className = `message-bubble message-${sender}`
 
-    const timestamp = metadata.timestamp ?? new Date()
-    const timeString = timestamp.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    const rawTimestamp = metadata.timestamp ?? new Date()
+    const timestamp =
+      rawTimestamp instanceof Date ? rawTimestamp : new Date(rawTimestamp)
+    const timeString = Number.isNaN(timestamp.getTime())
+      ? ''
+      : timestamp.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
 
     // Build message content and metadata safely using textContent to avoid XSS
     const contentDiv = document.createElement('div')
@@ -547,7 +572,8 @@ class TrainingSession {
     if (messageInput && charCount) {
       const count = messageInput.value.length
       charCount.textContent = `${count}/1000`
-      charCount.className = count > 800 ? 'text-red-500' : 'text-gray-500'
+      charCount.className =
+        count > 800 ? 'text-foreground' : 'text-muted-foreground'
     }
   }
 
@@ -590,14 +616,14 @@ class TrainingSession {
     if (!feedbackContainer) return
 
     const feedbackDiv = document.createElement('div')
-    feedbackDiv.className = `p-2 rounded text-xs ${
+    feedbackDiv.className = `p-2 text-xs ${
       type === 'success'
-        ? 'bg-green-100 text-green-800'
+        ? 'bg-secondary text-foreground'
         : type === 'warning'
-          ? 'bg-yellow-100 text-yellow-800'
+          ? 'border border-border bg-secondary text-foreground'
           : type === 'error'
-            ? 'bg-red-100 text-red-800'
-            : 'bg-blue-100 text-blue-800'
+            ? 'border border-ring bg-secondary text-foreground'
+            : 'bg-secondary text-muted-foreground'
     }`
 
     // set message safely

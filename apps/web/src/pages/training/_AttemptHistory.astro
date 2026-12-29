@@ -1,0 +1,47 @@
+---
+/**
+ * The attempt badge and attempt-chain navigation for a training session.
+ *
+ * Attempts are ordered by the server; the badge names the current attempt and
+ * the chain links every stored attempt in the same scenario.
+ */
+import type { AttemptChainEntry } from './_journey-data'
+
+interface Props {
+  attempts: readonly AttemptChainEntry[]
+  currentSessionId: string
+}
+
+const { attempts, currentSessionId } = Astro.props
+const current =
+  attempts.find((attempt) => attempt.sessionId === currentSessionId) ??
+  attempts[attempts.length - 1] ??
+  null
+const currentNumber = current?.attemptNumber ?? 1
+---
+
+<div class="flex flex-wrap items-center gap-2">
+  <span
+    id="attempt-badge"
+    class="inline-flex min-h-[44px] items-center rounded-none border border-border bg-secondary px-3 py-2 font-mono text-xs uppercase tracking-[0.14em] text-foreground"
+  >
+    Attempt {currentNumber}
+  </span>
+  <nav
+    id="attempt-history"
+    aria-label="Attempt history"
+    class="flex flex-wrap items-center gap-2"
+  >
+    {attempts.map((attempt) => (
+      <a
+        href={`/training/session/${attempt.sessionId}`}
+        aria-current={
+          attempt.sessionId === currentSessionId ? 'page' : undefined
+        }
+        class="inline-flex min-h-[44px] items-center rounded-none border border-border bg-card px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        Attempt {attempt.attemptNumber}
+      </a>
+    ))}
+  </nav>
+</div>

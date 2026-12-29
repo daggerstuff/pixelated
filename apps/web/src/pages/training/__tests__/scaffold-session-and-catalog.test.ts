@@ -38,6 +38,8 @@ const readFile = (relativePath: string): string =>
 const catalogPage = readFile('../scenarios/index.astro')
 const creationPage = readFile('../sessions/new.astro')
 const indexPage = readFile('../index.astro')
+const pickerComponent = readFile('../_ScenarioPicker.astro')
+const historyComponent = readFile('../_SessionHistory.astro')
 const sessionPage = readFile('../session/[sessionId].astro')
 
 const catalogModule = readFile('../_scenario-catalog.ts')
@@ -276,19 +278,23 @@ describe('the session creation surface', () => {
     expect(creationPage).toMatch(/blocker\.owner/)
   })
 
-  it('posts to the creation path and reports its refusal', () => {
+  it('posts to the real creation path and reports a refusal only when blocked', () => {
     expect(creationPage).toMatch(/method="post"/)
     expect(creationPage).toMatch(/readSubmittedScenarioId\(Astro\.request\)/)
     expect(creationPage).toMatch(/searchParams\.get\('scenario'\)/)
     expect(creationPage).toMatch(/No training session was created/)
-    expect(creationPage).toMatch(
-      /Astro\.response\.status = plan\.blockers\.length > 0 \? 409 : 501/,
+    expect(creationPage).toMatch(/createTrainingSessionResponse\(/)
+    expect(creationPage).toMatch(/Astro\.response\.status = 409/)
+    // The unconditional 409/501 blocker that refused every write is gone.
+    expect(creationPage).not.toMatch(
+      /status = plan\.blockers\.length > 0 \? 409 : 501/,
     )
+    expect(creationPage).not.toMatch(/Session creation is not yet available/)
   })
 
-  it('enables creation only when the plan clears', () => {
+  it('enables the form when the catalog is approved and the viewer may create', () => {
     expect(creationPage).toMatch(
-      /const canCreate = plan\.blockers\.length === 0/,
+      /const canCreate = catalog\.status === 'approved' && isTrainee/,
     )
     expect(creationPage).toMatch(/disabled=\{!canCreate\}/)
   })
@@ -315,10 +321,21 @@ describe('the session creation surface', () => {
 })
 
 describe('the surfaces are reachable through normal navigation', () => {
-  it('links both surfaces from the training portal', () => {
-    expect(indexPage).toContain('href="/training/scenarios"')
-    expect(indexPage).toContain('href="/training/sessions/new"')
-    expect(indexPage).toMatch(/approved synthetic\s+training scenarios/)
+  it('renders the real picker and history on the training portal', () => {
+    expect(indexPage).toContain('<ScenarioPicker')
+    expect(indexPage).toContain('<SessionHistory')
+    expect(pickerComponent).toContain('href="/training/scenarios"')
+    expect(pickerComponent).toContain('href="/training/sessions/new"')
+    expect(pickerComponent).toMatch(/approved synthetic\s+training scenarios/)
+  })
+
+  it('removes the hardcoded empty arrays and the dead trainee branch', () => {
+    expect(indexPage).not.toContain('const activeTrainingSessions')
+    expect(indexPage).not.toContain('const trainingPrograms')
+    expect(indexPage).not.toContain('Pilot enrollment is not open')
+    for (const fabricated of ['8,000+', '98%', 'Training Effectiveness']) {
+      expect(indexPage).not.toContain(fabricated)
+    }
   })
 
   it('links back to the portal from both surfaces', () => {
@@ -335,6 +352,8 @@ describe('the legacy authored scenario list is not promoted', () => {
     for (const source of [
       catalogPage,
       creationPage,
+      pickerComponent,
+      historyComponent,
       catalogModule,
       creationModule,
       blockerModule,
@@ -356,6 +375,8 @@ describe('the legacy authored scenario list is not promoted', () => {
       catalogPage,
       creationPage,
       indexPage,
+      pickerComponent,
+      historyComponent,
       catalogModule,
       creationModule,
       blockerModule,

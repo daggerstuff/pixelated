@@ -30,7 +30,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   COACHING_MODEL_BLOCKER,
   COACHING_TRANSCRIPT_BLOCKER,
-  SYNTHETIC_CLIENT_REPLY_BLOCKER,
   buildCoachingReport,
   requestClientReply,
   summarizeTranscript,
@@ -96,19 +95,15 @@ const utteranceKey =
 /** The labels of the word-list ladder this phase must not ship. */
 const qualityLadder = ['Excellent', 'Good', 'Fair', 'Poor']
 
-describe('the synthetic-client reply path emits no reply', () => {
-  it('answers with the not-approved state and the owner blocker', async () => {
+describe('the synthetic-client reply path reports the scripted transcript', () => {
+  it('answers with the scripted status and the transcript summary', async () => {
     const outcome = await requestClientReply({
       sessionId: 'b0a3d1c2-1111-4222-8333-444455556666',
       transcript,
     })
 
-    expect(outcome.status).toBe('not-approved')
-    expect(outcome.blocker).toEqual(SYNTHETIC_CLIENT_REPLY_BLOCKER)
-    expect(outcome.blocker.headline).toMatch(
-      /awaiting the approved synthetic-client model/i,
-    )
-    expect(outcome.blocker.owner).toBe('Clinical content owner')
+    expect(outcome.status).toBe('scripted')
+    expect(outcome.transcript.messageCount).toBe(2)
   })
 
   it('carries no field that could hold a client utterance', async () => {
@@ -117,25 +112,21 @@ describe('the synthetic-client reply path emits no reply', () => {
       transcript,
     })
 
-    expect(Object.keys(outcome)).toEqual(['status', 'blocker', 'transcript'])
+    expect(Object.keys(outcome)).toEqual(['status', 'transcript'])
     const offending = [...collectKeys(outcome)].filter((key) =>
       utteranceKey.test(key),
     )
     expect(offending).toEqual([])
   })
 
-  it('produces no free text: every string is a blocker field or a timestamp', async () => {
+  it('produces no free text: every string is a status or a timestamp', async () => {
     const outcome = await requestClientReply({
       sessionId: 'b0a3d1c2-1111-4222-8333-444455556666',
       transcript,
     })
 
     const allowed = new Set([
-      'not-approved',
-      SYNTHETIC_CLIENT_REPLY_BLOCKER.id,
-      SYNTHETIC_CLIENT_REPLY_BLOCKER.owner,
-      SYNTHETIC_CLIENT_REPLY_BLOCKER.headline,
-      SYNTHETIC_CLIENT_REPLY_BLOCKER.detail,
+      'scripted',
       '2026-11-01T10:00:00.000Z',
       '2026-11-01T10:05:00.000Z',
     ])
@@ -178,37 +169,50 @@ describe('the synthetic-client reply path emits no reply', () => {
       transcript: [],
     })
 
-    expect(outcome.status).toBe('not-approved')
+    expect(outcome.status).toBe('scripted')
     expect(outcome.transcript.messageCount).toBe(0)
     expect(outcome.transcript.firstMessageAt).toBeNull()
   })
 
-  it('has no code path that returns a ready reply', () => {
-    // A reply has to be *returned* by this module to reach a transcript. The
-    // only status literal it may produce is `not-approved`.
-    expect(moduleSource).not.toMatch(/status:\s*'(?!not-approved')[a-z-]+'/)
+  it('does not author replies in this module', () => {
+    // Scripted replies live in `lib/training/client-reply.ts`; this module
+    // only reports the transcript summary and the coaching surface status.
     expect(moduleSource).not.toMatch(/\bstatus:\s*'ready'/)
+    expect(moduleSource).not.toMatch(/reply:\s*['"`]/)
   })
 })
 
 describe('the coaching surface emits no coaching', () => {
-  it('answers with both blockers, each owned by the clinical content owner', async () => {
+  it('answers with the unavailable blocker and the one-sided blocker when no client turn exists', async () => {
     const outcome = await buildCoachingReport({
       sessionId: 'b0a3d1c2-1111-4222-8333-444455556666',
       transcript,
     })
 
-    expect(outcome.status).toBe('not-approved')
+    expect(outcome.status).toBe('unavailable')
     expect(outcome.blockers).toEqual([
       COACHING_MODEL_BLOCKER,
       COACHING_TRANSCRIPT_BLOCKER,
     ])
     expect(outcome.blockers[0]?.headline).toMatch(
-      /awaiting the approved coaching model/i,
+      /coaching feedback is not yet available/i,
     )
     for (const blocker of outcome.blockers) {
-      expect(blocker.owner).toBe('Clinical content owner')
+      expect(blocker.owner.trim()).not.toBe('')
     }
+  })
+
+  it('drops the one-sided blocker once a client turn is stored', async () => {
+    const outcome = await buildCoachingReport({
+      sessionId: 'b0a3d1c2-1111-4222-8333-444455556666',
+      transcript: [
+        { ...transcript[0], authorRole: 'client' },
+        { ...transcript[1], authorRole: 'trainee' },
+      ],
+    })
+
+    expect(outcome.blockers).toEqual([COACHING_MODEL_BLOCKER])
+    expect(outcome.transcript.clientTurnCount).toBe(1)
   })
 
   it('carries no score, rating, or feedback field', async () => {
@@ -241,7 +245,7 @@ describe('the coaching surface emits no coaching', () => {
     })
 
     const allowed = new Set([
-      'not-approved',
+      'unavailable',
       '2026-11-01T10:00:00.000Z',
       '2026-11-01T10:05:00.000Z',
     ])
@@ -287,6 +291,21 @@ describe('the transcript summary is mechanical', () => {
     })
   })
 
+  it('counts client turns without interpreting the transcript', () => {
+    expect(
+      summarizeTranscript([
+        { ...transcript[0], authorRole: 'client' },
+        { ...transcript[1], authorRole: 'trainee' },
+        { ...transcript[1], id: 'client-2', authorRole: 'client' },
+      ]),
+    ).toEqual({
+      messageCount: 3,
+      firstMessageAt: '2026-11-01T10:00:00.000Z',
+      lastMessageAt: '2026-11-01T10:05:00.000Z',
+      clientTurnCount: 2,
+    })
+  })
+
   it('reports an empty transcript without inventing one', () => {
     expect(summarizeTranscript([])).toEqual({
       messageCount: 0,
@@ -297,8 +316,8 @@ describe('the transcript summary is mechanical', () => {
   })
 })
 
-describe('the session page renders both blockers in place', () => {
-  it('renders the reply state beside the composer, from the real transcript', () => {
+describe('the session page renders scripted replies and the coaching blocker in place', () => {
+  it('renders the scripted reply disclosure beside the composer', () => {
     const replyTag =
       sessionPage.match(/<ClientReplyState[\s\S]*?\/>/)?.[0] ?? ''
 
@@ -306,12 +325,18 @@ describe('the session page renders both blockers in place', () => {
       /import ClientReplyState from '\.\.\/_ClientReplyState\.astro'/,
     )
     expect(replyTag).not.toBe('')
-    // Prettier's `astroAllowShorthand` renders `{transcript}` for the prop.
-    expect(replyTag).toMatch(/transcript/)
-    expect(replyTag).toMatch(/sessionId=\{sessionData\.sessionId\}/)
+    expect(replyTag).toMatch(/scenarioTitle=/)
     expect(sessionPage).toMatch(
       /const transcript = sessionData\?\.messages \?\? \[\]/,
     )
+  })
+
+  it('renders persisted messages by author role with attempt and feedback slots', () => {
+    expect(sessionPage).toContain('messageBubbleClass(')
+    expect(sessionPage).toContain('messageAuthorRole(')
+    expect(sessionPage).toMatch(/<AttemptHistory/)
+    expect(sessionPage).toMatch(/<FeedbackSummary/)
+    expect(sessionPage).not.toContain('VitalsMonitorIsland')
   })
 
   it('renders the coaching panel in the trainee aside, linked to the full surface', () => {
@@ -349,26 +374,31 @@ describe('the session page renders both blockers in place', () => {
   })
 })
 
-describe('the reply and coaching components render the owner blockers', () => {
-  it('imports the decisions instead of restating them', () => {
-    expect(replyStateComponent).toMatch(/from '\.\/_reply-and-coaching'/)
+describe('the reply and coaching components render the real states', () => {
+  it('imports the coaching decision instead of restating it', () => {
     expect(guidancePanel).toMatch(/from '\.\/_reply-and-coaching'/)
-    expect(replyStateComponent).toMatch(/requestClientReply/)
     expect(guidancePanel).toMatch(/buildCoachingReport/)
+    expect(replyStateComponent).not.toMatch(/from '\.\/_reply-and-coaching'/)
   })
 
-  it('renders blocker fields rather than authored copy', () => {
-    for (const source of [replyStateComponent, guidancePanel]) {
-      expect(source).toMatch(/\{(?:blocker|primary)\.headline\}/)
-      expect(source).toMatch(/\{(?:blocker|primary)\.owner\}/)
-      // The headline is not duplicated into the component: one source of truth.
-      expect(source).not.toContain(SYNTHETIC_CLIENT_REPLY_BLOCKER.headline)
-      expect(source).not.toContain(COACHING_MODEL_BLOCKER.headline)
-    }
+  it('renders the scripted reply disclosure rather than an approval blocker', () => {
+    expect(replyStateComponent).toContain('id="client-reply-state"')
+    expect(replyStateComponent).toMatch(/scripted/i)
+    expect(replyStateComponent).toMatch(/\{scenarioTitle\}/)
+    expect(replyStateComponent).not.toMatch(
+      /not approved|awaiting the approved/i,
+    )
   })
 
-  it('names the blocker id so a reviewer can grep for the decision', () => {
-    expect(replyStateComponent).toMatch(/\{blocker\.id\}/)
+  it('renders coaching blocker fields rather than authored copy', () => {
+    expect(guidancePanel).toMatch(/\{primary\.headline\}/)
+    expect(guidancePanel).toMatch(/\{primary\.owner\}/)
+    // The headline is not duplicated into the component: one source of truth.
+    expect(guidancePanel).not.toContain(COACHING_MODEL_BLOCKER.headline)
+    expect(guidancePanel).not.toContain(COACHING_TRANSCRIPT_BLOCKER.headline)
+  })
+
+  it('names the coaching blocker id so a reviewer can grep for the decision', () => {
     expect(guidancePanel).toMatch(/\{primary\.id\}/)
   })
 })
@@ -383,7 +413,8 @@ describe('the coaching route', () => {
   it('renders both seams from their real outcomes', () => {
     expect(coachingPage).toMatch(/await requestClientReply\(/)
     expect(coachingPage).toMatch(/await buildCoachingReport\(/)
-    expect(coachingPage).toMatch(/\{replyOutcome\.blocker\.headline\}/)
+    expect(coachingPage).toMatch(/Synthetic client replies/)
+    expect(coachingPage).not.toMatch(/replyOutcome\.blocker/)
     expect(coachingPage).toMatch(
       /\{coachingOutcome\.blockers\[0\]\?\.headline\}/,
     )
@@ -497,7 +528,7 @@ describe('no clinical content is authored', () => {
   })
 })
 
-describe('the composer never renders a client reply', () => {
+describe('the composer renders the scripted client reply from the API response', () => {
   const SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 
   type Composer = {
@@ -572,8 +603,50 @@ describe('the composer never renders a client reply', () => {
     expect(document.querySelector('.message-client')).toBeNull()
   })
 
+  it('renders the scripted client reply returned with the send without reload', async () => {
+    const createdAt = new Date().toISOString()
+    fetchMock.mockImplementationOnce(
+      async (_url: string, init: { body: string }) => {
+        const body = JSON.parse(init.body) as { content: string }
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({
+            id: 'a944fd64-1c3b-4f5d-8e7a-9b0c1d2e3f40',
+            content: body.content,
+            createdAt,
+            authorRole: 'trainee',
+            clientReply: {
+              id: 'b944fd64-1c3b-4f5d-8e7a-9b0c1d2e3f41',
+              content: 'Scripted client reply.',
+              createdAt,
+              authorRole: 'client',
+            },
+          }),
+        }
+      },
+    )
+    const input = document.getElementById(
+      'message-input',
+    ) as HTMLTextAreaElement
+    input.value = 'Practice response'
+
+    await composer.sendMessage()
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const container = document.getElementById('messages-container')
+    const bubbles = [...(container?.children ?? [])]
+
+    expect(bubbles).toHaveLength(2)
+    expect(bubbles[0]?.className).toContain('message-therapist')
+    expect(bubbles[0]?.textContent).toContain('Practice response')
+    expect(bubbles[1]?.className).toContain('message-client')
+    expect(bubbles[1]?.textContent).toContain('Scripted client reply.')
+    expect(input.value).toBe('')
+  })
+
   it('leaves the page-rendered reply state untouched', async () => {
-    // The absence is rendered by the page, not appended per message.
+    // The scripted disclosure is rendered by the page, not appended per message.
     document.body.insertAdjacentHTML(
       'beforeend',
       '<div id="client-reply-state">page rendered</div>',

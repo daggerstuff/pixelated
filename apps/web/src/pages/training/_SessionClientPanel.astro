@@ -1,0 +1,159 @@
+---
+/**
+ * Client profile, client state, and nonverbal cues for the left session aside.
+ *
+ * Rendered inside the page's `<aside>` wrapper so the aside stays the page's
+ * scroll container. The state meters are presentation only; the scripted reply
+ * path updates them when a client turn arrives.
+ */
+interface Props {
+  clientProfile: {
+    name: string
+    age: number
+    gender: string
+    personalityType: string
+    presentingProblem: string
+    triggers?: string[]
+    strengths?: string[]
+  }
+}
+
+const { clientProfile } = Astro.props
+---
+
+<div class="border-b border-border p-6">
+  <h2 class="mb-4 text-lg font-semibold text-foreground">Client Information</h2>
+
+  <div class="space-y-4">
+    <div>
+      <label class="text-sm font-medium text-muted-foreground">
+        Demographics
+      </label>
+      <p class="text-sm text-foreground">
+        {clientProfile.age} year old {clientProfile.gender}
+      </p>
+    </div>
+
+    <div>
+      <label class="text-sm font-medium text-muted-foreground">
+        Presenting Problem
+      </label>
+      <p class="text-sm text-foreground">{clientProfile.presentingProblem}</p>
+    </div>
+
+    <div>
+      <label class="text-sm font-medium text-muted-foreground">
+        Key Triggers
+      </label>
+      <div class="mt-1 flex flex-wrap gap-1">
+        {clientProfile.triggers?.map((trigger: string) => (
+          <span class="rounded-none bg-foreground px-2 py-1 text-xs text-background">
+            {trigger}
+          </span>
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <label class="text-sm font-medium text-muted-foreground">Strengths</label>
+      <div class="mt-1 flex flex-wrap gap-1">
+        {clientProfile.strengths?.map((strength: string) => (
+          <span class="rounded-none bg-secondary px-2 py-1 text-xs text-foreground">
+            {strength}
+          </span>
+        ))}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="border-b border-border p-6">
+  <h3 class="text-md mb-4 font-semibold text-foreground">Client State</h3>
+
+  <div class="mb-4 text-center">
+    <div
+      id="client-avatar"
+      class="mx-auto mb-4 flex h-32 w-32 items-center justify-center rounded-none border-4 border-border bg-secondary transition-all duration-1000"
+    >
+      <span class="text-4xl" id="avatar-emotion">
+        Neutral
+      </span>
+    </div>
+
+    <div
+      id="emotional-state"
+      class="mb-2 text-sm font-medium text-muted-foreground"
+    >
+      Neutral
+    </div>
+  </div>
+
+  <div class="space-y-3">
+    <div>
+      <div class="mb-1 flex justify-between text-xs text-muted-foreground">
+        <span>Trust Level</span>
+        <span id="trust-percentage">0%</span>
+      </div>
+      <div class="h-2 w-full rounded-none bg-secondary">
+        <div
+          id="trust-meter"
+          class="h-2 rounded-none bg-primary transition-all duration-500"
+          style="width: 0%"
+        />
+      </div>
+    </div>
+
+    <div>
+      <div class="mb-1 flex justify-between text-xs text-muted-foreground">
+        <span>Resistance Level</span>
+        <span id="resistance-percentage">0%</span>
+      </div>
+      <div class="h-2 w-full rounded-none bg-secondary">
+        <div
+          id="resistance-meter"
+          class="h-2 rounded-none bg-primary transition-all duration-500"
+          style="width: 0%"
+        />
+      </div>
+    </div>
+
+    <div>
+      <div class="mb-1 flex justify-between text-xs text-muted-foreground">
+        <span>Crisis Risk</span>
+        <span id="crisis-percentage">0%</span>
+      </div>
+      <div class="h-2 w-full rounded-none bg-secondary">
+        <div
+          id="crisis-meter"
+          class="h-2 rounded-none bg-primary transition-all duration-500"
+          style="width: 0%"
+        />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="flex-1 p-6">
+  <h3 class="text-md mb-4 font-semibold text-foreground">Nonverbal Cues</h3>
+
+  <div class="space-y-3 text-sm">
+    <div>
+      <span class="font-medium text-muted-foreground">Body Language:</span>
+      <span id="body-language" class="ml-2 text-foreground">
+        Neutral posture
+      </span>
+    </div>
+    <div>
+      <span class="font-medium text-muted-foreground">Voice Tone:</span>
+      <span id="voice-tone" class="ml-2 text-foreground">
+        Normal tone
+      </span>
+    </div>
+    <div>
+      <span class="font-medium text-muted-foreground">Eye Contact:</span>
+      <span id="eye-contact" class="ml-2 text-foreground">
+        Appropriate
+      </span>
+    </div>
+  </div>
+</div>
