@@ -1,0 +1,191 @@
+---
+import type {
+  ClientEmotionObservation,
+  ClientTemporalProfile,
+  ClientTemporalSession,
+} from '@/lib/client/temporal-analysis'
+
+import SessionList from '../session/SessionList.astro'
+import ClientHeader from './ClientHeader.astro'
+
+interface Props {
+  client: ClientTemporalProfile
+  sessions: ClientTemporalSession[]
+  emotions: ClientEmotionObservation[]
+}
+
+const { client, sessions, emotions } = Astro.props
+
+const hasData = sessions.length > 0 || emotions.length > 0
+const latestEmotion = emotions.length > 0 ? emotions[emotions.length - 1] : null
+const firstEmotion = emotions.length > 0 ? emotions[0] : null
+
+function formatTimestamp(value: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`
+}
+
+function formatMetric(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return '—'
+  return value.toFixed(2)
+}
+---
+
+<div class="container mx-auto px-4 py-8">
+  <ClientHeader
+    clientId={client.id}
+    name={client.name}
+    email={client.email}
+    avatar={client.avatar}
+  />
+
+  <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <div class="lg:col-span-2">
+      <h2 class="mb-4 text-2xl font-semibold">Emotional Patterns Over Time</h2>
+      <p class="mb-6 text-muted-foreground">
+        Observations read from persisted audio emotion records for this client.
+        No scores or trends are inferred when data is absent.
+      </p>
+
+      {!hasData ? (
+        <div
+          id="temporal-analysis-empty"
+          role="status"
+          class="mb-8 rounded-none border border-border bg-secondary p-6"
+        >
+          <h3 class="mb-2 text-lg font-semibold text-foreground">
+            No temporal analysis data yet
+          </h3>
+          <p class="text-muted-foreground">
+            No sessions or audio emotion observations have been recorded for
+            this client. The chart and insight panels stay empty until real
+            records exist.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div class="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div class="rounded-none border border-border bg-card p-4">
+              <div
+                class="mb-1 text-2xl font-bold text-foreground"
+                id="temporal-session-count"
+              >
+                {sessions.length}
+              </div>
+              <div class="text-sm text-muted-foreground">Recent Sessions</div>
+            </div>
+            <div class="rounded-none border border-border bg-card p-4">
+              <div
+                class="mb-1 text-2xl font-bold text-foreground"
+                id="emotion-observation-count"
+              >
+                {emotions.length}
+              </div>
+              <div class="text-sm text-muted-foreground">
+                Emotion Observations
+              </div>
+            </div>
+            <div class="rounded-none border border-border bg-card p-4">
+              <div
+                class="mb-1 text-lg font-semibold text-foreground"
+                id="first-observation"
+              >
+                {formatTimestamp(firstEmotion?.createdAt ?? null)}
+              </div>
+              <div class="text-sm text-muted-foreground">First Observation</div>
+            </div>
+            <div class="rounded-none border border-border bg-card p-4">
+              <div
+                class="mb-1 text-lg font-semibold text-foreground"
+                id="latest-observation"
+              >
+                {formatTimestamp(latestEmotion?.createdAt ?? null)}
+              </div>
+              <div class="text-sm text-muted-foreground">
+                Latest Observation
+              </div>
+            </div>
+          </div>
+
+          <section
+            class="mb-8 rounded-none border border-border bg-card p-6"
+            aria-labelledby="emotion-observations-heading"
+          >
+            <h3
+              id="emotion-observations-heading"
+              class="mb-4 text-lg font-semibold"
+            >
+              Audio Emotion Observations
+            </h3>
+            {emotions.length === 0 ? (
+              <p id="emotion-observations-empty" class="text-muted-foreground">
+                No audio emotion observations have been recorded for this client
+                yet.
+              </p>
+            ) : (
+              <div id="emotion-observations" class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                  <thead class="border-b border-border text-muted-foreground">
+                    <tr>
+                      <th class="py-2 pr-4 font-medium">Recorded</th>
+                      <th class="py-2 pr-4 font-medium">Primary Emotion</th>
+                      <th class="py-2 pr-4 font-medium">Valence</th>
+                      <th class="py-2 pr-4 font-medium">Arousal</th>
+                      <th class="py-2 pr-4 font-medium">Dominance</th>
+                      <th class="py-2 font-medium">Confidence</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {emotions.map((emotion) => (
+                      <tr class="border-b border-border last:border-0">
+                        <td class="py-2 pr-4 text-foreground">
+                          {formatTimestamp(emotion.createdAt)}
+                        </td>
+                        <td class="py-2 pr-4 text-foreground">
+                          {emotion.primaryEmotion ?? '—'}
+                        </td>
+                        <td class="py-2 pr-4 text-foreground">
+                          {formatMetric(emotion.valence)}
+                        </td>
+                        <td class="py-2 pr-4 text-foreground">
+                          {formatMetric(emotion.arousal)}
+                        </td>
+                        <td class="py-2 pr-4 text-foreground">
+                          {formatMetric(emotion.dominance)}
+                        </td>
+                        <td class="py-2 text-foreground">
+                          {formatMetric(emotion.confidence)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+
+      <div class="rounded-none border border-border bg-secondary p-4">
+        <h3 class="mb-2 text-lg font-semibold text-foreground">
+          About Temporal Analysis
+        </h3>
+        <p class="mb-2 text-sm text-muted-foreground">
+          Temporal analysis lists emotional observations recorded across a
+          client's sessions so patterns can be reviewed over time.
+        </p>
+        <p class="text-sm text-muted-foreground">
+          This page displays stored observations only. It does not generate
+          clinical interpretations or recommendations when records are absent.
+        </p>
+      </div>
+    </div>
+
+    <div class="lg:col-span-1">
+      <h3 class="mb-4 text-xl font-semibold">Recent Sessions</h3>
+      <SessionList sessions={sessions} selectedSessionId="" />
+    </div>
+  </div>
+</div>

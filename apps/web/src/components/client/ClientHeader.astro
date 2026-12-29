@@ -3,22 +3,39 @@ interface Props {
   clientId: string
   name: string
   email: string
-  avatar: string
+  avatar?: string | null
 }
 
-const { clientId, name, email, avatar } = Astro.props
+const { clientId, name, email, avatar = null } = Astro.props
+
+const initials =
+  name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.charAt(0).toUpperCase())
+    .slice(0, 2)
+    .join('') || 'C'
 ---
 
 <div class="mb-6 flex items-center justify-between rounded-none border border-border bg-card p-6">
   <div class="flex items-center">
-    <img
-      src={avatar}
-      alt={name}
-      class="mr-4 h-16 w-16 rounded-full object-cover"
-    />
+    {avatar ? (
+      <img
+        src={avatar}
+        alt={name}
+        class="mr-4 h-16 w-16 rounded-full object-cover"
+      />
+    ) : (
+      <div
+        aria-hidden="true"
+        class="mr-4 flex h-16 w-16 items-center justify-center rounded-none border border-border bg-secondary text-lg font-semibold text-foreground"
+      >
+        {initials}
+      </div>
+    )}
     <div>
       <h1 class="text-2xl font-bold">{name}</h1>
-      <p class="text-muted-foreground">{email}</p>
+      {email && <p class="text-muted-foreground">{email}</p>}
       <div class="mt-2 flex">
         <a
           href={`/client/${clientId}`}

@@ -1,16 +1,51 @@
 ---
-import { TrainingSessionComponent } from '../components/training/TrainingSessionComponent.tsx'
+export const prerender = false
+
+import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
+import { resolvePageSession } from '@/lib/auth/session'
+
 import BaseLayout from '../layouts/BaseLayout.astro'
 
-export const prerender = false
+const { session, providerUnavailable } = await resolvePageSession(
+  Astro.request,
+  Astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(Astro.url.pathname)
+}
+if (!session?.user) {
+  return Astro.redirect('/login?redirect=/training-session')
+}
+
+Astro.response.status = 410
+Astro.response.headers.set('Cache-Control', 'no-store')
 ---
 
 <BaseLayout
-  title="Therapist Training Session | Pixelated Empathy"
-  description="Interactive training session for mental health professionals to practice therapeutic conversations with AI-powered feedback."
+  title="Training Session Unavailable | Pixelated Empathy"
+  description="The legacy training session page is no longer available."
   bgType="default"
 >
   <div class="container mx-auto px-4 py-8">
-    <TrainingSessionComponent client:load />
+    <div
+      id="legacy-training-session-unavailable"
+      role="status"
+      class="mx-auto max-w-2xl rounded-none border border-border bg-secondary p-6"
+    >
+      <h1 class="mb-2 text-2xl font-semibold text-foreground">
+        Training session unavailable
+      </h1>
+      <p class="mb-4 text-muted-foreground">
+        This legacy training session page is no longer available. Use the
+        current training workspace to create sessions, review transcripts, and
+        request feedback.
+      </p>
+      <a
+        href="/training"
+        class="inline-flex items-center justify-center rounded-none border border-border bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:border-ring"
+      >
+        Go to Training
+      </a>
+    </div>
   </div>
 </BaseLayout>
