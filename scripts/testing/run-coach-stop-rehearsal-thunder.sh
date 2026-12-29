@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 cd /home/vivi/pixelated
 T=$HOME/.tnr/bin/tnr
-C=$PWD/planning/v32b-reconstruction/interactive-v33-freeform
+C=$PWD/planning/v32b-reconstruction/interactive-v34-feedback
 if [[ ${1:-} == cleanup ]]; then
   : "${D:?Set D to the rehearsal directory}"
   python3 "$D/delete.py" && touch "$D/deleted"

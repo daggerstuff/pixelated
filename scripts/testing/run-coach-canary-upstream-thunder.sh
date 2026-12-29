@@ -1,5 +1,5 @@
 #!/bin/bash
-# Provision a Thunder L40, materialize the pinned v33 free-form bundle on it, start the
+# Provision a Thunder L40, materialize the pinned v34 feedback bundle on it, start the
 # real coach listener, and expose it over an authenticated SSH tunnel plus a
 # cloudflared quick tunnel so a deployed canary Worker can reach it over https.
 # Leaves the instance and tunnels running; prints the state directory.
@@ -7,7 +7,7 @@ set -euo pipefail
 umask 077
 cd /home/vivi/pixelated
 T=$HOME/.tnr/bin/tnr
-C=$PWD/planning/v32b-reconstruction/interactive-v33-freeform
+C=$PWD/planning/v32b-reconstruction/interactive-v34-feedback
 D=$(mktemp -d planning/v32b-reconstruction/thunder-canary.XXXXXX)
 D=$(cd "$D" && pwd)
 export D
