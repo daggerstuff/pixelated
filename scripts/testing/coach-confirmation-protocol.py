@@ -7,8 +7,8 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
-EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
+EXPECTED_RELEASE = "7b62ede92d6f26ffec5f54045723ea9645105039769db1b0c83d9784c3bcb0cd"
+EXPECTED_CANDIDATE = "interactive-v33-freeform"
 SIGNERS = ("clinical_lead", "methodologist")
 SIGNER_FIELDS = ("name", "role", "signature")
 LIST_FIELDS = ("primary_endpoints", "serious_error_definitions", "quality_floors")
