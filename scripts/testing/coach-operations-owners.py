@@ -39,6 +39,10 @@ TEXT_FIELDS = (
 )
 
 
+OWNERS_SCOPE = "allowlisted pilot cohort: synthetic transcripts only"
+ASSIGNING_ROLES = ("founder", "operations", "platform operator")
+
+
 def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     if len(dict(pairs)) != len(pairs):
         raise ValueError("duplicate JSON key")
@@ -74,9 +78,10 @@ def _identity(record: dict[str, Any]) -> None:
         raise ValueError("operations record is for a different release")
     if record["candidate"] != EXPECTED_CANDIDATE:
         raise ValueError("operations record is for a different candidate")
-    scope = record["scope"].lower()
-    if "pilot" not in scope or "synthetic" not in scope:
-        raise ValueError("scope must be limited to the pilot and synthetic transcripts only")
+    if record["scope"].strip().lower() != OWNERS_SCOPE:
+        raise ValueError(f"scope must read exactly: {OWNERS_SCOPE}")
+    if record["assigned_by_role"].strip().lower() not in ASSIGNING_ROLES:
+        raise ValueError(f"assigned_by_role must be one of: {', '.join(ASSIGNING_ROLES)}")
 
 
 def _dates(record: dict[str, Any]) -> None:

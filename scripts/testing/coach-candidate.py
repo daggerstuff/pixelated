@@ -1,7 +1,7 @@
 import argparse
 import hashlib
 import json
-import os
+import shutil
 from pathlib import Path
 
 
@@ -34,7 +34,7 @@ def freeze(source: Path, destination: Path, api: Path, device: str = "cpu") -> N
     for name in files:
         target = destination / "bundle" / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        os.link(bundle / name, target)
+        shutil.copy2(bundle / name, target)
     manifest = destination / "bundle/manifest.json"
     manifest.write_text(json.dumps(spec, sort_keys=True) + "\n")
     (destination / "release.sha256").write_text(digest(manifest) + "\n")

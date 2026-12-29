@@ -115,6 +115,13 @@ def test_invalid_field(tmp_path: Path, field: str, value: str) -> None:
     assert result.returncode == 1
 
 
+def test_signer_role_must_match_its_label(tmp_path: Path) -> None:
+    protocol = {**valid(), "methodologist": {**valid()["methodologist"], "role": "intern"}}
+    result = record(protocol, tmp_path)
+    assert result.returncode == 1
+    assert "methodologist.role must read exactly: methodologist" in result.stderr
+
+
 def test_same_signer_rejected(tmp_path: Path) -> None:
     protocol = {**valid(), "methodologist": valid()["clinical_lead"]}
     result = record(protocol, tmp_path)
