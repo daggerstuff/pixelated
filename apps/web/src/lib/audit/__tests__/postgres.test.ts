@@ -26,6 +26,7 @@ vi.mock('../../logging/build-safe-logger', () => ({
 
 import {
   resolveAuditActor,
+  resolveAuditWorkspace,
   writeAuditEvent,
   writeAuditEventStrict,
 } from '../postgres'
@@ -157,6 +158,37 @@ describe('writeAuditEventStrict', () => {
 
     expect(client.query).toHaveBeenCalledTimes(1)
     expect(mocks.query).not.toHaveBeenCalled()
+  })
+})
+
+describe('resolveAuditWorkspace', () => {
+  it('resolves the workspace for an internal user UUID', async () => {
+    mocks.query.mockResolvedValue({
+      rows: [{ workspace_id: WORKSPACE_UUID }],
+      rowCount: 1,
+    })
+
+    await expect(resolveAuditWorkspace(USER_UUID)).resolves.toBe(WORKSPACE_UUID)
+    expect(mocks.query).toHaveBeenCalledWith(
+      'SELECT workspace_id FROM users WHERE id = $1',
+      [USER_UUID],
+    )
+  })
+
+  it('returns null without querying when the user id is missing', async () => {
+    await expect(resolveAuditWorkspace(null)).resolves.toBeNull()
+    expect(mocks.query).not.toHaveBeenCalled()
+  })
+
+  it('swallows lookup failures by default and propagates when requested', async () => {
+    mocks.query.mockRejectedValue(new Error('boom'))
+
+    await expect(resolveAuditWorkspace(USER_UUID)).resolves.toBeNull()
+    expect(mocks.loggerError).toHaveBeenCalledTimes(1)
+
+    await expect(
+      resolveAuditWorkspace(USER_UUID, { propagateDatabaseErrors: true }),
+    ).rejects.toThrow('boom')
   })
 })
 

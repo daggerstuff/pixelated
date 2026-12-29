@@ -25,15 +25,25 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockQuery, mockGetSession, mockResolveInternalUserId } = vi.hoisted(
-  () => ({
-    mockQuery: vi.fn(),
-    mockGetSession: vi.fn(),
-    mockResolveInternalUserId: vi.fn(),
-  }),
-)
+const {
+  mockQuery,
+  mockGetSession,
+  mockResolveInternalUserId,
+  mockResolveAuditWorkspace,
+  mockWriteAuditEvent,
+} = vi.hoisted(() => ({
+  mockQuery: vi.fn(),
+  mockGetSession: vi.fn(),
+  mockResolveInternalUserId: vi.fn(),
+  mockResolveAuditWorkspace: vi.fn(),
+  mockWriteAuditEvent: vi.fn(),
+}))
 
 vi.mock('@/lib/auth/session', () => ({ getSession: mockGetSession }))
+vi.mock('@/lib/audit/postgres', () => ({
+  resolveAuditWorkspace: mockResolveAuditWorkspace,
+  writeAuditEvent: mockWriteAuditEvent,
+}))
 vi.mock('@/lib/auth/internal-identity', () => ({
   resolveInternalUserId: mockResolveInternalUserId,
 }))
@@ -204,6 +214,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockGetSession.mockResolvedValue({ user: { id: USER_ID } })
   mockResolveInternalUserId.mockResolvedValue(USER_ID)
+  mockResolveAuditWorkspace.mockResolvedValue(
+    '00000000-0000-0000-0000-000000000001',
+  )
+  mockWriteAuditEvent.mockResolvedValue(undefined)
 })
 
 afterEach(() => {

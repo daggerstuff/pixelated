@@ -1,14 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockQuery, mockGetSession, mockResolveInternalUserId } = vi.hoisted(
-  () => ({
-    mockQuery: vi.fn(),
-    mockGetSession: vi.fn(),
-    mockResolveInternalUserId: vi.fn(),
-  }),
-)
+const {
+  mockQuery,
+  mockGetSession,
+  mockResolveInternalUserId,
+  mockResolveAuditWorkspace,
+  mockWriteAuditEvent,
+} = vi.hoisted(() => ({
+  mockQuery: vi.fn(),
+  mockGetSession: vi.fn(),
+  mockResolveInternalUserId: vi.fn(),
+  mockResolveAuditWorkspace: vi.fn(),
+  mockWriteAuditEvent: vi.fn(),
+}))
 
 vi.mock('@/lib/auth/session', () => ({ getSession: mockGetSession }))
+vi.mock('@/lib/audit/postgres', () => ({
+  resolveAuditWorkspace: mockResolveAuditWorkspace,
+  writeAuditEvent: mockWriteAuditEvent,
+}))
 vi.mock('@/lib/auth/internal-identity', () => ({
   resolveInternalUserId: mockResolveInternalUserId,
 }))
@@ -22,6 +32,7 @@ vi.mock('@/lib/db', () => ({
 import { POST } from '../[sessionId]/messages'
 
 const USER_ID = '6cf52d73-8188-487f-a1c6-4ebc014328c0'
+const WORKSPACE_ID = '00000000-0000-0000-0000-000000000001'
 const SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 
 const invoke = (context: object) =>
@@ -41,6 +52,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockGetSession.mockResolvedValue({ user: { id: USER_ID } })
   mockResolveInternalUserId.mockResolvedValue(USER_ID)
+  mockResolveAuditWorkspace.mockResolvedValue(WORKSPACE_ID)
+  mockWriteAuditEvent.mockResolvedValue(undefined)
 })
 
 describe('POST /api/training/sessions/:sessionId/messages', () => {
@@ -92,6 +105,24 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     )
     expect(params.slice(1)).toEqual([SESSION_ID, USER_ID, 'Practice response'])
+
+    expect(mockWriteAuditEvent).toHaveBeenCalledTimes(1)
+    const event = mockWriteAuditEvent.mock.calls[0]?.[0] as {
+      action: string
+      userId: string
+      workspaceId: string
+      metadata: Record<string, unknown>
+    }
+    expect(event.action).toBe('TRAINING_MESSAGE_SENT')
+    expect(event.userId).toBe(USER_ID)
+    expect(event.workspaceId).toBe(WORKSPACE_ID)
+    expect(event.metadata).toEqual({
+      sessionId: SESSION_ID,
+      messageId: 'cf3f44d1-adb0-4db2-96e1-5481fa80872b',
+    })
+    const serialized = JSON.stringify(event.metadata)
+    expect(serialized).not.toContain('Practice response')
+    expect(serialized).not.toMatch(/email|token|cookie|content|transcript/i)
   })
 
   it('denies an unresolvable identity without reaching the database', async () => {

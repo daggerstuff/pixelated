@@ -1,5 +1,6 @@
 export const prerender = false
 import { AuditEventType, createAuditLog } from '../../../lib/audit'
+import { resolveAuditActor, writeAuditEvent } from '../../../lib/audit/postgres'
 import { extractTokenFromRequest } from '../../../lib/auth/auth0-middleware'
 import { auth0UserService } from '../../../lib/services/auth0.service'
 
@@ -44,6 +45,19 @@ export const POST = async ({ request }: { request: Request }) => {
             userId,
             'auth',
           )
+          const actor = await resolveAuditActor({ id: userId })
+          await writeAuditEvent({
+            action: 'AUTH_LOGOUT',
+            userId: actor.userId,
+            workspaceId: actor.workspaceId,
+            severity: 'LOW',
+            resourceType: 'auth',
+            resourceId: actor.userId,
+            status: 'success',
+            metadata: {
+              provider: 'auth0',
+            },
+          })
         }
       } catch {
         // Token might be invalid already

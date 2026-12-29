@@ -1,3 +1,4 @@
+import { resolveAuditWorkspace, writeAuditEvent } from '@/lib/audit/postgres'
 import { resolveInternalUserId } from '@/lib/auth/internal-identity'
 import { getSession } from '@/lib/auth/session'
 import { isDatabaseUnavailableError, query } from '@/lib/db'
@@ -177,6 +178,19 @@ const loadTrainingSession = async (
        LIMIT 500`,
       [sessionId, therapistId],
     )
+
+    const workspaceId = await resolveAuditWorkspace(therapistId)
+    await writeAuditEvent({
+      action: 'TRAINING_SESSION_READ',
+      userId: therapistId,
+      workspaceId,
+      severity: 'LOW',
+      resourceType: 'training_session',
+      resourceId: sessionId,
+      status: 'success',
+      metadata: { sessionId },
+    })
+
     return jsonResponse(
       {
         sessionId: result.rows[0]?.id,

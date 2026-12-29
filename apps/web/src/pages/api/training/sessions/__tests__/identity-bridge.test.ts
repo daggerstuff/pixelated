@@ -1,14 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockQuery, mockGetSession, mockResolveInternalUserId } = vi.hoisted(
-  () => ({
-    mockQuery: vi.fn(),
-    mockGetSession: vi.fn(),
-    mockResolveInternalUserId: vi.fn(),
-  }),
-)
+const {
+  mockQuery,
+  mockGetSession,
+  mockResolveInternalUserId,
+  mockResolveAuditWorkspace,
+  mockWriteAuditEvent,
+} = vi.hoisted(() => ({
+  mockQuery: vi.fn(),
+  mockGetSession: vi.fn(),
+  mockResolveInternalUserId: vi.fn(),
+  mockResolveAuditWorkspace: vi.fn(),
+  mockWriteAuditEvent: vi.fn(),
+}))
 
 vi.mock('@/lib/auth/session', () => ({ getSession: mockGetSession }))
+vi.mock('@/lib/audit/postgres', () => ({
+  resolveAuditWorkspace: mockResolveAuditWorkspace,
+  writeAuditEvent: mockWriteAuditEvent,
+}))
 vi.mock('@/lib/db', () => ({
   getPool: () => ({ query: mockQuery }),
   query: mockQuery,
@@ -25,6 +35,7 @@ import { POST } from '../[sessionId]/messages'
 
 const ORG_A_UUID = '6cf52d73-8188-487f-a1c6-4ebc014328c0'
 const ORG_B_UUID = '9d1f0a54-1c7e-4a25-9f6b-2f0f9d1c7a11'
+const WORKSPACE_A = '00000000-0000-0000-0000-000000000001'
 const SESSION_A = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 const SESSION_B = 'bb682d68-2338-48f0-8ac5-e0243b1346d2'
 
@@ -76,6 +87,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockGetSession.mockResolvedValue(principal('auth0|org-a'))
   mockResolveInternalUserId.mockResolvedValue(ORG_A_UUID)
+  mockResolveAuditWorkspace.mockResolvedValue(WORKSPACE_A)
+  mockWriteAuditEvent.mockResolvedValue(undefined)
 })
 
 describe('identity bridge — training session read', () => {
@@ -95,6 +108,14 @@ describe('identity bridge — training session read', () => {
     )
     expect(mockQuery.mock.calls[0]?.[1]).toEqual([SESSION_A, ORG_A_UUID])
     expect(mockQuery.mock.calls[0]?.[1]).not.toContain('auth0|org-a')
+    expect(mockWriteAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'TRAINING_SESSION_READ',
+        userId: ORG_A_UUID,
+        workspaceId: WORKSPACE_A,
+        metadata: { sessionId: SESSION_A },
+      }),
+    )
   })
 
   it('answers a retryable 503 when identity resolution stalls on the database', async () => {
@@ -176,6 +197,17 @@ describe('identity bridge — training message write', () => {
     )
     expect(params.slice(1)).toEqual([SESSION_A, ORG_A_UUID, 'Trainee reply'])
     expect(params).not.toContain('auth0|org-a')
+    expect(mockWriteAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'TRAINING_MESSAGE_SENT',
+        userId: ORG_A_UUID,
+        workspaceId: WORKSPACE_A,
+        metadata: {
+          sessionId: SESSION_A,
+          messageId: 'cf3f44d1-adb0-4db2-96e1-5481fa80872b',
+        },
+      }),
+    )
   })
 
   it('denies a cross-owner write and creates no row (A to B)', async () => {

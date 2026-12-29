@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro'
 
+import { resolveAuditWorkspace, writeAuditEvent } from '@/lib/audit/postgres'
 import { resolveInternalUserId } from '@/lib/auth/internal-identity'
 import { getSession } from '@/lib/auth/session'
 import { isDatabaseUnavailableError, query } from '@/lib/db'
@@ -216,6 +217,18 @@ const handleMessagePost = async (
       if (!message)
         return jsonResponse({ error: 'Training session not found' }, 404)
     }
+
+    const workspaceId = await resolveAuditWorkspace(therapistId)
+    await writeAuditEvent({
+      action: 'TRAINING_MESSAGE_SENT',
+      userId: therapistId,
+      workspaceId,
+      severity: 'LOW',
+      resourceType: 'training_session',
+      resourceId: sessionId,
+      status: 'success',
+      metadata: { sessionId, messageId: message.id },
+    })
 
     return jsonResponse(
       {

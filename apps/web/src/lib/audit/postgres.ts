@@ -137,6 +137,33 @@ function extractPrincipal(input: AuditSessionInput): SessionPrincipal | null {
 }
 
 /**
+ * Resolve an internal `users.id` UUID to that user's `workspace_id`. Callers
+ * that already hold the internal UUID (e.g. after ownership resolution) use
+ * this instead of re-running identity resolution through `resolveAuditActor`.
+ */
+export async function resolveAuditWorkspace(
+  userId: string | null,
+  options: ResolveAuditActorOptions = {},
+): Promise<string | null> {
+  if (!userId) return null
+  const propagateDatabaseErrors = options.propagateDatabaseErrors === true
+
+  try {
+    const result = await query<{ workspace_id: string | null }>(
+      'SELECT workspace_id FROM users WHERE id = $1',
+      [userId],
+    )
+    return result.rows[0]?.workspace_id ?? null
+  } catch (error) {
+    if (propagateDatabaseErrors) throw error
+    logger.error('Failed to resolve audit actor workspace', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return null
+  }
+}
+
+/**
  * Resolve the authenticated session principal to the internal `users.id` UUID
  * and that user's `workspace_id`. Set `propagateDatabaseErrors` when the caller
  * maps database unavailability to a retryable 503.
@@ -152,17 +179,8 @@ export async function resolveAuditActor(
 
   if (!userId) return { userId: null, workspaceId: null }
 
-  try {
-    const result = await query<{ workspace_id: string | null }>(
-      'SELECT workspace_id FROM users WHERE id = $1',
-      [userId],
-    )
-    return { userId, workspaceId: result.rows[0]?.workspace_id ?? null }
-  } catch (error) {
-    if (propagateDatabaseErrors) throw error
-    logger.error('Failed to resolve audit actor workspace', {
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return { userId, workspaceId: null }
-  }
+  const workspaceId = await resolveAuditWorkspace(userId, {
+    propagateDatabaseErrors,
+  })
+  return { userId, workspaceId }
 }

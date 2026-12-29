@@ -10,15 +10,25 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockQuery, mockGetSession, mockResolveInternalUserId } = vi.hoisted(
-  () => ({
-    mockQuery: vi.fn(),
-    mockGetSession: vi.fn(),
-    mockResolveInternalUserId: vi.fn(),
-  }),
-)
+const {
+  mockQuery,
+  mockGetSession,
+  mockResolveInternalUserId,
+  mockResolveAuditWorkspace,
+  mockWriteAuditEvent,
+} = vi.hoisted(() => ({
+  mockQuery: vi.fn(),
+  mockGetSession: vi.fn(),
+  mockResolveInternalUserId: vi.fn(),
+  mockResolveAuditWorkspace: vi.fn(),
+  mockWriteAuditEvent: vi.fn(),
+}))
 
 vi.mock('@/lib/auth/session', () => ({ getSession: mockGetSession }))
+vi.mock('@/lib/audit/postgres', () => ({
+  resolveAuditWorkspace: mockResolveAuditWorkspace,
+  writeAuditEvent: mockWriteAuditEvent,
+}))
 vi.mock('@/lib/db', () => ({
   getPool: () => ({ query: mockQuery }),
   query: mockQuery,
@@ -34,6 +44,7 @@ import * as sessionApi from '../session-api'
 const DEADLINE_MS = 8_000
 const SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 const USER_UUID = '6cf52d73-8188-487f-a1c6-4ebc014328c0'
+const WORKSPACE_ID = '00000000-0000-0000-0000-000000000001'
 
 const request = () =>
   new Request(`http://localhost/api/training/sessions/${SESSION_ID}`)
@@ -64,6 +75,8 @@ beforeEach(() => {
     user: { id: 'auth0|org-a', role: 'therapist' },
   })
   mockResolveInternalUserId.mockResolvedValue(USER_UUID)
+  mockResolveAuditWorkspace.mockResolvedValue(WORKSPACE_ID)
+  mockWriteAuditEvent.mockResolvedValue(undefined)
 })
 
 afterEach(() => {
@@ -158,5 +171,13 @@ describe('training data load deadline', () => {
 
     expect(response.status).toBe(200)
     expect(body.sessionId).toBe(SESSION_ID)
+    expect(mockWriteAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'TRAINING_SESSION_READ',
+        userId: USER_UUID,
+        workspaceId: WORKSPACE_ID,
+        metadata: { sessionId: SESSION_ID },
+      }),
+    )
   })
 })

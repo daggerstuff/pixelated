@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 
 import type { APIRoute } from 'astro'
 
+import { resolveAuditWorkspace, writeAuditEvent } from '@/lib/audit/postgres'
 import { resolveInternalUserId } from '@/lib/auth/internal-identity'
 import { getSession } from '@/lib/auth/session'
 import { query, transaction, type QueryResultRow } from '@/lib/db'
@@ -133,9 +134,26 @@ const handle: APIRoute = async ({ request, params }) => {
     })
     if (!user) return reply(403)
     const args: string[] = [sessionId, release, user]
+    const audit = async (
+      action: 'TRAINING_COACH_READ' | 'TRAINING_COACH_GENERATED',
+    ) => {
+      const workspaceId = await resolveAuditWorkspace(user)
+      await writeAuditEvent({
+        action,
+        userId: user,
+        workspaceId,
+        severity: 'LOW',
+        resourceType: 'training_session',
+        resourceId: sessionId,
+        status: 'success',
+        metadata: { sessionId, release },
+      })
+    }
     if (!post) {
       const row = (await query<Answer>(read, args)).rows[0]
-      return row ? reply(200, row) : reply(404)
+      if (!row) return reply(404)
+      await audit('TRAINING_COACH_READ')
+      return reply(200, row)
     }
     const snap = (await query<Snapshot>(`SELECT c.* ${current}`, args)).rows[0]
     if (!snap) return reply(404)
@@ -163,7 +181,9 @@ const handle: APIRoute = async ({ request, params }) => {
           scope,
         )
       ).rows[0]
-      return saved ? reply(200, saved) : reply(409)
+      if (!saved) return reply(409)
+      await audit('TRAINING_COACH_READ')
+      return reply(200, saved)
     }
     const turns: TurnRow[] = [
       { id: 'c0', role: 'client', text: snap.opening },
@@ -216,7 +236,9 @@ const handle: APIRoute = async ({ request, params }) => {
         scope,
       )
     ).rows[0]
-    return row ? reply(200, row) : reply(409)
+    if (!row) return reply(409)
+    await audit('TRAINING_COACH_GENERATED')
+    return reply(200, row)
   }
   try {
     return await Promise.race([
