@@ -38,7 +38,7 @@ DO $$ BEGIN
     SELECT 1 FROM pg_trigger WHERE tgname = 'rotate'
       AND tgrelid = 'coach_assignment'::regclass
   ) THEN
-    CREATE FUNCTION coach_rotate() RETURNS trigger LANGUAGE plpgsql AS $fn$
+    CREATE OR REPLACE FUNCTION coach_rotate() RETURNS trigger LANGUAGE plpgsql AS $fn$
     BEGIN
       NEW.epoch := gen_random_uuid();
       RETURN NEW;

@@ -76,7 +76,8 @@ def _complete(decision: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]
 def _identity(decision: dict[str, Any]) -> None:
     if decision["schema"] != "pixelated-coach-authorization-v1":
         raise ValueError("unexpected authorization schema")
-    if decision["decider_role"].strip().lower() != "founder":
+    role = decision["decider_role"]
+    if not isinstance(role, str) or role.strip().lower() != "founder":
         raise ValueError("decision must be recorded by the founder")
     if decision["release"] != EXPECTED_RELEASE:
         raise ValueError("decision is for a different release")
