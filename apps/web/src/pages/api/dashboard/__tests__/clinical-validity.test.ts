@@ -1,152 +1,74 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { GET } from '../clinical-validity'
+import * as clinicalValidity from '../clinical-validity'
 
-// Mock child_process
-vi.mock('child_process', () => ({
-  spawn: vi.fn(() => {
-    const mockProcess = {
-      stdout: {
-        on: vi.fn((event, callback) => {
-          if (event === 'data') {
-            // Simulate benchmark output
-            setTimeout(
-              () =>
-                callback(
-                  JSON.stringify({
-                    scorer_version: '3.0.0',
-                    total_sample_count: 691,
-                    scored_sample_count: 133,
-                    missing_transcript_count: 1,
-                    csv_checksums: {},
-                    overall: {
-                      pearson_correlation: 0.078,
-                      spearman_correlation: 0.0397,
-                      mae: 0.75,
-                    },
-                    per_dimension: {
-                      technique: { pearson: 0.4273 },
-                      alliance: { pearson: 0.6532 },
-                      structure: { pearson: 0.3809 },
-                      cultural: { pearson: 0.0 },
-                      ebp: { pearson: 0.8546 },
-                      dsm5: { pearson: 0.5 },
-                    },
-                    per_channel: {},
-                  }),
-                ),
-              0,
-            )
-          }
-        }),
-      },
-      stderr: { on: vi.fn() },
-      on: vi.fn((event, callback) => {
-        if (event === 'close') {
-          setTimeout(() => callback(0), 10)
-        }
-        return mockProcess
-      }),
-    }
-    return mockProcess
-  }),
-}))
+type Handler = (context: unknown) => Response | Promise<Response>
 
-// Mock fs/promises
-vi.mock('fs/promises', () => ({
-  readFile: vi.fn(() => Promise.reject(new Error('File not found'))),
-}))
+const REFUSAL_CODE = 'CLINICAL_VALIDITY_API_GONE'
+const REFUSAL_ERROR = 'Clinical validity benchmark API is not available'
 
-// Mock fetch for annotation API
-global.fetch = vi.fn(() =>
-  Promise.resolve({
-    ok: true,
-    json: () => Promise.resolve({ pending: 15 }),
-  } as Response),
-)
-
-describe('Clinical Validity API', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
+async function invoke(path: string, method = 'GET'): Promise<Response> {
+  const url = new URL(`http://localhost${path}`)
+  const handler = (clinicalValidity as Record<string, unknown>)['ALL'] as
+    | Handler
+    | undefined
+  expect(handler).toBeTypeOf('function')
+  return (handler as Handler)({
+    request: new Request(url.toString(), { method }),
+    url,
   })
+}
 
-  it('returns mock data when mock=true parameter is provided', async () => {
-    const url = new URL('http://localhost/api/dashboard/clinical-validity')
-    url.searchParams.set('mock', 'true')
+describe('Clinical Validity API refusal', () => {
+  it('returns 410 Gone with a stable JSON code on GET', async () => {
+    const response = await invoke('/api/dashboard/clinical-validity')
 
-    const request = new Request(url.toString())
-    const response = await GET({ url: url } as any)
-    const data = await response.json()
-
-    expect(response.status).toBe(200)
-    expect(data.passRate).toBe(0.72)
-    expect(data.scoreDistribution).toHaveProperty('technique')
-    expect(data.scoreDistribution).toHaveProperty('alliance')
-    expect(data.scoreDistribution).toHaveProperty('structure')
-    expect(data.scoreDistribution).toHaveProperty('cultural')
-    expect(data.scoreDistribution).toHaveProperty('ebp')
-    expect(data.scoreDistribution).toHaveProperty('dsm5')
-    expect(data.queueDepth).toBe(14)
-    expect(data.weeklyTrend).toHaveLength(7)
-    expect(data.metadata.dataSource).toBe('mock')
-  })
-
-  it('returns valid JSON structure', async () => {
-    const url = new URL('http://localhost/api/dashboard/clinical-validity')
-
-    const request = new Request(url.toString())
-    const response = await GET({ url: url } as any)
-    const data = await response.json()
-
-    expect(response.status).toBe(200)
+    expect(response.status).toBe(410)
     expect(response.headers.get('Content-Type')).toBe('application/json')
-
-    // Check required fields
-    expect(typeof data.passRate).toBe('number')
-    expect(data.passRate).toBeGreaterThanOrEqual(0)
-    expect(data.passRate).toBeLessThanOrEqual(1)
-
-    expect(typeof data.scoreDistribution).toBe('object')
-    expect(Object.keys(data.scoreDistribution)).toContain('technique')
-    expect(Object.keys(data.scoreDistribution)).toContain('alliance')
-    expect(Object.keys(data.scoreDistribution)).toContain('structure')
-    expect(Object.keys(data.scoreDistribution)).toContain('cultural')
-    expect(Object.keys(data.scoreDistribution)).toContain('ebp')
-    expect(Object.keys(data.scoreDistribution)).toContain('dsm5')
-
-    expect(typeof data.queueDepth).toBe('number')
-    expect(data.queueDepth).toBeGreaterThanOrEqual(0)
-
-    expect(Array.isArray(data.weeklyTrend)).toBe(true)
-
-    expect(typeof data.metadata).toBe('object')
-    expect(typeof data.metadata.generatedAt).toBe('string')
-    expect(typeof data.metadata.dataSource).toBe('string')
+    await expect(response.json()).resolves.toEqual({
+      error: REFUSAL_ERROR,
+      code: REFUSAL_CODE,
+    })
   })
 
-  it('handles errors gracefully and returns 500', async () => {
-    // Mock spawn to fail (simulate benchmark failure)
-    const { spawn } = await import('child_process')
-    vi.mocked(spawn).mockImplementationOnce(() => {
-      const mockProcess = {
-        stdout: { on: vi.fn() },
-        stderr: { on: vi.fn() },
-        on: vi.fn((event, callback) => {
-          if (event === 'close') {
-            setTimeout(() => callback(1), 10) // Non-zero exit code
-          }
-          return mockProcess
-        }),
-      }
-      return mockProcess as any
+  it('ignores ?mock=true and never returns mock fields', async () => {
+    const response = await invoke('/api/dashboard/clinical-validity?mock=true')
+
+    expect(response.status).toBe(410)
+    const body = await response.json()
+    expect(body).toEqual({
+      error: REFUSAL_ERROR,
+      code: REFUSAL_CODE,
     })
+    for (const field of [
+      'passRate',
+      'scoreDistribution',
+      'queueDepth',
+      'weeklyTrend',
+      'mockData',
+      'metadata',
+    ]) {
+      expect(body).not.toHaveProperty(field)
+    }
+    expect(JSON.stringify(body)).not.toMatch(/mock/i)
+  })
 
-    const url = new URL('http://localhost/api/dashboard/clinical-validity')
-    const request = new Request(url.toString())
-    const response = await GET({ url: url } as any)
-    const data = await response.json()
+  it('returns an identical non-random refusal on repeated calls and every method', async () => {
+    const first = await invoke('/api/dashboard/clinical-validity')
+    const second = await invoke('/api/dashboard/clinical-validity')
+    expect(await first.text()).toBe(await second.text())
 
-    expect(response.status).toBe(500) // Returns 500 when scorer fails
-    expect(data.error).toBeDefined()
+    for (const method of [
+      'POST',
+      'PUT',
+      'PATCH',
+      'DELETE',
+      'HEAD',
+      'OPTIONS',
+    ]) {
+      const response = await invoke('/api/dashboard/clinical-validity', method)
+      expect(response.status).toBe(410)
+      expect(response.headers.get('Content-Type')).toBe('application/json')
+    }
   })
 })

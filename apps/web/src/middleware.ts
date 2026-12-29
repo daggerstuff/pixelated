@@ -158,6 +158,13 @@ const routeAuthConfig: RouteConfig[] = [
   { pattern: /^\/journal-research(.*)/, strategy: 'jwtOnly' },
 ]
 
+// Gated mock surfaces own their unconditional 410 response. Route auth must not
+// intercept them with 401/403 for anonymous or cookie-only callers.
+const GONE_API_PATHS = new Set([
+  '/api/v1/production-readiness',
+  '/api/bias-detection/metrics',
+])
+
 function getRouteConfig(request: Request): RouteConfig | null {
   try {
     const url = new URL(request.url)
@@ -165,6 +172,10 @@ function getRouteConfig(request: Request): RouteConfig | null {
 
     // Allow public API routes (auth endpoints, health checks, etc.)
     if (pathname.startsWith('/api/auth/')) {
+      return null
+    }
+
+    if (GONE_API_PATHS.has(pathname)) {
       return null
     }
 
