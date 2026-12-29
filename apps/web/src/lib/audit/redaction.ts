@@ -63,6 +63,12 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<
     'attemptNumber',
     'scenarioId',
   ],
+  TRAINING_COHORT_METRICS_READ: [
+    'sessionCount',
+    'messageCount',
+    'feedbackCount',
+    'retryCount',
+  ],
 }
 
 const DEFAULT_ALLOWED_KEYS: readonly string[] = [

@@ -23,6 +23,7 @@ import {
 import {
   journeyEventsTableExists,
   writeJourneyEventStrict,
+  writeOpeningClientTurnJourneyEvent,
 } from './journey-events'
 import {
   TrainingDataDeadlineExceededError,
@@ -340,6 +341,12 @@ const handleRetrySession = async (
           },
           client,
         )
+        await writeOpeningClientTurnJourneyEvent(client, {
+          sessionId: newSessionId,
+          workspaceId: actor.workspaceId,
+          actorUserId: actor.userId,
+          messageId: openingMessageId,
+        })
       }
 
       return {

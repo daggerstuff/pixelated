@@ -14,6 +14,7 @@ const ROLLBACK_PATH = path.join(
   REPO_ROOT,
   'db/migrations/032_training_journey_events.rollback.sql',
 )
+const SESSION_SCHEMA_PATH = path.join(REPO_ROOT, 'db/session.sql')
 
 const readMigration = (): string => readFileSync(MIGRATION_PATH, 'utf8')
 const readRollback = (): string => readFileSync(ROLLBACK_PATH, 'utf8')
@@ -97,6 +98,23 @@ describe('migration 032 journey events artifacts', () => {
       /GRANT SELECT ON training_cohort_session_facts, training_cohort_daily TO pixelated_ehr_app/,
     )
     expect(sql).not.toMatch(/^\s*(BEGIN|COMMIT);/m)
+  })
+
+  it('keeps db/session.sql aligned with the events table and cohort views', () => {
+    const sql = readFileSync(SESSION_SCHEMA_PATH, 'utf8')
+
+    expect(sql).toMatch(
+      /CREATE UNIQUE INDEX IF NOT EXISTS idx_training_journey_sessions_id_workspace\s+ON sessions \(id, workspace_id\)/,
+    )
+    expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS training_session_feedback/)
+    expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS training_journey_events/)
+    expect(sql).toMatch(
+      /CONSTRAINT training_journey_events_metadata_check CHECK/,
+    )
+    expect(sql).toMatch(
+      /CREATE OR REPLACE VIEW training_cohort_session_facts AS/,
+    )
+    expect(sql).toMatch(/CREATE OR REPLACE VIEW training_cohort_daily AS/)
   })
 
   it('defines cohort views over stored synthetic facts without transcript or PII columns', () => {

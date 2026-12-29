@@ -6,6 +6,13 @@
  * transaction and skip event writes instead of failing a journey mutation.
  * Metadata contains only identifiers, roles, and counters. Transcript and
  * profile content stay in their source tables.
+ *
+ * Reconciliation choice: session creation and retry write a `client_reply_sent`
+ * event for the copied opening client turn inside the same transaction, so raw
+ * message-event counts equal `training_session_messages` rows with no
+ * per-session offset. Stored event types mix uppercase and lowercase names;
+ * `normalizeJourneyEventType` aliases them onto canonical uppercase names for
+ * cohort reads.
  */
 import type { AuditQueryExecutor } from '@/lib/audit/postgres'
 
@@ -18,6 +25,33 @@ type JourneyEventType =
   | 'TRAINING_FEEDBACK_GENERATED'
   | 'TRAINING_RETRY_CREATED'
   | 'FACULTY_FEEDBACK_CREATED'
+
+export const CANONICAL_JOURNEY_EVENT_TYPES = [
+  'TRAINING_SESSION_CREATED',
+  'TRAINEE_MESSAGE_SENT',
+  'CLIENT_REPLY_SENT',
+  'TRAINING_FEEDBACK_GENERATED',
+  'TRAINING_RETRY_CREATED',
+  'FACULTY_FEEDBACK_CREATED',
+] as const
+
+type CanonicalJourneyEventType = (typeof CANONICAL_JOURNEY_EVENT_TYPES)[number]
+
+const JOURNEY_EVENT_TYPE_ALIASES: Readonly<
+  Record<string, CanonicalJourneyEventType>
+> = {
+  TRAINING_SESSION_CREATED: 'TRAINING_SESSION_CREATED',
+  TRAINEE_MESSAGE_SENT: 'TRAINEE_MESSAGE_SENT',
+  CLIENT_REPLY_SENT: 'CLIENT_REPLY_SENT',
+  TRAINING_FEEDBACK_GENERATED: 'TRAINING_FEEDBACK_GENERATED',
+  TRAINING_RETRY_CREATED: 'TRAINING_RETRY_CREATED',
+  FACULTY_FEEDBACK_CREATED: 'FACULTY_FEEDBACK_CREATED',
+}
+
+export const normalizeJourneyEventType = (eventType: string): string => {
+  const normalized = eventType.trim().toUpperCase()
+  return JOURNEY_EVENT_TYPE_ALIASES[normalized] ?? normalized
+}
 
 export interface JourneyEventInput {
   readonly eventType: JourneyEventType
@@ -36,6 +70,13 @@ export interface MessageJourneyEventsInput {
   readonly traineeTurnIndex: number
   readonly clientReplyId: string | null
   readonly replyRuleId: string | null
+}
+
+export interface OpeningClientTurnJourneyEventInput {
+  readonly sessionId: string
+  readonly workspaceId: string
+  readonly actorUserId: string
+  readonly messageId: string
 }
 
 export const JOURNEY_EVENTS_TABLE_SQL = `SELECT to_regclass('public.training_journey_events') IS NOT NULL AS present`
@@ -70,6 +111,32 @@ export const writeJourneyEventStrict = async (
       event.actorUserId,
       JSON.stringify(event.metadata),
     ],
+  )
+}
+
+/**
+ * Write the `client_reply_sent` event for the opening client turn created with
+ * a session or copied by a retry. Callers must already be inside the mutation
+ * transaction and have confirmed the events table exists.
+ */
+export const writeOpeningClientTurnJourneyEvent = async (
+  client: AuditQueryExecutor,
+  input: OpeningClientTurnJourneyEventInput,
+): Promise<void> => {
+  await writeJourneyEventStrict(
+    {
+      eventType: 'client_reply_sent',
+      sessionId: input.sessionId,
+      workspaceId: input.workspaceId,
+      actorUserId: input.actorUserId,
+      messageId: input.messageId,
+      metadata: {
+        messageId: input.messageId,
+        authorRole: 'client',
+        scenarioTurnIndex: 0,
+      },
+    },
+    client,
   )
 }
 

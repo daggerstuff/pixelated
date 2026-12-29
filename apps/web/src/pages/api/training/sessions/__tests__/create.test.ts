@@ -246,7 +246,7 @@ describe('POST /api/training/sessions', () => {
     )
   })
 
-  it('writes one journey event and replays without repeating any writes', async () => {
+  it('writes session and opening client-turn journey events and replays without repeating any writes', async () => {
     const sessions = new Map<string, ReturnType<typeof sessionRow>>()
     mockQuery.mockImplementation(
       async (sql: string, params: unknown[] = []) => {
@@ -294,6 +294,10 @@ describe('POST /api/training/sessions', () => {
         String(sql).includes('INSERT INTO training_session_messages'),
       ),
     ).toHaveLength(1)
+    const openingInsert = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes('INSERT INTO training_session_messages'),
+    )
+    const openingMessageId = (openingInsert?.[1] as unknown[] | undefined)?.[0]
     const eventWrites = mockQuery.mock.calls.filter(([sql]) =>
       String(sql).includes('INSERT INTO training_journey_events'),
     )
@@ -311,6 +315,21 @@ describe('POST /api/training/sessions', () => {
             scenarioId: SCENARIO_ID,
             scenarioVersion: '2.0.0',
             attemptNumber: 1,
+          }),
+        ],
+      ],
+      [
+        expect.any(String),
+        [
+          expect.any(String),
+          firstBody.sessionId,
+          WORKSPACE_ID,
+          'client_reply_sent',
+          USER_ID,
+          JSON.stringify({
+            messageId: openingMessageId,
+            authorRole: 'client',
+            scenarioTurnIndex: 0,
           }),
         ],
       ],

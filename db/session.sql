@@ -8,7 +8,8 @@
 -- scenario_version, attempt_number, and parent_session_id plus the
 -- attempt-number check, unique parent index, and both session triggers below.
 -- Migration 017 adds training_session_messages and migration 030 adds message
--- authors.
+-- authors. Migration 031 adds training_session_feedback; migration 032 adds
+-- training_journey_events plus the synthetic cohort views.
 
 -- Workspaces table (multi-tenant scoping; mirrors migration 010)
 CREATE TABLE IF NOT EXISTS workspaces (
@@ -89,6 +90,54 @@ CREATE TABLE IF NOT EXISTS training_session_messages (
     CHECK (author_role IN ('trainee', 'client')), -- Added by migration 030
   scenario_turn_index INTEGER, -- Added by migration 030
   reply_rule_id TEXT -- Added by migration 030
+);
+
+-- Training session feedback (mirrors migration 031)
+CREATE TABLE IF NOT EXISTS training_session_feedback (
+  id UUID PRIMARY KEY,
+  session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  author_role TEXT NOT NULL
+    CONSTRAINT training_session_feedback_author_role_check
+    CHECK (author_role IN ('system', 'faculty')),
+  author_user_id UUID,
+  transcript_revision_hash CHAR(64) NOT NULL,
+  rubric_version TEXT NOT NULL,
+  dimensions JSONB NOT NULL,
+  cited_turn_ids UUID[] NOT NULL,
+  comments TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Training journey events (mirrors migration 032). The unique session key must
+-- exist before the composite foreign key that references it.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_training_journey_sessions_id_workspace
+  ON sessions (id, workspace_id);
+
+CREATE TABLE IF NOT EXISTS training_journey_events (
+  id UUID PRIMARY KEY,
+  session_id UUID NOT NULL,
+  workspace_id UUID NOT NULL,
+  event_type TEXT NOT NULL,
+  actor_user_id UUID NOT NULL,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT training_journey_events_session_workspace_fkey
+    FOREIGN KEY (session_id, workspace_id)
+    REFERENCES sessions (id, workspace_id) ON DELETE CASCADE,
+  CONSTRAINT training_journey_events_metadata_check CHECK (
+    jsonb_typeof(metadata) = 'object'
+    AND metadata - ARRAY[
+      'sessionId', 'parentSessionId', 'rootSessionId',
+      'scenarioId', 'scenarioVersion', 'attemptNumber',
+      'messageId', 'replyToMessageId', 'authorRole',
+      'scenarioTurnIndex', 'replyRuleId', 'feedbackId', 'rubricVersion'
+    ] = '{}'::jsonb
+    AND NOT jsonb_path_exists(
+      metadata,
+      'strict $.* ? (@.type() == "object" || @.type() == "array" ||
+        (@.type() == "string" && !(@ like_regex "^[A-Za-z0-9_.+-]{1,120}$")))'
+    )
+  )
 );
 
 -- Bias analysis results
@@ -254,6 +303,23 @@ CREATE INDEX IF NOT EXISTS idx_training_session_messages_session_turn
   ON training_session_messages (session_id, scenario_turn_index)
   WHERE scenario_turn_index IS NOT NULL;
 
+-- Training session feedback indexes (migration 031)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_training_session_feedback_system_revision
+  ON training_session_feedback (session_id, transcript_revision_hash)
+  WHERE author_role = 'system';
+CREATE INDEX IF NOT EXISTS idx_training_session_feedback_session_created
+  ON training_session_feedback (session_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_training_session_feedback_author
+  ON training_session_feedback (author_user_id);
+
+-- Training journey event indexes (migration 032)
+CREATE INDEX IF NOT EXISTS idx_training_journey_events_workspace_created
+  ON training_journey_events (workspace_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_training_journey_events_workspace_type_created
+  ON training_journey_events (workspace_id, event_type, created_at);
+CREATE INDEX IF NOT EXISTS idx_training_journey_events_session_created
+  ON training_journey_events (session_id, created_at);
+
 -- Bias analyses indexes
 CREATE INDEX IF NOT EXISTS idx_bias_analyses_session_id ON bias_analyses(session_id);
 CREATE INDEX IF NOT EXISTS idx_bias_analyses_therapist_id ON bias_analyses(therapist_id);
@@ -306,6 +372,57 @@ JOIN users u ON s.therapist_id = u.id
 WHERE s.created_at >= NOW() - INTERVAL '30 days'
 GROUP BY s.therapist_id, u.first_name, u.last_name
 ORDER BY total_sessions DESC;
+
+-- Synthetic training cohort session facts (mirrors migration 032)
+CREATE OR REPLACE VIEW training_cohort_session_facts AS
+SELECT
+  s.workspace_id,
+  s.id AS session_id,
+  (TO_TIMESTAMP(EXTRACT(EPOCH FROM s.created_at)) AT TIME ZONE 'UTC')::date AS cohort_day,
+  s.attempt_number,
+  s.parent_session_id IS NOT NULL AS is_retry,
+  s.state IS NOT DISTINCT FROM 'completed' AS is_completed,
+  m.message_count,
+  m.trainee_message_count,
+  m.client_message_count,
+  f.feedback_count,
+  f.system_feedback_count,
+  f.faculty_feedback_count
+FROM sessions AS s
+CROSS JOIN LATERAL (
+  SELECT
+    COUNT(*) AS message_count,
+    COUNT(*) FILTER (WHERE author_role = 'trainee') AS trainee_message_count,
+    COUNT(*) FILTER (WHERE author_role = 'client') AS client_message_count
+  FROM training_session_messages
+  WHERE session_id = s.id
+) AS m
+CROSS JOIN LATERAL (
+  SELECT
+    COUNT(*) AS feedback_count,
+    COUNT(*) FILTER (WHERE author_role = 'system') AS system_feedback_count,
+    COUNT(*) FILTER (WHERE author_role = 'faculty') AS faculty_feedback_count
+  FROM training_session_feedback
+  WHERE session_id = s.id
+) AS f
+WHERE s.session_type = 'training' AND s.context @> '{"synthetic": true}'::jsonb;
+
+-- Synthetic training cohort daily rollup (mirrors migration 032)
+CREATE OR REPLACE VIEW training_cohort_daily AS
+SELECT
+  workspace_id,
+  cohort_day,
+  COUNT(*) AS session_count,
+  COUNT(*) FILTER (WHERE is_retry) AS retry_count,
+  COUNT(*) FILTER (WHERE is_completed) AS completed_session_count,
+  SUM(message_count)::bigint AS message_count,
+  SUM(trainee_message_count)::bigint AS trainee_message_count,
+  SUM(client_message_count)::bigint AS client_message_count,
+  SUM(feedback_count)::bigint AS feedback_count,
+  SUM(system_feedback_count)::bigint AS system_feedback_count,
+  SUM(faculty_feedback_count)::bigint AS faculty_feedback_count
+FROM training_cohort_session_facts
+GROUP BY workspace_id, cohort_day;
 
 -- ===========================================
 -- INITIAL DATA SEEDING

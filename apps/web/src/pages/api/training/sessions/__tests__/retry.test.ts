@@ -289,7 +289,7 @@ describe('training retry and attempts routes', () => {
       expect.anything(),
     )
 
-    expect(db.events).toHaveLength(1)
+    expect(db.events).toHaveLength(2)
     expect(db.events[0]).toMatchObject({
       session_id: body.sessionId,
       workspace_id: WORKSPACE_ID,
@@ -302,6 +302,17 @@ describe('training retry and attempts routes', () => {
         scenarioId: SCENARIO_ID,
         scenarioVersion: '2.0.0',
         attemptNumber: 2,
+      },
+    })
+    expect(db.events[1]).toMatchObject({
+      session_id: body.sessionId,
+      workspace_id: WORKSPACE_ID,
+      event_type: 'client_reply_sent',
+      actor_user_id: OWNER_ID,
+      metadata: {
+        messageId: body.openingMessage.id,
+        authorRole: 'client',
+        scenarioTurnIndex: 0,
       },
     })
   })
@@ -420,7 +431,7 @@ describe('training retry and attempts routes', () => {
       latestAttemptNumber: 2,
     })
     expect(db.sessions.size).toBe(2)
-    expect(db.events).toHaveLength(1)
+    expect(db.events).toHaveLength(2)
     expect(second.sessionId).toBeTruthy()
   })
 

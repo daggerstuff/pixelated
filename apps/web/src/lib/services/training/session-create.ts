@@ -20,6 +20,7 @@ import {
 import {
   journeyEventsTableExists,
   writeJourneyEventStrict,
+  writeOpeningClientTurnJourneyEvent,
 } from './journey-events'
 import {
   TrainingDataDeadlineExceededError,
@@ -370,6 +371,12 @@ const handleCreateSession = async (request: Request): Promise<Response> => {
             },
             client,
           )
+          await writeOpeningClientTurnJourneyEvent(client, {
+            sessionId,
+            workspaceId: actor.workspaceId,
+            actorUserId: actor.userId,
+            messageId: openingMessageId,
+          })
         }
         return {
           created: true,
