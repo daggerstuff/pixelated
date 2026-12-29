@@ -162,6 +162,8 @@ describe('training data load deadline', () => {
     mockQuery
       .mockResolvedValueOnce(sessionRow())
       .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
 
     const response = await sessionApi.getTrainingSessionResponse(
       request(),

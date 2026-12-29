@@ -96,6 +96,8 @@ describe('identity bridge — training session read', () => {
     mockQuery
       .mockResolvedValueOnce(sessionRow(SESSION_A))
       .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
 
     const response = await invokeGet(SESSION_A)
     const body = await response.json()
@@ -106,7 +108,11 @@ describe('identity bridge — training session read', () => {
       expect.objectContaining({ id: 'auth0|org-a' }),
       { propagateDatabaseErrors: true },
     )
-    expect(mockQuery.mock.calls[0]?.[1]).toEqual([SESSION_A, ORG_A_UUID])
+    expect(mockQuery.mock.calls[0]?.[1]).toEqual([
+      SESSION_A,
+      ORG_A_UUID,
+      WORKSPACE_A,
+    ])
     expect(mockQuery.mock.calls[0]?.[1]).not.toContain('auth0|org-a')
     expect(mockWriteAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -146,12 +152,18 @@ describe('identity bridge — training session read', () => {
     expect(response.status).toBe(404)
     expect(body).toEqual({ error: 'Session not found' })
     expect(JSON.stringify(body)).not.toContain(SESSION_B)
-    expect(mockQuery.mock.calls[0]?.[1]).toEqual([SESSION_B, ORG_A_UUID])
+    expect(mockQuery.mock.calls[0]?.[1]).toEqual([
+      SESSION_B,
+      ORG_A_UUID,
+      WORKSPACE_A,
+    ])
   })
 
   it('denies a resolved principal whose session belongs to another organization (B to A)', async () => {
+    const WORKSPACE_B = '00000000-0000-0000-0000-000000000002'
     mockGetSession.mockResolvedValue(principal('auth0|org-b'))
     mockResolveInternalUserId.mockResolvedValue(ORG_B_UUID)
+    mockResolveAuditWorkspace.mockResolvedValue(WORKSPACE_B)
     mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] })
 
     const response = await invokeGet(SESSION_A)
@@ -159,7 +171,11 @@ describe('identity bridge — training session read', () => {
 
     expect(response.status).toBe(404)
     expect(body).toEqual({ error: 'Session not found' })
-    expect(mockQuery.mock.calls[0]?.[1]).toEqual([SESSION_A, ORG_B_UUID])
+    expect(mockQuery.mock.calls[0]?.[1]).toEqual([
+      SESSION_A,
+      ORG_B_UUID,
+      WORKSPACE_B,
+    ])
   })
 
   it('denies an unmapped principal without returning 5xx', async () => {

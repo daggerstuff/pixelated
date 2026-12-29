@@ -2,6 +2,9 @@ import { resolveAuditWorkspace, writeAuditEvent } from '@/lib/audit/postgres'
 import { resolveInternalUserId } from '@/lib/auth/internal-identity'
 import { getSession } from '@/lib/auth/session'
 import { isDatabaseUnavailableError, query } from '@/lib/db'
+import { loadScenarioCatalog, selectScenario } from '@/lib/training/catalog'
+
+import { toIsoTimestamp } from './session-http'
 
 type TrainingClientProfile = {
   name: string
@@ -127,6 +130,120 @@ const toTrainingResponse = (
   }
 }
 
+type TrainingSessionRow = {
+  id: string
+  context: unknown
+  scenario_id?: string | null
+  scenario_version?: string | null
+  attempt_number?: number | null
+  parent_session_id?: string | null
+  state?: string | null
+  created_at?: Date | null
+}
+
+type TrainingMessageRow = {
+  id: string
+  content: string
+  author_role?: string | null
+  scenario_turn_index?: number | null
+  reply_rule_id?: string | null
+  created_at: Date
+}
+
+type AttemptChainRow = {
+  id: string
+  parent_session_id: string | null
+  attempt_number: number
+  state: string | null
+  created_at: Date
+}
+
+type FeedbackRow = {
+  id: string
+  author_role: string
+  author_user_id: string | null
+  transcript_revision_hash: string
+  rubric_version: string
+  dimensions: unknown
+  cited_turn_ids: string[] | null
+  comments: string | null
+  created_at: Date
+  total_count: number | string
+}
+
+const buildScenarioMetadata = (
+  scenarioId: string | null | undefined,
+  scenarioVersion: string | null | undefined,
+) => {
+  if (!scenarioId) return null
+  const catalog = loadScenarioCatalog()
+  const scenario =
+    catalog.status === 'approved' ? selectScenario(catalog, scenarioId) : null
+  if (catalog.status === 'approved' && scenario) {
+    return {
+      id: scenario.id,
+      version: scenarioVersion ?? catalog.approval.version,
+      title: scenario.title,
+      difficulty: scenario.difficulty,
+      description: scenario.description,
+      disclaimer: scenario.disclaimer,
+      contentClass: catalog.contentClass,
+      clinicalClaim: catalog.clinicalClaim,
+      approval: catalog.approval,
+    }
+  }
+  return {
+    id: scenarioId,
+    version: scenarioVersion ?? null,
+    title: null,
+    difficulty: null,
+    description: null,
+    disclaimer: null,
+    contentClass: null,
+    clinicalClaim: null,
+    approval: null,
+  }
+}
+
+const isUndefinedTableError = (error: unknown): boolean =>
+  (error as { code?: string } | null)?.code === '42P01'
+
+const loadFeedbackSummary = async (sessionId: string) => {
+  try {
+    const result = await query<FeedbackRow>(
+      `SELECT id, author_role, author_user_id, transcript_revision_hash,
+              rubric_version, dimensions, cited_turn_ids, comments,
+              created_at, count(*) OVER() AS total_count
+       FROM training_session_feedback
+       WHERE session_id = $1
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [sessionId],
+    )
+    const latest = result.rows[0]
+    if (!latest) return { count: 0, latest: null }
+    return {
+      count: Number(latest.total_count ?? result.rows.length),
+      latest: {
+        id: latest.id,
+        authorRole: latest.author_role,
+        authorUserId: latest.author_user_id ?? null,
+        transcriptRevisionHash: latest.transcript_revision_hash,
+        rubricVersion: latest.rubric_version,
+        dimensions: latest.dimensions,
+        citedTurnIds: latest.cited_turn_ids ?? [],
+        comments: latest.comments ?? null,
+        createdAt: toIsoTimestamp(latest.created_at),
+      },
+    }
+  } catch (error: unknown) {
+    // Migration 031 lands after the foundation routes; until the feedback
+    // table exists there is no feedback to summarize.
+    if (isUndefinedTableError(error)) return { count: 0, latest: null }
+    throw error
+  }
+}
+
 const loadTrainingSession = async (
   request: Request,
   sessionId: string | undefined,
@@ -151,35 +268,98 @@ const loadTrainingSession = async (
     if (!therapistId) {
       return jsonResponse({ error: 'User identity not resolved' }, 403)
     }
+    const workspaceId = await resolveAuditWorkspace(therapistId)
 
-    const result = await query<{ id: string; context: unknown }>(
-      `SELECT id, context
+    const result = await query<TrainingSessionRow>(
+      `SELECT id, context, scenario_id, scenario_version, attempt_number,
+              parent_session_id, state, created_at
        FROM sessions
-       WHERE id = $1 AND therapist_id = $2 AND session_type = 'training'`,
-      [sessionId, therapistId],
+       WHERE id = $1
+         AND therapist_id = $2
+         AND workspace_id = $3
+         AND session_type = 'training'`,
+      [sessionId, therapistId, workspaceId],
     )
     if (result.rowCount === 0) {
       return jsonResponse({ error: 'Session not found' }, 404)
     }
 
-    const trainingData = toTrainingResponse(result.rows[0]?.context)
+    const sessionRow = result.rows[0]
+    const trainingData = toTrainingResponse(sessionRow?.context)
     if (!trainingData) {
       return jsonResponse({ error: 'Training session not found' }, 404)
     }
-    const messages = await query<{
-      id: string
-      content: string
-      created_at: Date
-    }>(
-      `SELECT id, content, created_at
+    const messages = await query<TrainingMessageRow>(
+      `SELECT id, content, author_role, scenario_turn_index, reply_rule_id,
+              created_at
        FROM training_session_messages
        WHERE session_id = $1 AND therapist_id = $2
-       ORDER BY created_at DESC
+       ORDER BY created_at ASC, id ASC
        LIMIT 500`,
       [sessionId, therapistId],
     )
 
-    const workspaceId = await resolveAuditWorkspace(therapistId)
+    const chainResult = await query<AttemptChainRow>(
+      `WITH RECURSIVE ancestors AS (
+         SELECT s.id, s.parent_session_id, 0 AS depth
+         FROM sessions s
+         WHERE s.id = $1
+           AND s.therapist_id = $2
+           AND s.workspace_id = $3
+         UNION ALL
+         SELECT p.id, p.parent_session_id, a.depth + 1
+         FROM sessions p
+         JOIN ancestors a ON p.id = a.parent_session_id
+         WHERE p.therapist_id = $2
+           AND p.workspace_id = $3
+           AND a.depth < 100
+       ),
+       root AS (
+         SELECT id FROM ancestors WHERE parent_session_id IS NULL LIMIT 1
+       ),
+       chain AS (
+         SELECT s.id, s.parent_session_id, s.attempt_number, s.state,
+                s.created_at
+         FROM sessions s
+         JOIN root r ON s.id = r.id
+         UNION ALL
+         SELECT c.id, c.parent_session_id, c.attempt_number, c.state,
+                c.created_at
+         FROM sessions c
+         JOIN chain ch ON c.parent_session_id = ch.id
+         WHERE c.therapist_id = $2
+           AND c.workspace_id = $3
+       )
+       SELECT id, parent_session_id, attempt_number, state, created_at
+       FROM chain
+       ORDER BY attempt_number ASC, created_at ASC
+       LIMIT 50`,
+      [sessionId, therapistId, workspaceId],
+    )
+    const chainRows: AttemptChainRow[] =
+      chainResult.rows.length > 0
+        ? chainResult.rows
+        : [
+            {
+              id: sessionRow.id,
+              parent_session_id: sessionRow.parent_session_id ?? null,
+              attempt_number: sessionRow.attempt_number ?? 1,
+              state: sessionRow.state ?? 'active',
+              created_at: sessionRow.created_at ?? new Date(0),
+            },
+          ]
+    const rootSessionId = chainRows[0]?.id ?? sessionRow.id
+
+    const feedbackSummary = await loadFeedbackSummary(sessionId)
+
+    const auditMetadata: Record<string, unknown> = { sessionId }
+    if (sessionRow.scenario_id) {
+      auditMetadata['scenarioId'] = sessionRow.scenario_id
+    }
+    if (typeof sessionRow.attempt_number === 'number') {
+      auditMetadata['attemptNumber'] = sessionRow.attempt_number
+    }
+
     await writeAuditEvent({
       action: 'TRAINING_SESSION_READ',
       userId: therapistId,
@@ -188,18 +368,43 @@ const loadTrainingSession = async (
       resourceType: 'training_session',
       resourceId: sessionId,
       status: 'success',
-      metadata: { sessionId },
+      metadata: auditMetadata,
     })
 
     return jsonResponse(
       {
-        sessionId: result.rows[0]?.id,
+        sessionId: sessionRow?.id,
+        scenarioId: sessionRow.scenario_id ?? null,
+        scenarioVersion: sessionRow.scenario_version ?? null,
+        attemptNumber: sessionRow.attempt_number ?? 1,
+        parentSessionId: sessionRow.parent_session_id ?? null,
+        rootSessionId,
+        state: sessionRow.state ?? 'active',
+        ...(sessionRow.created_at
+          ? { createdAt: toIsoTimestamp(sessionRow.created_at) }
+          : {}),
+        scenario: buildScenarioMetadata(
+          sessionRow.scenario_id,
+          sessionRow.scenario_version,
+        ),
         ...trainingData,
-        messages: messages.rows.reverse().map((message) => ({
+        messages: messages.rows.map((message) => ({
           id: message.id,
           content: message.content,
+          authorRole: message.author_role ?? 'trainee',
+          scenarioTurnIndex: message.scenario_turn_index ?? null,
+          replyRuleId: message.reply_rule_id ?? null,
           createdAt: message.created_at,
         })),
+        attemptChain: chainRows.map((attempt) => ({
+          sessionId: attempt.id,
+          attemptNumber: attempt.attempt_number,
+          parentSessionId: attempt.parent_session_id,
+          isCurrent: attempt.id === sessionId,
+          state: attempt.state ?? 'active',
+          createdAt: toIsoTimestamp(attempt.created_at),
+        })),
+        feedbackSummary,
       },
       200,
     )
