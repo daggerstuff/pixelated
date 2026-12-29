@@ -74,13 +74,18 @@ CREATE TABLE IF NOT EXISTS sessions (
   updated_at TIMESTAMP DEFAULT NOW()
 );
 
--- Training session messages (mirrors migration 017; extended by migration 030)
+-- Training session messages (mirrors migrations 017 and 030)
 CREATE TABLE IF NOT EXISTS training_session_messages (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
   therapist_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   content TEXT NOT NULL CHECK (char_length(content) BETWEEN 1 AND 1000),
-  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  author_role VARCHAR NOT NULL DEFAULT 'trainee'
+    CONSTRAINT training_session_messages_author_role_check
+    CHECK (author_role IN ('trainee', 'client')), -- Added by migration 030
+  scenario_turn_index INTEGER, -- Added by migration 030
+  reply_rule_id TEXT -- Added by migration 030
 );
 
 -- Bias analysis results
@@ -238,6 +243,11 @@ CREATE INDEX IF NOT EXISTS idx_sessions_created_at ON sessions(created_at);
 -- Training session messages indexes
 CREATE INDEX IF NOT EXISTS idx_training_session_messages_session_created
   ON training_session_messages (session_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_training_session_messages_session_author_created
+  ON training_session_messages (session_id, author_role, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_training_session_messages_session_turn
+  ON training_session_messages (session_id, scenario_turn_index)
+  WHERE scenario_turn_index IS NOT NULL;
 
 -- Bias analyses indexes
 CREATE INDEX IF NOT EXISTS idx_bias_analyses_session_id ON bias_analyses(session_id);
