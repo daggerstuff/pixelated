@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-EXPECTED_RELEASE = "56bd3dd8537d9056bb26d2141e28cfbe64fe0598a51a06332e73ab45cf1f5a84"
+EXPECTED_RELEASE = "65b19c3653679e6ee7ed6cf5a879efb0db2cb4991bde22a9d9ed6469bd9990bf"
 EXPECTED_CANDIDATE = "interactive-v34-feedback"
 RETENTION_SCOPE = (
     "allowlisted pilot cohort: training transcripts only, 5-10 trainees, "
