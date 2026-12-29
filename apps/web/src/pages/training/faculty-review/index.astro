@@ -1,5 +1,5 @@
 ---
-// Faculty review (structure only).
+// Faculty review.
 //
 // This is the surface where a faculty member would review a trainee's training
 // session, and the access path to it. It stops at the boundary of the missing
@@ -65,7 +65,7 @@ const requestedSessionId = Astro.url.searchParams.get('sessionId')
 
 <Layout
   title="Faculty review - Pixelated Empathy"
-  description="Faculty review of training sessions; structure only, awaiting the sessions-to-workspace relation."
+  description="Faculty review of training sessions."
 >
   <div class="min-h-full bg-background px-4 py-16 text-foreground sm:px-6">
     <div class="mx-auto max-w-3xl">
@@ -75,10 +75,6 @@ const requestedSessionId = Astro.url.searchParams.get('sessionId')
       <h1 class="mt-3 text-3xl font-semibold text-foreground">
         Faculty review
       </h1>
-      <p class="mt-4 inline-block border border-border bg-secondary px-3 py-1 text-xs font-medium uppercase tracking-[0.14em] text-foreground">
-        Not available yet
-      </p>
-
       <p
         class="mt-6 text-sm leading-relaxed text-muted-foreground"
         role="status"
