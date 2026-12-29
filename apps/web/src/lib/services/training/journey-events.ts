@@ -11,10 +11,11 @@ import type { AuditQueryExecutor } from '@/lib/audit/postgres'
 
 import { deriveDeterministicUuidV8 } from './session-http'
 
-export type JourneyEventType =
+type JourneyEventType =
   | 'TRAINING_SESSION_CREATED'
   | 'trainee_message_sent'
   | 'client_reply_sent'
+  | 'TRAINING_FEEDBACK_GENERATED'
 
 export interface JourneyEventInput {
   readonly eventType: JourneyEventType
