@@ -231,7 +231,7 @@ jobs:
           cfg.env ??= {};
           cfg.env.COACH_CANARY = { type: "text", value: "1" };
           cfg.env.COACH_UPSTREAM_URL = { type: "text", value: "https://coach-pilot.pixelatedempathy.com" };
-          cfg.env.COACH_RELEASE = { type: "text", value: "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3" };
+          cfg.env.COACH_RELEASE = { type: "text", value: "cc27e9d505241322a027bbf1f07b228adbfc19506de162039be87411cf1450ef" };
           writeFileSync(p, JSON.stringify(cfg, null, 2));
           console.log("coach pilot vars added:", Object.keys(cfg.env).filter((k) => k.startsWith("COACH")).join(","));
           '
@@ -283,7 +283,7 @@ jobs:
           CF_WORKER_SLACK_WEBHOOK_URL: ${{ secrets.CF_WORKER_SLACK_WEBHOOK_URL }}
           CF_WORKER_UPSTASH_REDIS_REST_TOKEN: ${{ secrets.CF_WORKER_UPSTASH_REDIS_REST_TOKEN }}
           CF_WORKER_UPSTASH_REDIS_REST_URL: ${{ secrets.CF_WORKER_UPSTASH_REDIS_REST_URL }}
-          # Coach pilot (release 63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3):
+          # Coach pilot (release cc27e9d505241322a027bbf1f07b228adbfc19506de162039be87411cf1450ef):
           # the listener bearer key (COACH_LOCAL_KEY) is the only coach secret;
           # CANARY, UPSTREAM_URL and RELEASE are non-secret vars set in the
           # Build Output below. UPSTREAM_URL targets the named tunnel
