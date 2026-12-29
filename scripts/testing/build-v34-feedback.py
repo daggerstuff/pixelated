@@ -59,20 +59,29 @@ def digest(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def _pinned(patterns: list[str]) -> tuple[list[list[str]], str]:
+    entries = [[p, "i"] for p in patterns]
+    sha = hashlib.sha256(json.dumps(entries, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return entries, sha
+
+
+def _inventory(bundle: Path) -> dict[str, str]:
+    files = {}
+    for path in bundle.rglob("*"):
+        if path.is_symlink() or not path.is_file() or path.name == "manifest.json":
+            continue
+        files[path.relative_to(bundle).as_posix()] = digest(path)
+    return files
+
+
 def main() -> int:
     manifest = json.loads((SRC / "bundle/manifest.json").read_bytes())
     old_release = (SRC / "release.sha256").read_text().strip()
     if digest(SRC / "bundle/manifest.json") != old_release:
         raise SystemExit("source manifest pin mismatch: the bundle does not match release.sha256")
 
-    files = {}
     bundle = SRC / "bundle"
-    for path in bundle.rglob("*"):
-        if path.is_symlink() or not path.is_file():
-            continue
-        if path.name == "manifest.json":
-            continue
-        files[path.relative_to(bundle).as_posix()] = digest(path)
+    files = _inventory(bundle)
     if files != manifest["files"]:
         changed = sorted(set(files) ^ set(manifest["files"])) or [
             rel for rel in files if manifest["files"].get(rel) != files[rel]
@@ -83,11 +92,8 @@ def main() -> int:
     new_code = digest(code_path)
     print("v34 code pin:", new_code)
 
-    advice = [[p, "i"] for p in ADVICE]
-    advice_sha = hashlib.sha256(json.dumps(advice, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-
-    crisis = [[p, "i"] for p in CRISIS]
-    crisis_sha = hashlib.sha256(json.dumps(crisis, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    advice, advice_sha = _pinned(ADVICE)
+    crisis, crisis_sha = _pinned(CRISIS)
 
     spec = dict(manifest)
     spec["version"] = "v34"
