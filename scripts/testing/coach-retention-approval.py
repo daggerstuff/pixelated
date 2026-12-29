@@ -10,7 +10,8 @@ from typing import Any
 EXPECTED_RELEASE = "7b62ede92d6f26ffec5f54045723ea9645105039769db1b0c83d9784c3bcb0cd"
 EXPECTED_CANDIDATE = "interactive-v33-freeform"
 RETENTION_SCOPE = (
-    "allowlisted pilot cohort: training transcripts only, 5-10 trainees, 3-5 practice scenarios over 2-4 weeks"
+    "allowlisted pilot cohort: training transcripts only, 5-10 trainees, "
+    "3-5 practice scenarios over 2-4 weeks; no patient records"
 )
 DECISIONS = ("approve", "conditional", "reject")
 POSTURES = ("accept_6h_pitr_no_scheduled_backups", "require_plan_upgrade", "other")

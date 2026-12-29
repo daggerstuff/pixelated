@@ -36,7 +36,7 @@ def valid() -> dict[str, Any]:
         "candidate": TOOL["EXPECTED_CANDIDATE"],
         "decision": "approve",
         "retention_posture": "accept_6h_pitr_no_scheduled_backups",
-        "scope": "allowlisted pilot cohort: training transcripts only, 5-10 trainees, 3-5 practice scenarios over 2-4 weeks",
+        "scope": TOOL["RETENTION_SCOPE"],
         "conditions": [],
         "deletion_handling": (
             "Deleted rows remain in point-in-time history for at most six hours; "
@@ -61,8 +61,7 @@ def test_template_is_valid_json_and_pinned() -> None:
     assert template["release"] == TOOL["EXPECTED_RELEASE"]
     assert template["candidate"] == TOOL["EXPECTED_CANDIDATE"]
     assert template["acknowledged_evidence"] == list(TOOL["EVIDENCE"])
-    assert "pilot" in template["scope"].lower()
-    assert "training" in template["scope"].lower()
+    assert template["scope"] == TOOL["RETENTION_SCOPE"]
 
 
 @pytest.mark.parametrize(
@@ -97,6 +96,10 @@ def test_blank_template_rejected(tmp_path: Path) -> None:
         ("decision_id", "bad id"),
         ("scope", "production patient care"),
         ("scope", "allowlisted pilot cohort"),
+        (
+            "scope",
+            "allowlisted pilot cohort: training transcripts only, 5-10 trainees, 3-5 practice scenarios over 2-4 weeks",
+        ),
     ],
 )
 def test_invalid_field(tmp_path: Path, field: str, value: str) -> None:

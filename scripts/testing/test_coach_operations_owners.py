@@ -33,7 +33,7 @@ def valid() -> dict[str, Any]:
         "assigned_by_role": "founder",
         "release": TOOL["EXPECTED_RELEASE"],
         "candidate": TOOL["EXPECTED_CANDIDATE"],
-        "scope": "allowlisted pilot cohort: training transcripts only",
+        "scope": TOOL["OWNERS_SCOPE"],
         "alert_recipient": {
             "name": "Fixture Alert",
             "role": "platform on-call",
@@ -101,6 +101,7 @@ def test_blank_template_rejected(tmp_path: Path) -> None:
         ("assignment_id", "bad id"),
         ("scope", "production patient care"),
         ("scope", "allowlisted pilot cohort"),
+        ("scope", "allowlisted pilot cohort: training transcripts only"),
     ],
 )
 def test_invalid_field(tmp_path: Path, field: str, value: str) -> None:

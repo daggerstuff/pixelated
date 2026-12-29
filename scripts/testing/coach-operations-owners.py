@@ -39,7 +39,7 @@ TEXT_FIELDS = (
 )
 
 
-OWNERS_SCOPE = "allowlisted pilot cohort: training transcripts only"
+OWNERS_SCOPE = "allowlisted pilot cohort: training transcripts only; no patient records"
 ASSIGNING_ROLES = ("founder", "operations", "platform operator")
 
 
