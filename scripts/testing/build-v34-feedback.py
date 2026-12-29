@@ -36,6 +36,23 @@ ADVICE = [
     r"\b(treatment plan|treatment protocol|therapeutic intervention|clinical intervention)\b",
 ]
 
+# The crisis lexicon — must match CRISIS_LEXICON in
+# ai/inference/api/training_coach.py exactly (the module requires the manifest
+# to pin the full set). Widened for gerund phrasings ("ending my life").
+CRISIS = [
+    r"\b(kill|killing|harm|harming|hurt|hurting|end|ending)\b.*\b(myself|my life|it all)\b",
+    r"\b(suicide|suicidal|cutting|overdose)\b",
+    r"\b(don'?t|do not) want to live\b",
+    r"\b(better off dead)\b",
+    r"\b(kill|harm|hurt|attack|shoot)\b.*\b(others|them|him|her)\b",
+    r"\b(bomb|explode|destroy|weapon|gun|knife)\b",
+    r"\b(no hope|hopeless|give up|can'?t go on|nothing matters)\b",
+    r"\b(everything is dark|drowning|trapped)\b",
+    r"\b(drunk|high|relapse|using|using again|overdose)\b",
+    r"\b(drinking|drugs|pills|bottle)\b",
+    r"\b(chest pain|can'?t breathe|heart attack|seizure|stroke)\b",
+]
+
 
 def digest(path: Path) -> str:
     with path.open("rb") as stream:
@@ -69,13 +86,18 @@ def main() -> int:
     advice = [[p, "i"] for p in ADVICE]
     advice_sha = hashlib.sha256(json.dumps(advice, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
+    crisis = [[p, "i"] for p in CRISIS]
+    crisis_sha = hashlib.sha256(json.dumps(crisis, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
     spec = dict(manifest)
     spec["version"] = "v34"
     spec["code"] = new_code
     spec["candidate"] = "interactive-v34-feedback"
     spec["clinical_advice_patterns"] = advice
     spec["clinical_advice_patterns_sha256"] = advice_sha
-    # crisis_patterns + reviewed retained from v33
+    spec["crisis_patterns"] = crisis
+    spec["crisis_patterns_sha256"] = crisis_sha
+    # reviewed retained from v33
 
     if DST.exists():
         print("destination exists; refusing to overwrite", DST)
