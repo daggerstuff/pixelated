@@ -118,6 +118,11 @@ jobs:
       - name: Ruff lint gate (scripts/, tools/ — zero findings)
         run: uv run ruff check scripts tools
 
+      # The coach-pilot validators decide whether the pilot's approval records
+      # are real; nothing ran them, so a broken validator could not fail a PR.
+      - name: Coach pilot validators
+        run: uv run --with pytest python -m pytest scripts/testing -q
+
   # Strict-typing ratchet for the ai submodule's research tree. The
   # submodule is legacy-exempt from the pe mypy gate; the ratchet pins
   # its existing strict-error debt per file/code and fails CI when it
