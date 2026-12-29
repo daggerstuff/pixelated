@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest'
 import AttemptHistoryModule from '../_AttemptHistory.astro'
 import ClientReplyStateModule from '../_ClientReplyState.astro'
 import FeedbackSummaryModule from '../_FeedbackSummary.astro'
+import { parseSessionHistoryResponse } from '../_journey-data'
 import { loadApprovedScenarioCatalog } from '../_scenario-catalog'
 import ScenarioPickerModule from '../_ScenarioPicker.astro'
 import SessionHistoryModule from '../_SessionHistory.astro'
@@ -163,6 +164,63 @@ describe('SessionHistory', () => {
     expect(html).toContain('Attempt 2')
     expect(html).not.toContain('No training sessions yet')
   })
+
+  it.each([
+    [null, 'Training session'],
+    ['retired-scenario', 'retired-scenario'],
+  ])(
+    'renders history with a legacy scenario ID of %s',
+    async (scenarioId, label) => {
+      const sessionId = '00000000-0000-4000-8000-000000000001'
+      const scenario = {
+        scenarioId,
+        scenarioVersion: null,
+        scenarioTitle: null,
+      }
+      const attempt = {
+        sessionId,
+        attemptNumber: 1,
+        parentSessionId: null,
+        isLatestAttempt: true,
+        state: 'completed',
+        createdAt: '2026-12-28T10:00:00.000Z',
+      }
+      const history = parseSessionHistoryResponse({
+        sessions: [
+          ...historyResponse.sessions,
+          {
+            ...attempt,
+            ...scenario,
+            rootSessionId: sessionId,
+            difficulty: null,
+            startedAt: null,
+            endedAt: null,
+          },
+        ],
+        attemptGroups: [
+          ...historyResponse.attemptGroups,
+          {
+            ...scenario,
+            rootSessionId: sessionId,
+            attemptCount: 1,
+            latestAttemptNumber: 1,
+            attempts: [attempt],
+          },
+        ],
+      })
+
+      const html = await render(SessionHistory, { history })
+
+      expect(html).toContain('id="session-history"')
+      expect(html).toContain('When a goal was missed')
+      expect(html).toContain(
+        'id="session-row-11111111-1111-4111-8111-111111111111"',
+      )
+      expect(html).toContain(`href="/training/session/${sessionId}"`)
+      expect(html).toMatch(new RegExp(`>\\s*${label}\\s*</h3>`))
+      expect(html).not.toContain('id="session-history-unavailable"')
+    },
+  )
 
   it('renders an honest empty state for a fresh account', async () => {
     const html = await render(SessionHistory, {

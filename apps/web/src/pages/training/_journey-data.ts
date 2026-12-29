@@ -8,10 +8,10 @@
 
 export interface TrainingSessionHistoryItem {
   readonly sessionId: string
-  readonly scenarioId: string
-  readonly scenarioVersion: string
-  readonly scenarioTitle: string
-  readonly difficulty: string
+  readonly scenarioId: string | null
+  readonly scenarioVersion: string | null
+  readonly scenarioTitle: string | null
+  readonly difficulty: string | null
   readonly attemptNumber: number
   readonly parentSessionId: string | null
   readonly rootSessionId: string | null
@@ -33,9 +33,9 @@ export interface TrainingAttemptEntry {
 
 export interface TrainingAttemptGroup {
   readonly rootSessionId: string
-  readonly scenarioId: string
-  readonly scenarioVersion: string
-  readonly scenarioTitle: string
+  readonly scenarioId: string | null
+  readonly scenarioVersion: string | null
+  readonly scenarioTitle: string | null
   readonly attemptCount: number
   readonly latestAttemptNumber: number
   readonly attempts: readonly TrainingAttemptEntry[]
@@ -85,10 +85,10 @@ const parseHistorySession = (
 ): TrainingSessionHistoryItem | null => {
   if (!isRecord(value)) return null
   if (!isString(value['sessionId'])) return null
-  if (!isString(value['scenarioId'])) return null
-  if (!isString(value['scenarioVersion'])) return null
-  if (!isString(value['scenarioTitle'])) return null
-  if (!isString(value['difficulty'])) return null
+  if (!isNullableString(value['scenarioId'])) return null
+  if (!isNullableString(value['scenarioVersion'])) return null
+  if (!isNullableString(value['scenarioTitle'])) return null
+  if (!isNullableString(value['difficulty'])) return null
   if (!isFiniteNumber(value['attemptNumber'])) return null
   if (!isNullableString(value['parentSessionId'])) return null
   if (!isNullableString(value['rootSessionId'])) return null
@@ -137,9 +137,9 @@ const parseAttemptEntry = (value: unknown): TrainingAttemptEntry | null => {
 const parseAttemptGroup = (value: unknown): TrainingAttemptGroup | null => {
   if (!isRecord(value)) return null
   if (!isString(value['rootSessionId'])) return null
-  if (!isString(value['scenarioId'])) return null
-  if (!isString(value['scenarioVersion'])) return null
-  if (!isString(value['scenarioTitle'])) return null
+  if (!isNullableString(value['scenarioId'])) return null
+  if (!isNullableString(value['scenarioVersion'])) return null
+  if (!isNullableString(value['scenarioTitle'])) return null
   if (!isFiniteNumber(value['attemptCount'])) return null
   if (!isFiniteNumber(value['latestAttemptNumber'])) return null
   if (!Array.isArray(value['attempts'])) return null

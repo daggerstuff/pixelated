@@ -79,6 +79,50 @@ describe('parseSessionHistoryResponse', () => {
     expect(parsed?.attemptGroups[0]?.latestAttemptNumber).toBe(2)
   })
 
+  it('preserves nullable scenario metadata alongside catalog-backed history', () => {
+    const sessionId = '00000000-0000-4000-8000-000000000001'
+    const legacyScenario = {
+      scenarioId: null,
+      scenarioVersion: null,
+      scenarioTitle: null,
+    }
+    const legacySession = {
+      sessionId,
+      ...legacyScenario,
+      difficulty: null,
+      attemptNumber: 1,
+      parentSessionId: null,
+      rootSessionId: sessionId,
+      isLatestAttempt: true,
+      state: 'completed',
+      createdAt: '2026-12-28T10:00:00.000Z',
+      startedAt: null,
+      endedAt: null,
+    }
+    const legacyGroup = {
+      rootSessionId: sessionId,
+      ...legacyScenario,
+      attemptCount: 1,
+      latestAttemptNumber: 1,
+      attempts: [
+        {
+          sessionId,
+          attemptNumber: legacySession.attemptNumber,
+          parentSessionId: legacySession.parentSessionId,
+          isLatestAttempt: legacySession.isLatestAttempt,
+          state: legacySession.state,
+          createdAt: legacySession.createdAt,
+        },
+      ],
+    }
+    const response = {
+      sessions: [...historyFixture.sessions, legacySession],
+      attemptGroups: [...historyFixture.attemptGroups, legacyGroup],
+    }
+
+    expect(parseSessionHistoryResponse(response)).toEqual(response)
+  })
+
   it('refuses a malformed body instead of rendering unchecked rows', () => {
     for (const value of [
       null,

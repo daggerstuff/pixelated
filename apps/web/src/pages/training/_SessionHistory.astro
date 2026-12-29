@@ -79,7 +79,7 @@ const retryHref = Astro.url.pathname
         <div class="rounded-none border border-border bg-secondary p-4">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h3 class="text-sm font-semibold text-foreground">
-              {group.scenarioTitle}
+              {group.scenarioTitle ?? group.scenarioId ?? 'Training session'}
             </h3>
             <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
               {group.attemptCount} attempt{group.attemptCount === 1 ? '' : 's'}{' '}
@@ -118,7 +118,10 @@ const retryHref = Astro.url.pathname
             class="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-none border border-border bg-secondary px-4 py-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <span class="text-sm font-medium text-foreground">
-              {session.scenarioTitle} · Attempt {session.attemptNumber}
+              {session.scenarioTitle ??
+                session.scenarioId ??
+                'Training session'}{' '}
+              · Attempt {session.attemptNumber}
             </span>
             <span class="text-xs text-muted-foreground">
               {session.state} · {formatUtcTimestamp(session.createdAt)}
