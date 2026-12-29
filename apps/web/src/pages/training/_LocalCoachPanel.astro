@@ -71,7 +71,15 @@ const { sessionId } = Astro.props
           ) {
             throw new Error('Invalid coaching response')
           }
-          status.textContent = `Skill: ${answer.skill}. Cited turn: ${answer.turn_id}.`
+          const feedback =
+            'feedback' in answer &&
+            typeof answer.feedback === 'string' &&
+            answer.feedback.trim()
+              ? answer.feedback.trim()
+              : null
+          status.textContent = feedback
+            ? feedback
+            : `Skill: ${answer.skill}. Cited turn: ${answer.turn_id}.`
         } catch {
           status.textContent = 'Feedback could not be loaded. Try again.'
         } finally {
