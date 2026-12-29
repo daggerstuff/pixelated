@@ -101,6 +101,18 @@ def _lists(record: dict[str, Any]) -> None:
             raise ValueError(f"{label} must be a non-empty list of non-empty strings")
 
 
+def _names_protocol(reference: Any, protocol_id: str) -> bool:
+    """Whether the ledger reference names this exact protocol id.
+
+    The reference is prose that names the id (`<ref>: <id> signed ...`), so a
+    plain substring test lets a prefix of a different id unlock the latch; the
+    id must appear as a whole token.
+    """
+    if not isinstance(reference, str):
+        return False
+    return re.search(rf"(?<![A-Za-z0-9._-]){re.escape(protocol_id)}(?![A-Za-z0-9._-])", reference) is not None
+
+
 def _identity(record: dict[str, Any], ledger: dict[str, Any]) -> None:
     if record["schema"] != "pixelated-coach-confirmation-protocol-v1":
         raise ValueError("unexpected confirmation protocol schema")
@@ -113,7 +125,7 @@ def _identity(record: dict[str, Any], ledger: dict[str, Any]) -> None:
     # its protocol_id) may be re-validated while the ledger is GO: the gate
     # aggregator must be able to confirm the closed state.
     recorded = ledger.get("gates", {}).get("confirmation", {}).get("protocol_reference", "")
-    transcribed = isinstance(recorded, str) and record["protocol_id"] in recorded
+    transcribed = _names_protocol(recorded, record["protocol_id"])
     if ledger.get("external_interactive") != "NO-GO" and not transcribed:
         raise ValueError("external interactive use must remain NO-GO until gates close")
 

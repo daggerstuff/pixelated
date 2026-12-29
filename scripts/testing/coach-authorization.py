@@ -87,13 +87,25 @@ def _identity(decision: dict[str, Any]) -> None:
         raise ValueError("decision is for a different candidate")
 
 
+def _names_decision(reference: Any, decision_id: str) -> bool:
+    """Whether the ledger reference names this exact decision id.
+
+    The reference is prose that names the id (`<id>: approve, ...`), so a plain
+    substring test lets `auth-2026-12-27-0` match `auth-2026-12-27-01`; the id
+    must appear as a whole token.
+    """
+    if not isinstance(reference, str):
+        return False
+    return re.search(rf"(?<![A-Za-z0-9._-]){re.escape(decision_id)}(?![A-Za-z0-9._-])", reference) is not None
+
+
 def _stage(decision: dict[str, Any], ledger: dict[str, Any]) -> None:
     # The NO-GO latch prevents recording a NEW decision after activation.
     # A decision already transcribed into the ledger (decision_reference names
     # its decision_id) may be re-validated while the ledger is GO: the gate
     # aggregator must be able to confirm the closed state.
     recorded = ledger.get("gates", {}).get("authorization", {}).get("decision_reference", "")
-    transcribed = isinstance(recorded, str) and decision["decision_id"] in recorded
+    transcribed = _names_decision(recorded, decision["decision_id"])
     if ledger.get("external_interactive") != "NO-GO" and not transcribed:
         raise ValueError("external interactive use must remain NO-GO until gates close")
     if decision["decision"] not in DECISIONS:

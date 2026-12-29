@@ -99,6 +99,8 @@ def confirmation_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]])
         steps.append("founder records the written self-attestation from confirmation-self-attestation.template.json")
     elif evidence["state"] == "rejected":
         steps.append("fix and revalidate the signed confirmation self-attestation record")
+    elif evidence["state"] == "valid" and evidence is attestation:
+        steps.append("record aggregate references in release.json confirmation flags and rerun")
     elif evidence["state"] == "valid":
         steps.append(
             "custodian freezes fresh unseen families and runs two blinded reviewers plus a distinct adjudicator per CONFIRMATION.md"

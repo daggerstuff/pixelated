@@ -143,6 +143,24 @@ def test_non_no_go_ledger_rejected(tmp_path: Path) -> None:
     assert "NO-GO" in result.stderr
 
 
+def test_transcribed_decision_revalidates_while_go(tmp_path: Path) -> None:
+    ledger = no_go_ledger()
+    ledger["external_interactive"] = "GO"
+    ledger["gates"]["authorization"]["decision_reference"] = "auth-2026-12-27-01: approve, allowlisted_pilot_cohort"
+    result = record(valid(), tmp_path, ledger)
+    assert result.returncode == 0, result.stderr
+
+
+def test_longer_transcribed_id_does_not_unlock_the_latch(tmp_path: Path) -> None:
+    """`auth-2026-12-27-0` must not match the recorded `auth-2026-12-27-01`."""
+    ledger = no_go_ledger()
+    ledger["external_interactive"] = "GO"
+    ledger["gates"]["authorization"]["decision_reference"] = "auth-2026-12-27-01: approve, allowlisted_pilot_cohort"
+    result = record({**valid(), "decision_id": "auth-2026-12-27-0"}, tmp_path, ledger)
+    assert result.returncode == 1
+    assert "NO-GO" in result.stderr
+
+
 def test_duplicate_key() -> None:
     raw = json.dumps(valid())
     raw = raw[:-1] + ', "decision": "approve"}'
