@@ -108,7 +108,10 @@ const handle: APIRoute = async ({ request, params }) => {
   const sessionId: string = id
   const deadline = new Date(Date.now() + 15_000)
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
-  const write = <T extends QueryResultRow>(sql: string, args: string[]) =>
+  const write = <T extends QueryResultRow>(
+    sql: string,
+    args: (string | null)[],
+  ) =>
     transaction(async (client) => {
       signal.throwIfAborted()
       const remaining = deadline.getTime() - Date.now()
