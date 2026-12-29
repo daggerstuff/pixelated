@@ -1,0 +1,111 @@
+/**
+ * Strict journey-event writer for the training journey.
+ *
+ * `training_journey_events` is introduced by the journey-events migration. Until
+ * that migration is applied, callers check for the table inside the same
+ * transaction and skip event writes instead of failing a message mutation.
+ * Metadata is limited to ids, roles, turn indices, and rule ids — never
+ * transcript text or other free text.
+ */
+import type { AuditQueryExecutor } from '@/lib/audit/postgres'
+
+import { deriveDeterministicUuidV8 } from './session-http'
+
+export type JourneyEventType = 'trainee_message_sent' | 'client_reply_sent'
+
+export interface JourneyEventInput {
+  readonly eventType: JourneyEventType
+  readonly sessionId: string
+  readonly workspaceId: string
+  readonly actorUserId: string
+  readonly messageId: string
+  readonly metadata: Record<string, unknown>
+}
+
+export interface MessageJourneyEventsInput {
+  readonly sessionId: string
+  readonly workspaceId: string
+  readonly actorUserId: string
+  readonly traineeMessageId: string
+  readonly traineeTurnIndex: number
+  readonly clientReplyId: string | null
+  readonly replyRuleId: string | null
+}
+
+export const JOURNEY_EVENTS_TABLE_SQL = `SELECT to_regclass('public.training_journey_events') IS NOT NULL AS present`
+
+export const journeyEventsTableExists = async (
+  client: AuditQueryExecutor,
+): Promise<boolean> => {
+  const result = (await client.query(JOURNEY_EVENTS_TABLE_SQL)) as
+    | { rows?: Array<{ present?: unknown }> }
+    | undefined
+  return result?.rows?.[0]?.present === true
+}
+
+export const writeJourneyEventStrict = async (
+  event: JourneyEventInput,
+  client: AuditQueryExecutor,
+): Promise<void> => {
+  const id = await deriveDeterministicUuidV8('training-journey-event:v1', [
+    event.eventType,
+    event.sessionId,
+    event.messageId,
+  ])
+  await client.query(
+    `INSERT INTO training_journey_events
+       (id, session_id, workspace_id, event_type, actor_user_id, metadata)
+     VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
+    [
+      id,
+      event.sessionId,
+      event.workspaceId,
+      event.eventType,
+      event.actorUserId,
+      JSON.stringify(event.metadata),
+    ],
+  )
+}
+
+export const writeMessageJourneyEvents = async (
+  client: AuditQueryExecutor,
+  input: MessageJourneyEventsInput,
+): Promise<void> => {
+  if (!(await journeyEventsTableExists(client))) return
+
+  await writeJourneyEventStrict(
+    {
+      eventType: 'trainee_message_sent',
+      sessionId: input.sessionId,
+      workspaceId: input.workspaceId,
+      actorUserId: input.actorUserId,
+      messageId: input.traineeMessageId,
+      metadata: {
+        messageId: input.traineeMessageId,
+        authorRole: 'trainee',
+        scenarioTurnIndex: input.traineeTurnIndex,
+      },
+    },
+    client,
+  )
+
+  if (input.clientReplyId) {
+    await writeJourneyEventStrict(
+      {
+        eventType: 'client_reply_sent',
+        sessionId: input.sessionId,
+        workspaceId: input.workspaceId,
+        actorUserId: input.actorUserId,
+        messageId: input.clientReplyId,
+        metadata: {
+          messageId: input.clientReplyId,
+          replyToMessageId: input.traineeMessageId,
+          authorRole: 'client',
+          scenarioTurnIndex: input.traineeTurnIndex + 1,
+          replyRuleId: input.replyRuleId,
+        },
+      },
+      client,
+    )
+  }
+}

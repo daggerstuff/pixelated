@@ -1,13 +1,24 @@
 import type { APIRoute } from 'astro'
 
-import { resolveAuditWorkspace, writeAuditEvent } from '@/lib/audit/postgres'
-import { resolveInternalUserId } from '@/lib/auth/internal-identity'
+import { writeAuditEventStrict } from '@/lib/audit/postgres'
 import { getSession } from '@/lib/auth/session'
-import { isDatabaseUnavailableError, query } from '@/lib/db'
+import { canUseTraineeJourney } from '@/lib/auth/training-roles'
+import { isDatabaseUnavailableError, transaction } from '@/lib/db'
+import { writeMessageJourneyEvents } from '@/lib/services/training/journey-events'
 import {
   TrainingDataDeadlineExceededError,
   withDeadline,
 } from '@/lib/services/training/session-api'
+import {
+  deriveDeterministicUuidV8,
+  isUuid,
+  jsonResponse,
+  resolveTrainingActor,
+  RETRY_AFTER_SECONDS,
+  toIsoTimestamp,
+} from '@/lib/services/training/session-http'
+import { loadScenarioCatalog, selectScenario } from '@/lib/training/catalog'
+import { selectClientReply } from '@/lib/training/client-reply'
 
 /**
  * Upper bound on one trainee message POST.
@@ -28,14 +39,6 @@ import {
  */
 export const MESSAGE_POST_DEADLINE_MS = 8_000
 
-const RETRY_AFTER_SECONDS = '1'
-
-type MessageRow = {
-  id: string
-  content: string
-  created_at: Date
-}
-
 /**
  * Header carrying the composer's submission identity, one value per send
  * action.
@@ -46,7 +49,7 @@ type MessageRow = {
 const MESSAGE_SUBMISSION_HEADER = 'x-message-submission-id'
 
 /**
- * Namespace for the deterministic message key.
+ * Namespace for the deterministic trainee message key.
  *
  * Bump the version suffix whenever the key inputs change. `v2` adds the
  * client-supplied submission identity, so ids derived under `v1` (payload only)
@@ -57,70 +60,109 @@ const MESSAGE_SUBMISSION_HEADER = 'x-message-submission-id'
 const MESSAGE_KEY_NAMESPACE = 'training-message:v2'
 
 /**
- * Deterministic primary key for one logical submission.
+ * Namespace for the deterministic scripted client reply key.
  *
- * `withDeadline` races the handler against a timer but does not abort the work
- * it wrapped, so a statement that overruns the 8 000 ms bound can still commit
- * after the client received the retryable `503`. The retry that `503` invites
- * then wrote a second row. Measured on the pinned release: one persisted POST
- * took 18 641 ms against the bound.
- *
- * A logical submission is identified by its payload — the session, the author
- * and the content — plus, when the client sends one, the submission identity
- * its composer minted for the send action. Deriving the row's primary key from
- * those inputs means the first attempt and its retry contend for the same row:
- * whichever reaches Postgres first inserts it, the other takes the conflict. No
- * new column, no new table, no migration.
- *
- * The payload alone cannot tell a retry from a deliberate repeat, so two
- * identical messages sent on purpose in one session used to resolve to one
- * submission and the second was never persisted. The identity separates them:
- * a retry of one send action reuses the identity and lands on one row, a second
- * deliberate send mints a new one and lands on a second row. A request that
- * carries no identity keeps the payload-derived key, which is self-verifying:
- * a conflict can only arise from an identical payload, so replaying the
- * existing row is always the same submission.
- *
- * The result is an RFC 9562 version-8 (custom) UUID so it stays a valid value
- * for the `uuid` primary key.
+ * The reply id includes the session, the trainee turn, and the trainee message
+ * id (itself derived from the submission identity and content). A retry of the
+ * same submission therefore resolves to the same reply row even if the approved
+ * scripted text changes, while a later trainee turn can never reuse an earlier
+ * reply row.
  */
+const CLIENT_REPLY_KEY_NAMESPACE = 'training-client-reply:v1'
+
+type SessionRow = {
+  id: string
+  therapist_id: string
+  workspace_id: string
+  scenario_id: string | null
+  scenario_version: string | null
+}
+
+type MessageRow = {
+  id: string
+  content: string
+  author_role: string
+  scenario_turn_index: number | null
+  reply_rule_id: string | null
+  created_at: Date
+}
+
+type MessageReplyStatus = 'generated' | 'scenario-unavailable'
+
 const messageSubmissionId = async (
   sessionId: string,
   therapistId: string,
   content: string,
   submissionId?: string,
-): Promise<string> => {
-  // The identity is placed ahead of the free-text content: every field before it
-  // is a uuid (or the empty string), so content can never forge an input that
-  // concatenates to the same bytes as a different submission.
-  const identity = submissionId ?? ''
-  const input = new TextEncoder().encode(
-    `${MESSAGE_KEY_NAMESPACE}\n${identity}\n${sessionId}\n${therapistId}\n${content}`,
-  )
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', input))
-  const hex = Array.from(digest, (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('')
-  const variant = ((Number.parseInt(hex.charAt(16), 16) & 0x3) | 0x8).toString(
-    16,
-  )
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`
-}
+): Promise<string> =>
+  deriveDeterministicUuidV8(MESSAGE_KEY_NAMESPACE, [
+    // The identity is placed ahead of the free-text content: every field before
+    // it is a uuid (or the empty string), so content can never forge an input
+    // that concatenates to the same bytes as a different submission.
+    submissionId ?? '',
+    sessionId,
+    therapistId,
+    content,
+  ])
 
-const jsonResponse = (
-  body: unknown,
-  status: number,
-  headers: Record<string, string> = {},
-): Response =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...headers },
-  })
+const clientReplyId = async (
+  sessionId: string,
+  traineeTurnIndex: number,
+  traineeMessageId: string,
+): Promise<string> =>
+  deriveDeterministicUuidV8(CLIENT_REPLY_KEY_NAMESPACE, [
+    sessionId,
+    String(traineeTurnIndex),
+    traineeMessageId,
+  ])
 
-const isUuid = (value: string): boolean =>
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
-  )
+const SELECT_OWNED_SESSION_SQL = `SELECT id, therapist_id, workspace_id, scenario_id, scenario_version
+FROM sessions
+WHERE id = $1
+  AND therapist_id = $2
+  AND workspace_id = $3
+  AND session_type = 'training'
+  AND context @> '{"synthetic": true}'::jsonb
+FOR UPDATE`
+
+// Trainee rows carry the 0-based scripted trainee turn index (the count of
+// prior trainee rows in the session). Client rows use that index plus one so
+// the reply is paired with the next transcript turn; the opening client turn
+// created with the session is turn 0.
+const INSERT_TRAINEE_MESSAGE_SQL = `INSERT INTO training_session_messages
+  (id, session_id, therapist_id, content, author_role, scenario_turn_index, reply_rule_id)
+SELECT $1, $2, $3, $4, 'trainee',
+       (SELECT COUNT(*)::int
+          FROM training_session_messages
+         WHERE session_id = $2 AND author_role = 'trainee'),
+       NULL
+ON CONFLICT (id) DO NOTHING
+RETURNING id, content, author_role, scenario_turn_index, reply_rule_id, created_at`
+
+// `clock_timestamp()` instead of the table's `now()` default: both rows share
+// one transaction, so `now()` would give the trainee message and its reply the
+// same timestamp and transcript ordering by `(created_at, id)` could place the
+// reply above the message that prompted it.
+const INSERT_CLIENT_REPLY_SQL = `INSERT INTO training_session_messages
+  (id, session_id, therapist_id, content, author_role, scenario_turn_index, reply_rule_id, created_at)
+VALUES ($1, $2, $3, $4, 'client', $5, $6, clock_timestamp())
+ON CONFLICT (id) DO NOTHING
+RETURNING id, content, author_role, scenario_turn_index, reply_rule_id, created_at`
+
+const SELECT_SCOPED_MESSAGE_SQL = `SELECT id, content, author_role, scenario_turn_index, reply_rule_id, created_at
+FROM training_session_messages
+WHERE id = $1 AND session_id = $2 AND therapist_id = $3
+LIMIT 1`
+
+type MessageOutcome =
+  | { readonly status: 'not-found' }
+  | {
+      readonly status: 'ok'
+      readonly traineeMessage: MessageRow
+      readonly clientMessage: MessageRow | null
+      readonly created: boolean
+      readonly replyStatus: MessageReplyStatus
+    }
 
 const handleMessagePost = async (
   context: Parameters<APIRoute>[0],
@@ -171,72 +213,156 @@ const handleMessagePost = async (
     // Identity resolution performs the first Postgres round-trip. A bounded
     // acquisition failure is retryable, not an unresolvable principal, so it is
     // propagated and answered as the 503 below rather than denied as a 403.
-    const therapistId = await resolveInternalUserId(session.user, {
-      propagateDatabaseErrors: true,
-    })
-    if (!therapistId) {
+    const actor = await resolveTrainingActor(session.user)
+    if (!actor) {
       return jsonResponse({ error: 'User identity not resolved' }, 403)
+    }
+    if (!canUseTraineeJourney(actor.role)) {
+      return jsonResponse(
+        { error: 'Trainee journey access required', code: 'forbidden-role' },
+        403,
+      )
     }
 
     const messageId = await messageSubmissionId(
       sessionId,
-      therapistId,
+      actor.userId,
       content,
       submissionId,
     )
 
-    const result = await query<MessageRow>(
-      `INSERT INTO training_session_messages (id, session_id, therapist_id, content)
-       SELECT $1, id, therapist_id, $4
-       FROM sessions
-       WHERE id = $2
-         AND therapist_id = $3
-         AND session_type = 'training'
-         AND context->>'synthetic' = 'true'
-       ON CONFLICT (id) DO NOTHING
-       RETURNING id, content, created_at`,
-      [messageId, sessionId, therapistId, content],
-    )
+    const outcome = await transaction<MessageOutcome>(async (client) => {
+      // Lock the session row so concurrent submissions in one session get
+      // ordered trainee turn indices instead of racing the COUNT below.
+      const owned = await client.query<SessionRow>(SELECT_OWNED_SESSION_SQL, [
+        sessionId,
+        actor.userId,
+        actor.workspaceId,
+      ])
+      const sessionRow = owned.rows[0]
+      if (!sessionRow) return { status: 'not-found' }
 
-    let message = result.rows[0]
-    if (!message) {
-      // Two ways the insert returns nothing: the ownership predicate matched no
-      // session, or the row already exists under this submission's key. Only
-      // the second is a retry, so read it back — scoped to the caller so a
-      // foreign row can never be returned — and answer it as the same 201.
-      // This lookup runs only on that path; a fresh insert is still one
-      // statement, so the happy path's latency is unchanged.
-      const existing = await query<MessageRow>(
-        `SELECT id, content, created_at
-         FROM training_session_messages
-         WHERE id = $1 AND session_id = $2 AND therapist_id = $3
-         LIMIT 1`,
-        [messageId, sessionId, therapistId],
+      const inserted = await client.query<MessageRow>(
+        INSERT_TRAINEE_MESSAGE_SQL,
+        [messageId, sessionId, actor.userId, content],
       )
-      message = existing.rows[0]
-      if (!message)
-        return jsonResponse({ error: 'Training session not found' }, 404)
-    }
+      let traineeMessage = inserted.rows[0]
+      const created = traineeMessage !== undefined
+      if (!traineeMessage) {
+        // The insert returns nothing when this submission's deterministic id
+        // already exists. Read it back scoped to the owner so a retry answers
+        // with the same row instead of writing a second one.
+        const existing = await client.query<MessageRow>(
+          SELECT_SCOPED_MESSAGE_SQL,
+          [messageId, sessionId, actor.userId],
+        )
+        traineeMessage = existing.rows[0]
+        if (!traineeMessage) return { status: 'not-found' }
+      }
 
-    const workspaceId = await resolveAuditWorkspace(therapistId)
-    await writeAuditEvent({
-      action: 'TRAINING_MESSAGE_SENT',
-      userId: therapistId,
-      workspaceId,
-      severity: 'LOW',
-      resourceType: 'training_session',
-      resourceId: sessionId,
-      status: 'success',
-      metadata: { sessionId, messageId: message.id },
+      const traineeTurnIndex = traineeMessage.scenario_turn_index ?? 0
+      const catalog = loadScenarioCatalog()
+      const scenario = selectScenario(catalog, sessionRow.scenario_id)
+
+      let clientMessage: MessageRow | null = null
+      if (scenario) {
+        const selection = selectClientReply(
+          scenario.replyScript,
+          traineeTurnIndex,
+          traineeMessage.content,
+        )
+        const replyId = await clientReplyId(
+          sessionId,
+          traineeTurnIndex,
+          traineeMessage.id,
+        )
+        const replyInserted = await client.query<MessageRow>(
+          INSERT_CLIENT_REPLY_SQL,
+          [
+            replyId,
+            sessionId,
+            actor.userId,
+            selection.content,
+            traineeTurnIndex + 1,
+            selection.replyRuleId,
+          ],
+        )
+        clientMessage = replyInserted.rows[0] ?? null
+        if (!clientMessage) {
+          const existingReply = await client.query<MessageRow>(
+            SELECT_SCOPED_MESSAGE_SQL,
+            [replyId, sessionId, actor.userId],
+          )
+          clientMessage = existingReply.rows[0] ?? null
+        }
+      }
+
+      if (created) {
+        await writeAuditEventStrict(
+          {
+            action: 'TRAINING_MESSAGE_SENT',
+            userId: actor.userId,
+            workspaceId: actor.workspaceId,
+            severity: 'LOW',
+            resourceType: 'training_session',
+            resourceId: sessionId,
+            status: 'success',
+            metadata: {
+              sessionId,
+              messageId: traineeMessage.id,
+              turnIndex: traineeTurnIndex,
+            },
+          },
+          client,
+        )
+        await writeMessageJourneyEvents(client, {
+          sessionId,
+          workspaceId: actor.workspaceId,
+          actorUserId: actor.userId,
+          traineeMessageId: traineeMessage.id,
+          traineeTurnIndex,
+          clientReplyId: clientMessage?.id ?? null,
+          replyRuleId: clientMessage?.reply_rule_id ?? null,
+        })
+      }
+
+      return {
+        status: 'ok',
+        traineeMessage,
+        clientMessage,
+        created,
+        replyStatus: scenario ? 'generated' : 'scenario-unavailable',
+      }
     })
 
+    if (outcome.status === 'not-found') {
+      return jsonResponse({ error: 'Training session not found' }, 404)
+    }
+
+    const { traineeMessage, clientMessage } = outcome
     return jsonResponse(
       {
-        id: message.id,
-        content: message.content,
-        createdAt: message.created_at,
+        id: traineeMessage.id,
+        content: traineeMessage.content,
+        createdAt: toIsoTimestamp(traineeMessage.created_at),
+        authorRole: traineeMessage.author_role,
+        scenarioTurnIndex: traineeMessage.scenario_turn_index ?? null,
+        replyRuleId: traineeMessage.reply_rule_id ?? null,
+        replyStatus: outcome.replyStatus,
+        idempotentReplay: !outcome.created,
+        clientReply: clientMessage
+          ? {
+              id: clientMessage.id,
+              content: clientMessage.content,
+              createdAt: toIsoTimestamp(clientMessage.created_at),
+              authorRole: clientMessage.author_role,
+              scenarioTurnIndex: clientMessage.scenario_turn_index ?? null,
+              replyRuleId: clientMessage.reply_rule_id ?? null,
+            }
+          : null,
       },
       201,
+      { 'Cache-Control': 'no-store' },
     )
   } catch (error: unknown) {
     // The acquisition bound in lib/db turns a hung pool connect into this

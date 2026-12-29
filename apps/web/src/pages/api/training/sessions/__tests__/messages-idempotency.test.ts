@@ -2,54 +2,58 @@
  * Idempotency coverage for the trainee message POST.
  *
  * `withDeadline` races the handler against a timer; it does not abort the work
- * it wrapped. A statement that overruns the 8 000 ms bound can therefore still
- * commit after the client has received the retryable `503`, and the retry the
- * `503` invites writes a second row for the same submission.
+ * it wrapped. A statement that overruns the 8 000 ms bound can still commit
+ * after the client has received the retryable `503`, so the retry must resolve
+ * to the same trainee row and the same scripted client reply instead of
+ * stacking duplicates.
  *
- * The route identifies a logical submission by its payload — session, author
- * and content — and writes the row under a deterministic primary key, so the
- * first attempt and its retry contend for the same row instead of stacking two.
- * These cases exercise that with a fake table that honours `ON CONFLICT (id) DO
- * NOTHING`, including the ordering that produces the defect: the retry lands
- * first and the abandoned first attempt commits afterwards.
- *
- * They fail against the pinned handler for the right reason: it inserts with a
- * server-generated id, so the two attempts are two rows.
- *
- * A payload-derived key cannot tell a retry from a deliberate repeat, so the
- * composer also sends one submission identity per send action. The identity is
- * folded into the same derived key: a retry of one action reuses it and lands on
- * one row, a second deliberate send mints a new one and lands on a second row,
- * and a request that carries no identity keeps the payload-derived behaviour.
+ * The fake table honours the SQL the route issues: deterministic primary-key
+ * conflicts, workspace/owner scoping, author-role turn counting, and the
+ * optional journey-events table.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  createFakeMessageDb,
+  type FakeMessageDb,
+} from './message-route-fixtures'
+
 const {
   mockQuery,
+  mockClientQuery,
+  mockTransaction,
+  mockGetPoolQuery,
   mockGetSession,
   mockResolveInternalUserId,
   mockResolveAuditWorkspace,
   mockWriteAuditEvent,
+  mockWriteAuditEventStrict,
 } = vi.hoisted(() => ({
   mockQuery: vi.fn(),
+  mockClientQuery: vi.fn(),
+  mockTransaction: vi.fn(),
+  mockGetPoolQuery: vi.fn(),
   mockGetSession: vi.fn(),
   mockResolveInternalUserId: vi.fn(),
   mockResolveAuditWorkspace: vi.fn(),
   mockWriteAuditEvent: vi.fn(),
+  mockWriteAuditEventStrict: vi.fn(),
 }))
 
 vi.mock('@/lib/auth/session', () => ({ getSession: mockGetSession }))
 vi.mock('@/lib/audit/postgres', () => ({
   resolveAuditWorkspace: mockResolveAuditWorkspace,
   writeAuditEvent: mockWriteAuditEvent,
+  writeAuditEventStrict: mockWriteAuditEventStrict,
 }))
 vi.mock('@/lib/auth/internal-identity', () => ({
   resolveInternalUserId: mockResolveInternalUserId,
 }))
 vi.mock('@/lib/db', () => ({
-  getPool: () => ({ query: mockQuery }),
+  getPool: () => ({ query: mockGetPoolQuery }),
   query: mockQuery,
+  transaction: mockTransaction,
   isDatabaseUnavailableError: (error: unknown) =>
     (error as { code?: string } | null)?.code === 'DB_UNAVAILABLE',
 }))
@@ -57,107 +61,35 @@ vi.mock('@/lib/db', () => ({
 import { MESSAGE_POST_DEADLINE_MS, POST } from '../[sessionId]/messages'
 
 const USER_ID = '6cf52d73-8188-487f-a1c6-4ebc014328c0'
+const OTHER_USER_ID = '9d1f0a54-1c7e-4a25-9f6b-2f0f9d1c7a11'
+const WORKSPACE_ID = '00000000-0000-0000-0000-000000000001'
 const SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 const OTHER_SESSION_ID = '9b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
+const SCENARIO_ID = 'synthetic-meeting-discomfort'
 
-type MessageRow = {
-  id: string
-  session_id: string
-  therapist_id: string
-  content: string
-  created_at: Date
+type Gate = {
+  promise: Promise<void>
+  release: () => void
+  reached: Promise<void>
+  markReached: () => void
 }
+const gates: Gate[] = []
+const transactionPromises: Promise<unknown>[] = []
 
-/**
- * A table that behaves like `training_session_messages` for the two statements
- * this route issues. The INSERT honours the SQL it is given:
- *
- * - a column list that names `id` uses the caller's deterministic key and
- *   `ON CONFLICT (id) DO NOTHING` drops a duplicate;
- * - a column list without `id` is the pinned handler, which lets Postgres
- *   generate a fresh uuid per statement — exactly the double-write under test.
- */
-const createTable = () => {
-  const rows: MessageRow[] = []
-  let insertCalls = 0
-  let sessionOwned = true
-
-  const query = vi.fn(async (text: string, params: unknown[] = []) => {
-    if (/INSERT INTO training_session_messages/.test(text)) {
-      insertCalls += 1
-      const declaresId =
-        /INSERT INTO training_session_messages \(\s*id\s*,/.test(text)
-      const [first, second, third, fourth] = params as [
-        string,
-        string,
-        string,
-        string,
-      ]
-      const id = declaresId ? first : crypto.randomUUID()
-      const sessionId = declaresId ? second : first
-      const therapistId = declaresId ? third : second
-      const content = declaresId ? fourth : third
-
-      if (!sessionOwned) return { rows: [], rowCount: 0 }
-      if (declaresId && rows.some((row) => row.id === id)) {
-        return { rows: [], rowCount: 0 }
-      }
-
-      const row: MessageRow = {
-        id,
-        session_id: sessionId,
-        therapist_id: therapistId,
-        content,
-        created_at: new Date(),
-      }
-      rows.push(row)
-      return {
-        rows: [
-          { id: row.id, content: row.content, created_at: row.created_at },
-        ],
-        rowCount: 1,
-      }
-    }
-
-    if (
-      /SELECT id, content, created_at/.test(text) &&
-      /FROM training_session_messages/.test(text)
-    ) {
-      const [id, sessionId, therapistId] = params as [string, string, string]
-      const row = rows.find(
-        (candidate) =>
-          candidate.id === id &&
-          candidate.session_id === sessionId &&
-          candidate.therapist_id === therapistId,
-      )
-      return row
-        ? {
-            rows: [
-              {
-                id: row.id,
-                content: row.content,
-                created_at: row.created_at,
-              },
-            ],
-            rowCount: 1,
-          }
-        : { rows: [], rowCount: 0 }
-    }
-
-    throw new Error(`Unexpected statement: ${text}`)
+const createGate = (): Gate => {
+  let release!: () => void
+  let markReached!: () => void
+  const promise = new Promise<void>((resolve) => {
+    release = resolve
   })
-
-  return {
-    rows,
-    query,
-    insertCalls: () => insertCalls,
-    setSessionOwned: (owned: boolean) => {
-      sessionOwned = owned
-    },
-  }
+  const reached = new Promise<void>((resolve) => {
+    markReached = resolve
+  })
+  const gate: Gate = { promise, release, reached, markReached }
+  gates.push(gate)
+  return gate
 }
 
-/** The header the composer mints one value per send action into. */
 const SUBMISSION_HEADER = 'X-Message-Submission-Id'
 
 const request = (
@@ -187,8 +119,8 @@ const invoke = (
 
 /**
  * The key derivation that shipped with the first idempotency change
- * (`training-message:v1`). Reproduced here so a case can prove that a row
- * written under the old scheme is not mistaken for a row under the new one.
+ * (`training-message:v1`). Reproduced so a case can prove a row written under
+ * the old scheme is not mistaken for a row under the current one.
  */
 const deriveLegacyKey = async (content: string): Promise<string> => {
   const input = new TextEncoder().encode(
@@ -210,118 +142,232 @@ const flush = async () => {
   }
 }
 
+let db: FakeMessageDb
+
+const seedOwnedSessions = () => {
+  for (const id of [SESSION_ID, OTHER_SESSION_ID]) {
+    db.seedSession({
+      id,
+      therapist_id: USER_ID,
+      workspace_id: WORKSPACE_ID,
+      scenario_id: SCENARIO_ID,
+      scenario_version: '2.0.0',
+      context: { synthetic: true },
+    })
+  }
+}
+
+const installDefaultMocks = () => {
+  mockQuery.mockResolvedValue({
+    rows: [{ workspace_id: WORKSPACE_ID, role: 'trainee' }],
+    rowCount: 1,
+  })
+  mockClientQuery.mockImplementation((sql: string, params?: unknown[]) =>
+    db.query(sql, params),
+  )
+  mockTransaction.mockImplementation(
+    (
+      callback: (client: { query: typeof mockClientQuery }) => Promise<unknown>,
+    ) => {
+      const work = callback({ query: mockClientQuery })
+      transactionPromises.push(work)
+      return work
+    },
+  )
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
-  mockGetSession.mockResolvedValue({ user: { id: USER_ID } })
+  db = createFakeMessageDb()
+  seedOwnedSessions()
+  mockGetSession.mockResolvedValue({
+    user: { id: 'auth0|trainee', role: 'trainee' },
+  })
   mockResolveInternalUserId.mockResolvedValue(USER_ID)
-  mockResolveAuditWorkspace.mockResolvedValue(
-    '00000000-0000-0000-0000-000000000001',
-  )
+  mockResolveAuditWorkspace.mockResolvedValue(WORKSPACE_ID)
   mockWriteAuditEvent.mockResolvedValue(undefined)
+  mockWriteAuditEventStrict.mockResolvedValue(undefined)
+  installDefaultMocks()
 })
 
-afterEach(() => {
+afterEach(async () => {
+  for (const gate of gates) gate.release()
+  await Promise.allSettled(transactionPromises)
+  await flush()
+  gates.length = 0
+  transactionPromises.length = 0
   vi.useRealTimers()
 })
 
 describe('trainee message POST idempotency', () => {
-  it('writes one row when a retry lands before the abandoned first INSERT', async () => {
-    const table = createTable()
-    let releaseFirstInsert: (() => void) | undefined
-    const firstInsertGate = new Promise<void>((resolve) => {
-      releaseFirstInsert = resolve
-    })
-    let insertCalls = 0
-
-    mockQuery.mockImplementation(async (text: string, params?: unknown[]) => {
-      if (/INSERT INTO training_session_messages/.test(text)) {
-        insertCalls += 1
-        if (insertCalls === 1) {
-          // The first attempt's statement is still in flight when the deadline
-          // fires. This is the measured shape: a persisted POST at 18 641 ms
-          // against an 8 000 ms bound.
-          await firstInsertGate
+  it('writes one trainee message and one client reply when a retry lands before the abandoned first INSERT', async () => {
+    const gate = createGate()
+    let traineeInsertCalls = 0
+    mockClientQuery.mockImplementation(
+      async (sql: string, params?: unknown[]) => {
+        if (
+          /INSERT INTO training_session_messages/.test(sql) &&
+          /'trainee'/.test(sql)
+        ) {
+          traineeInsertCalls += 1
+          if (traineeInsertCalls === 1) {
+            gate.markReached()
+            await gate.promise
+          }
         }
-      }
-      return table.query(text, params)
-    })
+        return db.query(sql, params)
+      },
+    )
 
     vi.useFakeTimers()
-    const firstAttempt = invoke('Practice response')
+    const firstAttempt = invoke('I feel nervous about the meeting.')
+    await gate.reached
     await vi.advanceTimersByTimeAsync(MESSAGE_POST_DEADLINE_MS)
     const firstResponse = await firstAttempt
     expect(firstResponse.status).toBe(503)
     expect(firstResponse.headers.get('retry-after')).toBe('1')
+    expect(db.messages).toHaveLength(0)
 
-    // The trainee retries the same submission. It is admitted once.
+    // The retry wins the race to insert.
     vi.useRealTimers()
-    const retry = await invoke('Practice response')
+    const retry = await invoke('I feel nervous about the meeting.')
+    const retryBody = (await retry.json()) as {
+      id: string
+      clientReply: { id: string }
+    }
     expect(retry.status).toBe(201)
-    expect(await retry.json()).toMatchObject({ content: 'Practice response' })
+    expect(db.messages).toHaveLength(2)
 
-    // The abandoned first attempt now commits, after the 503 was sent.
-    releaseFirstInsert?.()
+    // The abandoned first attempt now finishes and conflicts on both ids.
+    gate.release()
+    await Promise.allSettled(transactionPromises)
     await flush()
 
-    expect(table.rows).toHaveLength(1)
-    expect(table.rows[0]?.content).toBe('Practice response')
+    expect(db.messages).toHaveLength(2)
+    expect(db.messages.map((row) => row.author_role)).toEqual([
+      'trainee',
+      'client',
+    ])
+    expect(db.messages[0]?.id).toBe(retryBody.id)
+    expect(db.messages[1]?.id).toBe(retryBody.clientReply.id)
+    expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
   })
 
-  it('answers the retry with the row the first attempt persisted', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-
-    const first = await invoke('Practice response')
-    const retry = await invoke('Practice response')
+  it('answers a replay with the same trainee and client rows without duplicating audit or events', async () => {
+    db.setEventsTableExists(true)
+    const content = 'I feel nervous about the meeting.'
+    const first = await invoke(content)
+    const firstBody = (await first.json()) as {
+      id: string
+      createdAt: string
+      idempotentReplay: boolean
+      clientReply: { id: string; content: string; createdAt: string }
+    }
+    const replay = await invoke(content)
+    const replayBody = (await replay.json()) as {
+      id: string
+      createdAt: string
+      idempotentReplay: boolean
+      clientReply: { id: string; content: string; createdAt: string }
+    }
 
     expect(first.status).toBe(201)
-    expect(retry.status).toBe(201)
-    const firstBody = (await first.json()) as { id: string; createdAt: string }
-    const retryBody = (await retry.json()) as { id: string; createdAt: string }
-    expect(retryBody.id).toBe(firstBody.id)
-    expect(retryBody.createdAt).toBe(firstBody.createdAt)
-    expect(table.rows).toHaveLength(1)
-  })
-
-  it('keeps the happy path to a single statement', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-
-    const response = await invoke('Practice response')
-
-    expect(response.status).toBe(201)
-    // One INSERT and no lookup: the deduplicating read only runs when the
-    // insert reports a conflict or an absent session.
-    expect(table.insertCalls()).toBe(1)
-    expect(mockQuery).toHaveBeenCalledTimes(1)
-  })
-
-  it('keeps distinct submissions in the same session as separate rows', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-
-    expect((await invoke('Practice response')).status).toBe(201)
-    expect((await invoke('A different reflection')).status).toBe(201)
-
-    expect(table.rows).toHaveLength(2)
-  })
-
-  it('keeps the same content in different sessions as separate rows', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-
-    expect((await invoke('Practice response', SESSION_ID)).status).toBe(201)
-    expect((await invoke('Practice response', OTHER_SESSION_ID)).status).toBe(
-      201,
+    expect(replay.status).toBe(201)
+    expect(firstBody.idempotentReplay).toBe(false)
+    expect(replayBody.idempotentReplay).toBe(true)
+    expect(replayBody.id).toBe(firstBody.id)
+    expect(replayBody.createdAt).toBe(firstBody.createdAt)
+    expect(replayBody.clientReply.id).toBe(firstBody.clientReply.id)
+    expect(replayBody.clientReply.content).toBe(firstBody.clientReply.content)
+    expect(replayBody.clientReply.createdAt).toBe(
+      firstBody.clientReply.createdAt,
     )
 
-    expect(table.rows).toHaveLength(2)
+    expect(db.messages).toHaveLength(2)
+    expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
+    expect(db.events).toHaveLength(2)
   })
 
-  it('answers 404 without leaking a row when the session is not owned', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-    table.setSessionOwned(false)
+  it('keeps distinct submissions in the same session as separate turn pairs', async () => {
+    const first = await invoke('I feel nervous about the meeting.')
+    const second = await invoke(
+      'Maybe we could practice one small comment first.',
+    )
+    const firstBody = (await first.json()) as {
+      id: string
+      clientReply: { scenarioTurnIndex: number; replyRuleId: string | null }
+    }
+    const secondBody = (await second.json()) as {
+      id: string
+      clientReply: { scenarioTurnIndex: number; replyRuleId: string | null }
+    }
+
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(201)
+    expect(firstBody.clientReply.scenarioTurnIndex).toBe(1)
+    expect(firstBody.clientReply.replyRuleId).toBe(
+      'meeting-discomfort-t0-feelings',
+    )
+    expect(secondBody.clientReply.scenarioTurnIndex).toBe(2)
+    expect(secondBody.clientReply.replyRuleId).toBe(
+      'meeting-discomfort-t1-practice',
+    )
+    expect(db.messages).toHaveLength(4)
+    expect(db.messages.map((row) => row.author_role)).toEqual([
+      'trainee',
+      'client',
+      'trainee',
+      'client',
+    ])
+    expect(db.messages.map((row) => row.scenario_turn_index)).toEqual([
+      0, 1, 1, 2,
+    ])
+    expect(db.messages.map((row) => row.reply_rule_id)).toEqual([
+      null,
+      'meeting-discomfort-t0-feelings',
+      null,
+      'meeting-discomfort-t1-practice',
+    ])
+  })
+
+  it('keeps the same content in different sessions as separate turn pairs', async () => {
+    const first = await invoke('I feel nervous about the meeting.', SESSION_ID)
+    const second = await invoke(
+      'I feel nervous about the meeting.',
+      OTHER_SESSION_ID,
+    )
+    const firstBody = (await first.json()) as {
+      id: string
+      clientReply: { id: string }
+    }
+    const secondBody = (await second.json()) as {
+      id: string
+      clientReply: { id: string }
+    }
+
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(201)
+    expect(secondBody.id).not.toBe(firstBody.id)
+    expect(secondBody.clientReply.id).not.toBe(firstBody.clientReply.id)
+    expect(db.messages).toHaveLength(4)
+    for (const sessionId of [SESSION_ID, OTHER_SESSION_ID]) {
+      expect(
+        db.messages.filter((row) => row.session_id === sessionId),
+      ).toHaveLength(2)
+    }
+  })
+
+  it('answers 404 without writing when the session is not owned by the caller', async () => {
+    db = createFakeMessageDb()
+    db.seedSession({
+      id: SESSION_ID,
+      therapist_id: OTHER_USER_ID,
+      workspace_id: WORKSPACE_ID,
+      scenario_id: SCENARIO_ID,
+      scenario_version: '2.0.0',
+      context: { synthetic: true },
+    })
+    installDefaultMocks()
 
     const response = await invoke('Practice response')
 
@@ -329,30 +375,40 @@ describe('trainee message POST idempotency', () => {
     expect(await response.json()).toEqual({
       error: 'Training session not found',
     })
-    expect(table.rows).toHaveLength(0)
-    // The replay lookup is scoped to the caller, so an absent ownership
-    // predicate cannot surface somebody else's message.
-    const lookup = String(mockQuery.mock.calls[1]?.[0])
-    expect(lookup).toContain('session_id = $2')
-    expect(lookup).toContain('therapist_id = $3')
+    expect(db.messages).toHaveLength(0)
+    expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
+    const sessionLookup = mockClientQuery.mock.calls.find(([sql]) =>
+      String(sql).includes('FROM sessions'),
+    )
+    expect(String(sessionLookup?.[0])).toContain('therapist_id = $2')
+    expect(String(sessionLookup?.[0])).toContain('workspace_id = $3')
+    expect(sessionLookup?.[1]).toEqual([SESSION_ID, USER_ID, WORKSPACE_ID])
   })
 
   it('treats a retry after the deadline window as the same submission', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
+    const first = await invoke('Practice response')
+    const firstBody = (await first.json()) as {
+      id: string
+      clientReply: { id: string }
+    }
 
-    expect((await invoke('Practice response')).status).toBe(201)
-
-    // The key is derived from the payload, not from wall-clock time, so a
-    // retry that lands later still resolves to the row the first attempt
-    // wrote instead of stacking a second one.
+    // The keys are derived from the payload and turn, not from wall-clock time,
+    // so a retry that lands later still resolves to the rows the first attempt
+    // wrote instead of stacking a second pair.
     vi.useFakeTimers()
     vi.setSystemTime(new Date(Date.now() + 60 * 60 * 1000))
     const retry = await invoke('Practice response')
+    const retryBody = (await retry.json()) as {
+      id: string
+      clientReply: { id: string }
+    }
     vi.useRealTimers()
 
+    expect(first.status).toBe(201)
     expect(retry.status).toBe(201)
-    expect(table.rows).toHaveLength(1)
+    expect(retryBody.id).toBe(firstBody.id)
+    expect(retryBody.clientReply.id).toBe(firstBody.clientReply.id)
+    expect(db.messages).toHaveLength(2)
   })
 })
 
@@ -360,10 +416,7 @@ describe('trainee message POST submission identity', () => {
   const FIRST_SUBMISSION = '3f1a5c2e-8b7d-4f6a-9c1e-2d4b6a8c0e13'
   const SECOND_SUBMISSION = 'c4d2e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f'
 
-  it('persists two rows for two deliberate sends of identical content', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-
+  it('persists two turn pairs for two deliberate sends of identical content', async () => {
     const first = await invoke(
       'Practice response',
       SESSION_ID,
@@ -374,25 +427,26 @@ describe('trainee message POST submission identity', () => {
       SESSION_ID,
       SECOND_SUBMISSION,
     )
+    const firstBody = (await first.json()) as { id: string }
+    const secondBody = (await second.json()) as { id: string }
 
     expect(first.status).toBe(201)
     expect(second.status).toBe(201)
-    const firstBody = (await first.json()) as { id: string }
-    const secondBody = (await second.json()) as { id: string }
-    // Two send actions, two submissions: the second bubble the trainee saw must
-    // still exist after a reload.
     expect(secondBody.id).not.toBe(firstBody.id)
-    expect(table.rows).toHaveLength(2)
-    expect(table.rows.map((row) => row.content)).toEqual([
-      'Practice response',
-      'Practice response',
-    ])
+    expect(db.messages).toHaveLength(4)
+    expect(
+      db.messages
+        .filter((row) => row.author_role === 'trainee')
+        .map((row) => row.content),
+    ).toEqual(['Practice response', 'Practice response'])
+    expect(
+      db.messages
+        .filter((row) => row.author_role === 'trainee')
+        .map((row) => row.scenario_turn_index),
+    ).toEqual([0, 1])
   })
 
-  it('persists one row when a retry reuses the send action identity', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-
+  it('persists one turn pair when a retry reuses the send action identity', async () => {
     const first = await invoke(
       'Practice response',
       SESSION_ID,
@@ -403,78 +457,104 @@ describe('trainee message POST submission identity', () => {
       SESSION_ID,
       FIRST_SUBMISSION,
     )
+    const firstBody = (await first.json()) as {
+      id: string
+      createdAt: string
+      clientReply: { id: string; createdAt: string }
+    }
+    const retryBody = (await retry.json()) as {
+      id: string
+      createdAt: string
+      clientReply: { id: string; createdAt: string }
+    }
 
     expect(first.status).toBe(201)
     expect(retry.status).toBe(201)
-    const firstBody = (await first.json()) as { id: string; createdAt: string }
-    const retryBody = (await retry.json()) as { id: string; createdAt: string }
     expect(retryBody.id).toBe(firstBody.id)
     expect(retryBody.createdAt).toBe(firstBody.createdAt)
-    expect(table.rows).toHaveLength(1)
+    expect(retryBody.clientReply.id).toBe(firstBody.clientReply.id)
+    expect(retryBody.clientReply.createdAt).toBe(
+      firstBody.clientReply.createdAt,
+    )
+    expect(db.messages).toHaveLength(2)
+    expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the payload-derived key when the request carries no identity', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
+    const first = await invoke('Practice response')
+    const retry = await invoke('Practice response')
+    const firstBody = (await first.json()) as { id: string }
+    const retryBody = (await retry.json()) as { id: string }
 
-    expect((await invoke('Practice response')).status).toBe(201)
-    expect((await invoke('Practice response')).status).toBe(201)
-
-    // Clients that send nothing keep the dedupe the first idempotency change
-    // established: identical payloads resolve to one row.
-    expect(table.rows).toHaveLength(1)
+    expect(first.status).toBe(201)
+    expect(retry.status).toBe(201)
+    expect(retryBody.id).toBe(firstBody.id)
+    expect(db.messages).toHaveLength(2)
   })
 
   it('derives a key that cannot collide with the previous namespace', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-
     const legacyId = await deriveLegacyKey('Practice response')
-    table.rows.push({
+    db.seedMessage({
       id: legacyId,
       session_id: SESSION_ID,
       therapist_id: USER_ID,
       content: 'Practice response',
-      created_at: new Date(),
+      author_role: 'trainee',
+      scenario_turn_index: 0,
+      reply_rule_id: null,
     })
 
     const response = await invoke('Practice response')
+    const body = (await response.json()) as { id: string }
 
     expect(response.status).toBe(201)
-    const body = (await response.json()) as { id: string }
     expect(body.id).not.toBe(legacyId)
-    expect(table.rows).toHaveLength(2)
+    expect(db.messages).toHaveLength(3)
+    expect(db.messages[0]?.id).toBe(legacyId)
+    expect(db.messages[1]?.id).toBe(body.id)
   })
 
   it('cannot be steered into another submission by the message text', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-
-    expect(
-      (await invoke('Practice response', SESSION_ID, FIRST_SUBMISSION)).status,
-    ).toBe(201)
+    const first = await invoke(
+      'Practice response',
+      SESSION_ID,
+      FIRST_SUBMISSION,
+    )
+    const firstBody = (await first.json()) as { id: string }
+    expect(first.status).toBe(201)
 
     // Text that imitates the key inputs must not resolve to the row a different
     // submission wrote: the identity is a uuid ahead of the free-text content,
     // so the content cannot forge it.
     const forged = `Practice response\nsubmission:${FIRST_SUBMISSION}`
-    expect((await invoke(forged)).status).toBe(201)
+    const response = await invoke(forged)
+    const forgedBody = (await response.json()) as { id: string }
 
-    expect(table.rows).toHaveLength(2)
+    expect(response.status).toBe(201)
+    expect(forgedBody.id).not.toBe(firstBody.id)
+    expect(db.messages).toHaveLength(4)
+    expect(
+      db.messages.filter((row) => row.author_role === 'trainee'),
+    ).toHaveLength(2)
   })
 
-  it('keeps the happy path to a single statement when an identity is sent', async () => {
-    const table = createTable()
-    mockQuery.mockImplementation(table.query)
-
+  it('keeps the happy path to one insert per message and no readback', async () => {
     const response = await invoke(
-      'Practice response',
+      'I feel nervous about the meeting.',
       SESSION_ID,
       FIRST_SUBMISSION,
     )
 
     expect(response.status).toBe(201)
-    expect(table.insertCalls()).toBe(1)
-    expect(mockQuery).toHaveBeenCalledTimes(1)
+    const inserts = mockClientQuery.mock.calls.filter(([sql]) =>
+      /INSERT INTO training_session_messages/.test(String(sql)),
+    )
+    expect(inserts).toHaveLength(2)
+    const readbacks = mockClientQuery.mock.calls.filter(([sql]) =>
+      /SELECT id, content, author_role/.test(String(sql)),
+    )
+    expect(readbacks).toHaveLength(0)
+    expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
+    expect(mockGetPoolQuery).not.toHaveBeenCalled()
   })
 })
