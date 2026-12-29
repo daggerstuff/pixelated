@@ -48,6 +48,13 @@ describe('migration 029 journey session artifacts', () => {
     expect(sql).not.toMatch(/^\s*(BEGIN|COMMIT);/m)
   })
 
+  it('repairs a same-named non-unique parent index instead of skipping on collision', () => {
+    const sql = readMigration()
+
+    expect(sql).toMatch(/indisunique/)
+    expect(sql).toMatch(/DROP INDEX IF EXISTS idx_sessions_parent_session_id/)
+  })
+
   it('rolls back every object added by migration 029', () => {
     const rollback = readRollback()
 
@@ -71,13 +78,39 @@ describe('migration 029 journey session artifacts', () => {
   it('keeps db/session.sql aligned with the migrated sessions schema', () => {
     const schema = readSessionSchema()
 
-    expect(schema).toContain('workspace_id UUID REFERENCES workspaces(id)')
+    expect(schema).toContain(
+      'workspace_id UUID NOT NULL REFERENCES workspaces(id)',
+    )
     expect(schema).toContain('scenario_id TEXT')
     expect(schema).toContain('scenario_version TEXT')
     expect(schema).toContain('attempt_number INTEGER NOT NULL DEFAULT 1')
+    expect(schema).toContain(
+      'CONSTRAINT sessions_attempt_number_check CHECK (attempt_number >= 1)',
+    )
     expect(schema).toContain('parent_session_id UUID REFERENCES sessions(id)')
+    expect(schema).toMatch(
+      /CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_parent_session_id\s+ON sessions \(parent_session_id\)\s+WHERE parent_session_id IS NOT NULL/,
+    )
+    expect(schema).toMatch(
+      /CREATE OR REPLACE FUNCTION normalize_sessions_synthetic/,
+    )
+    expect(schema).toMatch(
+      /DROP TRIGGER IF EXISTS normalize_sessions_synthetic ON sessions;\s+CREATE TRIGGER normalize_sessions_synthetic/,
+    )
+    expect(schema).toMatch(
+      /CREATE OR REPLACE FUNCTION enforce_sessions_attempt_chain/,
+    )
+    expect(schema).toMatch(
+      /DROP TRIGGER IF EXISTS enforce_sessions_attempt_chain ON sessions;\s+CREATE TRIGGER enforce_sessions_attempt_chain/,
+    )
     expect(schema).toContain('training_session_messages')
-    expect(schema).toMatch(/migration 029/i)
+    expect(schema).toMatch(/db\/migrations\/ is the authoritative/)
+    expect(schema).toMatch(
+      /reconcile any change here with the matching migration/,
+    )
+    expect(schema).not.toMatch(
+      /attempt-chain trigger and indexes mirrored below/,
+    )
   })
 })
 
@@ -121,9 +154,14 @@ describe.skipIf(!sqlTestEnabled)(
               started_at TIMESTAMPTZ DEFAULT NOW(),
               ended_at TIMESTAMPTZ,
               summary TEXT,
+              parent_session_id UUID REFERENCES sessions(id),
               created_at TIMESTAMPTZ DEFAULT NOW(),
               updated_at TIMESTAMPTZ DEFAULT NOW()
             );
+            -- Legacy db/session.sql created a non-unique index with this name;
+            -- migration 029 must replace it, not skip on the name collision.
+            CREATE INDEX idx_sessions_parent_session_id
+              ON sessions (parent_session_id);
           `)
 
         const w1 = randomUUID()
@@ -222,6 +260,24 @@ describe.skipIf(!sqlTestEnabled)(
             'idx_sessions_parent_session_id',
           ]),
         )
+
+        const parentIndex = await client.query<{
+          indisunique: boolean
+          indpred: string | null
+        }>(
+          `SELECT i.indisunique,
+                  pg_get_expr(i.indpred, i.indrelid) AS indpred
+             FROM pg_index i
+             JOIN pg_class c ON c.oid = i.indexrelid
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = $1
+              AND c.relname = 'idx_sessions_parent_session_id'`,
+          [schema],
+        )
+        expect(parentIndex.rows[0]).toEqual({
+          indisunique: true,
+          indpred: '(parent_session_id IS NOT NULL)',
+        })
 
         await client.query(
           `UPDATE sessions
@@ -427,6 +483,121 @@ describe.skipIf(!sqlTestEnabled)(
           min_attempt: 1,
           synthetic_types: 'boolean',
         })
+      } finally {
+        await client.query('SET search_path TO public').catch(() => undefined)
+        await client
+          .query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
+          .catch(() => undefined)
+        await client.end()
+      }
+    }, 30000)
+
+    it('rejects duplicate-parent attempts when db/session.sql bootstraps first', async () => {
+      const { Client } = await import('pg')
+      const client = new Client({
+        host: process.env['DB_HOST'] ?? '/var/run/postgresql',
+        port: Number(process.env['DB_PORT'] ?? '5432'),
+        database: process.env['DB_NAME'] ?? 'postgres',
+        ...(process.env['DB_USER'] ? { user: process.env['DB_USER'] } : {}),
+        ...(process.env['DB_PASSWORD']
+          ? { password: process.env['DB_PASSWORD'] }
+          : {}),
+      })
+      const schema = `mig029boot_${randomUUID().replaceAll('-', '')}`
+      await client.connect()
+      try {
+        await client.query(`CREATE SCHEMA ${schema}`)
+        await client.query(`SET search_path TO ${schema}`)
+        await client.query(readSessionSchema())
+        await client.query(readMigration())
+
+        const nullable = await client.query<{
+          column_name: string
+          is_nullable: string
+        }>(
+          `SELECT column_name, is_nullable
+             FROM information_schema.columns
+             WHERE table_schema = $1
+               AND table_name = 'sessions'
+               AND column_name = 'workspace_id'`,
+          [schema],
+        )
+        expect(nullable.rows).toEqual([
+          { column_name: 'workspace_id', is_nullable: 'NO' },
+        ])
+
+        const parentIndex = await client.query<{
+          indisunique: boolean
+          indpred: string | null
+        }>(
+          `SELECT i.indisunique,
+                  pg_get_expr(i.indpred, i.indrelid) AS indpred
+             FROM pg_index i
+             JOIN pg_class c ON c.oid = i.indexrelid
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = $1
+              AND c.relname = 'idx_sessions_parent_session_id'`,
+          [schema],
+        )
+        expect(parentIndex.rows[0]).toEqual({
+          indisunique: true,
+          indpred: '(parent_session_id IS NOT NULL)',
+        })
+
+        const triggers = await client.query<{ tgname: string }>(
+          `SELECT t.tgname
+             FROM pg_trigger t
+             JOIN pg_class c ON c.oid = t.tgrelid
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = $1
+              AND t.tgname IN ('enforce_sessions_attempt_chain', 'normalize_sessions_synthetic')
+            ORDER BY t.tgname`,
+          [schema],
+        )
+        expect(triggers.rows.map((row) => row.tgname)).toEqual([
+          'enforce_sessions_attempt_chain',
+          'normalize_sessions_synthetic',
+        ])
+
+        const workspaceId = randomUUID()
+        const therapistId = randomUUID()
+        const rootId = randomUUID()
+        await client.query(
+          `INSERT INTO workspaces (id, name, slug) VALUES ($1, 'Bootstrap', $2)`,
+          [workspaceId, `bootstrap-${workspaceId}`],
+        )
+        await client.query(
+          `INSERT INTO users (id, email, workspace_id) VALUES ($1, $2, $3)`,
+          [therapistId, `${therapistId}@example.invalid`, workspaceId],
+        )
+
+        await expect(
+          client.query(
+            `INSERT INTO sessions (id, therapist_id, started_at)
+               VALUES ($1, $2, NOW())`,
+            [rootId, therapistId],
+          ),
+        ).rejects.toMatchObject({ code: '23502' })
+
+        await client.query(
+          `INSERT INTO sessions (id, therapist_id, workspace_id, scenario_id, scenario_version, started_at)
+             VALUES ($1, $2, $3, 'synthetic-meeting-discomfort', 'v1', NOW())`,
+          [rootId, therapistId, workspaceId],
+        )
+
+        await client.query(
+          `INSERT INTO sessions (id, therapist_id, workspace_id, scenario_id, scenario_version, attempt_number, parent_session_id, started_at)
+             VALUES ($1, $2, $3, 'synthetic-meeting-discomfort', 'v1', 2, $4, NOW())`,
+          [randomUUID(), therapistId, workspaceId, rootId],
+        )
+
+        await expect(
+          client.query(
+            `INSERT INTO sessions (id, therapist_id, workspace_id, scenario_id, scenario_version, attempt_number, parent_session_id, started_at)
+               VALUES ($1, $2, $3, 'synthetic-meeting-discomfort', 'v1', 2, $4, NOW())`,
+            [randomUUID(), therapistId, workspaceId, rootId],
+          ),
+        ).rejects.toMatchObject({ code: '23505' })
       } finally {
         await client.query('SET search_path TO public').catch(() => undefined)
         await client

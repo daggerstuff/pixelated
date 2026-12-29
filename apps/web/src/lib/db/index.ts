@@ -1632,9 +1632,13 @@ class SessionManager {
     const result = await query(
       `
       INSERT INTO sessions (
-        therapist_id, client_id, session_type, context, started_at
+        therapist_id, client_id, session_type, context, workspace_id, started_at
       )
-      VALUES ($1, $2, $3, $4, NOW())
+      VALUES (
+        $1, $2, $3, $4,
+        (SELECT workspace_id FROM users WHERE id = $1),
+        NOW()
+      )
       RETURNING id
     `,
       [

@@ -97,6 +97,32 @@ CREATE INDEX IF NOT EXISTS idx_sessions_therapist_id
 CREATE INDEX IF NOT EXISTS idx_sessions_scenario_id
     ON sessions (scenario_id);
 
+-- A bootstrap schema or older deployment may already have a non-unique index
+-- with this name; CREATE UNIQUE INDEX IF NOT EXISTS would silently keep it.
+DO $$
+DECLARE
+    existing record;
+BEGIN
+    SELECT i.indrelid,
+           i.indisunique,
+           pg_get_expr(i.indpred, i.indrelid) AS predicate
+      INTO existing
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      JOIN pg_index i ON i.indexrelid = c.oid
+     WHERE n.nspname = current_schema()
+       AND c.relname = 'idx_sessions_parent_session_id'
+     LIMIT 1;
+
+    IF FOUND AND (
+        existing.indrelid <> 'sessions'::regclass
+        OR NOT existing.indisunique
+        OR existing.predicate IS DISTINCT FROM '(parent_session_id IS NOT NULL)'
+    ) THEN
+        DROP INDEX IF EXISTS idx_sessions_parent_session_id;
+    END IF;
+END $$;
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_parent_session_id
     ON sessions (parent_session_id)
     WHERE parent_session_id IS NOT NULL;

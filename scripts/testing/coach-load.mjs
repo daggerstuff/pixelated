@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 
 export async function rehearseLoad({ origin, sql, tokens }) {
   const sessions = sql(`WITH seeded AS (
-    INSERT INTO sessions(id,therapist_id,session_type,context,state)
-    SELECT gen_random_uuid(),u.id,'training','{"synthetic":true}','active'
+    INSERT INTO sessions(id,therapist_id,workspace_id,session_type,context,state)
+    SELECT gen_random_uuid(),u.id,u.workspace_id,'training','{"synthetic":true}','active'
     FROM users u CROSS JOIN generate_series(1,270)
     WHERE u.email IN ('trainee@example.invalid','unrelated@example.invalid') RETURNING id,therapist_id
   ), assigned AS (

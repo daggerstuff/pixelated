@@ -288,9 +288,13 @@ export class OptimizedBiasDetectionService {
 
     await client.query(
       `INSERT INTO sessions (
-        id, therapist_id, client_id, session_type, context,
+        id, therapist_id, client_id, session_type, context, workspace_id,
         started_at, state, summary
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      ) VALUES (
+        $1, $2, $3, $4, $5,
+        (SELECT workspace_id FROM users WHERE id = $2),
+        $6, $7, $8
+      )
       ON CONFLICT (id) DO NOTHING`,
       [
         data.sessionId,
@@ -457,9 +461,29 @@ export class OptimizedBiasDetectionService {
         cached &&
         typeof cached === 'object' &&
         'total_analyses' in cached &&
-        'avg_bias_score' in cached
+        typeof cached.total_analyses === 'number' &&
+        'avg_bias_score' in cached &&
+        typeof cached.avg_bias_score === 'number' &&
+        'high_alerts' in cached &&
+        typeof cached.high_alerts === 'number' &&
+        'low_alerts' in cached &&
+        typeof cached.low_alerts === 'number' &&
+        'last_analysis' in cached &&
+        (cached.last_analysis === null ||
+          typeof cached.last_analysis === 'string') &&
+        'trend' in cached &&
+        (cached.trend === 'improving' ||
+          cached.trend === 'stable' ||
+          cached.trend === 'worsening')
       ) {
-        return cached
+        return {
+          total_analyses: cached.total_analyses,
+          avg_bias_score: cached.avg_bias_score,
+          high_alerts: cached.high_alerts,
+          low_alerts: cached.low_alerts,
+          last_analysis: cached.last_analysis,
+          trend: cached.trend,
+        }
       }
 
       // Get from database with timeout

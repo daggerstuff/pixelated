@@ -2,11 +2,13 @@
 -- PIXELATED DATABASE SCHEMA
 -- ===========================================
 -- Schema notes: db/migrations/ is the authoritative migration-managed schema.
--- This bootstrap file mirrors the session-related tables for reference. In
--- particular migration 029 adds sessions.workspace_id, scenario_id,
--- scenario_version, attempt_number, and parent_session_id (plus the
--- attempt-chain trigger and indexes mirrored below), and migration 017 adds
--- training_session_messages.
+-- This bootstrap file mirrors the session-related tables for disposable local
+-- setups; reconcile any change here with the matching migration. In particular
+-- migration 029 adds sessions.workspace_id (NOT NULL), scenario_id,
+-- scenario_version, attempt_number, and parent_session_id plus the
+-- attempt-number check, unique parent index, and both session triggers below.
+-- Migration 017 adds training_session_messages and migration 030 adds message
+-- authors.
 
 -- Workspaces table (multi-tenant scoping; mirrors migration 010)
 CREATE TABLE IF NOT EXISTS workspaces (
@@ -57,11 +59,12 @@ CREATE TABLE IF NOT EXISTS sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   therapist_id UUID REFERENCES users(id) ON DELETE CASCADE,
   client_id UUID, -- Anonymous client identifier
-  workspace_id UUID REFERENCES workspaces(id), -- Added by migration 029
+  workspace_id UUID NOT NULL REFERENCES workspaces(id), -- Added by migration 029
   scenario_id TEXT, -- Added by migration 029
   scenario_version TEXT, -- Added by migration 029
   attempt_number INTEGER NOT NULL DEFAULT 1, -- Added by migration 029
   parent_session_id UUID REFERENCES sessions(id), -- Added by migration 029
+  CONSTRAINT sessions_attempt_number_check CHECK (attempt_number >= 1), -- Added by migration 029
   started_at TIMESTAMP NOT NULL,
   ended_at TIMESTAMP,
   duration_minutes INTEGER,
@@ -235,7 +238,9 @@ CREATE INDEX IF NOT EXISTS idx_users_institution ON users(institution);
 CREATE INDEX IF NOT EXISTS idx_sessions_therapist_id ON sessions(therapist_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_workspace_id ON sessions(workspace_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_scenario_id ON sessions(scenario_id);
-CREATE INDEX IF NOT EXISTS idx_sessions_parent_session_id ON sessions(parent_session_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_parent_session_id
+  ON sessions (parent_session_id)
+  WHERE parent_session_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_sessions_state ON sessions(state);
 CREATE INDEX IF NOT EXISTS idx_sessions_started_at ON sessions(started_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_created_at ON sessions(created_at);
@@ -372,3 +377,161 @@ CREATE TRIGGER audit_sessions_trigger
     AFTER INSERT OR UPDATE OR DELETE ON sessions
     FOR EACH ROW
     EXECUTE FUNCTION audit_session_changes();
+
+-- Migration 029: normalize context.synthetic strings to JSON booleans.
+CREATE OR REPLACE FUNCTION normalize_sessions_synthetic()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.context IS NOT NULL
+       AND jsonb_typeof(NEW.context) = 'object'
+       AND NEW.context ? 'synthetic'
+       AND jsonb_typeof(NEW.context->'synthetic') = 'string'
+    THEN
+        IF lower(btrim(NEW.context->>'synthetic')) = 'true' THEN
+            NEW.context := jsonb_set(NEW.context, '{synthetic}', 'true'::jsonb, false);
+        ELSIF lower(btrim(NEW.context->>'synthetic')) = 'false' THEN
+            NEW.context := jsonb_set(NEW.context, '{synthetic}', 'false'::jsonb, false);
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS normalize_sessions_synthetic ON sessions;
+CREATE TRIGGER normalize_sessions_synthetic
+    BEFORE INSERT OR UPDATE ON sessions
+    FOR EACH ROW
+    EXECUTE FUNCTION normalize_sessions_synthetic();
+
+-- Migration 029: keep attempt chains consistent across parent and root.
+CREATE OR REPLACE FUNCTION enforce_sessions_attempt_chain()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    parent_session sessions%ROWTYPE;
+    root_session sessions%ROWTYPE;
+BEGIN
+    IF TG_OP = 'UPDATE'
+       AND EXISTS (SELECT 1 FROM sessions WHERE parent_session_id = NEW.id)
+       AND (
+           OLD.therapist_id IS DISTINCT FROM NEW.therapist_id
+           OR OLD.workspace_id IS DISTINCT FROM NEW.workspace_id
+           OR OLD.scenario_id IS DISTINCT FROM NEW.scenario_id
+           OR OLD.scenario_version IS DISTINCT FROM NEW.scenario_version
+           OR OLD.attempt_number IS DISTINCT FROM NEW.attempt_number
+           OR OLD.parent_session_id IS DISTINCT FROM NEW.parent_session_id
+       )
+    THEN
+        RAISE EXCEPTION
+            'cannot change attempt chain fields for session % with child attempts',
+            NEW.id
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.attempt_number IS NULL OR NEW.attempt_number < 1 THEN
+        RAISE EXCEPTION 'attempt_number must be at least 1'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.parent_session_id IS NULL THEN
+        IF NEW.attempt_number <> 1 THEN
+            RAISE EXCEPTION 'root session % must have attempt_number 1', NEW.id
+                USING ERRCODE = '23514';
+        END IF;
+        RETURN NEW;
+    END IF;
+
+    IF NEW.parent_session_id = NEW.id THEN
+        RAISE EXCEPTION 'session % cannot be its own parent', NEW.id
+            USING ERRCODE = '23514';
+    END IF;
+
+    SELECT * INTO parent_session
+      FROM sessions
+     WHERE id = NEW.parent_session_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'parent session % does not exist', NEW.parent_session_id
+            USING ERRCODE = '23503';
+    END IF;
+
+    IF NEW.attempt_number <> parent_session.attempt_number + 1 THEN
+        RAISE EXCEPTION
+            'attempt_number % must equal parent attempt_number % + 1',
+            NEW.attempt_number, parent_session.attempt_number
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF EXISTS (
+        WITH RECURSIVE ancestors AS (
+            SELECT s.id, s.parent_session_id, 0 AS depth
+              FROM sessions s
+             WHERE s.id = NEW.parent_session_id
+            UNION ALL
+            SELECT s.id, s.parent_session_id, a.depth + 1
+              FROM sessions s
+              JOIN ancestors a ON s.id = a.parent_session_id
+             WHERE a.depth < 1000
+        )
+        SELECT 1 FROM ancestors WHERE id = NEW.id
+    ) THEN
+        RAISE EXCEPTION 'attempt chain for session % contains a cycle', NEW.id
+            USING ERRCODE = '23514';
+    END IF;
+
+    WITH RECURSIVE ancestors AS (
+        SELECT p.id, p.parent_session_id, 0 AS depth
+          FROM sessions p
+         WHERE p.id = NEW.parent_session_id
+        UNION ALL
+        SELECT p.id, p.parent_session_id, a.depth + 1
+          FROM sessions p
+          JOIN ancestors a ON p.id = a.parent_session_id
+         WHERE a.depth < 1000
+    )
+    SELECT s.* INTO root_session
+      FROM sessions s
+      JOIN ancestors a ON a.id = s.id
+     ORDER BY a.depth DESC
+     LIMIT 1;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'root session for % could not be resolved', NEW.id
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF root_session.therapist_id IS DISTINCT FROM NEW.therapist_id THEN
+        RAISE EXCEPTION 'attempt % must keep root trainee %', NEW.id,
+            root_session.therapist_id
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF root_session.workspace_id IS DISTINCT FROM NEW.workspace_id THEN
+        RAISE EXCEPTION 'attempt % must keep root workspace %', NEW.id,
+            root_session.workspace_id
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF root_session.scenario_id IS DISTINCT FROM NEW.scenario_id THEN
+        RAISE EXCEPTION 'attempt % must keep root scenario %', NEW.id,
+            root_session.scenario_id
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF root_session.scenario_version IS DISTINCT FROM NEW.scenario_version THEN
+        RAISE EXCEPTION 'attempt % must keep root scenario version %', NEW.id,
+            root_session.scenario_version
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS enforce_sessions_attempt_chain ON sessions;
+CREATE TRIGGER enforce_sessions_attempt_chain
+    BEFORE INSERT OR UPDATE ON sessions
+    FOR EACH ROW
+    EXECUTE FUNCTION enforce_sessions_attempt_chain();
