@@ -1,111 +1,17 @@
 ---
-import AdminLayout from '../../../../layouts/AdminLayout.astro'
-import { BusinessAssociateService } from '../../../../lib/security/baa/BusinessAssociateService'
-import { ComplianceLevel } from '../../../../lib/security/baa/types'
+export const prerender = false
+import AdminLayout from '@/layouts/AdminLayout.astro'
 
-// Initialize services
-const businessAssociateService = new BusinessAssociateService()
-
-// Get current query parameters
-const status = Astro.url.searchParams.get('status') || ''
-const searchQuery = Astro.url.searchParams.get('searchQuery') || ''
-
-// Get all business associates
-const businessAssociates = businessAssociateService.getAllBusinessAssociates()
-
-// Filter by status and search query if provided
-const filteredAgreements = businessAssociates.filter((ba) => {
-  const matchesSearch =
-    !searchQuery || ba.name.toLowerCase().includes(searchQuery.toLowerCase())
-  const hasMatchingStatus =
-    !status ||
-    (status === 'active' && ba.activeAgreementId) ||
-    (status === 'pending' &&
-      !ba.activeAgreementId &&
-      ba.agreementHistory.length > 0) ||
-    (status === 'none' && ba.agreementHistory.length === 0)
-
-  return matchesSearch && hasMatchingStatus
-})
-
-// Generate options for status filter
-const statusOptions = [
-  { value: '', label: 'All Statuses' },
-  { value: 'active', label: 'Active BAA' },
-  { value: 'pending', label: 'Pending BAA' },
-  { value: 'none', label: 'No BAA' },
-]
-
-// Generate workflow stage statistics
-const stats = {
-  total: businessAssociates.length,
-  withActiveBaa: businessAssociates.filter((ba) => ba.activeAgreementId).length,
-  pendingSignature: businessAssociates.filter(
-    (ba) => !ba.activeAgreementId && ba.agreementHistory.length > 0,
-  ).length,
-  noBaa: businessAssociates.filter((ba) => ba.agreementHistory.length === 0)
-    .length,
-  compliant: businessAssociates.filter(
-    (ba) =>
-      ba.activeAgreementId &&
-      [
-        ComplianceLevel.HIPAA_CERTIFIED,
-        ComplianceLevel.THIRD_PARTY_VERIFIED,
-      ].includes(ba.complianceLevel),
-  ).length,
+// AdminLayout redirects any unauthorized caller to /login, which loops for an
+// authenticated non-admin (the login page bounces signed-in users back to the
+// redirect target). Answer authenticated non-admins with a plain 403 instead.
+const user = Astro.locals.user
+if (user && user.role !== 'admin') {
+  return new Response('Forbidden: admin access required', {
+    status: 403,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  })
 }
-
-// Mock BAA workflow stages for the sample implementation
-const workflowStages = [
-  {
-    id: 'identify',
-    name: 'Identify',
-    description: 'Identify vendors requiring BAAs',
-  },
-  { id: 'assess', name: 'Assess', description: 'Assess the compliance level' },
-  { id: 'prepare', name: 'Prepare', description: 'Prepare the BAA document' },
-  {
-    id: 'negotiate',
-    name: 'Negotiate',
-    description: 'Negotiate terms with vendor',
-  },
-  { id: 'sign', name: 'Execute', description: 'Sign and execute the BAA' },
-  {
-    id: 'monitor',
-    name: 'Monitor',
-    description: 'Monitor compliance and expiration',
-  },
-  {
-    id: 'renew',
-    name: 'Renew',
-    description: 'Renew or terminate upon expiration',
-  },
-]
-
-// Example due dates and status data for widgets
-const mockUpcomingActions = [
-  {
-    id: '1',
-    name: 'Analytics Partners LLC',
-    type: 'Renewal',
-    dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    priority: 'high',
-  },
-  {
-    id: '2',
-    name: 'Secure Health Storage Inc.',
-    type: 'Compliance Review',
-    dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-    priority: 'medium',
-  },
-  {
-    id: '3',
-    name: 'Healthcare API Solutions',
-    type: 'Document Update',
-    dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-    priority: 'low',
-  },
-]
 ---
 
 <AdminLayout
@@ -113,361 +19,90 @@ const mockUpcomingActions = [
   description="Manage Business Associate Agreements workflow"
 >
   <div class="px-6 py-8">
-    <div class="mb-6 flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-foreground">
-        BAA Management Workflow
-      </h1>
-      <div class="flex space-x-3">
+    <div class="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-foreground">
+          BAA Management Workflow
+        </h1>
+        <p class="mt-1 text-muted-foreground">
+          Business Associate Agreement lifecycle for vendors that handle PHI.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3">
         <a
           href="/admin/security/baa/vendors"
-          class="rounded-none bg-primary px-4 py-2 text-primary-foreground transition-colors hover:bg-accent"
+          class="rounded-none border border-input px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
         >
           Vendor Directory
         </a>
         <a
           href="/admin/security/baa/templates"
-          class="rounded-none bg-primary px-4 py-2 text-primary-foreground transition-colors hover:bg-accent"
+          class="rounded-none border border-input px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
         >
           BAA Templates
         </a>
-        <button
-          id="new-agreement-btn"
-          class="rounded-none bg-primary px-4 py-2 text-primary-foreground transition-colors hover:bg-accent"
-        >
-          Create New Agreement
-        </button>
       </div>
     </div>
 
-    <!-- Statistics Cards -->
+    <div
+      id="baa-vendor-data-unavailable"
+      class="mb-6 rounded-none border border-ring bg-secondary p-5"
+    >
+      <h2 class="text-lg font-medium text-foreground">
+        BAA vendor records unavailable
+      </h2>
+      <p class="mt-1 text-sm text-muted-foreground">
+        No persisted business associate or agreement store is configured in this
+        deployment. Vendor counts, active agreements, and upcoming actions are
+        unavailable.
+      </p>
+    </div>
+
     <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <div class="rounded-none bg-card p-4">
         <h3 class="text-sm font-medium text-muted-foreground">Total Vendors</h3>
-        <p class="text-2xl font-bold text-foreground">{stats.total}</p>
+        <p class="text-2xl font-bold text-foreground">—</p>
       </div>
       <div class="rounded-none bg-card p-4">
         <h3 class="text-sm font-medium text-muted-foreground">Active BAAs</h3>
-        <p class="text-2xl font-bold text-muted-foreground">
-          {stats.withActiveBaa}
-        </p>
+        <p class="text-2xl font-bold text-foreground">—</p>
       </div>
       <div class="rounded-none bg-card p-4">
         <h3 class="text-sm font-medium text-muted-foreground">
           Pending Signature
         </h3>
-        <p class="text-2xl font-bold text-foreground">
-          {stats.pendingSignature}
-        </p>
+        <p class="text-2xl font-bold text-foreground">—</p>
       </div>
       <div class="rounded-none bg-card p-4">
         <h3 class="text-sm font-medium text-muted-foreground">No BAA</h3>
-        <p class="text-2xl font-bold font-semibold text-foreground">
-          {stats.noBaa}
-        </p>
+        <p class="text-2xl font-bold text-foreground">—</p>
       </div>
       <div class="rounded-none bg-card p-4">
         <h3 class="text-sm font-medium text-muted-foreground">
           Fully Compliant
         </h3>
-        <p class="text-2xl font-bold text-foreground">{stats.compliant}</p>
+        <p class="text-2xl font-bold text-foreground">—</p>
       </div>
     </div>
 
-    <!-- Workflow Process Visualization -->
     <div class="mb-6 rounded-none bg-card p-6">
-      <h2 class="mb-4 text-lg font-semibold">BAA Management Workflow</h2>
-      <div class="relative">
-        <div class="absolute left-0 right-0 top-1/2 hidden h-0.5 -translate-y-1/2 bg-secondary sm:block"></div>
-        <div class="flex flex-col items-start justify-between sm:flex-row">
-          {workflowStages.map((stage, index) => (
-            <div class="relative my-4 flex flex-col items-center">
-              <div
-                class={`z-10 flex h-10 w-10 items-center justify-center rounded-none border-2 ${index < 3 ? 'border-ring bg-secondary text-foreground' : 'border-input bg-card text-muted-foreground'}`}
-              >
-                {index + 1}
-              </div>
-              <div class="mt-2 text-center">
-                <h3 class="text-sm font-medium">{stage.name}</h3>
-                <p class="max-w-[120px] text-xs text-muted-foreground">
-                  {stage.description}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+      <h2 class="mb-4 text-lg font-semibold text-foreground">
+        Business Associate Agreements
+      </h2>
+      <div
+        id="baa-vendors-empty"
+        class="rounded-none border border-border bg-card p-5"
+      >
+        <p class="text-sm text-muted-foreground">
+          No business associate agreements are recorded in this deployment.
+        </p>
       </div>
     </div>
 
-    <div class="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <!-- Search and Filter -->
-      <div class="rounded-none bg-card p-6 lg:col-span-2">
-        <h2 class="mb-4 text-lg font-semibold">
-          Business Associate Agreements
-        </h2>
-        <form
-          id="search-form"
-          class="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3"
-        >
-          <div class="md:col-span-2">
-            <label
-              for="searchQuery"
-              class="mb-1 block text-sm font-medium text-foreground"
-            >
-              Search
-            </label>
-            <input
-              type="text"
-              id="searchQuery"
-              name="searchQuery"
-              value={searchQuery}
-              placeholder="Vendor name or contact"
-              class="w-full rounded-none border border-input px-3 py-2 focus:border-ring focus:outline-none focus:ring-ring"
-            />
-          </div>
-          <div>
-            <label
-              for="status"
-              class="mb-1 block text-sm font-medium text-foreground"
-            >
-              BAA Status
-            </label>
-            <select
-              id="status"
-              name="status"
-              class="w-full rounded-none border border-input px-3 py-2 focus:border-ring focus:outline-none focus:ring-ring"
-            >
-              {statusOptions.map((option) => (
-                <option value={option.value} selected={status === option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </form>
-
-        {filteredAgreements.length === 0 ? (
-          <div class="p-6 text-center text-muted-foreground">
-            No vendors match your search criteria. Try adjusting your filters or
-            add a new vendor.
-          </div>
-        ) : (
-          <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-border">
-              <thead class="bg-secondary">
-                <tr>
-                  <th
-                    scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                  >
-                    Vendor
-                  </th>
-                  <th
-                    scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                  >
-                    Type
-                  </th>
-                  <th
-                    scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                  >
-                    Status
-                  </th>
-                  <th
-                    scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                  >
-                    Compliance
-                  </th>
-                  <th
-                    scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                  >
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-border bg-card">
-                {filteredAgreements.map((vendor) => (
-                  <tr>
-                    <td class="whitespace-nowrap px-6 py-4">
-                      <div class="text-sm font-medium text-foreground">
-                        {vendor.name}
-                      </div>
-                      {vendor.website && (
-                        <div class="text-xs text-muted-foreground">
-                          <a
-                            href={vendor.website}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="text-foreground hover:underline"
-                          >
-                            {vendor.website.replace(/^https?:\/\//, '')}
-                          </a>
-                        </div>
-                      )}
-                    </td>
-                    <td class="whitespace-nowrap px-6 py-4">
-                      <span class="inline-flex items-center rounded-none border border-input bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                        {vendor.type.replace(/_/g, ' ')}
-                      </span>
-                    </td>
-                    <td class="whitespace-nowrap px-6 py-4">
-                      {vendor.activeAgreementId ? (
-                        <span class="inline-flex items-center rounded-none border border-input bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                          Active BAA
-                        </span>
-                      ) : vendor.agreementHistory.length > 0 ? (
-                        <span class="inline-flex items-center rounded-none border border-ring bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
-                          Pending
-                        </span>
-                      ) : (
-                        <span class="inline-flex items-center rounded-none bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-                          No BAA
-                        </span>
-                      )}
-                    </td>
-                    <td class="whitespace-nowrap px-6 py-4">
-                      {(() => {
-                        switch (vendor.complianceLevel) {
-                          case ComplianceLevel.HIPAA_CERTIFIED:
-                            return (
-                              <span class="inline-flex items-center rounded-none border border-input bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                                HIPAA Certified
-                              </span>
-                            )
-                          case ComplianceLevel.THIRD_PARTY_VERIFIED:
-                            return (
-                              <span class="inline-flex items-center rounded-none border border-input bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
-                                Third Party Verified
-                              </span>
-                            )
-                          case ComplianceLevel.SELF_ATTESTED:
-                            return (
-                              <span class="inline-flex items-center rounded-none border border-ring bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
-                                Self Attested
-                              </span>
-                            )
-                          case ComplianceLevel.NON_COMPLIANT:
-                            return (
-                              <span class="inline-flex items-center rounded-none bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-                                Non Compliant
-                              </span>
-                            )
-                          default:
-                            return (
-                              <span class="inline-flex items-center rounded-none bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
-                                Not Verified
-                              </span>
-                            )
-                        }
-                      })()}
-                    </td>
-                    <td class="whitespace-nowrap px-6 py-4 text-sm font-medium">
-                      {vendor.activeAgreementId ? (
-                        <>
-                          <a
-                            href={`/admin/security/baa/agreements/${vendor.activeAgreementId}`}
-                            class="mr-3 text-foreground hover:underline"
-                          >
-                            View BAA
-                          </a>
-                          <button
-                            data-vendor-id={vendor.id}
-                            class="renew-baa text-muted-foreground hover:text-foreground"
-                          >
-                            Renew
-                          </button>
-                        </>
-                      ) : vendor.agreementHistory.length > 0 ? (
-                        <>
-                          <a
-                            href={`/admin/security/baa/agreements/${vendor.agreementHistory[vendor.agreementHistory.length - 1]}`}
-                            class="mr-3 text-foreground hover:underline"
-                          >
-                            View Draft
-                          </a>
-                          <button
-                            data-vendor-id={vendor.id}
-                            class="send-baa text-foreground hover:underline"
-                          >
-                            Send
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          data-vendor-id={vendor.id}
-                          class="create-baa text-foreground hover:underline"
-                        >
-                          Create BAA
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      <!-- Upcoming Actions Widget -->
-      <div class="rounded-none bg-card p-6">
-        <h2 class="mb-4 text-lg font-semibold">Upcoming BAA Actions</h2>
-        <div class="space-y-4">
-          {mockUpcomingActions.map((action) => (
-            <div
-              class={`border-l-4 ${
-                action.priority === 'high'
-                  ? 'border-ring'
-                  : action.priority === 'medium'
-                    ? 'border-foreground/60'
-                    : 'border-border'
-              } py-2 pl-4`}
-            >
-              <div class="flex justify-between">
-                <h3 class="font-medium text-foreground">{action.name}</h3>
-                <span
-                  class={`text-xs font-medium ${
-                    action.priority === 'high'
-                      ? 'text-foreground'
-                      : action.priority === 'medium'
-                        ? 'text-foreground/80'
-                        : 'text-muted-foreground'
-                  }`}
-                >
-                  {action.priority.toUpperCase()}
-                </span>
-              </div>
-              <p class="text-sm text-muted-foreground">{action.type}</p>
-              <div class="mt-1 flex items-center justify-between">
-                <span class="text-xs text-muted-foreground">
-                  Due: {action.dueDate.toLocaleDateString()}
-                </span>
-                <button
-                  class="text-xs text-foreground hover:underline"
-                  data-action-id={action.id}
-                >
-                  View Details
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div class="mt-6">
-          <button
-            id="view-all-actions"
-            class="w-full rounded-none bg-secondary px-4 py-2 text-sm text-foreground transition-colors hover:bg-accent"
-          >
-            View All Actions
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- BAA Process & Documentation Card -->
-    <div class="mb-6 rounded-none bg-card p-6">
-      <h2 class="mb-4 text-lg font-semibold">BAA Process Documentation</h2>
+    <div class="rounded-none bg-card p-6">
+      <h2 class="mb-4 text-lg font-semibold text-foreground">
+        BAA Process Documentation
+      </h2>
       <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
         <div class="space-y-2">
           <h3 class="font-medium text-foreground">
@@ -520,77 +155,3 @@ const mockUpcomingActions = [
     </div>
   </div>
 </AdminLayout>
-
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    // Auto-submit form when status changes
-    const statusSelect = document.getElementById('status')
-    statusSelect?.addEventListener('change', () => {
-      ;(document.getElementById('search-form') as HTMLFormElement)?.submit()
-    })
-
-    // Handle search form submission
-    const searchForm = document.getElementById('search-form') as HTMLFormElement
-    searchForm?.addEventListener('submit', (e: any) => {
-      e.preventDefault()
-      searchForm.submit()
-    })
-
-    // Handle "Create New Agreement" button
-    const newAgreementBtn = document.getElementById('new-agreement-btn')
-    newAgreementBtn?.addEventListener('click', () => {
-      window.location.href = '/admin/security/baa/create'
-    })
-
-    // Handle "Create BAA" buttons
-    const createBaaButtons = document.querySelectorAll('.create-baa')
-    createBaaButtons.forEach((button) => {
-      button.addEventListener('click', (e: any) => {
-        const vendorId = (e.target as HTMLElement).getAttribute(
-          'data-vendor-id',
-        )
-        window.location.href = `/admin/security/baa/create?vendorId=${vendorId}`
-      })
-    })
-
-    // Handle "Send BAA" buttons
-    const sendBaaButtons = document.querySelectorAll('.send-baa')
-    sendBaaButtons.forEach((button) => {
-      button.addEventListener('click', (e: any) => {
-        const vendorId = (e.target as HTMLElement).getAttribute(
-          'data-vendor-id',
-        )
-        // This would normally trigger a BAA sending workflow
-        alert(`This would send the BAA to vendor ID: ${vendorId}`)
-      })
-    })
-
-    // Handle "Renew BAA" buttons
-    const renewBaaButtons = document.querySelectorAll('.renew-baa')
-    renewBaaButtons.forEach((button) => {
-      button.addEventListener('click', (e: any) => {
-        const vendorId = (e.target as HTMLElement).getAttribute(
-          'data-vendor-id',
-        )
-        window.location.href = `/admin/security/baa/renew?vendorId=${vendorId}`
-      })
-    })
-
-    // Handle "View All Actions" button
-    const viewAllActionsBtn = document.getElementById('view-all-actions')
-    viewAllActionsBtn?.addEventListener('click', () => {
-      window.location.href = '/admin/security/baa/actions'
-    })
-
-    // Handle action detail buttons
-    const actionButtons = document.querySelectorAll('[data-action-id]')
-    actionButtons.forEach((button) => {
-      button.addEventListener('click', (e: any) => {
-        const actionId = (e.target as HTMLElement).getAttribute(
-          'data-action-id',
-        )
-        alert(`This would show details for action ID: ${actionId}`)
-      })
-    })
-  })
-</script>

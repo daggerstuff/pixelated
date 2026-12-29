@@ -1,106 +1,17 @@
 ---
-import AdminLayout from '../../../../layouts/AdminLayout.astro'
-import { BusinessAssociateService } from '../../../../lib/security/baa/BusinessAssociateService'
-import { ComplianceVerificationService } from '../../../../lib/security/baa/ComplianceVerificationService'
-import {
-  BusinessAssociateType,
-  ComplianceLevel,
-  ServiceCategory,
-} from '../../../../lib/security/baa/types'
+export const prerender = false
+import AdminLayout from '@/layouts/AdminLayout.astro'
 
-// Initialize services
-const businessAssociateService = new BusinessAssociateService()
-const verificationService = new ComplianceVerificationService()
-// Get current query parameters
-const searchQuery = Astro.url.searchParams.get('searchQuery') || ''
-const type = Astro.url.searchParams.get('type') || ''
-const compliance = Astro.url.searchParams.get('compliance') || ''
-
-// Initialize with sample data if empty (for demo purposes)
-if (businessAssociateService.getAllBusinessAssociates().length === 0) {
-  // Sample business associates
-  businessAssociateService.createBusinessAssociate(
-    'Secure Health Storage Inc.',
-    BusinessAssociateType.VENDOR,
-    [ServiceCategory.DATA_STORAGE],
-    'John Smith',
-    'john@securehealth.example.com',
-    ComplianceLevel.HIPAA_CERTIFIED,
-    '555-123-4567',
-    '123 Security Ave, Dataville, CA 90210',
-    'https://securehealth.example.com',
-    'HITRUST certified cloud storage provider',
-  )
-
-  businessAssociateService.createBusinessAssociate(
-    'Analytics Partners LLC',
-    BusinessAssociateType.SERVICE_PROVIDER,
-    [ServiceCategory.ANALYTICS, ServiceCategory.DATA_PROCESSING],
-    'Sarah Johnson',
-    'sarah@analyticspartners.example.com',
-    ComplianceLevel.SELF_ATTESTED,
-    '555-987-6543',
-    '456 Data Lane, Analytics City, NY 10001',
-    'https://analyticspartners.example.com',
-    'Provides data analysis and reporting services',
-  )
-
-  businessAssociateService.createBusinessAssociate(
-    'Healthcare API Solutions',
-    BusinessAssociateType.PARTNER,
-    [ServiceCategory.TECHNICAL_SUPPORT, ServiceCategory.DATA_PROCESSING],
-    'Michael Wong',
-    'michael@hcapi.example.com',
-    ComplianceLevel.THIRD_PARTY_VERIFIED,
-    '555-567-8901',
-    '789 API Road, Integration Hills, WA 98101',
-    'https://hcapi.example.com',
-    'API integration and technical support partner',
-  )
+// AdminLayout redirects any unauthorized caller to /login, which loops for an
+// authenticated non-admin (the login page bounces signed-in users back to the
+// redirect target). Answer authenticated non-admins with a plain 403 instead.
+const user = Astro.locals.user
+if (user && user.role !== 'admin') {
+  return new Response('Forbidden: admin access required', {
+    status: 403,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  })
 }
-
-// Filter business associates based on search parameters
-const businessAssociates = businessAssociateService.searchBusinessAssociates(
-  searchQuery,
-  (type as BusinessAssociateType) || undefined,
-  (compliance as ComplianceLevel) || undefined,
-)
-
-// Generate options for select fields
-const typeOptions = Object.values(BusinessAssociateType).map((type) => ({
-  value: type,
-  label: type.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase()),
-}))
-
-const complianceOptions = Object.values(ComplianceLevel).map((level) => ({
-  value: level,
-  label: level
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase()),
-}))
-
-// Initialize verification service with default requirements if empty
-if (verificationService.getAllRequirements().length === 0) {
-  verificationService.initializeDefaultRequirements()
-}
-
-// Get compliance statistics
-const stats = {
-  total: businessAssociates.length,
-  verified: businessAssociates.filter(
-    (ba) =>
-      ba.complianceLevel !== ComplianceLevel.NOT_VERIFIED &&
-      ba.complianceLevel !== ComplianceLevel.NON_COMPLIANT,
-  ).length,
-  expiring: businessAssociateService.getExpiringCompliance().length,
-  expired: businessAssociateService.getExpiredCompliance().length,
-  noncompliant: businessAssociates.filter(
-    (ba) => ba.complianceLevel === ComplianceLevel.NON_COMPLIANT,
-  ).length,
-}
-
-// Get statistics by compliance level
-const complianceStats = businessAssociateService.getComplianceStatistics()
 ---
 
 <AdminLayout
@@ -108,425 +19,74 @@ const complianceStats = businessAssociateService.getComplianceStatistics()
   description="Manage and verify HIPAA compliance for business associates"
 >
   <div class="px-6 py-8">
-    <div class="mb-6 flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-foreground">
-        Vendor Compliance Verification
-      </h1>
-      <div class="flex space-x-3">
-        <button
-          id="add-vendor-btn"
-          class="rounded-none bg-primary px-4 py-2 text-primary-foreground transition-colors hover:bg-accent"
-        >
-          Add New Vendor
-        </button>
-        <a
-          href="/admin/security/baa/vendors/requirements"
-          class="rounded-none bg-primary px-4 py-2 text-primary-foreground transition-colors hover:bg-accent"
-        >
-          Manage Requirements
-        </a>
+    <div class="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-foreground">
+          Vendor Compliance Verification
+        </h1>
+        <p class="mt-1 text-muted-foreground">
+          Business associate directory and compliance verification status.
+        </p>
       </div>
+      <a
+        href="/admin/security/baa/vendors/requirements"
+        class="inline-flex w-fit items-center rounded-none border border-input px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+      >
+        Manage Requirements
+      </a>
     </div>
 
-    <!-- Statistics Cards -->
+    <div
+      id="vendor-directory-unavailable"
+      class="mb-6 rounded-none border border-ring bg-secondary p-5"
+    >
+      <h2 class="text-lg font-medium text-foreground">
+        Vendor records unavailable
+      </h2>
+      <p class="mt-1 text-sm text-muted-foreground">
+        No persisted vendor or compliance-verification store is configured in
+        this deployment. Vendor records cannot be listed, searched, or verified
+        here.
+      </p>
+    </div>
+
     <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <div class="rounded-none bg-card p-4">
         <h3 class="text-sm font-medium text-muted-foreground">Total Vendors</h3>
-        <p class="text-2xl font-bold text-foreground">{stats.total}</p>
+        <p class="text-2xl font-bold text-foreground">—</p>
       </div>
       <div class="rounded-none bg-card p-4">
         <h3 class="text-sm font-medium text-muted-foreground">
           Verified Vendors
         </h3>
-        <p class="text-2xl font-bold text-muted-foreground">{stats.verified}</p>
+        <p class="text-2xl font-bold text-foreground">—</p>
       </div>
       <div class="rounded-none bg-card p-4">
         <h3 class="text-sm font-medium text-muted-foreground">Expiring Soon</h3>
-        <p class="text-2xl font-bold text-foreground">{stats.expiring}</p>
+        <p class="text-2xl font-bold text-foreground">—</p>
       </div>
       <div class="rounded-none bg-card p-4">
         <h3 class="text-sm font-medium text-muted-foreground">Expired</h3>
-        <p class="text-2xl font-bold text-foreground">{stats.expired}</p>
+        <p class="text-2xl font-bold text-foreground">—</p>
       </div>
       <div class="rounded-none bg-card p-4">
         <h3 class="text-sm font-medium text-muted-foreground">Non-Compliant</h3>
-        <p class="text-2xl font-bold font-semibold text-foreground">
-          {stats.noncompliant}
-        </p>
+        <p class="text-2xl font-bold text-foreground">—</p>
       </div>
     </div>
 
-    <!-- Search and Filter -->
-    <div class="mb-6 rounded-none bg-card p-6">
-      <h2 class="mb-4 text-lg font-semibold">Search and Filter Vendors</h2>
-      <form id="search-form" class="grid grid-cols-1 gap-4 md:grid-cols-4">
-        <div>
-          <label
-            for="searchQuery"
-            class="mb-1 block text-sm font-medium text-foreground"
-          >
-            Search
-          </label>
-          <input
-            type="text"
-            id="searchQuery"
-            name="searchQuery"
-            value={searchQuery}
-            placeholder="Vendor name or contact"
-            class="w-full rounded-none border border-input px-3 py-2 focus:border-ring focus:outline-none focus:ring-ring"
-          />
-        </div>
-        <div>
-          <label
-            for="type"
-            class="mb-1 block text-sm font-medium text-foreground"
-          >
-            Vendor Type
-          </label>
-          <select
-            id="type"
-            name="type"
-            class="w-full rounded-none border border-input px-3 py-2 focus:border-ring focus:outline-none focus:ring-ring"
-          >
-            <option value="">All Types</option>
-            {typeOptions.map((option) => (
-              <option value={option.value} selected={type === option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label
-            for="compliance"
-            class="mb-1 block text-sm font-medium text-foreground"
-          >
-            Compliance Level
-          </label>
-          <select
-            id="compliance"
-            name="compliance"
-            class="w-full rounded-none border border-input px-3 py-2 focus:border-ring focus:outline-none focus:ring-ring"
-          >
-            <option value="">All Levels</option>
-            {complianceOptions.map((option) => (
-              <option
-                value={option.value}
-                selected={compliance === option.value}
-              >
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div class="flex items-end">
-          <button
-            type="submit"
-            class="w-full rounded-none bg-primary px-4 py-2 text-primary-foreground transition-colors hover:bg-accent"
-          >
-            Apply Filters
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <!-- Vendors Table -->
-    <div class="mb-8 overflow-hidden rounded-none bg-card">
+    <div class="overflow-hidden rounded-none bg-card">
       <div class="border-b border-border px-6 py-4">
-        <h2 class="text-lg font-semibold">Business Associates / Vendors</h2>
+        <h2 class="text-lg font-semibold text-foreground">
+          Business Associates / Vendors
+        </h2>
       </div>
-
-      {businessAssociates.length === 0 ? (
-        <div class="p-6 text-center text-muted-foreground">
-          No vendors match your search criteria. Try adjusting your filters or
-          add a new vendor.
-        </div>
-      ) : (
-        <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-border">
-            <thead class="bg-secondary">
-              <tr>
-                <th
-                  scope="col"
-                  class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                >
-                  Name
-                </th>
-                <th
-                  scope="col"
-                  class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                >
-                  Type
-                </th>
-                <th
-                  scope="col"
-                  class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                >
-                  Contact
-                </th>
-                <th
-                  scope="col"
-                  class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                >
-                  Compliance Status
-                </th>
-                <th
-                  scope="col"
-                  class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                >
-                  Last Verified
-                </th>
-                <th
-                  scope="col"
-                  class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                >
-                  Active BAA
-                </th>
-                <th
-                  scope="col"
-                  class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                >
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-border bg-card">
-              {businessAssociates.map((vendor) => (
-                <tr>
-                  <td class="whitespace-nowrap px-6 py-4">
-                    <div class="text-sm font-medium text-foreground">
-                      {vendor.name}
-                    </div>
-                    {vendor.website && (
-                      <div class="text-sm text-muted-foreground">
-                        <a
-                          href={vendor.website}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="text-foreground hover:underline"
-                        >
-                          {vendor.website.replace(/^https?:\/\//, '')}
-                        </a>
-                      </div>
-                    )}
-                  </td>
-                  <td class="whitespace-nowrap px-6 py-4">
-                    <span class="inline-flex items-center rounded-none border border-input bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                      {vendor.type.replace(/_/g, ' ')}
-                    </span>
-                  </td>
-                  <td class="whitespace-nowrap px-6 py-4">
-                    <div class="text-sm text-foreground">
-                      {vendor.contactName}
-                    </div>
-                    <div class="text-sm text-muted-foreground">
-                      {vendor.contactEmail}
-                    </div>
-                    {vendor.contactPhone && (
-                      <div class="text-sm text-muted-foreground">
-                        {vendor.contactPhone}
-                      </div>
-                    )}
-                  </td>
-                  <td class="whitespace-nowrap px-6 py-4">
-                    {(() => {
-                      switch (vendor.complianceLevel) {
-                        case ComplianceLevel.HIPAA_CERTIFIED:
-                          return (
-                            <span class="inline-flex items-center rounded-none border border-input bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                              HIPAA Certified
-                            </span>
-                          )
-                        case ComplianceLevel.THIRD_PARTY_VERIFIED:
-                          return (
-                            <span class="inline-flex items-center rounded-none border border-input bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
-                              Third Party Verified
-                            </span>
-                          )
-                        case ComplianceLevel.SELF_ATTESTED:
-                          return (
-                            <span class="inline-flex items-center rounded-none border border-ring bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
-                              Self Attested
-                            </span>
-                          )
-                        case ComplianceLevel.NON_COMPLIANT:
-                          return (
-                            <span class="inline-flex items-center rounded-none bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-                              Non Compliant
-                            </span>
-                          )
-                        default:
-                          return (
-                            <span class="inline-flex items-center rounded-none bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
-                              Not Verified
-                            </span>
-                          )
-                      }
-                    })()}
-                  </td>
-                  <td class="whitespace-nowrap px-6 py-4 text-sm text-muted-foreground">
-                    {vendor.complianceVerificationDate ? (
-                      <>
-                        {new Date(
-                          vendor.complianceVerificationDate,
-                        ).toLocaleDateString()}
-                        {vendor.complianceExpiryDate && (
-                          <div class="text-xs text-muted-foreground">
-                            Expires:{' '}
-                            {new Date(
-                              vendor.complianceExpiryDate,
-                            ).toLocaleDateString()}
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <span>Not verified</span>
-                    )}
-                  </td>
-                  <td class="whitespace-nowrap px-6 py-4 text-sm text-muted-foreground">
-                    {vendor.activeAgreementId ? (
-                      <span class="inline-flex items-center rounded-none border border-input bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                        Active
-                      </span>
-                    ) : (
-                      <span class="inline-flex items-center rounded-none bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
-                        None
-                      </span>
-                    )}
-                  </td>
-                  <td class="whitespace-nowrap px-6 py-4 text-sm font-medium">
-                    <a
-                      href={`/admin/security/baa/vendors/${vendor.id}`}
-                      class="mr-3 text-foreground hover:underline"
-                    >
-                      View
-                    </a>
-                    <a
-                      href={`/admin/security/baa/vendors/${vendor.id}/verify`}
-                      class="mr-3 text-muted-foreground hover:text-foreground"
-                    >
-                      Verify
-                    </a>
-                    <a
-                      href={`/admin/security/baa/vendors/${vendor.id}/edit`}
-                      class="mr-3 text-foreground hover:underline"
-                    >
-                      Edit
-                    </a>
-                    <button
-                      data-vendor-id={vendor.id}
-                      class="delete-vendor font-semibold text-foreground hover:text-foreground"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-
-    <!-- Compliance Levels Legend -->
-    <div class="mb-8 rounded-none bg-card p-6">
-      <h2 class="mb-4 text-lg font-semibold">Compliance Levels</h2>
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
-        <div class="flex items-center">
-          <span class="mr-2 inline-block h-4 w-4 rounded-none border border-input bg-secondary"></span>
-          <div>
-            <div class="text-sm font-medium">HIPAA Certified</div>
-            <div class="text-xs text-muted-foreground">
-              {complianceStats[ComplianceLevel.HIPAA_CERTIFIED]} vendors
-            </div>
-          </div>
-        </div>
-        <div class="flex items-center">
-          <span class="mr-2 inline-block h-4 w-4 rounded-none bg-primary"></span>
-          <div>
-            <div class="text-sm font-medium">Third Party Verified</div>
-            <div class="text-xs text-muted-foreground">
-              {complianceStats[ComplianceLevel.THIRD_PARTY_VERIFIED]} vendors
-            </div>
-          </div>
-        </div>
-        <div class="flex items-center">
-          <span class="mr-2 inline-block h-4 w-4 rounded-none bg-accent"></span>
-          <div>
-            <div class="text-sm font-medium">Self Attested</div>
-            <div class="text-xs text-muted-foreground">
-              {complianceStats[ComplianceLevel.SELF_ATTESTED]} vendors
-            </div>
-          </div>
-        </div>
-        <div class="flex items-center">
-          <span class="mr-2 inline-block h-4 w-4 rounded-none bg-secondary"></span>
-          <div>
-            <div class="text-sm font-medium">Not Verified</div>
-            <div class="text-xs text-muted-foreground">
-              {complianceStats[ComplianceLevel.NOT_VERIFIED]} vendors
-            </div>
-          </div>
-        </div>
-        <div class="flex items-center">
-          <span class="mr-2 inline-block h-4 w-4 rounded-none bg-primary"></span>
-          <div>
-            <div class="text-sm font-medium">Non Compliant</div>
-            <div class="text-xs text-muted-foreground">
-              {complianceStats[ComplianceLevel.NON_COMPLIANT]} vendors
-            </div>
-          </div>
-        </div>
+      <div
+        id="vendor-directory-empty"
+        class="p-6 text-sm text-muted-foreground"
+      >
+        No vendor records are stored in this deployment.
       </div>
     </div>
   </div>
 </AdminLayout>
-
-<script>
-  // Initialize interactive elements
-  document.addEventListener('DOMContentLoaded', () => {
-    // Handle add vendor button
-    const addVendorBtn = document.getElementById('add-vendor-btn')
-    if (addVendorBtn) {
-      addVendorBtn.addEventListener('click', () => {
-        window.location.href = '/admin/security/baa/vendors/new'
-      })
-    }
-
-    // Handle delete vendor buttons
-    const deleteButtons = document.querySelectorAll('.delete-vendor')
-    deleteButtons.forEach((button) => {
-      button.addEventListener('click', (e: any) => {
-        const vendorId = (e.target as HTMLElement).getAttribute(
-          'data-vendor-id',
-        )
-        if (
-          vendorId &&
-          confirm(
-            'Are you sure you want to delete this vendor? This action cannot be undone.',
-          )
-        ) {
-          // In a real implementation, this would make an API call to delete the vendor
-          console.log(`Delete vendor ${vendorId}`)
-          // Then redirect or refresh the page
-          window.location.reload()
-        }
-      })
-    })
-
-    // Auto-submit form when filters change
-    const typeSelect = document.getElementById('type')
-    const complianceSelect = document.getElementById('compliance')
-    const searchForm = document.getElementById(
-      'search-form',
-    ) as HTMLFormElement | null
-
-    typeSelect?.addEventListener('change', () => {
-      searchForm?.submit()
-    })
-
-    complianceSelect?.addEventListener('change', () => {
-      searchForm?.submit()
-    })
-  })
-</script>
