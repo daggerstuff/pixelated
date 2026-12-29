@@ -36,6 +36,7 @@ def measure(
         start = time.monotonic()
         status: int | None = None
         answer: dict[str, str] | None = None
+        error: str | None = None
         try:
             with urlopen(req, timeout=15) as response:
                 status = response.status
@@ -44,12 +45,13 @@ def measure(
         except HTTPError as exc:
             status = exc.code
             exc.close()
-        except OSError, ValueError:
-            pass
+        except (OSError, ValueError) as exc:
+            error = type(exc).__name__
         elapsed = time.monotonic() - start
         return {
             "status": status,
             "answer": answer,
+            "error": error,
             "feedback_seconds": elapsed,
             "state": "matched" if status == 200 and answer == EXPECTED and elapsed <= BUDGET_SECONDS else "failed",
         }
@@ -70,6 +72,7 @@ def measure(
                     "requests": len(rows),
                     "matched": sum(row["state"] == "matched" for row in rows),
                     "statuses": dict(Counter(str(row["status"]) for row in rows)),
+                    "errors": dict(Counter(row["error"] for row in rows if row["error"])),
                     "p95_seconds": durations[ceil(0.95 * len(rows)) - 1],
                     "p99_seconds": durations[ceil(0.99 * len(rows)) - 1],
                 }
@@ -132,11 +135,20 @@ def main() -> int:
     try:
         start = time.monotonic()
         if not args.fixture:
+            ai_root = Path(__file__).resolve().parents[2] / "ai"
             child = subprocess.Popen(
                 [sys.executable, "-m", "inference.api.coach_local"],
-                env=dict(os.environ, COACH_LOCAL_KEY=key, HF_HUB_OFFLINE="1", WANDB_MODE="offline"),
+                cwd=ai_root,
+                env=dict(
+                    os.environ,
+                    COACH_LOCAL_KEY=key,
+                    HF_HUB_OFFLINE="1",
+                    WANDB_MODE="offline",
+                    PYTHONPATH=str(ai_root),
+                ),
             )
-        wait_ready(release, key, child, start)
+        if child is not None:
+            wait_ready(release, key, child, start)
         if child is not None:
             receipt["startup_seconds"] = time.monotonic() - start
         receipt["state"] = "ready"
