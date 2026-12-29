@@ -174,6 +174,23 @@ def test_truncated_protocol_id_does_not_unlock_the_latch(tmp_path: Path) -> None
     assert "NO-GO" in result.stderr
 
 
+def test_malformed_gates_rejected(tmp_path: Path) -> None:
+    result = record(valid(), tmp_path, {"external_interactive": "NO-GO", "gates": None})
+    assert result.returncode == 1
+    assert "gates.confirmation must be a JSON object" in result.stderr
+
+
+def test_unknown_interactive_state_rejected(tmp_path: Path) -> None:
+    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
+    ledger["external_interactive"] = "MAYBE"
+    ledger["gates"]["confirmation"]["protocol_reference"] = (
+        f"confirmation-protocol-2026-12-29: {valid()['protocol_id']} signed and transcribed"
+    )
+    result = record(valid(), tmp_path, ledger)
+    assert result.returncode == 1
+    assert "NO-GO" in result.stderr
+
+
 def test_duplicate_key() -> None:
     raw = json.dumps(valid())
     raw = raw[:-1] + ', "protocol_id": "confirm-proto-2026-12-27-01"}'

@@ -2,7 +2,7 @@
 BEGIN;
 UPDATE sessions
    SET context = (context - 'practice')
-                 || jsonb_build_object('synthetic', true)
+                 || jsonb_build_object('synthetic', context -> 'practice')
  WHERE context ? 'practice';
 
 DO $$ BEGIN

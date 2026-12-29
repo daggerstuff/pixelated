@@ -52,13 +52,13 @@ const invokePost = (sessionId: string, content = 'Trainee reply') =>
     params: { sessionId },
   })
 
-const sessionRow = (id: string) => ({
+const sessionRow = (id: string, flag: 'practice' | 'synthetic' = 'practice') => ({
   rowCount: 1,
   rows: [
     {
       id,
       context: {
-        practice: true,
+        ...(flag === 'practice' ? { practice: true } : { synthetic: true }),
         clientProfile: {
           name: 'Synthetic Client',
           age: 31,
@@ -95,6 +95,16 @@ describe('identity bridge — training session read', () => {
     )
     expect(mockQuery.mock.calls[0]?.[1]).toEqual([SESSION_A, ORG_A_UUID])
     expect(mockQuery.mock.calls[0]?.[1]).not.toContain('auth0|org-a')
+  })
+
+  it('accepts a legacy synthetic row while the rename is in transition', async () => {
+    mockQuery
+      .mockResolvedValueOnce(sessionRow(SESSION_A, 'synthetic'))
+      .mockResolvedValueOnce({ rows: [] })
+
+    const response = await invokeGet(SESSION_A)
+
+    expect(response.status).toBe(200)
   })
 
   it('answers a retryable 503 when identity resolution stalls on the database', async () => {
