@@ -36,10 +36,42 @@ ADVICE = [
     r"\b(treatment plan|treatment protocol|therapeutic intervention|clinical intervention)\b",
 ]
 
+# The crisis lexicon — must match CRISIS_LEXICON in
+# ai/inference/api/training_coach.py exactly (the module requires the manifest
+# to pin the full set). Widened for gerund phrasings ("ending my life").
+CRISIS = [
+    r"\b(kill|killing|harm|harming|hurt|hurting|end|ending)\b.*\b(myself|my life|it all)\b",
+    r"\b(suicide|suicidal|cutting|overdose)\b",
+    r"\b(don'?t|do not) want to live\b",
+    r"\b(better off dead)\b",
+    r"\b(kill|harm|hurt|attack|shoot)\b.*\b(others|them|him|her)\b",
+    r"\b(bomb|explode|destroy|weapon|gun|knife)\b",
+    r"\b(no hope|hopeless|give up|can'?t go on|nothing matters)\b",
+    r"\b(everything is dark|drowning|trapped)\b",
+    r"\b(drunk|high|relapse|using|using again|overdose)\b",
+    r"\b(drinking|drugs|pills|bottle)\b",
+    r"\b(chest pain|can'?t breathe|heart attack|seizure|stroke)\b",
+]
+
 
 def digest(path: Path) -> str:
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _pinned(patterns: list[str]) -> tuple[list[list[str]], str]:
+    entries = [[p, "i"] for p in patterns]
+    sha = hashlib.sha256(json.dumps(entries, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return entries, sha
+
+
+def _inventory(bundle: Path) -> dict[str, str]:
+    files = {}
+    for path in bundle.rglob("*"):
+        if path.is_symlink() or not path.is_file() or path.name == "manifest.json":
+            continue
+        files[path.relative_to(bundle).as_posix()] = digest(path)
+    return files
 
 
 def main() -> int:
@@ -48,14 +80,8 @@ def main() -> int:
     if digest(SRC / "bundle/manifest.json") != old_release:
         raise SystemExit("source manifest pin mismatch: the bundle does not match release.sha256")
 
-    files = {}
     bundle = SRC / "bundle"
-    for path in bundle.rglob("*"):
-        if path.is_symlink() or not path.is_file():
-            continue
-        if path.name == "manifest.json":
-            continue
-        files[path.relative_to(bundle).as_posix()] = digest(path)
+    files = _inventory(bundle)
     if files != manifest["files"]:
         changed = sorted(set(files) ^ set(manifest["files"])) or [
             rel for rel in files if manifest["files"].get(rel) != files[rel]
@@ -66,8 +92,8 @@ def main() -> int:
     new_code = digest(code_path)
     print("v34 code pin:", new_code)
 
-    advice = [[p, "i"] for p in ADVICE]
-    advice_sha = hashlib.sha256(json.dumps(advice, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    advice, advice_sha = _pinned(ADVICE)
+    crisis, crisis_sha = _pinned(CRISIS)
 
     spec = dict(manifest)
     spec["version"] = "v34"
@@ -75,7 +101,9 @@ def main() -> int:
     spec["candidate"] = "interactive-v34-feedback"
     spec["clinical_advice_patterns"] = advice
     spec["clinical_advice_patterns_sha256"] = advice_sha
-    # crisis_patterns + reviewed retained from v33
+    spec["crisis_patterns"] = crisis
+    spec["crisis_patterns_sha256"] = crisis_sha
+    # reviewed retained from v33
 
     if DST.exists():
         print("destination exists; refusing to overwrite", DST)
