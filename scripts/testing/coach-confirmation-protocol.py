@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-EXPECTED_RELEASE = "e71967dd4dcd9be101ff2d78c259dddfd5628ed8a497dfa5e7cd710a18cc105d"
+EXPECTED_RELEASE = "7b62ede92d6f26ffec5f54045723ea9645105039769db1b0c83d9784c3bcb0cd"
 EXPECTED_CANDIDATE = "interactive-v33-freeform"
 SIGNERS = ("clinical_lead", "methodologist")
 SIGNER_FIELDS = ("name", "role", "signature")
