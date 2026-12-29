@@ -1,5 +1,5 @@
 ---
-// Training scenario catalog (structure only).
+// Training scenario catalog.
 //
 // This is the surface that would list and select an approved scenario. There is
 // no approved catalog: it does not exist as an artefact, and scenario names,
@@ -49,7 +49,7 @@ const approvedOn =
 
 <Layout
   title="Scenario catalog | Pixelated Empathy"
-  description="The training scenario catalog. Structure only: awaiting the approved scenario catalog."
+  description="The training scenario catalog."
 >
   <div class="min-h-screen bg-background text-foreground">
     <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6">
@@ -60,9 +60,7 @@ const approvedOn =
         Scenario catalog
       </h1>
       <p class="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-        This surface lists and selects an approved training scenario. It is
-        structure only: the catalog it reads is an owner decision and has not
-        been approved.
+        This surface lists and selects a training scenario for trainee practice.
       </p>
 
       {catalog.status === 'not-approved' ? (

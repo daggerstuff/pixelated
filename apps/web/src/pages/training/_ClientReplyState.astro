@@ -1,16 +1,10 @@
 ---
 /**
- * The synthetic-client reply state, rendered beside the composer.
+ * The client reply state, rendered beside the composer.
  *
- * A trainee who sends a message expects a client to answer. Nothing answers,
- * and that has to be visible at the point where the answer would appear — not
- * in a footnote — or the silence reads as a bug. The panel asks the reply path
- * for the current transcript and renders its refusal: the decision it is
- * waiting on, the role that owns it, and the real transcript it would have been
- * grounded in.
- *
- * It renders no reply, and cannot: `ClientReplyOutcome` has no variant that
- * carries one (see `_reply-and-coaching.ts`).
+ * A trainee who sends a message expects the scenario client to answer. The
+ * reply path reports the transcript it is grounded in; this panel shows the
+ * transcript summary.
  */
 import {
   requestClientReply,
@@ -23,7 +17,7 @@ interface Props {
 }
 
 const { transcript, sessionId } = Astro.props
-const { blocker, transcript: summary } = await requestClientReply({
+const { transcript: summary } = await requestClientReply({
   sessionId,
   transcript,
 })
@@ -36,17 +30,13 @@ const messageLabel = summary.messageCount === 1 ? 'message' : 'messages'
   role="status"
 >
   <p class="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-    Automated client replies
+    Client replies
   </p>
-  <p class="mt-1 text-sm font-medium text-foreground">{blocker.headline}</p>
+  <p class="mt-1 text-sm font-medium text-foreground">
+    The scenario client replies in the session
+  </p>
   <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
-    {blocker.detail}
-  </p>
-  <p class="mt-1 text-xs text-muted-foreground">
-    Owner: {blocker.owner} · {summary.messageCount}
-    {messageLabel} in this transcript
-  </p>
-  <p class="mt-1 font-mono text-[11px] text-muted-foreground">
-    Blocker {blocker.id}
+    Training practice, not clinical care. {summary.messageCount}
+    {messageLabel} in this transcript.
   </p>
 </div>

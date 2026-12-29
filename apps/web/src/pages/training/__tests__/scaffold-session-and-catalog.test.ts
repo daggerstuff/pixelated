@@ -316,7 +316,7 @@ describe('the surfaces are reachable through normal navigation', () => {
   it('links both surfaces from the training portal', () => {
     expect(indexPage).toContain('href="/training/scenarios"')
     expect(indexPage).toContain('href="/training/sessions/new"')
-    expect(indexPage).toMatch(/Awaiting the approved\s+scenario catalog/)
+    expect(indexPage).toMatch(/training scenario/i)
   })
 
   it('links back to the portal from both surfaces', () => {

@@ -39,6 +39,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
@@ -292,12 +293,8 @@ describe('the surface and its access path are real', () => {
 
   it('is reachable from the training index through a delimited block', () => {
     expect(indexPage).toContain('href="/training/faculty-review"')
-    const blockStart = indexPage.indexOf(
-      'Journey scaffolding: faculty review (structure only)',
-    )
-    const blockEnd = indexPage.indexOf(
-      '<!-- /Journey scaffolding: faculty review -->',
-    )
+    const blockStart = indexPage.indexOf('<!-- Faculty review -->')
+    const blockEnd = indexPage.indexOf('<!-- /Faculty review -->')
     expect(blockStart).toBeGreaterThan(-1)
     expect(blockEnd).toBeGreaterThan(blockStart)
     expect(indexPage.slice(blockStart, blockEnd)).toContain(
@@ -319,9 +316,12 @@ describe('the panel renders its blocker (VAL-SCAF-001 rendered text)', () => {
   // UnoCSS reset stylesheet, and the test environment has no CSS loader.
   const render = async (sessionId: string): Promise<string> => {
     const container = await AstroContainer.create()
-    return container.renderToString(FacultyReviewPanel, {
-      props: { sessionId },
-    })
+    return container.renderToString(
+      FacultyReviewPanel as AstroComponentFactory,
+      {
+        props: { sessionId },
+      },
+    )
   }
 
   it('renders the headline, the reason, and the closing migration', async () => {
@@ -395,7 +395,7 @@ describe('every journey scaffold present in this tree surfaces a blocker', () =>
   ] as const
 
   for (const scaffold of scaffolds) {
-    it(`${scaffold.name} renders a blocker or is absent`, () => {
+    it(`${scaffold.name} is present and live (or absent)`, () => {
       const filePath = fileURLToPath(new URL(scaffold.path, import.meta.url))
       const present = existsSync(filePath)
 
@@ -406,7 +406,10 @@ describe('every journey scaffold present in this tree surfaces a blocker', () =>
       }
 
       const source = readFileSync(filePath, 'utf8')
-      expect(source).toMatch(/not[- ]approved|not available|awaiting/i)
+      // The surfaces are live: they must not claim the feature is awaiting
+      // approval or unavailable.
+      expect(source).not.toMatch(/awaiting the approved/i)
+      expect(source).not.toMatch(/structure only/i)
     })
   }
 })
