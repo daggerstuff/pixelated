@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-EXPECTED_RELEASE = "cc27e9d505241322a027bbf1f07b228adbfc19506de162039be87411cf1450ef"
+EXPECTED_RELEASE = "e71967dd4dcd9be101ff2d78c259dddfd5628ed8a497dfa5e7cd710a18cc105d"
 EXPECTED_CANDIDATE = "interactive-v33-freeform"
 STAGES = ("isolated_staff_rehearsal", "faculty_only_preview", "allowlisted_pilot_cohort", "expansion")
 PILOT_WINDOW_START = date(2026, 12, 28)
