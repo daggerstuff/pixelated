@@ -1,0 +1,19 @@
+.github/workflows/migration-validation.yml
+  s_7d559fa6828146::t_06f6b522000206 4-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3b7a0badd62843a32aca95fa7751ed0d979667bb",
+  "prompts": {},
+  "sessions": {
+    "s_7d559fa6828146": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "1bb942d5-0f4b-443a-8059-e647db20ceaf",
+        "model": "custom:9Router-cf-deepseek-v4.1-flash-1214"
+      },
+      "human_author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
