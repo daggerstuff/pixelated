@@ -1,11 +1,10 @@
 name: Migration Validation
 
 on:
+  # No path filter on pull_request: "Validate Migrations" is a required status
+  # check on staging, and a path-filtered workflow never reports for PRs that
+  # don't touch db/**, leaving them blocked forever. Keep the filter on push.
   pull_request:
-    paths:
-      - 'db/**'
-      - 'scripts/devops/validate-migrations.sh'
-      - '.github/workflows/migration-validation.yml'
   push:
     branches:
       - main
