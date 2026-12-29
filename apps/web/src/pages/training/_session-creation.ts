@@ -6,13 +6,10 @@
  * and the scenario the trainee selected and returns the decisions that still
  * stand between the request and a `sessions` row. It never writes.
  *
- * The write is deliberately absent, not forgotten. A training session is a
- * `sessions` row with `session_type='training'` and a `context.clientProfile`
- * that `lib/services/training/session-api.ts` requires (name, age, gender,
- * personality type, presenting problem) plus `context.difficultyLevel`. Those
- * values come from an approved scenario, and mapping a scenario onto them is a
- * product decision that has not been made. Inventing values would put authored
- * clinical content behind a working-looking control.
+ * The approved catalog supplies each scenario's client profile, difficulty, and
+ * opening client turn, so there is no unconditional scenario-to-session
+ * template blocker. The plan clears once the catalog loads as approved and the
+ * selected scenario exists in it.
  *
  * Lives beside the pages rather than in `lib/` because the granted area is
  * `apps/web/src/pages/training/**`; the leading underscore keeps Astro's router
@@ -21,7 +18,6 @@
 import {
   SCENARIO_CATALOG_BLOCKER,
   SCENARIO_NOT_SELECTED_BLOCKER,
-  SCENARIO_SESSION_TEMPLATE_BLOCKER,
   type ScaffoldBlocker,
 } from './_scaffold-blockers'
 import type {
@@ -30,10 +26,10 @@ import type {
 } from './_scenario-catalog'
 
 /** What the creation path decided for one request. */
-export interface SessionCreationPlan {
+interface SessionCreationPlan {
   /**
    * Every decision that still blocks the write, in the order a reader should
-   * consider them. An empty list would mean the request may proceed.
+   * consider them. An empty list means the request may proceed.
    */
   readonly blockers: readonly ScaffoldBlocker[]
   /** The selected scenario, when the approved catalog contains it. */
@@ -44,8 +40,7 @@ export interface SessionCreationPlan {
  * Decide whether a request may create a training session.
  *
  * Pure: it reads the catalog snapshot it is given and returns blockers. It has
- * no database access, which is what makes the scaffold safe to expose while the
- * content is unapproved.
+ * no database access.
  */
 export const planTrainingSessionCreation = (
   catalog: ScenarioCatalogSnapshot,
@@ -58,14 +53,14 @@ export const planTrainingSessionCreation = (
   }
 
   const scenario =
-    catalog.scenarios.find((candidate) => candidate.id === scenarioId) ?? null
+    catalog.status === 'approved'
+      ? (catalog.scenarios.find((candidate) => candidate.id === scenarioId) ??
+        null)
+      : null
 
   if (catalog.status === 'approved' && scenario === null) {
     blockers.push(SCENARIO_NOT_SELECTED_BLOCKER)
   }
-
-  // Present in every state until the product owner records the mapping.
-  blockers.push(SCENARIO_SESSION_TEMPLATE_BLOCKER)
 
   return { blockers, scenario }
 }

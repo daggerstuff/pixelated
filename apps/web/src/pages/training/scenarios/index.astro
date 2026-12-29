@@ -1,15 +1,14 @@
 ---
-// Training scenario catalog (structure only).
+// Training scenario catalog.
 //
-// This is the surface that would list and select an approved scenario. There is
-// no approved catalog: it does not exist as an artefact, and scenario names,
-// vignettes, difficulty levels, and learning objectives are an owner decision.
-// The page therefore renders the loader's explicit `not-approved` state instead
-// of a list, and renders rows only from a catalog the owner has approved.
+// Lists the approved synthetic training scenarios from the catalog v2 artifact
+// (`apps/web/src/data/scenarios/catalog.v2.json`). The loader validates the
+// artifact and fails closed: a malformed or unapproved catalog renders the
+// explicit `not-approved` blocker instead of a partial list.
 //
-// The data seam is `../_scenario-catalog.ts`, which validates the artefact and
-// fails closed. The authored scenario list in `src/data/scenarios.ts` is not an
-// approval and is deliberately not consumed here.
+// The data seam is `../_scenario-catalog.ts`. The legacy authored list in
+// `src/data/scenarios.ts` is not the approved catalog and is deliberately not
+// consumed here.
 
 import Layout from '@/layouts/Layout.astro'
 import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
@@ -49,7 +48,7 @@ const approvedOn =
 
 <Layout
   title="Scenario catalog | Pixelated Empathy"
-  description="The training scenario catalog. Structure only: awaiting the approved scenario catalog."
+  description="Approved synthetic training scenarios for educational practice."
 >
   <div class="min-h-screen bg-background text-foreground">
     <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6">
@@ -60,9 +59,8 @@ const approvedOn =
         Scenario catalog
       </h1>
       <p class="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-        This surface lists and selects an approved training scenario. It is
-        structure only: the catalog it reads is an owner decision and has not
-        been approved.
+        This surface lists the approved synthetic training scenarios. Every
+        client and situation here is fictional and authored for practice only.
       </p>
 
       {catalog.status === 'not-approved' ? (
@@ -98,8 +96,17 @@ const approvedOn =
             Approved catalog
           </h2>
           <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Approved {approvedOn}. Entries below are the owner's, not this
-            repository's.
+            Approved {approvedOn}. Catalog version {catalog.approval.version} ·
+            rubric {catalog.approval.rubricVersion}.
+          </p>
+          <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Scope: {catalog.approval.scope}
+          </p>
+          <p
+            class="mt-4 border-l border-border pl-4 text-sm leading-relaxed text-muted-foreground"
+            role="note"
+          >
+            {catalog.disclaimer}
           </p>
         </section>
       )}
@@ -115,10 +122,21 @@ const approvedOn =
         {catalog.scenarios.length > 0 ? (
           <ul class="mt-4 divide-y divide-border border border-border bg-card">
             {catalog.scenarios.map((scenario) => (
-              <li class="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                <span class="text-sm font-medium text-foreground">
-                  {scenario.label}
-                </span>
+              <li class="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between">
+                <div class="max-w-2xl">
+                  <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                    {scenario.difficulty}
+                  </p>
+                  <h3 class="mt-1 text-base font-semibold text-foreground">
+                    {scenario.title}
+                  </h3>
+                  <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {scenario.description}
+                  </p>
+                  <p class="mt-2 text-xs leading-relaxed text-muted-foreground">
+                    {scenario.disclaimer}
+                  </p>
+                </div>
                 <a
                   href={`/training/sessions/new?scenario=${encodeURIComponent(scenario.id)}`}
                   class="inline-flex min-h-[44px] items-center justify-center border border-border bg-secondary px-6 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -133,8 +151,8 @@ const approvedOn =
             class="mt-4 border border-border bg-card p-6 text-sm leading-relaxed text-muted-foreground"
             role="status"
           >
-            No approved scenarios are listed. Nothing appears here until the
-            clinical content owner approves a catalog.
+            No approved scenarios are listed. Nothing appears here until a valid
+            synthetic training catalog loads.
           </p>
         )}
       </section>

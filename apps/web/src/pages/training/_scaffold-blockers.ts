@@ -1,13 +1,14 @@
 /**
- * The product decisions the training-journey scaffolding is waiting on.
+ * The blocking states the training-journey surfaces still render.
  *
- * The 2026-11-11 grant allows the journey surfaces to be built as structure and
- * forbids authoring the content they depend on. A blocker is therefore part of
- * the surface, not a footnote: every content-dependent element renders one, and
- * none of them may invent the thing it names.
+ * The catalog v2 artifact now supplies the three synthetic training scenarios,
+ * including each scenario's client profile and opening client turn, so the
+ * scenario-to-session template is no longer an owner decision and has no
+ * unconditional blocker. What remains are request-state refusals: the catalog
+ * failed closed, or no approved scenario was selected.
  *
  * Owners are roles, not people. A role survives staff changes, and it is what a
- * reviewer of this scaffold needs in order to know who unblocks it.
+ * reviewer of this surface needs in order to know who unblocks it.
  *
  * Lives beside the pages rather than in `lib/` because the granted area is
  * `apps/web/src/pages/training/**`; the leading underscore keeps Astro's router
@@ -25,36 +26,19 @@ export interface ScaffoldBlocker {
 }
 
 /**
- * There is no approved scenario catalog.
+ * The catalog artifact failed closed.
  *
  * `apps/web/src/data/scenarios.ts` holds an authored list of clinical scenarios
- * that the simulator consumes. It is not an approval, and it is deliberately
- * not read by the catalog surface: presenting it as "the catalog" would ship
- * unapproved clinical content behind a working-looking list.
+ * that the simulator consumes. It is not the approved catalog and is
+ * deliberately not read by this surface: presenting it as "the catalog" would
+ * ship unapproved clinical content behind a working-looking list.
  */
 export const SCENARIO_CATALOG_BLOCKER: ScaffoldBlocker = {
   id: 'scenario-catalog-not-approved',
   owner: 'Clinical content owner',
-  headline: 'Awaiting the approved scenario catalog',
+  headline: 'The approved scenario catalog could not be loaded',
   detail:
-    "No approved scenario catalog exists as an artefact. Scenario names, clinical vignettes, difficulty levels, and learning objectives are the clinical content owner's decision, so this surface deliberately lists none of them.",
-}
-
-/**
- * Even with an approved catalog, a scenario is not yet a session.
- *
- * The training session read path (`lib/services/training/session-api.ts`)
- * requires `context.clientProfile` (name, age, gender, personality type,
- * presenting problem) and `context.difficultyLevel` before it will return a
- * session. Turning an approved scenario into those values is a product
- * decision, so the creation path stops before it writes anything.
- */
-export const SCENARIO_SESSION_TEMPLATE_BLOCKER: ScaffoldBlocker = {
-  id: 'scenario-session-template-not-approved',
-  owner: 'Product owner',
-  headline: 'Awaiting the approved scenario-to-session template',
-  detail:
-    'A training session needs the client profile the session read path requires, plus a difficulty level. Mapping an approved scenario onto those fields is a product decision, so session creation stops before it writes anything.',
+    'The scenario catalog artefact is missing, malformed, or unapproved. Until a valid synthetic training catalog loads, this surface lists no scenarios and no training session can be created.',
 }
 
 /**
@@ -68,5 +52,5 @@ export const SCENARIO_NOT_SELECTED_BLOCKER: ScaffoldBlocker = {
   owner: 'Clinical content owner',
   headline: 'No approved scenario is selected',
   detail:
-    'Session creation starts from an approved scenario. Select one from the approved catalog; until the catalog is approved there is nothing to select.',
+    'Session creation starts from an approved scenario. Select one from the approved catalog.',
 }

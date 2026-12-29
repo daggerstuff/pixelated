@@ -139,10 +139,9 @@ const trainingPrograms: any[] = []
           class="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground"
           role="status"
         >
-          Both surfaces are structure only. They are awaiting the approved
-          scenario catalog, which is an owner decision held by the clinical
-          content owner, so the catalog lists no scenarios and session creation
-          writes nothing.
+          The scenario catalog is populated with three approved synthetic
+          training scenarios. Session creation from a selected scenario is being
+          wired next; until then the creation surface refuses writes.
         </p>
         <ul class="mt-6 grid gap-4 sm:grid-cols-2">
           <li class="border border-border bg-background p-4">
@@ -150,8 +149,8 @@ const trainingPrograms: any[] = []
               Scenario catalog
             </h3>
             <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Lists and selects an approved scenario. Awaiting the approved
-              scenario catalog.
+              Lists the approved synthetic training scenarios with their
+              difficulty and disclaimer.
             </p>
             <a
               href="/training/scenarios"
@@ -165,8 +164,8 @@ const trainingPrograms: any[] = []
               Create a training session
             </h3>
             <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Creates a trainee session from an approved scenario. Blocked on
-              the same approval.
+              Creates a trainee session from an approved scenario. Session
+              creation is not yet wired in this build.
             </p>
             <a
               href="/training/sessions/new"
