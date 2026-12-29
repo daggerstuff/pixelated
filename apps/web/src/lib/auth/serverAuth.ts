@@ -103,8 +103,10 @@ export function protectRoute(
 
 function normalizeAuthRole(value: unknown): AuthRole {
   return value === 'admin' ||
+    value === 'faculty' ||
     value === 'staff' ||
     value === 'therapist' ||
+    value === 'trainee' ||
     value === 'user' ||
     value === 'guest'
     ? value
@@ -113,7 +115,9 @@ function normalizeAuthRole(value: unknown): AuthRole {
 
 function normalizeUserRole(value: unknown): UserRole {
   return value === 'admin' ||
+    value === 'faculty' ||
     value === 'therapist' ||
+    value === 'trainee' ||
     value === 'patient' ||
     value === 'researcher' ||
     value === 'support' ||

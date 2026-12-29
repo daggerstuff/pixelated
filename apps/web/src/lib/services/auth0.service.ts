@@ -938,37 +938,57 @@ export class Auth0UserService {
   }
 
   private mapAuth0RoleToRole(auth0Role: string): AuthRole {
-    switch (auth0Role) {
-      case 'Admin':
+    switch (auth0Role.trim().toLowerCase()) {
+      case 'admin':
         return 'admin'
-      case 'Staff':
+      case 'faculty':
+      case 'supervisor':
+        return 'faculty'
+      case 'trainee':
+        return 'trainee'
+      case 'staff':
         return 'staff'
-      case 'Therapist':
+      case 'therapist':
         return 'therapist'
-      case 'User':
+      case 'guest':
+        return 'guest'
+      case 'user':
       default:
         return 'user'
     }
   }
 
   private normalizeRole(role: string | undefined): AuthRole {
-    if (
-      role === 'admin' ||
-      role === 'staff' ||
-      role === 'therapist' ||
-      role === 'user' ||
-      role === 'guest'
-    ) {
-      return role
+    switch (role?.trim().toLowerCase()) {
+      case 'admin':
+        return 'admin'
+      case 'faculty':
+      case 'supervisor':
+        return 'faculty'
+      case 'trainee':
+        return 'trainee'
+      case 'staff':
+        return 'staff'
+      case 'therapist':
+        return 'therapist'
+      case 'user':
+        return 'user'
+      case 'guest':
+        return 'guest'
+      case undefined:
+      default:
+        return 'user'
     }
-
-    return 'user'
   }
 
   private mapRoleToAuth0Role(role: string): string {
     switch (role) {
       case 'admin':
         return 'Admin'
+      case 'faculty':
+        return 'Faculty'
+      case 'trainee':
+        return 'Trainee'
       case 'staff':
         return 'Staff'
       case 'therapist':

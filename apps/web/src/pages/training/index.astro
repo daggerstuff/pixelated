@@ -8,6 +8,10 @@ import { readinessEnhancements } from '@/data/readiness-enhancements'
 import Layout from '@/layouts/Layout.astro'
 import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
 import { resolvePageSession } from '@/lib/auth/session'
+import {
+  canUseTraineeJourney,
+  isFacultyReviewer,
+} from '@/lib/auth/training-roles'
 
 // One token validation per request, across the middleware and this page.
 //
@@ -36,10 +40,11 @@ if (!userRole) {
   return Astro.redirect('/login?redirect=/training')
 }
 
-// Faculty access uses `admin`, the role the session page also checks.
-// A session role is an `AuthRole` (`admin | staff | therapist | user | guest`,
-// `src/config/auth.config.ts`), so a `supervisor` gate could never match. The
-// auth role mapping itself is unchanged.
+// Journey authorization goes through the shared capability helpers. Faculty
+// review admits faculty and admin (admin through the wildcard permission); the
+// trainee journey admits trainee and the legacy therapist role.
+const isTrainee = canUseTraineeJourney(userRole)
+const isFaculty = isFacultyReviewer(userRole)
 
 // The session page redirects here only for a genuine absence (a 404, or a
 // refusal such as 403). It used to redirect on any non-ok response, including
@@ -91,7 +96,7 @@ const trainingPrograms: any[] = []
         )}
 
         <div class="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
-          {userRole === 'trainee' && (
+          {isTrainee && (
             <p
               class="rounded-md border border-border bg-background px-4 py-3 text-sm text-muted-foreground"
               role="status"
@@ -99,7 +104,7 @@ const trainingPrograms: any[] = []
               No training sessions are available. Pilot enrollment is not open.
             </p>
           )}
-          {userRole === 'admin' && (
+          {isFaculty && (
             <Button
               href="/dashboard"
               size="lg"
@@ -227,9 +232,7 @@ const trainingPrograms: any[] = []
                 class="w-full"
                 size="sm"
               >
-                {userRole === 'admin'
-                  ? '👀 Monitor Session'
-                  : '🎭 Continue Training'}
+                {isFaculty ? '👀 Monitor Session' : '🎭 Continue Training'}
               </Button>
             </Card>
           ))}

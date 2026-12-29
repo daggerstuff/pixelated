@@ -21,6 +21,8 @@ import { updatePhase6AuthenticationProgress } from '../mcp/phase6-integration'
 import { getFromCache, redisClient, setInCache } from '../redis'
 import { logSecurityEvent, SecurityEventType } from '../security/index'
 import { auth0Config } from './auth0-config'
+import type { UserRole } from './roles'
+import { mapAuth0RoleToUserRole } from './training-roles'
 import { retry } from './utils'
 const logger = createBuildSafeLogger('auth0-jwt-service')
 
@@ -384,12 +386,7 @@ function toStringRecord(value: unknown): UnknownRecord {
   return isRecord(value) ? value : {}
 }
 
-export type UserRole =
-  | 'admin'
-  | 'therapist'
-  | 'patient'
-  | 'researcher'
-  | 'guest'
+export type { UserRole }
 
 export type TokenType = 'access' | 'refresh'
 
@@ -505,30 +502,6 @@ function decodeAuth0JwtPayload(token: string): Auth0TokenClaims | null {
 }
 
 /**
- * Map any role string to UserRole
- * Handles legacy roles ("user", "staff") and Auth0 Management API roles
- */
-function mapToUserRole(role: string): UserRole {
-  const normalizedRole = role.toLowerCase()
-  switch (normalizedRole) {
-    case 'admin':
-      return 'admin'
-    case 'therapist':
-      return 'therapist'
-    case 'patient':
-      return 'patient'
-    case 'researcher':
-      return 'researcher'
-    case 'user':
-    case 'staff':
-      return 'patient'
-    case 'guest':
-    default:
-      return 'guest'
-  }
-}
-
-/**
  * Extract user role from Auth0 token payload
  * @param payload Auth0 token payload
  * @returns User role
@@ -540,7 +513,7 @@ function extractRoleFromPayload(payload: Auth0TokenClaims): UserRole {
   if (Array.isArray(appMetadataRoles)) {
     for (const appRole of appMetadataRoles) {
       if (typeof appRole === 'string') {
-        return mapToUserRole(appRole)
+        return mapAuth0RoleToUserRole(appRole)
       }
     }
   }
@@ -549,24 +522,36 @@ function extractRoleFromPayload(payload: Auth0TokenClaims): UserRole {
   const userMetadataRole =
     payload['https://pixelated.empathy/user_metadata']?.role
   if (typeof userMetadataRole === 'string') {
-    return mapToUserRole(userMetadataRole)
+    return mapAuth0RoleToUserRole(userMetadataRole)
   }
 
   // Try permissions
-  if (payload.permissions?.includes('admin')) {
-    return 'admin'
-  }
-
-  if (payload.permissions?.includes('therapist')) {
-    return 'therapist'
-  }
-
-  if (payload.permissions?.includes('researcher')) {
-    return 'researcher'
-  }
-
-  if (payload.permissions?.includes('patient')) {
-    return 'patient'
+  const permissions = payload.permissions
+  if (Array.isArray(permissions)) {
+    if (permissions.includes('admin')) {
+      return 'admin'
+    }
+    if (permissions.includes('faculty') || permissions.includes('supervisor')) {
+      return 'faculty'
+    }
+    if (permissions.includes('therapist')) {
+      return 'therapist'
+    }
+    if (permissions.includes('trainee')) {
+      return 'trainee'
+    }
+    if (permissions.includes('researcher')) {
+      return 'researcher'
+    }
+    if (permissions.includes('support')) {
+      return 'support'
+    }
+    if (permissions.includes('patient')) {
+      return 'patient'
+    }
+    if (permissions.includes('user') || permissions.includes('staff')) {
+      return 'patient'
+    }
   }
 
   // Default to guest role
@@ -617,7 +602,7 @@ async function readCachedRole(userId: string): Promise<UserRole | null> {
       ROLE_CACHE_DEADLINE_MS,
     )
     if (typeof cached === 'string' && cached.length > 0) {
-      return mapToUserRole(cached)
+      return mapAuth0RoleToUserRole(cached)
     }
   } catch {
     // Cache miss, timeout, or malformed entry — fall through to the API
@@ -726,13 +711,14 @@ async function resolveRoleFromManagementApiOnce(
     }
 
     // Read the raw app_metadata roles exactly as `extractRoleFromPayload` would
-    // if the token had carried them. `mapToUserRole` is case-insensitive, so
-    // Auth0's `Therapist` and the synthetic identities' `therapist` both map.
+    // if the token had carried them. `mapAuth0RoleToUserRole` is
+    // case-insensitive, so Auth0's `Therapist` and the synthetic identities'
+    // `therapist` both map.
     const roles = enriched.appMetadata?.['roles']
     if (Array.isArray(roles)) {
       for (const candidate of roles) {
         if (typeof candidate === 'string') {
-          const mapped = mapToUserRole(candidate)
+          const mapped = mapAuth0RoleToUserRole(candidate)
           if (mapped !== 'guest') {
             await writeCachedRole(userId, mapped, ROLE_CACHE_TTL_SECONDS)
             return mapped
@@ -749,7 +735,7 @@ async function resolveRoleFromManagementApiOnce(
       enriched.role !== 'user' &&
       enriched.role !== 'guest'
     ) {
-      const mapped = mapToUserRole(enriched.role)
+      const mapped = mapAuth0RoleToUserRole(enriched.role)
       if (mapped !== 'guest') {
         await writeCachedRole(userId, mapped, ROLE_CACHE_TTL_SECONDS)
         return mapped

@@ -93,7 +93,7 @@ const requestedSessionId = Astro.url.searchParams.get('sessionId')
         <h2 class="text-base font-semibold text-foreground">Access path</h2>
         {outcome.canReview ? (
           <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-            This account carries the faculty role. The role is not the blocker
+            This account has faculty review access. The role is not the blocker
             here; the missing relation is.
           </p>
         ) : (
@@ -124,7 +124,7 @@ const requestedSessionId = Astro.url.searchParams.get('sessionId')
           What is blocking it
         </h2>
         <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Four structural blockers, each owned by a role. Clearing one does not
+          Three structural blockers, each owned by a role. Clearing one does not
           clear another.
         </p>
         <ul class="mt-4 space-y-4">

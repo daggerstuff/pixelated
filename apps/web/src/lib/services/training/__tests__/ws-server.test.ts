@@ -42,6 +42,29 @@ vi.mock('../../../auth/jwt-service', () => ({
 
 import { TrainingWebSocketServer } from '../TrainingWebSocketServer'
 
+describe('PIX-3935: TrainingWebSocketServer — auth role mapping', () => {
+  it.each([
+    ['trainee', 'trainee'],
+    ['therapist', 'trainee'],
+    ['faculty', 'supervisor'],
+    ['admin', 'supervisor'],
+    ['researcher', 'observer'],
+    ['support', 'observer'],
+    ['patient', 'observer'],
+    ['guest', 'observer'],
+  ] as const)('maps %s to %s', (authRole, expected) => {
+    expect(TrainingWebSocketServer.mapAuthRoleToTrainingRole(authRole)).toBe(
+      expected,
+    )
+  })
+
+  it('maps a missing role to observer', () => {
+    expect(TrainingWebSocketServer.mapAuthRoleToTrainingRole(undefined)).toBe(
+      'observer',
+    )
+  })
+})
+
 describe('PIX-3935: TrainingWebSocketServer — origin rejection', () => {
   beforeEach(() => {
     vi.clearAllMocks()

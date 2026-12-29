@@ -170,10 +170,10 @@ describe('training index page: renders the session error state', () => {
   })
 
   it('renders the notice from the error state, not from a role check', () => {
-    // The notice must come before the unreachable `userRole === 'trainee'`
-    // branch and must not be gated on a role.
+    // The notice must come before the trainee journey branch and must not be
+    // gated on a role.
     const noticeIndex = indexPage.indexOf('could not be found')
-    const roleGateIndex = indexPage.indexOf("userRole === 'trainee'")
+    const roleGateIndex = indexPage.indexOf('{isTrainee && (')
     expect(noticeIndex).toBeGreaterThan(-1)
     expect(roleGateIndex).toBeGreaterThan(-1)
     expect(noticeIndex).toBeLessThan(roleGateIndex)

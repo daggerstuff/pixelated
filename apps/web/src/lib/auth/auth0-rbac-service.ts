@@ -146,7 +146,9 @@ initializeAuth0Management()
 // Types
 export type UserRole =
   | 'admin'
+  | 'faculty'
   | 'therapist'
+  | 'trainee'
   | 'patient'
   | 'researcher'
   | 'support'
@@ -155,7 +157,9 @@ export type UserRole =
 function isUserRole(value: unknown): value is UserRole {
   return (
     value === 'admin' ||
+    value === 'faculty' ||
     value === 'therapist' ||
+    value === 'trainee' ||
     value === 'patient' ||
     value === 'researcher' ||
     value === 'support' ||
@@ -198,9 +202,10 @@ export type PermissionCategory =
   | 'content_management'
   | 'analytics'
   | 'security'
+  | 'training'
 
 /**
- * 6-Role Permission Matrix for Mental Health Platform (Auth0 Compatible)
+ * 8-Role Permission Matrix for Mental Health Platform (Auth0 Compatible)
  */
 export const AUTH0_ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
   admin: {
@@ -212,6 +217,22 @@ export const AUTH0_ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     restrictions: [],
     isAssignable: false, // Only through secure admin creation process
     requiresApproval: false,
+  },
+
+  faculty: {
+    name: 'faculty',
+    displayName: 'Faculty Reviewer',
+    description:
+      'Faculty reviewers who review trainee sessions and leave coaching feedback',
+    hierarchyLevel: 90,
+    permissions: ['review:training_sessions', 'write:training_feedback'],
+    restrictions: [
+      'cannot_access_admin_functions',
+      'cannot_modify_training_content',
+      'limited_to_assigned_workspace',
+    ],
+    isAssignable: true,
+    requiresApproval: true,
   },
 
   therapist: {
@@ -233,6 +254,8 @@ export const AUTH0_ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
       'read:patient_history',
       'manage:therapy_goals',
       'access:crisis_intervention_tools',
+      'read:own_training_sessions',
+      'write:training_feedback',
     ],
     restrictions: [
       'cannot_delete_patient_data',
@@ -289,6 +312,9 @@ export const AUTH0_ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
       'manage:research_projects',
       'access:statistical_tools',
       'read:aggregated_insights',
+      'start:training_jobs',
+      'read:training_jobs',
+      'manage:training_data',
     ],
     restrictions: [
       'cannot_access_identifiable_patient_data',
@@ -298,6 +324,23 @@ export const AUTH0_ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     ],
     isAssignable: true,
     requiresApproval: true,
+  },
+
+  trainee: {
+    name: 'trainee',
+    displayName: 'Trainee',
+    description:
+      'Trainees completing supervised training sessions in the training journey',
+    hierarchyLevel: 45,
+    permissions: ['read:own_training_sessions'],
+    restrictions: [
+      'cannot_access_other_trainee_sessions',
+      'cannot_access_admin_functions',
+      'cannot_review_training_sessions',
+      'limited_to_assigned_sessions',
+    ],
+    isAssignable: true,
+    requiresApproval: false,
   },
 
   support: {
@@ -474,6 +517,66 @@ export const AUTH0_PERMISSION_DEFINITIONS: Record<string, Permission> = {
     requiresMFA: true,
     auditRequired: true,
   },
+
+  // Training Pipeline Permissions — PIX-3938
+  'manage:fine_tuning': {
+    name: 'manage:fine_tuning',
+    description: 'Create, cancel, and monitor fine-tuning jobs',
+    category: 'training',
+    requiresMFA: true,
+    auditRequired: true,
+  },
+  'start:training_jobs': {
+    name: 'start:training_jobs',
+    description: 'Submit training jobs for execution',
+    category: 'training',
+    auditRequired: true,
+  },
+  'read:training_jobs': {
+    name: 'read:training_jobs',
+    description: 'View training job status and results',
+    category: 'training',
+    auditRequired: true,
+  },
+  'cancel:training_jobs': {
+    name: 'cancel:training_jobs',
+    description: 'Cancel running training jobs',
+    category: 'training',
+    requiresMFA: true,
+    auditRequired: true,
+  },
+  'manage:training_sessions': {
+    name: 'manage:training_sessions',
+    description: 'Create and update fishbowl training sessions',
+    category: 'training',
+    requiresMFA: true,
+    auditRequired: true,
+  },
+  'read:own_training_sessions': {
+    name: 'read:own_training_sessions',
+    description: 'View your own training sessions',
+    category: 'training',
+    auditRequired: true,
+  },
+  'write:training_feedback': {
+    name: 'write:training_feedback',
+    description: 'Submit coaching feedback on training sessions',
+    category: 'training',
+    auditRequired: true,
+  },
+  'manage:training_data': {
+    name: 'manage:training_data',
+    description: 'Merge and prepare training datasets',
+    category: 'training',
+    requiresMFA: true,
+    auditRequired: true,
+  },
+  'review:training_sessions': {
+    name: 'review:training_sessions',
+    description: 'Review trainee training sessions as faculty',
+    category: 'training',
+    auditRequired: true,
+  },
 }
 
 /**
@@ -483,8 +586,10 @@ export const AUTH0_ROLE_HIERARCHY: UserRole[] = [
   'guest',
   'patient',
   'support',
+  'trainee',
   'researcher',
   'therapist',
+  'faculty',
   'admin',
 ]
 

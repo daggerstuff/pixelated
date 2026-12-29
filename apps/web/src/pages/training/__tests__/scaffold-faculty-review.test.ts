@@ -49,7 +49,14 @@ import {
   refuseUnscopedSessionQuery,
   resolveFacultyReviewScope,
 } from '../_faculty-review'
-import FacultyReviewPanel from '../_FacultyReviewPanel.astro'
+import FacultyReviewPanelModule from '../_FacultyReviewPanel.astro'
+
+type RenderableComponent = Parameters<
+  Awaited<ReturnType<typeof AstroContainer.create>>['renderToString']
+>[0]
+
+// The shared `*.astro` ambient declaration types components as `unknown`.
+const FacultyReviewPanel = FacultyReviewPanelModule as RenderableComponent
 
 const readFile = (relativePath: string): string =>
   readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8')
@@ -143,11 +150,19 @@ describe('the access path resolves to nothing while the relation is missing', ()
         listSessionsInWorkspace: refuseUnscopedSessionQuery,
       })
 
+    expect(scopeFor('faculty').canReview).toBe(true)
+    // Admin reaches faculty review through the wildcard permission.
     expect(scopeFor('admin').canReview).toBe(true)
-    // `supervisor` is the word a reader would expect, and it is not in the
-    // `AuthRole` union, so a gate on it is unreachable. `mapToUserRole` also
-    // collapses it to `guest`.
-    for (const role of ['therapist', 'guest', 'user', 'staff', 'supervisor']) {
+    // Legacy names are mapped at the Auth0 boundary (`supervisor` -> faculty,
+    // `user`/`staff` -> patient), so an unmapped raw value must not pass.
+    for (const role of [
+      'trainee',
+      'therapist',
+      'guest',
+      'user',
+      'staff',
+      'supervisor',
+    ]) {
       expect(scopeFor(role).canReview).toBe(false)
     }
   })
@@ -213,13 +228,10 @@ describe('the blocker names the relation and the migration that would close it',
     ).toEqual([])
   })
 
-  it('names the three disjoint role vocabularies', () => {
-    const role = blockerById('faculty-review-role-vocabulary-disjoint')
-    expect(role?.owner).toBe('Identity owner')
-    expect(role?.detail).toContain('`AuthRole`')
-    expect(role?.detail).toContain('`UserRole`')
-    expect(role?.detail).toContain('`mapToUserRole`')
-    expect(role?.detail).toMatch(/supervisor/)
+  it('no longer lists the resolved role-vocabulary blocker', () => {
+    expect(
+      blockerById('faculty-review-role-vocabulary-disjoint'),
+    ).toBeUndefined()
   })
 
   it('names the divergent session schema file', () => {

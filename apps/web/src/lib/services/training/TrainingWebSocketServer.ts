@@ -449,7 +449,9 @@ export class TrainingWebSocketServer {
         return null
       }
 
-      const trainingRole = this.mapAuthRoleToTrainingRole(validationResult.role)
+      const trainingRole = TrainingWebSocketServer.mapAuthRoleToTrainingRole(
+        validationResult.role,
+      )
 
       logger.info('Token validated successfully', {
         userId: validationResult.userId,
@@ -470,16 +472,24 @@ export class TrainingWebSocketServer {
     }
   }
 
-  private mapAuthRoleToTrainingRole(
+  static mapAuthRoleToTrainingRole(
     authRole?: UserRole,
   ): 'trainee' | 'observer' | 'supervisor' {
-    if (authRole === 'admin' || authRole === 'therapist') {
-      return 'supervisor'
+    switch (authRole) {
+      case 'admin':
+      case 'faculty':
+        return 'supervisor'
+      case 'trainee':
+      case 'therapist':
+        return 'trainee'
+      case 'researcher':
+      case 'support':
+      case 'patient':
+      case 'guest':
+      case undefined:
+      default:
+        return 'observer'
     }
-    if (authRole === 'researcher' || authRole === 'support') {
-      return 'observer'
-    }
-    return 'trainee'
   }
 
   // ── Message Routing ────────────────────────────────────────────

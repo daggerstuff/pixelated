@@ -6,7 +6,13 @@ export type Provider = 'google' | 'github'
 /**
  * User role types in the application
  */
-export type UserRole = 'admin' | 'therapist' | 'client' | 'guest'
+export type UserRole =
+  | 'admin'
+  | 'faculty'
+  | 'trainee'
+  | 'therapist'
+  | 'client'
+  | 'guest'
 
 /**
  * Authenticated user data structure

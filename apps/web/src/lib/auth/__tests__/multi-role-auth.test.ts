@@ -143,14 +143,16 @@ describe('Multi-Role Authentication System - Comprehensive Test Suite', () => {
     vi.clearAllMocks()
   })
 
-  describe('6-Role Permission Matrix', () => {
-    it('should define all 6 roles correctly', () => {
+  describe('8-Role Permission Matrix', () => {
+    it('should define all 8 roles correctly', () => {
       const expectedRoles: UserRole[] = [
         'admin',
+        'faculty',
         'therapist',
-        'patient',
+        'trainee',
         'researcher',
         'support',
+        'patient',
         'guest',
       ]
 
@@ -162,9 +164,11 @@ describe('Multi-Role Authentication System - Comprehensive Test Suite', () => {
 
     it('should have correct hierarchy levels', () => {
       expect(ROLE_DEFINITIONS.admin.hierarchyLevel).toBe(100)
+      expect(ROLE_DEFINITIONS.faculty.hierarchyLevel).toBe(90)
       expect(ROLE_DEFINITIONS.therapist.hierarchyLevel).toBe(80)
       expect(ROLE_DEFINITIONS.researcher.hierarchyLevel).toBe(60)
       expect(ROLE_DEFINITIONS.support.hierarchyLevel).toBe(50)
+      expect(ROLE_DEFINITIONS.trainee.hierarchyLevel).toBe(45)
       expect(ROLE_DEFINITIONS.patient.hierarchyLevel).toBe(40)
       expect(ROLE_DEFINITIONS.guest.hierarchyLevel).toBe(20)
     })

@@ -1,20 +1,20 @@
 /** @vitest-environment node */
 
 /**
- * Faculty access uses one role name, and the dead supervisor handler is gone
- * (VAL-L04-008).
+ * Training surfaces gate journey and faculty access through the shared role
+ * vocabulary, and the dead supervisor handler is gone (VAL-L04-008,
+ * VAL-ROLE-004).
  *
  * On the pinned release the two training surfaces disagreed about who is
- * faculty. `training/index.astro` gated its supervisor entry point on
- * `userRole === 'supervisor'`, while `session/[sessionId].astro` gated the
- * supervisor branch on `userRole === 'admin'`. `session.user.role` is an
- * `AuthRole` — `admin | staff | therapist | user | guest`
- * (`apps/web/src/config/auth.config.ts`) — so `supervisor` is a value the gate
- * can never see and the index page's branch could never render. The same
- * release shipped `handleSupervisorIntervention` in
- * `public/js/training-session.js`, which called `this.showSupervisorMessage(...)`
- * — a method the script does not define. The handler had no caller, so the
- * `TypeError` stayed latent instead of failing loudly.
+ * faculty: `training/index.astro` gated its supervisor entry point on a
+ * literal `supervisor` role name, while `session/[sessionId].astro` gated the
+ * supervisor branch on `admin`. `session.user.role` is an `AuthRole`, so
+ * `supervisor` was a value the gate could never see and the index page's
+ * branch could never render. The same release shipped
+ * `handleSupervisorIntervention` in `public/js/training-session.js`, which
+ * called `this.showSupervisorMessage(...)` — a method the script does not
+ * define. The handler had no caller, so the `TypeError` stayed latent instead
+ * of failing loudly.
  *
  * Astro pages have no component test runner in this repository (see
  * `trainee-error-surface.test.ts`), so the page half is a structural guard over
@@ -27,8 +27,8 @@
  * inside the faculty branch — an extraction that left a second copy behind, or
  * dropped the panel out of the branch, fails here.
  *
- * The role mapping itself is out of scope and must stay unchanged: this suite
- * asserts what the training surfaces check, not what Auth0 returns.
+ * The pages consume the session role through the shared capability helpers; they
+ * do not map or rewrite Auth0 claims themselves.
  */
 
 import { readFileSync } from 'node:fs'
@@ -45,23 +45,26 @@ const facultyPanel = readFile('../_FacultyReviewPanel.astro')
 const facultySeam = readFile('../_faculty-review.ts')
 const trainingScript = readFile('../../../../public/js/training-session.js')
 
-/** Every role name a page compares `userRole` against. */
-const roleComparisons = (source: string): string[] =>
-  [...source.matchAll(/userRole\s*===\s*'([a-z]+)'/g)].map((match) => match[1])
-
 describe('faculty role vocabulary', () => {
-  it('gates faculty access with `admin` on both training surfaces', () => {
-    expect(roleComparisons(indexPage)).toContain('admin')
-    expect(roleComparisons(sessionPage)).toContain('admin')
+  it('gates faculty access with the shared capability helper on both training surfaces', () => {
+    for (const source of [indexPage, sessionPage]) {
+      expect(source).toMatch(/from '@\/lib\/auth\/training-roles'/)
+      expect(source).toMatch(/isFacultyReviewer\(userRole\)/)
+    }
   })
 
-  it('checks no role name the auth mapping cannot produce', () => {
-    // `supervisor` is not in `AuthRole`, so a gate on it is unreachable.
-    expect(indexPage).not.toMatch(/userRole\s*===\s*'supervisor'/)
-    expect(sessionPage).not.toMatch(/userRole\s*===\s*'supervisor'/)
+  it('gates the trainee journey with the shared capability helper', () => {
+    expect(sessionPage).toMatch(/canUseTraineeJourney\(userRole\)/)
   })
 
-  it('leaves the auth role mapping untouched', () => {
+  it('leaves no inline role comparison in journey authorization', () => {
+    for (const source of [indexPage, sessionPage]) {
+      expect(source).not.toMatch(/userRole\s*===\s*'/)
+      expect(source).not.toMatch(/userRole\s*!==\s*'/)
+    }
+  })
+
+  it('does not map or rewrite Auth0 claims in the pages', () => {
     // The pages consume the session's role; they do not map or rewrite it.
     for (const source of [indexPage, sessionPage]) {
       expect(source).not.toMatch(/extractRoleFromPayload|app_metadata/)

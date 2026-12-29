@@ -1,11 +1,13 @@
 /**
  * Role-Based Access Control (RBAC) System - Phase 7 Multi-Role Authentication
- * Defines the 6-role permission matrix for the Pixelated mental health platform
+ * Defines the 8-role permission matrix for the Pixelated mental health platform
  */
 
 export type UserRole =
   | 'admin'
+  | 'faculty'
   | 'therapist'
+  | 'trainee'
   | 'patient'
   | 'researcher'
   | 'support'
@@ -42,7 +44,7 @@ export type PermissionCategory =
   | 'training'
 
 /**
- * 6-Role Permission Matrix for Mental Health Platform
+ * 8-Role Permission Matrix for Mental Health Platform
  */
 export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
   admin: {
@@ -55,6 +57,27 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     isAssignable: false, // Only through secure admin creation process
     requiresApproval: false,
   },
+
+  faculty: {
+    name: 'faculty',
+    displayName: 'Faculty Reviewer',
+    description:
+      'Faculty reviewers who review trainee sessions and leave coaching feedback',
+    hierarchyLevel: 90,
+    permissions: [
+      // Training review permissions — PIX-3938
+      'review:training_sessions',
+      'write:training_feedback',
+    ],
+    restrictions: [
+      'cannot_access_admin_functions',
+      'cannot_modify_training_content',
+      'limited_to_assigned_workspace',
+    ],
+    isAssignable: true,
+    requiresApproval: true,
+  },
+
   therapist: {
     name: 'therapist',
     displayName: 'Mental Health Professional',
@@ -146,6 +169,26 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     ],
     isAssignable: true,
     requiresApproval: true,
+  },
+
+  trainee: {
+    name: 'trainee',
+    displayName: 'Trainee',
+    description:
+      'Trainees completing supervised training sessions in the training journey',
+    hierarchyLevel: 45,
+    permissions: [
+      // Training journey permissions — PIX-3938
+      'read:own_training_sessions',
+    ],
+    restrictions: [
+      'cannot_access_other_trainee_sessions',
+      'cannot_access_admin_functions',
+      'cannot_review_training_sessions',
+      'limited_to_assigned_sessions',
+    ],
+    isAssignable: true,
+    requiresApproval: false,
   },
 
   support: {
@@ -374,6 +417,12 @@ export const PERMISSION_DEFINITIONS: Record<string, Permission> = {
     requiresMFA: true,
     auditRequired: true,
   },
+  'review:training_sessions': {
+    name: 'review:training_sessions',
+    description: 'Review trainee training sessions as faculty',
+    category: 'training',
+    auditRequired: true,
+  },
 }
 
 /**
@@ -383,8 +432,10 @@ export const ROLE_HIERARCHY: UserRole[] = [
   'guest',
   'patient',
   'support',
+  'trainee',
   'researcher',
   'therapist',
+  'faculty',
   'admin',
 ]
 

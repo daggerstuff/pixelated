@@ -1,3 +1,5 @@
+import { isFacultyReviewer } from '@/lib/auth/training-roles'
+
 /**
  * The faculty-review access path, up to the boundary of the missing relation.
  *
@@ -51,14 +53,12 @@ export interface ScaffoldBlocker {
 }
 
 /**
- * The only role the training surfaces grant faculty access to.
+ * The canonical role the training surfaces grant faculty access to.
  *
- * `session.user.role` is an `AuthRole` — `admin | staff | therapist | user |
- * guest` (`apps/web/src/config/auth.config.ts`). `admin` is the name both
- * training pages already check and the only one the auth mapping can emit, so
- * the faculty access path uses it rather than inventing a fourth vocabulary.
+ * Admin reaches the same review capability through the wildcard permission in
+ * `isFacultyReviewer`, so the surface does not gate on a hardcoded role name.
  */
-export const FACULTY_REVIEW_ROLE = 'admin' as const
+export const FACULTY_REVIEW_ROLE = 'faculty' as const
 
 /**
  * The migration that would close the missing relation.
@@ -87,15 +87,6 @@ export const FACULTY_REVIEW_SCOPE_BLOCKER: ScaffoldBlocker = {
     'Training sessions are not linked to a workspace, so a faculty member cannot be scoped to the sessions they may review. The `sessions` table has no `workspace_id` column (`db/session.sql` declares it without one and no migration adds it), and the access path will not approximate that scope with a therapist-id join, a client-side filter, or a blanket view of every session.',
 }
 
-/** Three role vocabularies disagree about what a faculty member is. */
-export const FACULTY_REVIEW_ROLE_BLOCKER: ScaffoldBlocker = {
-  id: 'faculty-review-role-vocabulary-disjoint',
-  owner: 'Identity owner',
-  headline: 'Faculty access has no single role name',
-  detail:
-    'Three vocabularies disagree: `AuthRole` is `admin | staff | therapist | user | guest`, `UserRole` is `admin | therapist | patient | researcher | guest`, and `mapToUserRole` collapses everything else — including a literal `supervisor` — to `guest`. The training pages check `admin` because it is the one name all three can produce. Granting review to a role the mapping cannot emit would be unreachable UI; widening the mapping would change authorization for every consumer, so it is an owner decision.',
-}
-
 /** The checked-in schema file is not the migration-managed schema. */
 export const FACULTY_REVIEW_SCHEMA_BLOCKER: ScaffoldBlocker = {
   id: 'faculty-review-session-schema-divergent',
@@ -122,7 +113,6 @@ export const FACULTY_REVIEW_MIGRATION_BLOCKER: ScaffoldBlocker = {
  */
 export const FACULTY_REVIEW_BLOCKERS: readonly ScaffoldBlocker[] = [
   FACULTY_REVIEW_SCOPE_BLOCKER,
-  FACULTY_REVIEW_ROLE_BLOCKER,
   FACULTY_REVIEW_SCHEMA_BLOCKER,
   FACULTY_REVIEW_MIGRATION_BLOCKER,
 ]
@@ -190,7 +180,7 @@ export const resolveFacultyReviewScope = (
   request: FacultyReviewRequest,
 ): FacultyReviewOutcome => ({
   status: 'blocked',
-  canReview: request.role === FACULTY_REVIEW_ROLE,
+  canReview: isFacultyReviewer(request.role),
   scopeWorkspaceId: request.workspaceId ?? null,
   blockers: FACULTY_REVIEW_BLOCKERS,
 })

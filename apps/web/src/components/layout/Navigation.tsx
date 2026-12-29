@@ -67,6 +67,8 @@ export function Navigation({
 
       const isUserRole = (value: unknown): value is UserRole =>
         value === 'admin' ||
+        value === 'faculty' ||
+        value === 'trainee' ||
         value === 'therapist' ||
         value === 'client' ||
         value === 'guest'

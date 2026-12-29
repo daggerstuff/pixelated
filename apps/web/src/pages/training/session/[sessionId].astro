@@ -5,6 +5,10 @@
 import VitalsMonitorIsland from '@/components/simulation/VitalsMonitorIsland.tsx'
 import Layout from '@/layouts/Layout.astro'
 import { resolvePageSession } from '@/lib/auth/session'
+import {
+  canUseTraineeJourney,
+  isFacultyReviewer,
+} from '@/lib/auth/training-roles'
 import { getTrainingSessionResponse } from '@/lib/services/training/session-api'
 
 import ClientReplyState from '../_ClientReplyState.astro'
@@ -123,12 +127,12 @@ if (unavailable) {
 // below asks its own path and renders the refusal (see `_reply-and-coaching.ts`).
 const transcript = sessionData?.messages ?? []
 
-// Map MongoDB roles to training context
-// In a real implementation, this would check specific training permissions
-// For now: therapists are trainees by default, admins can supervise
+// Journey authorization goes through the shared capability helpers. Trainees
+// and legacy therapist accounts use the trainee journey; faculty and admin
+// (through the wildcard permission) can review.
 const userRole = session?.user.role
-const isTrainee = userRole === 'therapist' || userRole === 'user'
-const isSupervisor = userRole === 'admin'
+const isTrainee = canUseTraineeJourney(userRole)
+const isSupervisor = isFacultyReviewer(userRole)
 ---
 
 <Layout

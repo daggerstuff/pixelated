@@ -6,7 +6,14 @@
  * and other auth-related settings.
  */
 
-export type AuthRole = 'admin' | 'staff' | 'therapist' | 'user' | 'guest'
+export type AuthRole =
+  | 'admin'
+  | 'faculty'
+  | 'staff'
+  | 'therapist'
+  | 'trainee'
+  | 'user'
+  | 'guest'
 
 export interface AuthConfig {
   /** Session duration in seconds (default: 1 week) */
@@ -87,7 +94,15 @@ export const authConfig: AuthConfig = {
 
   roles: {
     default: 'user',
-    hierarchy: ['admin', 'staff', 'therapist', 'user', 'guest'],
+    hierarchy: [
+      'admin',
+      'faculty',
+      'staff',
+      'therapist',
+      'trainee',
+      'user',
+      'guest',
+    ],
   },
 
   rateLimit: {

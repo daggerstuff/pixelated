@@ -113,10 +113,10 @@ const tokenWithoutRoleClaim = (sub: string): string =>
 
 describe('role resolution via the Auth0 Management API', () => {
   beforeEach(() => {
-    process.env.AUTH0_DOMAIN = 'test-domain.auth0.com'
-    process.env.AUTH0_CLIENT_ID = 'test-client-id'
-    process.env.AUTH0_CLIENT_SECRET = 'test-client-secret'
-    process.env.AUTH0_AUDIENCE = 'test-audience'
+    process.env['AUTH0_DOMAIN'] = 'test-domain.auth0.com'
+    process.env['AUTH0_CLIENT_ID'] = 'test-client-id'
+    process.env['AUTH0_CLIENT_SECRET'] = 'test-client-secret'
+    process.env['AUTH0_AUDIENCE'] = 'test-audience'
 
     vi.clearAllMocks()
     mockRedis.getFromCache.mockReset()
@@ -289,5 +289,51 @@ describe('role resolution via the Auth0 Management API', () => {
     expect(result.valid).toBe(true)
     expect(result.role).toBe('guest')
     expect(mockRedis.setInCache).not.toHaveBeenCalled()
+  })
+
+  it('resolves trainee from the permissions claim without a Management lookup', async () => {
+    const sub = 'auth0|trainee-role-claim'
+    const token = tokenWithoutRoleClaim(sub)
+    mockUserInfoClient.getUserInfo.mockResolvedValue({
+      data: withStandardClaims({ sub, permissions: ['trainee'] }),
+    })
+
+    const result = await validateToken(token, 'access')
+
+    expect(result.valid).toBe(true)
+    expect(result.role).toBe('trainee')
+    expect(mockGetUserById).not.toHaveBeenCalled()
+  })
+
+  it('resolves faculty from the permissions claim without a Management lookup', async () => {
+    const sub = 'auth0|faculty-role-claim'
+    const token = tokenWithoutRoleClaim(sub)
+    mockUserInfoClient.getUserInfo.mockResolvedValue({
+      data: withStandardClaims({ sub, permissions: ['faculty'] }),
+    })
+
+    const result = await validateToken(token, 'access')
+
+    expect(result.valid).toBe(true)
+    expect(result.role).toBe('faculty')
+    expect(mockGetUserById).not.toHaveBeenCalled()
+  })
+
+  it('maps a legacy supervisor Management API role to faculty', async () => {
+    const sub = 'auth0|legacy-supervisor'
+    const token = tokenWithoutRoleClaim(sub)
+    mockUserInfoClient.getUserInfo.mockResolvedValue({
+      data: withStandardClaims({ sub }),
+    })
+    mockGetUserById.mockResolvedValue({
+      id: sub,
+      role: 'user',
+      appMetadata: { roles: ['supervisor'] },
+    })
+
+    const result = await validateToken(token, 'access')
+
+    expect(result.valid).toBe(true)
+    expect(result.role).toBe('faculty')
   })
 })
