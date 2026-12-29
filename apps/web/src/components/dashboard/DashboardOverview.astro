@@ -1,0 +1,949 @@
+---
+import type { DashboardSnapshot } from '@/lib/dashboard/read'
+
+interface Props {
+  userName?: string | null
+  snapshot: DashboardSnapshot | null
+  unavailable?: boolean
+}
+
+const { userName = null, snapshot, unavailable = false } = Astro.props
+
+function formatPracticeHours(hours: number): string {
+  if (!Number.isFinite(hours) || hours <= 0) return '0'
+  return String(Number(hours.toFixed(2)))
+}
+
+function formatTimestamp(value: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`
+}
+
+function sessionInitial(title: string): string {
+  const initial = title.trim().charAt(0).toUpperCase()
+  return initial.length > 0 ? initial : 'S'
+}
+
+const stats = snapshot?.stats ?? null
+const recentSessions = snapshot?.recentSessions ?? []
+const progress = snapshot?.progress ?? null
+const showUnavailable = unavailable || !snapshot || !stats
+---
+
+<div class="np-db">
+  <div class="np-welcome">
+    <h1 class="np-db-welcome">
+      Welcome{userName ? `, ${userName.split(' ')[0]}` : ''}
+    </h1>
+  </div>
+
+  {showUnavailable ? (
+    <div id="dashboard-unavailable" class="np-empty">
+      <p class="np-empty-label">Dashboard unavailable</p>
+      <p class="np-empty-desc">
+        Your dashboard data could not be read from the workspace store right
+        now. Try again shortly.
+      </p>
+    </div>
+  ) : (
+    <>
+      <div class="np-stat-grid">
+        <div class="np-stat-card">
+          <p class="np-stat-label">Total Sessions</p>
+          <p class="np-stat-value" id="stat-total-sessions">
+            {stats.totalSessions}
+          </p>
+        </div>
+        <div class="np-stat-card">
+          <p class="np-stat-label">Sessions This Week</p>
+          <p class="np-stat-value" id="stat-sessions-this-week">
+            {stats.sessionsThisWeek}
+          </p>
+        </div>
+        <div class="np-stat-card">
+          <p class="np-stat-label">Practice Hours</p>
+          <p class="np-stat-value" id="stat-practice-hours">
+            {formatPracticeHours(stats.totalPracticeHours)}
+          </p>
+        </div>
+        <div class="np-stat-card">
+          <p class="np-stat-label">Messages</p>
+          <p class="np-stat-value" id="stat-messages">
+            {stats.messagesCount}
+          </p>
+        </div>
+      </div>
+
+      <div class="np-action-grid">
+        <a href="/chat" class="np-action-card">
+          <h3 class="np-action-title">Mental Health Chat</h3>
+          <p class="np-action-desc">AI-powered therapeutic conversation</p>
+          <span class="np-action-link">Open Chat</span>
+        </a>
+        <a href="/simulator" class="np-action-card">
+          <h3 class="np-action-title">Practice Simulator</h3>
+          <p class="np-action-desc">Safe, private practice environment</p>
+          <span class="np-action-link">Start Practice</span>
+        </a>
+        <a href="/components/analytics-dashboard" class="np-action-card">
+          <h3 class="np-action-title">Progress Analytics</h3>
+          <p class="np-action-desc">Insights from your therapeutic journey</p>
+          <span class="np-action-link">View Analytics</span>
+        </a>
+        <a href="/dashboard/agent-notes" class="np-action-card">
+          <h3 class="np-action-title">Agent Note Collaboration</h3>
+          <p class="np-action-desc">
+            Monitor unresolved questions and phase progression
+          </p>
+          <span class="np-action-link">Open Agent Notes</span>
+        </a>
+        <a href="/journal-research" class="np-action-card">
+          <h3 class="np-action-title">Journal Research</h3>
+          <p class="np-action-desc">
+            Dataset discovery, evaluation, and pipeline integration
+          </p>
+          <span class="np-action-link">Open Journal Research</span>
+        </a>
+      </div>
+
+      <div class="np-tool-grid">
+        <a href="/journal-research" class="np-tool-card">
+          <h4 class="np-tool-name">Dataset Pipeline</h4>
+          <p class="np-tool-desc">Journal research & training</p>
+        </a>
+        <a href="/components/emotion-visualization" class="np-tool-card">
+          <h4 class="np-tool-name">3D Emotions</h4>
+          <p class="np-tool-desc">Interactive emotion mapping</p>
+        </a>
+        <a href="/components/treatment-plans" class="np-tool-card">
+          <h4 class="np-tool-name">Treatment Plans</h4>
+          <p class="np-tool-desc">Goal tracking & milestones</p>
+        </a>
+        <a href="/components/security-demo" class="np-tool-card">
+          <h4 class="np-tool-name">Privacy Demo</h4>
+          <p class="np-tool-desc">FHE encryption showcase</p>
+        </a>
+        <a href="/components/ui-showcase" class="np-tool-card">
+          <h4 class="np-tool-name">UI Components</h4>
+          <p class="np-tool-desc">Interactive carousels</p>
+        </a>
+      </div>
+
+      <div class="np-banner">
+        <div class="np-banner-content">
+          <h3 class="np-banner-title">Enhanced Dashboard Available</h3>
+          <p class="np-banner-desc">
+            3D visualizations, real-time analytics, and advanced treatment
+            planning.
+          </p>
+        </div>
+        <a href="/dashboard/enhanced" class="np-btn">
+          Try Enhanced Dashboard
+        </a>
+      </div>
+
+      <div class="np-card">
+        <div class="np-card-header">
+          <h3 class="np-section-title">Practice Summary</h3>
+          <a href="/training" class="np-link">
+            Open training
+          </a>
+        </div>
+        <div class="np-card-body">
+          <dl class="np-summary-list">
+            <div class="np-summary-item">
+              <dt>Sessions this week</dt>
+              <dd>{stats.sessionsThisWeek}</dd>
+            </div>
+            <div class="np-summary-item">
+              <dt>Messages this week</dt>
+              <dd>{stats.messagesThisWeek}</dd>
+            </div>
+            <div class="np-summary-item">
+              <dt>Completed sessions</dt>
+              <dd>{stats.completedSessions}</dd>
+            </div>
+            <div class="np-summary-item">
+              <dt>Practice minutes</dt>
+              <dd>{stats.totalPracticeMinutes}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="np-split-grid">
+        <div class="np-card">
+          <div class="np-card-header">
+            <h3 class="np-section-title">Recent Sessions</h3>
+          </div>
+          <div class="np-card-body np-card-body--flush">
+            {recentSessions.length > 0 ? (
+              <div class="np-session-list" id="recent-sessions-list">
+                {recentSessions.map((session) => (
+                  <div class="np-session-row" data-session-id={session.id}>
+                    <div class="np-session-info">
+                      <span class="np-session-icon">
+                        {sessionInitial(session.title)}
+                      </span>
+                      <div>
+                        <p class="np-session-name">{session.title}</p>
+                        <p class="np-session-meta">
+                          {session.messageCount}{' '}
+                          {session.messageCount === 1 ? 'message' : 'messages'}
+                          {session.state ? ` · ${session.state}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <div class="np-session-time">
+                      <p class="np-session-day">
+                        {formatTimestamp(session.timestamp)}
+                      </p>
+                      <p class="np-session-meta">
+                        {session.startedAt ? 'Started' : 'Created'}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div class="np-card-body">
+                <div id="recent-sessions-empty" class="np-empty">
+                  <p class="np-empty-label">No sessions yet</p>
+                  <p class="np-empty-desc">
+                    Sessions you start will appear here once they are recorded.
+                  </p>
+                  <a href="/training" class="np-link np-empty-action">
+                    Open training
+                  </a>
+                </div>
+              </div>
+            )}
+            <div class="np-card-footer">
+              <a href="/training" class="np-link">
+                View training
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="np-card">
+          <div class="np-card-header">
+            <h3 class="np-section-title">Progress</h3>
+          </div>
+          <div class="np-card-body">
+            {progress ? (
+              <div class="np-progress-list" id="progress-summary">
+                <div class="np-progress-row">
+                  <div class="np-progress-label">
+                    <span>Completed sessions</span>
+                    <span class="np-progress-pct">{progress.score}%</span>
+                  </div>
+                  <div class="np-progress-track">
+                    <div
+                      class="np-progress-fill"
+                      style={`width:${progress.score}%`}
+                    />
+                  </div>
+                  <p class="np-session-meta">
+                    {progress.completedSessions} of {progress.totalSessions}{' '}
+                    sessions completed
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div id="progress-empty" class="np-empty">
+                <p class="np-empty-label">No progress yet</p>
+                <p class="np-empty-desc">
+                  Complete a session to see completion progress.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  )}
+</div>
+
+<style is:global>
+  /* NP Dashboard — "Monitor" work pattern
+   Zero-chroma grayscale, flat surfaces, Spline Sans Mono labels */
+
+  .np-db {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .np-welcome {
+    margin-bottom: 4px;
+  }
+
+  .np-db-title {
+    font-family: var(--np-font-display);
+    font-size: var(--np-text-headline);
+    font-weight: var(--np-weight-headline);
+    letter-spacing: var(--np-tracking-display);
+    line-height: var(--np-leading-headline);
+    color: var(--np-text);
+    margin: 0;
+  }
+
+  .np-db-welcome {
+    font-family: var(--np-font-body);
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--np-muted);
+    margin: 0;
+    line-height: 1.3;
+  }
+
+  /* Stats */
+  .np-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  /* Stat cards — cascade in from below */
+  .np-stat-card {
+    animation: np-entrance 0.4s var(--np-ease-enter) both;
+    background: var(--np-surface);
+    border: 1px solid var(--np-line);
+    padding: 20px;
+    transform: translateY(0);
+    transition:
+      background 0.15s var(--np-ease),
+      transform 0.15s var(--np-ease);
+  }
+
+  .np-stat-card:nth-child(1) {
+    animation-delay: 0ms;
+  }
+  .np-stat-card:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .np-stat-card:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .np-stat-card:nth-child(4) {
+    animation-delay: 120ms;
+  }
+
+  .np-stat-card:hover {
+    background: var(--np-elevated);
+    transform: translateY(-1px);
+  }
+
+  .np-stat-card:active {
+    transform: translateY(0);
+  }
+
+  @keyframes np-entrance {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .np-stat-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .np-stat-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .np-stat-card {
+      padding: 16px;
+    }
+  }
+
+  .np-stat-label {
+    font-family: var(--np-font-mono);
+    font-size: var(--np-text-label);
+    letter-spacing: var(--np-tracking-label);
+    text-transform: uppercase;
+    color: var(--np-muted);
+    margin: 0 0 8px;
+  }
+
+  .np-stat-value {
+    font-family: var(--np-font-body);
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: var(--np-text);
+    margin: 0;
+    line-height: 1.15;
+  }
+
+  /* Action cards */
+  .np-action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+
+  .np-action-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--np-surface);
+    border: 1px solid var(--np-line);
+    padding: 24px;
+    text-decoration: none;
+    transform: translateY(0);
+    transition:
+      background 0.15s var(--np-ease),
+      transform 0.15s var(--np-ease);
+    animation: np-entrance 0.4s var(--np-ease-enter) both;
+  }
+
+  .np-action-card:nth-child(1) {
+    animation-delay: 60ms;
+  }
+  .np-action-card:nth-child(2) {
+    animation-delay: 100ms;
+  }
+  .np-action-card:nth-child(3) {
+    animation-delay: 140ms;
+  }
+  .np-action-card:nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .np-action-card:nth-child(5) {
+    animation-delay: 220ms;
+  }
+
+  .np-action-card:hover {
+    background: var(--np-elevated);
+    transform: translateY(-1px);
+  }
+
+  .np-action-card:active {
+    background: var(--np-active);
+    transform: translateY(0);
+  }
+
+  .np-action-card:active .np-action-link {
+    color: var(--np-text);
+  }
+
+  .np-action-card[aria-disabled='true'] {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  @media (max-width: 640px) {
+    .np-action-card {
+      padding: 16px;
+    }
+  }
+
+  .np-action-title {
+    font-family: var(--np-font-body);
+    font-size: var(--np-text-title);
+    font-weight: var(--np-weight-title);
+    color: var(--np-text);
+    margin: 0;
+    line-height: var(--np-leading-title);
+  }
+
+  .np-action-desc {
+    font-family: var(--np-font-body);
+    font-size: var(--np-text-small);
+    color: var(--np-muted);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .np-action-link {
+    font-family: var(--np-font-mono);
+    font-size: var(--np-text-label);
+    letter-spacing: var(--np-tracking-label);
+    text-transform: uppercase;
+    color: var(--np-mid);
+    margin-top: auto;
+    transition: color 0.15s var(--np-ease);
+  }
+
+  .np-action-card:hover .np-action-link {
+    color: var(--np-text);
+  }
+
+  /* Tool cards (mini) */
+  .np-tool-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .np-tool-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--np-surface);
+    border: 1px solid var(--np-line);
+    padding: 16px;
+    text-decoration: none;
+    transform: translateY(0);
+    transition:
+      background 0.15s var(--np-ease),
+      transform 0.15s var(--np-ease);
+    animation: np-entrance 0.4s var(--np-ease-enter) both;
+  }
+
+  .np-tool-card:nth-child(1) {
+    animation-delay: 100ms;
+  }
+  .np-tool-card:nth-child(2) {
+    animation-delay: 140ms;
+  }
+  .np-tool-card:nth-child(3) {
+    animation-delay: 180ms;
+  }
+  .np-tool-card:nth-child(4) {
+    animation-delay: 220ms;
+  }
+  .np-tool-card:nth-child(5) {
+    animation-delay: 260ms;
+  }
+
+  .np-tool-card:hover {
+    background: var(--np-elevated);
+    transform: translateY(-1px);
+  }
+
+  .np-tool-card:active {
+    background: var(--np-active);
+    transform: translateY(0);
+  }
+
+  .np-tool-name {
+    font-family: var(--np-font-mono);
+    font-size: var(--np-text-label);
+    letter-spacing: var(--np-tracking-label);
+    text-transform: uppercase;
+    color: var(--np-text);
+    margin: 0;
+  }
+
+  .np-tool-desc {
+    font-family: var(--np-font-body);
+    font-size: var(--np-text-caption);
+    color: var(--np-muted);
+    margin: 0;
+  }
+
+  /* Banner */
+  .np-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: var(--np-surface);
+    border: 1px solid var(--np-line);
+    padding: 24px;
+  }
+
+  @media (max-width: 640px) {
+    .np-banner {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .np-banner .np-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .np-banner-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .np-banner-title {
+    font-family: var(--np-font-body);
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--np-text);
+    margin: 0;
+  }
+
+  .np-banner-desc {
+    font-family: var(--np-font-body);
+    font-size: var(--np-text-small);
+    color: var(--np-muted);
+    margin: 0;
+  }
+
+  .np-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 20px;
+    font-family: var(--np-font-mono);
+    font-size: var(--np-text-label);
+    letter-spacing: var(--np-tracking-label);
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--np-bg);
+    background: var(--np-text);
+    transition: opacity 0.15s var(--np-ease);
+  }
+
+  .np-btn:hover {
+    opacity: 0.85;
+  }
+
+  .np-btn:active {
+    opacity: 0.7;
+  }
+
+  .np-btn:focus-visible {
+    outline: 1px solid var(--np-mid);
+    outline-offset: 2px;
+  }
+
+  .np-btn:disabled,
+  .np-btn[aria-disabled='true'] {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  /* === EMPTY STATE === */
+  .np-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    text-align: center;
+    gap: 8px;
+    background: var(--np-surface);
+    border: 1px solid var(--np-line);
+  }
+
+  .np-empty-label {
+    font-family: var(--np-font-mono);
+    font-size: var(--np-text-label);
+    letter-spacing: var(--np-tracking-label);
+    text-transform: uppercase;
+    color: var(--np-muted);
+  }
+
+  .np-empty-desc {
+    font-family: var(--np-font-body);
+    font-size: var(--np-text-small);
+    color: var(--np-muted);
+    max-width: 32ch;
+  }
+
+  .np-empty-action {
+    margin-top: 12px;
+  }
+
+  /* Card component */
+  .np-card {
+    background: var(--np-surface);
+    border: 1px solid var(--np-line);
+  }
+
+  .np-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px 0;
+  }
+
+  .np-card-body {
+    padding: 20px 24px;
+  }
+
+  @media (max-width: 640px) {
+    .np-card-body {
+      padding: 16px;
+    }
+    .np-card-header {
+      padding: 16px 16px 0;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .np-card-footer {
+      padding: 12px 16px;
+    }
+  }
+
+  .np-card-body--flush {
+    padding: 0;
+  }
+
+  .np-card-footer {
+    padding: 12px 24px;
+    border-top: 1px solid var(--np-line);
+  }
+
+  .np-section-title {
+    font-family: var(--np-font-body);
+    font-size: var(--np-text-title);
+    font-weight: var(--np-weight-title);
+    color: var(--np-text);
+    margin: 0;
+  }
+
+  .np-link {
+    font-family: var(--np-font-mono);
+    font-size: var(--np-text-label);
+    letter-spacing: var(--np-tracking-label);
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--np-mid);
+    transition: color 0.15s var(--np-ease);
+  }
+
+  .np-link:hover {
+    color: var(--np-text);
+  }
+
+  /* Practice summary */
+  .np-summary-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin: 0;
+  }
+
+  .np-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .np-summary-item dt {
+    font-family: var(--np-font-mono);
+    font-size: var(--np-text-label);
+    letter-spacing: var(--np-tracking-label);
+    text-transform: uppercase;
+    color: var(--np-muted);
+  }
+
+  .np-summary-item dd {
+    font-family: var(--np-font-body);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--np-text);
+    margin: 0;
+  }
+
+  /* Split grid (2-col for sessions + progress) */
+  .np-split-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 768px) {
+    .np-split-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .np-session-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .np-session-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--np-line);
+  }
+
+  @media (max-width: 480px) {
+    .np-session-row {
+      padding: 12px 16px;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .np-session-time {
+      text-align: left;
+      margin-left: 48px;
+    }
+    .np-session-icon {
+      width: 32px;
+      height: 32px;
+    }
+  }
+
+  .np-session-row:last-child {
+    border-bottom: none;
+  }
+
+  .np-session-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .np-session-icon {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--np-elevated);
+    font-family: var(--np-font-mono);
+    font-size: var(--np-text-label);
+    letter-spacing: var(--np-tracking-label);
+    text-transform: uppercase;
+    color: var(--np-text);
+    flex-shrink: 0;
+  }
+
+  .np-session-name {
+    font-family: var(--np-font-body);
+    font-size: var(--np-text-small);
+    font-weight: 500;
+    color: var(--np-text);
+    margin: 0;
+  }
+
+  .np-session-meta {
+    font-family: var(--np-font-mono);
+    font-size: var(--np-text-caption);
+    color: var(--np-muted);
+    margin: 2px 0 0;
+  }
+
+  .np-session-time {
+    text-align: right;
+  }
+
+  .np-session-day {
+    font-family: var(--np-font-body);
+    font-size: var(--np-text-small);
+    color: var(--np-text);
+    margin: 0;
+  }
+
+  /* Progress bar */
+  .np-progress-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .np-progress-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .np-progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .np-progress-label span:first-child {
+    font-family: var(--np-font-body);
+    font-size: var(--np-text-small);
+    color: var(--np-text);
+  }
+
+  .np-progress-pct {
+    font-family: var(--np-font-mono);
+    font-size: var(--np-text-caption);
+    color: var(--np-muted);
+    transition: opacity 0.3s var(--np-ease);
+  }
+
+  .np-progress-track {
+    height: 4px;
+    background: var(--np-elevated);
+  }
+
+  .np-progress-fill {
+    height: 100%;
+    background: var(--np-text);
+    transition: width 0.3s var(--np-ease);
+  }
+
+  /* === FOCUS BASELINE === */
+  .np-db a:focus-visible,
+  .np-db button:focus-visible {
+    outline: 1px solid var(--np-mid);
+    outline-offset: 2px;
+  }
+
+  /* === MOBILE TOUCH OPTIMIZATIONS === */
+  .np-action-card,
+  .np-tool-card,
+  .np-btn {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* iOS form input zoom protection — inputs at 16px minimum on mobile */
+  @media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  /* === REDUCED MOTION === */
+  @media (prefers-reduced-motion: reduce) {
+    .np-stat-card {
+      animation: none;
+      opacity: 1;
+    }
+    .np-stat-card:nth-child(n) {
+      animation-delay: 0ms;
+    }
+    .np-action-card {
+      animation: none;
+      opacity: 1;
+    }
+    .np-action-card:nth-child(n) {
+      animation-delay: 0ms;
+    }
+    .np-tool-card {
+      animation: none;
+      opacity: 1;
+    }
+    .np-tool-card:nth-child(n) {
+      animation-delay: 0ms;
+    }
+    .np-stat-card:hover {
+      transform: none;
+    }
+    .np-action-card:hover {
+      transform: none;
+    }
+    .np-tool-card:hover {
+      transform: none;
+    }
+    .np-progress-fill {
+      transition: none;
+    }
+    .np-progress-pct {
+      transition: none;
+    }
+  }
+</style>
