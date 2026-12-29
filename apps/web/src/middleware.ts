@@ -145,7 +145,6 @@ const routeAuthConfig: RouteConfig[] = [
   { pattern: /^\/api\/journal-research(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/agent-notes(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/chat(.*)/, strategy: 'jwtOnly' },
-  { pattern: /^\/api\/patient-rights(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/treatment-plans(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/crisis(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/mental-health(.*)/, strategy: 'jwtOnly' },
