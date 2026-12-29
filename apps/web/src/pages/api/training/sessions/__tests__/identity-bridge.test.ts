@@ -52,7 +52,10 @@ const invokePost = (sessionId: string, content = 'Trainee reply') =>
     params: { sessionId },
   })
 
-const sessionRow = (id: string, flag: 'practice' | 'synthetic' = 'practice') => ({
+const sessionRow = (
+  id: string,
+  flag: 'practice' | 'synthetic' = 'practice',
+) => ({
   rowCount: 1,
   rows: [
     {
