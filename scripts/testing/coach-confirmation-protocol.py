@@ -124,9 +124,14 @@ def _identity(record: dict[str, Any], ledger: dict[str, Any]) -> None:
     # A protocol already transcribed into the ledger (protocol_reference names
     # its protocol_id) may be re-validated while the ledger is GO: the gate
     # aggregator must be able to confirm the closed state.
-    recorded = ledger.get("gates", {}).get("confirmation", {}).get("protocol_reference", "")
+    gates = ledger.get("gates")
+    confirmation = gates.get("confirmation") if isinstance(gates, dict) else None
+    if not isinstance(confirmation, dict):
+        raise ValueError("ledger gates.confirmation must be a JSON object")
+    recorded = confirmation.get("protocol_reference", "")
     transcribed = _names_protocol(recorded, record["protocol_id"])
-    if ledger.get("external_interactive") != "NO-GO" and not transcribed:
+    state = ledger.get("external_interactive")
+    if state != "NO-GO" and not (state == "GO" and transcribed):
         raise ValueError("external interactive use must remain NO-GO until gates close")
 
 

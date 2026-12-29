@@ -13,7 +13,7 @@ BEGIN;
 -- 1. Rename the flag on existing session context rows.
 UPDATE sessions
    SET context = (context - 'synthetic')
-                 || jsonb_build_object('practice', true)
+                 || jsonb_build_object('practice', context -> 'synthetic')
  WHERE context ? 'synthetic';
 
 -- 2. Rewrite coach_current to gate on practice (or legacy synthetic).

@@ -74,8 +74,7 @@ def test_template_is_valid_json_and_pinned() -> None:
     assert template.keys() == set(TOOL["FIELDS"])
     assert template["release"] == TOOL["EXPECTED_RELEASE"]
     assert template["candidate"] == TOOL["EXPECTED_CANDIDATE"]
-    assert "pilot" in template["scope"].lower()
-    assert "training" in template["scope"].lower()
+    assert template["scope"] == TOOL["OWNERS_SCOPE"]
     for label in TOOL["PEOPLE"]:
         assert template[label].keys() == set(TOOL["PERSON_FIELDS"])
 

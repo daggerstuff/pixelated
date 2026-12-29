@@ -118,6 +118,41 @@ describe('GET /api/training/sessions/:sessionId', () => {
     expect(mockQuery.mock.calls[0]?.[1]).toEqual([SESSION_ID, USER_ID])
   })
 
+  it('returns a legacy synthetic session while the rename is in transition', async () => {
+    mockQuery
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [
+          {
+            id: SESSION_ID,
+            context: {
+              internalMetadata: 'not exposed',
+              synthetic: true,
+              clientProfile: {
+                name: 'Dana Whitfield',
+                age: 31,
+                gender: 'unspecified',
+                personalityType: 'reflective',
+                presentingProblem: 'Work stress',
+                triggers: ['workplace conflict'],
+                strengths: ['support network'],
+              },
+              difficultyLevel: 'intermediate',
+            },
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [] })
+
+    const response = await invoke({
+      request: request(),
+      params: { sessionId: SESSION_ID },
+    })
+
+    expect(response.status).toBe(200)
+    expect((await response.json()).clientProfile.name).toBe('Dana Whitfield')
+  })
+
   it('returns 404 for a session owned by another user', async () => {
     mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] })
 

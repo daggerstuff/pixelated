@@ -161,6 +161,21 @@ def test_longer_transcribed_id_does_not_unlock_the_latch(tmp_path: Path) -> None
     assert "NO-GO" in result.stderr
 
 
+def test_malformed_gates_rejected(tmp_path: Path) -> None:
+    result = record(valid(), tmp_path, {"external_interactive": "NO-GO", "gates": None})
+    assert result.returncode == 1
+    assert "gates.authorization must be a JSON object" in result.stderr
+
+
+def test_unknown_interactive_state_rejected(tmp_path: Path) -> None:
+    ledger = no_go_ledger()
+    ledger["external_interactive"] = "MAYBE"
+    ledger["gates"]["authorization"]["decision_reference"] = "auth-2026-12-27-01: approve, allowlisted_pilot_cohort"
+    result = record(valid(), tmp_path, ledger)
+    assert result.returncode == 1
+    assert "NO-GO" in result.stderr
+
+
 def test_duplicate_key() -> None:
     raw = json.dumps(valid())
     raw = raw[:-1] + ', "decision": "approve"}'
