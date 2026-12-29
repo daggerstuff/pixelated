@@ -79,12 +79,13 @@ def main() -> int:
     if DST.exists():
         print("destination exists; refusing to overwrite", DST)
         return 1
+    writable = [rel for rel in files if (bundle / rel).stat().st_mode & 0o222]
+    if writable:
+        raise SystemExit(f"refusing to link writable source files: {', '.join(sorted(writable)[:5])}")
     DST.mkdir(parents=True, mode=0o700)
     (DST / "bundle").mkdir(mode=0o700)
     for rel in files:
         source = bundle / rel
-        if source.stat().st_mode & 0o222:
-            raise SystemExit(f"refusing to link a writable source file: {source}")
         target = DST / "bundle" / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["ln", str(source), str(target)], check=True)
@@ -98,6 +99,8 @@ def main() -> int:
     (DST / "turns.json").write_bytes((SRC / "turns.json").read_bytes())
     for generated in (manifest_path, DST / "release.sha256", DST / "turns.json"):
         generated.chmod(0o400)
+    for directory in sorted((path for path in DST.rglob("*") if path.is_dir()), reverse=True):
+        directory.chmod(0o500)
     DST.chmod(0o500)
     print("v33 release:", release)
     print("destination:", DST)
