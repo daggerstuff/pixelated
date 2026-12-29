@@ -91,7 +91,7 @@ def test_rejected_record_reason(tmp_path: Path) -> None:
 
 
 def test_closed_ledger_reports_closed(tmp_path: Path) -> None:
-    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
+    ledger: dict[str, Any] = open_gates_ledger()
     ledger["gates"]["rights_privacy"]["state"] = "pass"
     ledger["gates"]["confirmation"]["state"] = "pass"
     ledger["gates"]["authorization"]["state"] = "pass"
@@ -105,3 +105,41 @@ def test_closed_ledger_reports_closed(tmp_path: Path) -> None:
     )
     assert set(report["closed"]) == {"privacy", "confirmation", "authorization"}
     assert report["open"] == []
+
+
+def test_rejected_decisions_do_not_close_their_gates(tmp_path: Path) -> None:
+    ledger: dict[str, Any] = open_gates_ledger()
+    ledger["gates"]["rights_privacy"]["state"] = "pass"
+    ledger["gates"]["confirmation"]["state"] = "pass"
+    ledger["gates"]["authorization"]["state"] = "pass"
+    authorization = {**fixture_valid("test_coach_authorization.py"), "decision": "reject"}
+    retention = {**fixture_valid("test_coach_retention_approval.py"), "decision": "reject"}
+    report = run(
+        tmp_path,
+        ledger=ledger,
+        authorization=authorization,
+        protocol=fixture_valid("test_coach_confirmation_protocol.py"),
+        retention=retention,
+        owners=fixture_valid("test_coach_operations_owners.py"),
+    )
+    assert report["closed"] == ["confirmation"]
+    assert set(report["open"]) == {"privacy", "authorization"}
+
+
+def test_pass_state_with_rejected_records_is_not_closed(tmp_path: Path) -> None:
+    ledger: dict[str, Any] = open_gates_ledger()
+    ledger["external_interactive"] = "GO"
+    ledger["gates"]["rights_privacy"]["state"] = "pass"
+    ledger["gates"]["confirmation"]["state"] = "pass"
+    ledger["gates"]["authorization"]["state"] = "pass"
+    report = run(
+        tmp_path,
+        ledger=ledger,
+        authorization=fixture_valid("test_coach_authorization.py"),
+        protocol=fixture_valid("test_coach_confirmation_protocol.py"),
+        retention=fixture_valid("test_coach_retention_approval.py"),
+        owners=fixture_valid("test_coach_operations_owners.py"),
+    )
+    # The pass flags alone must not close a gate whose record is rejected.
+    assert report["closed"] == ["privacy"]
+    assert set(report["open"]) == {"confirmation", "authorization"}
