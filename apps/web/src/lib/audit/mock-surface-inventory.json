@@ -1,0 +1,1609 @@
+{
+  "schemaVersion": 1,
+  "inventory": "pilot-truth mock-surface inventory (56 surfaces)",
+  "source": "library/mock-inventory.md (from /tmp/pilot-truth-research/surfaces-compact.json)",
+  "allowedDispositions": [
+    "real",
+    "gated",
+    "removed",
+    "honest-empty"
+  ],
+  "allowedTreatments": [
+    "remove",
+    "gate-410",
+    "auth+gate-410",
+    "auth+label",
+    "auth+real",
+    "auth+empty",
+    "empty",
+    "label",
+    "real"
+  ],
+  "sweptScopes": [
+    "apps/web/src/pages/api/patient-rights/",
+    "apps/web/src/pages/api/analytics/",
+    "apps/web/src/pages/api/dashboard/",
+    "apps/web/src/pages/api/ai/pixel/",
+    "apps/web/src/pages/api/ai/embeddings/",
+    "apps/web/src/pages/api/export/",
+    "apps/web/src/pages/api/security/",
+    "apps/web/src/pages/api/audit/",
+    "apps/web/src/pages/api/bias-detection/",
+    "apps/web/src/pages/api/components/analytics/",
+    "apps/web/src/pages/api/documentation/",
+    "apps/web/src/pages/api/psychology/",
+    "apps/web/src/pages/api/ws/",
+    "apps/web/src/pages/api/demos/bias-detection/",
+    "apps/web/src/pages/admin/",
+    "apps/web/src/pages/analytics/",
+    "apps/web/src/pages/dashboard/",
+    "apps/web/src/pages/client/",
+    "apps/web/src/components/admin/backup/"
+  ],
+  "allowedUnregisteredFiles": [
+    {
+      "path": "apps/web/src/pages/admin/ai-explainability.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/ai-performance.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/ai/evidence-assistant.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/ai/high-risk-crises.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/ai/model-performance.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/ai/performance.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/ai/quad-audit.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/ai/usage.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/ai/validation-pipeline.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/all-demos-analytics.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/api-keys.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/bias-detection.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/cache.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/consent-management.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/consent/index.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/dashboard.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/data-transfer.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/demo-analytics.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/dlp.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/evidence-reports.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/fhe-dashboard.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/flagged-messages.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/index.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/rate-limits.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/real-user-monitoring.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/research-query.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/security-dashboard.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/security-settings.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/security/baa/templates.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/security/baa/templates/new.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/security/baa/vendors/requirements.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/state-consent-rules/[ruleId].astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/state-consent-rules/index.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/system-health.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/therapeutic.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/admin/users.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/analytics/comparative-progress.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/analytics/conversions.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/analytics/engagement.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/analytics/treatment-forecast.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/ai/pixel/activities.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/ai/pixel/feedback.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/ai/pixel/infer-multimodal.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/ai/pixel/infer-stream.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/ai/pixel/infer.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/analytics/comparative-progress.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/analytics/engagement.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/analytics/treatment-forecast.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/analytics/types.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/audit/logs.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/auth/auth0-particle-emotion-system.ts",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/api/bias-detection/analyze.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/bias-detection/batch-analyze.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/bias-detection/dashboard.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/bias-detection/health.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/bias-detection/job-status.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/bias-detection/submit-batch-job.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/bias-detection/test-notification.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/components/particles/emotion-system.ts",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/api/dashboard/bias-detection/analytics.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/demos/bias-detection/export.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/demos/bias-detection/presets.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/documentation/export.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/examples/profiling-demo.ts",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/api/patient-rights/_shared.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/patient-rights/list-exports.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/patient-rights/request-export.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/psychology/frameworks.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/psychology/generate-scenario.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/psychology/parse.ts",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/api/websocket/bias-alerts.ts",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/blog/[...slug].astro",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/dashboard/agent-notes.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/dashboard/annotation.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/dashboard/bias-detection/analytics.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/dashboard/enhanced.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/dashboard/patient.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/dashboard/session-progress.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/dashboard/treatment-plans.astro",
+      "reason": "existing non-inventory file in swept directory; outside the 56-surface inventory scope"
+    },
+    {
+      "path": "apps/web/src/pages/demo/bias-detection.astro",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/demo/clinical-vault-trainer.astro",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/demo/psychology-pipeline-processor.astro",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/demo/security-bias-detection-engine.astro",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/demo/synthetic-training-generator.astro",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/nightmare-fuel-demo.astro",
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    }
+  ],
+  "surfaces": [
+    {
+      "i": 1,
+      "kind": "api",
+      "route": "GET /api/patient-rights/export-status",
+      "path": "apps/web/src/pages/api/patient-rights/export-status.ts",
+      "auth": "authenticated",
+      "risk": "high",
+      "treatment": "remove",
+      "disposition": "removed",
+      "state": "removed-404",
+      "note": "mock-dummy-token downloadUrl, substring status",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/patient-rights/export-status"
+        }
+      ]
+    },
+    {
+      "i": 2,
+      "kind": "api",
+      "route": "POST /api/patient-rights/initiate-export",
+      "path": "apps/web/src/pages/api/patient-rights/initiate-export.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "remove",
+      "disposition": "removed",
+      "state": "removed-404",
+      "note": "random exportId, not persisted",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/patient-rights/initiate-export",
+          "body": {}
+        }
+      ]
+    },
+    {
+      "i": 3,
+      "kind": "api",
+      "route": "POST /api/patient-rights/create-export",
+      "path": "apps/web/src/pages/api/patient-rights/create-export.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "gate-410",
+      "disposition": "removed",
+      "state": "removed-404",
+      "note": "201 exportId never persisted; real IDOR guard keep",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/patient-rights/create-export",
+          "body": {}
+        }
+      ]
+    },
+    {
+      "i": 4,
+      "kind": "api",
+      "route": "PUT /api/patient-rights/update-export",
+      "path": "apps/web/src/pages/api/patient-rights/update-export.ts",
+      "auth": "authenticated",
+      "risk": "low",
+      "treatment": "remove",
+      "disposition": "removed",
+      "state": "removed-404",
+      "note": "lowercase put export, dead",
+      "probes": [
+        {
+          "method": "PUT",
+          "path": "/api/patient-rights/update-export",
+          "body": {}
+        }
+      ]
+    },
+    {
+      "i": 5,
+      "kind": "api",
+      "route": "GET /api/patient-rights/download-export",
+      "path": "apps/web/src/pages/api/patient-rights/download-export.ts",
+      "auth": "authenticated",
+      "risk": "high",
+      "treatment": "remove",
+      "disposition": "real",
+      "state": "rebuilt-real-postgres",
+      "note": "fabricated Jane Doe PHI, mock-dummy-token",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/patient-rights/download-export",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 6,
+      "kind": "api",
+      "route": "GET /api/patient-rights/get-export-status",
+      "path": "apps/web/src/pages/api/patient-rights/get-export-status.ts",
+      "auth": "authenticated",
+      "risk": "low",
+      "treatment": "gate-410",
+      "disposition": "real",
+      "state": "rebuilt-real-postgres",
+      "note": "Mongo-backed, unreachable on Worker",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/patient-rights/get-export-status",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 7,
+      "kind": "api",
+      "route": "POST /api/patient-rights/export-request",
+      "path": "apps/web/src/pages/api/patient-rights/export-request.ts",
+      "auth": "authenticated",
+      "risk": "low",
+      "treatment": "gate-410",
+      "disposition": "removed",
+      "state": "removed-404",
+      "note": "Mongo-backed, unreachable on Worker",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/patient-rights/export-request",
+          "body": {}
+        }
+      ]
+    },
+    {
+      "i": 8,
+      "kind": "api",
+      "route": "POST /api/patient-rights/cancel-export",
+      "path": "apps/web/src/pages/api/patient-rights/cancel-export.ts",
+      "auth": "authenticated",
+      "risk": "low",
+      "treatment": "gate-410",
+      "disposition": "real",
+      "state": "rebuilt-real-postgres",
+      "note": "Mongo-backed, unreachable on Worker",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/patient-rights/cancel-export",
+          "body": {},
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 9,
+      "kind": "page",
+      "route": "/admin/patient-rights",
+      "path": "apps/web/src/pages/admin/patient-rights.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "real",
+      "state": "rebuilt-real-admin-page",
+      "note": "hardcoded statusData/quickStats + fake accessRequests; M1 real rebuild",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/patient-rights",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 10,
+      "kind": "api",
+      "route": "POST /api/analytics/dashboard",
+      "path": "apps/web/src/pages/api/analytics/dashboard.ts",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "auth+gate-410",
+      "disposition": "gated",
+      "state": "auth-gated-410",
+      "code": "ANALYTICS_DASHBOARD_API_GONE",
+      "note": "no auth; Redis zeros",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/analytics/dashboard",
+          "auth": "required"
+        },
+        {
+          "method": "POST",
+          "path": "/api/analytics/dashboard",
+          "body": {},
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 11,
+      "kind": "api",
+      "route": "GET/POST /api/analytics/demo-tracking",
+      "path": "apps/web/src/pages/api/analytics/demo-tracking.ts",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "auth+label",
+      "disposition": "honest-empty",
+      "state": "auth-labeled-simulated-demo",
+      "honestMarkers": [
+        "simulated"
+      ],
+      "note": "in-memory isolate array",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/analytics/demo-tracking",
+          "body": {
+            "event": "sweep_probe",
+            "session_id": "sweep-session",
+            "ab_variant": "A",
+            "timestamp": 1767000000000
+          },
+          "auth": "required"
+        },
+        {
+          "method": "GET",
+          "path": "/api/analytics/demo-tracking",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 12,
+      "kind": "page",
+      "route": "/analytics",
+      "path": "apps/web/src/pages/analytics/index.astro",
+      "auth": "authenticated",
+      "risk": "high",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "analytics-unavailable"
+      ],
+      "note": "fabricated sentiment/topics/risk/conversion series",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/analytics",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 13,
+      "kind": "api",
+      "route": "/api/analytics",
+      "path": "apps/web/src/pages/api/analytics/index.ts",
+      "auth": "public",
+      "risk": "low",
+      "treatment": "remove",
+      "disposition": "removed",
+      "state": "removed-404",
+      "note": "echo-only, no consumer",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/analytics"
+        }
+      ]
+    },
+    {
+      "i": 14,
+      "kind": "api",
+      "route": "GET /api/dashboard/clinical-validity",
+      "path": "apps/web/src/pages/api/dashboard/clinical-validity.ts",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "CLINICAL_VALIDITY_API_GONE",
+      "note": "mockData, ?mock=true bypass, Math.random trend",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/dashboard/clinical-validity"
+        }
+      ]
+    },
+    {
+      "i": 15,
+      "kind": "page",
+      "route": "/dashboard/clinical-validity",
+      "path": "apps/web/src/pages/dashboard/clinical-validity.astro",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "clinical-validity-unavailable"
+      ],
+      "note": "mockData rendered, SSR fetch always fails",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/dashboard/clinical-validity"
+        }
+      ]
+    },
+    {
+      "i": 16,
+      "kind": "api",
+      "route": "GET /api/dashboard/bias-detection/summary",
+      "path": "apps/web/src/pages/api/dashboard/bias-detection/summary.ts",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-sql",
+      "note": "real SQL + hardcoded uptime field",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/dashboard/bias-detection/summary",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 17,
+      "kind": "page",
+      "route": "/dashboard/bias-detection",
+      "path": "apps/web/src/pages/dashboard/bias-detection.astro",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "auth-real-page",
+      "note": "SAMPLE DATA labels; no auth redirect",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/dashboard/bias-detection",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 18,
+      "kind": "page",
+      "route": "/dashboard",
+      "path": "apps/web/src/pages/dashboard/index.astro",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-page",
+      "note": "hardcoded 42/18.5/4.2/+15%, fake sessions; M1 real rebuild",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/dashboard",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 19,
+      "kind": "api",
+      "route": "GET /api/dashboard",
+      "path": "apps/web/src/pages/api/dashboard.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "remove",
+      "disposition": "real",
+      "state": "rebuilt-real-postgres",
+      "note": "mockData beta launch; M1 real rebuild (keep real)",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/dashboard",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 20,
+      "kind": "api",
+      "route": "GET/POST /api/ai/pixel/stats",
+      "path": "apps/web/src/pages/api/ai/pixel/stats.ts",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "auth+empty",
+      "disposition": "honest-empty",
+      "state": "auth-unavailable-503",
+      "honestMarkers": [
+        "available: false",
+        "503"
+      ],
+      "note": "200 hardcoded metrics on backend failure",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/ai/pixel/stats",
+          "auth": "required"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/pixel/stats",
+          "body": {},
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 21,
+      "kind": "page",
+      "route": "/dashboard/agent-monitor",
+      "path": "apps/web/src/pages/dashboard/agent-monitor.astro",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "auth+empty",
+      "disposition": "honest-empty",
+      "state": "auth-unavailable-page",
+      "honestMarkers": [
+        "agent-monitor-unavailable"
+      ],
+      "note": "no auth; polls fake stats",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/dashboard/agent-monitor",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 22,
+      "kind": "page",
+      "route": "/dashboard/emotions/dimensional-analysis",
+      "path": "apps/web/src/pages/dashboard/emotions/dimensional-analysis.astro",
+      "auth": "authenticated",
+      "risk": "high",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "auth-real-page",
+      "note": "injects mockData; call real emotions API",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/dashboard/emotions/dimensional-analysis",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 23,
+      "kind": "api",
+      "route": "POST /api/export/conversation",
+      "path": "apps/web/src/pages/api/export/conversation.ts",
+      "auth": "authenticated",
+      "risk": "high",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "EXPORT_CONVERSATION_API_GONE",
+      "note": "checkSessionAccess always true, 4 sample messages",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/export/conversation",
+          "body": {}
+        }
+      ]
+    },
+    {
+      "i": 24,
+      "kind": "api",
+      "route": "GET /api/export/download/[id]",
+      "path": "apps/web/src/pages/api/export/download/[id].ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "remove",
+      "disposition": "removed",
+      "state": "removed-404",
+      "note": "in-memory Map, always empty",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/export/download/example-id"
+        }
+      ]
+    },
+    {
+      "i": 25,
+      "kind": "api",
+      "route": "POST /api/mock-client-response",
+      "path": "apps/web/src/pages/api/mock-client-response.ts",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "remove",
+      "disposition": "removed",
+      "state": "removed-404",
+      "note": "random canned line, unused consumer",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/mock-client-response",
+          "body": {}
+        }
+      ]
+    },
+    {
+      "i": 26,
+      "kind": "page",
+      "route": "/training-session",
+      "path": "apps/web/src/pages/training-session.astro",
+      "auth": "public",
+      "risk": "medium",
+      "treatment": "auth+gate-410",
+      "disposition": "gated",
+      "state": "auth-gated-410-page",
+      "honestMarkers": [
+        "legacy-training-session-unavailable"
+      ],
+      "note": "no auth; demo-therapist fallback; legacy",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/training-session",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 27,
+      "kind": "page",
+      "route": "/admin/data-retention",
+      "path": "apps/web/src/pages/admin/data-retention.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "data-retention-summary-unavailable"
+      ],
+      "note": "hardcoded statusData/quickStats",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/data-retention",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 28,
+      "kind": "page",
+      "route": "/admin/security",
+      "path": "apps/web/src/pages/admin/security/index.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "security-metrics-unavailable"
+      ],
+      "note": "hardcoded metrics + 3 fake alerts",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/security",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 29,
+      "kind": "page",
+      "route": "/admin/security/disaster-recovery",
+      "path": "apps/web/src/pages/admin/security/disaster-recovery/index.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "disaster-recovery-unavailable"
+      ],
+      "note": "mock data",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/security/disaster-recovery",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 30,
+      "kind": "page",
+      "route": "/admin/security/risk-assessment",
+      "path": "apps/web/src/pages/admin/security/risk-assessment/index.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "risk-assessment-unavailable"
+      ],
+      "note": "mock data",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/security/risk-assessment",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 31,
+      "kind": "page",
+      "route": "/admin/security/baa/management",
+      "path": "apps/web/src/pages/admin/security/baa/management.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "baa-vendor-data-unavailable"
+      ],
+      "note": "mock BAA stages/actions",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/security/baa/management",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 32,
+      "kind": "page",
+      "route": "/admin/security/baa/vendors",
+      "path": "apps/web/src/pages/admin/security/baa/vendors.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "vendor-directory-unavailable"
+      ],
+      "note": "sample business associates",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/security/baa/vendors",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 33,
+      "kind": "page",
+      "route": "/admin/security/baa/vendors/[id]/verify",
+      "path": "apps/web/src/pages/admin/security/baa/vendors/[id]/verify.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "vendor-verification-unavailable"
+      ],
+      "note": "demo data",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/security/baa/vendors/sweep-vendor/verify",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 34,
+      "kind": "page",
+      "route": "/admin/compatibility-dashboard",
+      "path": "apps/web/src/pages/admin/compatibility-dashboard.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "compatibility-data-unavailable"
+      ],
+      "note": "mockPolyfillData",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/compatibility-dashboard",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 35,
+      "kind": "page",
+      "route": "/admin/oversight",
+      "path": "apps/web/src/pages/admin/oversight.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "oversight-data-unavailable"
+      ],
+      "note": "demoPending/demoAudit/demoOverrides",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/oversight",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 36,
+      "kind": "page",
+      "route": "/admin/backup-security",
+      "path": "apps/web/src/pages/admin/backup-security.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "backup-security-unavailable"
+      ],
+      "markerPaths": [
+        "apps/web/src/components/admin/BackupSecurityManager.astro"
+      ],
+      "note": "mockBackups/mockRecoveryTests/mockBackupConfig",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/backup-security",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 37,
+      "kind": "api",
+      "route": "GET/POST /api/security/backup",
+      "path": "apps/web/src/pages/api/security/backup/index.ts",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "SECURITY_BACKUP_API_GONE",
+      "note": "hardcoded backups/config",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/security/backup"
+        },
+        {
+          "method": "POST",
+          "path": "/api/security/backup",
+          "body": {}
+        }
+      ]
+    },
+    {
+      "i": 38,
+      "kind": "api",
+      "route": "/api/security/backup/recovery-tests",
+      "path": "apps/web/src/pages/api/security/backup/recovery-tests.ts",
+      "auth": "admin",
+      "risk": "high",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "SECURITY_RECOVERY_TESTS_API_GONE",
+      "note": "Math.random pass/fail",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/security/backup/recovery-tests"
+        },
+        {
+          "method": "POST",
+          "path": "/api/security/backup/recovery-tests",
+          "body": {}
+        }
+      ]
+    },
+    {
+      "i": 39,
+      "kind": "api",
+      "route": "/api/auth/auth0-recovery-tests",
+      "path": "apps/web/src/pages/api/auth/auth0-recovery-tests.ts",
+      "auth": "admin",
+      "risk": "high",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "AUTH0_RECOVERY_TESTS_API_GONE",
+      "note": "Math.random pass/fail",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/auth/auth0-recovery-tests"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/auth0-recovery-tests",
+          "body": {}
+        }
+      ]
+    },
+    {
+      "i": 40,
+      "kind": "api",
+      "route": "GET /api/security/events",
+      "path": "apps/web/src/pages/api/security/events.ts",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "SECURITY_EVENTS_API_GONE",
+      "note": "no auth, mockEvents/mockStats",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/security/events"
+        }
+      ]
+    },
+    {
+      "i": 41,
+      "kind": "api",
+      "route": "GET /api/audit/metrics",
+      "path": "apps/web/src/pages/api/audit/metrics.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "real-admin-api",
+      "note": "hardcoded logs; M1 rewrite",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/audit/metrics?startTime=2026-01-01T00:00:00.000Z&endTime=2026-12-31T23:59:59.000Z&interval=day",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 42,
+      "kind": "page",
+      "route": "/admin/audit-logs",
+      "path": "apps/web/src/pages/admin/audit-logs.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "real-admin-page",
+      "note": "calls nonexistent /api/admin/audit-logs; M1 rewrite",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/audit-logs",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 43,
+      "kind": "api",
+      "route": "GET /api/auth/auth0-analytics-charts",
+      "path": "apps/web/src/pages/api/auth/auth0-analytics-charts.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "AUTH0_ANALYTICS_CHARTS_API_GONE",
+      "note": "Math.random series, no consumer",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/auth/auth0-analytics-charts"
+        }
+      ]
+    },
+    {
+      "i": 44,
+      "kind": "api",
+      "route": "GET /api/auth/auth0-engagement-analytics",
+      "path": "apps/web/src/pages/api/auth/auth0-engagement-analytics.ts",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "AUTH0_ENGAGEMENT_ANALYTICS_API_GONE",
+      "note": "hardcoded placeholder series",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/auth/auth0-engagement-analytics"
+        }
+      ]
+    },
+    {
+      "i": 45,
+      "kind": "api",
+      "route": "GET /api/bias-detection/export",
+      "path": "apps/web/src/pages/api/bias-detection/export.ts",
+      "auth": "authenticated",
+      "risk": "high",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "auth-real-export",
+      "note": "fabricated demographics CSV/JSON",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/bias-detection/export",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 46,
+      "kind": "api",
+      "route": "GET /api/bias-detection/metrics",
+      "path": "apps/web/src/pages/api/bias-detection/metrics.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "BIAS_DETECTION_METRICS_API_GONE",
+      "note": "mockMetrics JSON+Prometheus",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/bias-detection/metrics"
+        }
+      ]
+    },
+    {
+      "i": 47,
+      "kind": "api",
+      "route": "GET /api/components/analytics/charts",
+      "path": "apps/web/src/pages/api/components/analytics/charts.ts",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "auth+gate-410",
+      "disposition": "gated",
+      "state": "auth-gated-410",
+      "code": "COMPONENTS_ANALYTICS_CHARTS_API_GONE",
+      "note": "no auth; Math.random charts",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/components/analytics/charts",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 48,
+      "kind": "api",
+      "route": "/api/ai/embeddings/{embed,batch,search}",
+      "path": "apps/web/src/pages/api/ai/embeddings/embed.ts",
+      "additionalPaths": [
+        "apps/web/src/pages/api/ai/embeddings/batch.ts",
+        "apps/web/src/pages/api/ai/embeddings/search.ts"
+      ],
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-503-unavailable",
+      "honestMarkers": [
+        "UNAVAILABLE",
+        "503"
+      ],
+      "note": "200 fake vectors when agent down",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/ai/embeddings/embed",
+          "body": {
+            "text": "sweep probe"
+          },
+          "auth": "required"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/embeddings/batch",
+          "body": {
+            "texts": [
+              "sweep probe"
+            ]
+          },
+          "auth": "required"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/embeddings/search",
+          "body": {
+            "query": "sweep probe"
+          },
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 49,
+      "kind": "api",
+      "route": "GET /api/ai/embeddings/status",
+      "path": "apps/web/src/pages/api/ai/embeddings/status.ts",
+      "auth": "authenticated",
+      "risk": "low",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-503-unavailable",
+      "honestMarkers": [
+        "status: 503",
+        "unavailable"
+      ],
+      "note": "already honest 503; keep",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/ai/embeddings/status",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 50,
+      "kind": "api",
+      "route": "GET /api/v1/production-readiness",
+      "path": "apps/web/src/pages/api/v1/production-readiness.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "PRODUCTION_READINESS_API_GONE",
+      "note": "simulated accuracy/throughput",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/v1/production-readiness"
+        }
+      ]
+    },
+    {
+      "i": 51,
+      "kind": "api",
+      "route": "POST /api/documentation/generate",
+      "path": "apps/web/src/pages/api/documentation/generate.ts",
+      "auth": "admin",
+      "risk": "low",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "real-config-gated-503",
+      "note": "dummy-key placeholders; fail 503 cleanly",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/documentation/generate",
+          "body": {},
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 52,
+      "kind": "api",
+      "route": "POST /api/psychology/analyze",
+      "path": "apps/web/src/pages/api/psychology/analyze.ts",
+      "auth": "public",
+      "risk": "high",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "auth-deterministic-analysis",
+      "note": "no auth; random goalProgress",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/psychology/analyze",
+          "body": {
+            "content": "Sweep probe content for deterministic clinical analysis.",
+            "analysisType": "session"
+          },
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 53,
+      "kind": "api",
+      "route": "/api/ws/pixel/multimodal-stream",
+      "path": "apps/web/src/pages/api/ws/pixel/multimodal-stream.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "gate-410",
+      "disposition": "gated",
+      "state": "gated-410",
+      "code": "PIXEL_MULTIMODAL_STREAM_API_GONE",
+      "note": "simulated transcription/scoring",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/ws/pixel/multimodal-stream"
+        }
+      ]
+    },
+    {
+      "i": 54,
+      "kind": "api",
+      "route": "/api/demos/bias-detection/{analyze,websocket}",
+      "path": "apps/web/src/pages/api/demos/bias-detection/analyze.ts",
+      "additionalPaths": [
+        "apps/web/src/pages/api/demos/bias-detection/websocket.ts"
+      ],
+      "auth": "public",
+      "risk": "low",
+      "treatment": "label",
+      "disposition": "honest-empty",
+      "state": "labeled-simulated-demo",
+      "honestMarkers": [
+        "simulated"
+      ],
+      "allowsSimulatedVariance": true,
+      "note": "demo-labeled; add simulated:true",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/demos/bias-detection/analyze"
+        },
+        {
+          "method": "POST",
+          "path": "/api/demos/bias-detection/analyze",
+          "body": {
+            "content": "Sweep probe content for simulated demo analysis.",
+            "demographics": {
+              "age": "26-35",
+              "gender": "female",
+              "ethnicity": "white",
+              "primaryLanguage": "en"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/api/demos/bias-detection/websocket"
+        }
+      ]
+    },
+    {
+      "i": 55,
+      "kind": "page",
+      "route": "/client/[clientId]/temporal-analysis",
+      "path": "apps/web/src/pages/client/[clientId]/temporal-analysis.astro",
+      "auth": "authenticated",
+      "risk": "high",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "auth-real-page",
+      "allowNotFound": true,
+      "note": "Jane Doe placeholder + fake sessions",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/client/{clientId}/temporal-analysis",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 56,
+      "kind": "page",
+      "route": "/admin/performance-dashboard",
+      "path": "apps/web/src/pages/admin/performance-dashboard.astro",
+      "auth": "admin",
+      "risk": "medium",
+      "treatment": "empty",
+      "disposition": "honest-empty",
+      "state": "honest-unavailable-page",
+      "honestMarkers": [
+        "performance-metrics-unavailable"
+      ],
+      "markerPaths": [
+        "apps/web/src/components/monitoring/WebPerformanceDashboard.astro"
+      ],
+      "note": "Math.random vitals",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/admin/performance-dashboard",
+          "auth": "required"
+        }
+      ]
+    }
+  ]
+}
