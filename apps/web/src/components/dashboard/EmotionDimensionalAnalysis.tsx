@@ -22,7 +22,22 @@ interface EmotionPoint {
   arousal: number
   dominance: number
   emotion: string
-  confidence: number
+  confidence: number | null
+}
+
+interface DimensionalEmotionsApiResponse {
+  data?: Array<{
+    timestamp: number
+    dimensions: {
+      valence: number
+      arousal: number
+      dominance: number
+    }
+    mappedEmotion?: string
+  }>
+  meta?: {
+    available?: boolean
+  }
 }
 
 interface EmotionDimensionalAnalysisProps {
@@ -36,6 +51,7 @@ const EmotionDimensionalAnalysis: FC<EmotionDimensionalAnalysisProps> = ({
 }) => {
   const [emotionData, setEmotionData] = useState<EmotionPoint[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [unavailable, setUnavailable] = useState(false)
   const [selectedDimensions, setSelectedDimensions] = useState({
     valence: true,
     arousal: true,
@@ -43,50 +59,70 @@ const EmotionDimensionalAnalysis: FC<EmotionDimensionalAnalysisProps> = ({
   })
 
   useEffect(() => {
-    // Mock data for demonstration
-    const mockData: EmotionPoint[] = [
-      {
-        id: '1',
-        timestamp: '2024-01-15T10:30:00Z',
-        valence: 0.7,
-        arousal: 0.5,
-        dominance: 0.6,
-        emotion: 'joy',
-        confidence: 0.85,
-      },
-      {
-        id: '2',
-        timestamp: '2024-01-15T11:00:00Z',
-        valence: -0.3,
-        arousal: 0.8,
-        dominance: 0.2,
-        emotion: 'anxiety',
-        confidence: 0.78,
-      },
-      {
-        id: '3',
-        timestamp: '2024-01-15T11:30:00Z',
-        valence: 0.1,
-        arousal: 0.3,
-        dominance: 0.5,
-        emotion: 'calm',
-        confidence: 0.92,
-      },
-      {
-        id: '4',
-        timestamp: '2024-01-15T12:00:00Z',
-        valence: 0.5,
-        arousal: 0.6,
-        dominance: 0.7,
-        emotion: 'excitement',
-        confidence: 0.81,
-      },
-    ]
+    const controller = new AbortController()
 
-    setTimeout(() => {
-      setEmotionData(mockData)
-      setIsLoading(false)
-    }, 1000)
+    const loadEmotionData = async () => {
+      setIsLoading(true)
+      setUnavailable(false)
+
+      try {
+        const params = new URLSearchParams({ clientId: userId, limit: '100' })
+        const response = await fetch(
+          `/api/emotions/dimensional?${params.toString()}`,
+          {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+          },
+        )
+
+        if (!response.ok) {
+          setEmotionData([])
+          setUnavailable(true)
+          return
+        }
+
+        const payload =
+          (await response.json()) as DimensionalEmotionsApiResponse
+
+        if (payload.meta?.available === false) {
+          setEmotionData([])
+          setUnavailable(true)
+          return
+        }
+
+        const points: EmotionPoint[] = (payload.data ?? []).map(
+          (item, index) => ({
+            id: `${item.timestamp}-${index}`,
+            timestamp: new Date(item.timestamp).toISOString(),
+            valence: item.dimensions.valence,
+            arousal: item.dimensions.arousal,
+            dominance: item.dimensions.dominance,
+            emotion:
+              item.mappedEmotion ??
+              (item.dimensions.valence >= 0 ? 'positive' : 'negative'),
+            confidence: null,
+          }),
+        )
+
+        setEmotionData(points)
+      } catch {
+        if (controller.signal.aborted) {
+          return
+        }
+        setEmotionData([])
+        setUnavailable(true)
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    void loadEmotionData()
+
+    return () => {
+      controller.abort()
+    }
   }, [userId])
 
   // Performance optimization: Memoize toggle handler to provide stable reference to child inputs
@@ -140,6 +176,46 @@ const EmotionDimensionalAnalysis: FC<EmotionDimensionalAnalysisProps> = ({
           <div className="text-lg text-muted-foreground">
             Loading emotion analysis...
           </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (unavailable) {
+    return (
+      <div className={`emotion-dimensional-analysis ${className ?? ''}`}>
+        <div
+          id="dimensional-analysis-unavailable"
+          role="status"
+          className="rounded-none border border-border bg-card p-6"
+        >
+          <h3 className="mb-2 text-xl font-semibold">
+            Dimensional emotion data unavailable
+          </h3>
+          <p className="text-muted-foreground">
+            The emotions service is not available right now. No placeholder
+            points are shown.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (formattedEmotionData.length === 0) {
+    return (
+      <div className={`emotion-dimensional-analysis ${className ?? ''}`}>
+        <div
+          id="dimensional-analysis-empty"
+          role="status"
+          className="rounded-none border border-border bg-card p-6"
+        >
+          <h3 className="mb-2 text-xl font-semibold">
+            No dimensional emotion data available
+          </h3>
+          <p className="text-muted-foreground">
+            No emotion records have been recorded for this account yet. Data
+            will appear here once real emotion analysis is stored.
+          </p>
         </div>
       </div>
     )
@@ -262,7 +338,7 @@ const EmotionDimensionalAnalysis: FC<EmotionDimensionalAnalysisProps> = ({
                   fill={getEmotionColor(point.emotion)}
                   stroke="#fff"
                   strokeWidth="2"
-                  opacity={point.confidence}
+                  opacity={point.confidence ?? 1}
                 >
                   <title>{`${point.emotion} (${point.timeString})`}</title>
                 </circle>
@@ -296,7 +372,10 @@ const EmotionDimensionalAnalysis: FC<EmotionDimensionalAnalysisProps> = ({
                   | D: {point.dominance.toFixed(2)}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  Confidence: {(point.confidence * 100).toFixed(1)}%
+                  Confidence:{' '}
+                  {point.confidence !== null
+                    ? `${(point.confidence * 100).toFixed(1)}%`
+                    : '—'}
                 </div>
               </div>
             </div>

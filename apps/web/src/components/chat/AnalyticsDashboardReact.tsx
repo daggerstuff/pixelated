@@ -127,6 +127,10 @@ export default function AnalyticsDashboard({
   }, [encryptionEnabled, securityLevel])
 
   useEffect(() => {
+    if (messages.length === 0) {
+      return
+    }
+
     const initFHE = async () => {
       try {
         // Dynamically load FHE services
@@ -155,7 +159,7 @@ export default function AnalyticsDashboard({
     }
 
     void initFHE()
-  }, [securityLevel, encryptionEnabled])
+  }, [securityLevel, encryptionEnabled, messages.length])
 
   const generateId = () => {
     return `id-${++fallbackAnalyticsId}`
@@ -261,6 +265,21 @@ export default function AnalyticsDashboard({
       )
     }
 
+    const scoredItems = data.sentimentData.filter(
+      (item): item is SentimentItem & { sentiment: number } =>
+        typeof item.sentiment === 'number' && Number.isFinite(item.sentiment),
+    )
+
+    if (scoredItems.length === 0) {
+      return (
+        <div className="p-4 text-center text-muted-foreground">
+          Sentiment values unavailable
+        </div>
+      )
+    }
+
+    const processedTotal = (data.processedCount ?? 0) + (data.errorCount ?? 0)
+
     return (
       <div className="p-4">
         <h3 className="mb-2 text-lg font-medium">Sentiment Analysis</h3>
@@ -279,21 +298,16 @@ export default function AnalyticsDashboard({
               <span
                 className={`ml-2 font-medium ${(data.errorCount ?? 0) > 0 ? 'font-medium text-foreground' : 'text-muted-foreground'}`}
               >
-                {Math.round(
-                  ((data.processedCount ?? 0) /
-                    ((data.processedCount ?? 0) + (data.errorCount ?? 0))) *
-                    100,
-                )}
-                %
+                {processedTotal > 0
+                  ? `${Math.round(((data.processedCount ?? 0) / processedTotal) * 100)}%`
+                  : '—'}
               </span>
             </div>
           </div>
 
-          {/* Mock sentiment visualization - would be a chart in production */}
           <div className="flex h-40 items-end space-x-1 rounded-none bg-card p-2">
-            {data.sentimentData.map((item: SentimentItem) => {
-              // Get mock sentiment values (would be real in production)
-              const sentimentValue = ((item.messageIndex % 7) + 1) / 7
+            {scoredItems.map((item) => {
+              const sentimentValue = Math.min(1, Math.max(0, item.sentiment))
               const height = `${Math.max(10, Math.round(sentimentValue * 100))}%`
               const color =
                 sentimentValue > 0.7
@@ -343,19 +357,8 @@ export default function AnalyticsDashboard({
       )
     }
 
-    // Create mock topic distribution (would be real in production)
-    const mockTopics = {
-      anxiety: 0.3,
-      depression: 0.2,
-      trauma: 0.15,
-      relationships: 0.25,
-      work: 0.15,
-      health: 0.1,
-    }
-
-    // Sort topics for display
-    const sortedTopics = Object.entries(mockTopics)
-      .sort(([, a], [, b]) => b - a)
+    const sortedTopics = [...data.topicData]
+      .sort((a, b) => b.weight - a.weight)
       .slice(0, 5)
 
     return (
@@ -369,24 +372,26 @@ export default function AnalyticsDashboard({
             <span className="ml-2 font-medium">{data.messageCount}</span>
           </div>
 
-          {/* Mock topic visualization */}
           <div className="space-y-2">
-            {sortedTopics.map(([topic, value]) => (
-              <div key={topic} className="w-full">
-                <div className="mb-1 flex justify-between">
-                  <span className="text-sm capitalize">{topic}</span>
-                  <span className="text-sm text-muted-foreground">
-                    {Math.round(value * 100)}%
-                  </span>
+            {sortedTopics.map((topic) => {
+              const percent = Math.round(topic.weight * 100)
+              return (
+                <div key={topic.topic} className="w-full">
+                  <div className="mb-1 flex justify-between">
+                    <span className="text-sm capitalize">{topic.topic}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {percent}%
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full rounded-none bg-card">
+                    <div
+                      className="h-2.5 rounded-none bg-primary"
+                      style={{ width: `${percent}%` }}
+                    ></div>
+                  </div>
                 </div>
-                <div className="h-2.5 w-full rounded-none bg-card">
-                  <div
-                    className="h-2.5 rounded-none bg-primary"
-                    style={{ width: `${Math.round(value * 100)}%` }}
-                  ></div>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           <div className="mt-4 text-sm text-muted-foreground">
@@ -413,8 +418,11 @@ export default function AnalyticsDashboard({
       )
     }
 
-    // Generate mock risk score (would be real in production)
-    const riskScore = data.riskData.length > 0 ? 0.42 : 0
+    const riskScore = Math.max(
+      ...data.riskData.map((item) =>
+        Number.isFinite(item.score) ? item.score : 0,
+      ),
+    )
     const riskLevel =
       riskScore > 0.7 ? 'High' : riskScore > 0.3 ? 'Medium' : 'Low'
     const riskColor =
@@ -446,7 +454,6 @@ export default function AnalyticsDashboard({
             </div>
           </div>
 
-          {/* Mock risk visualization - gauge chart */}
           <div className="relative mt-4 h-8 overflow-hidden rounded-none bg-card">
             <div
               className={
@@ -457,7 +464,7 @@ export default function AnalyticsDashboard({
                     : 'border border-input bg-secondary'
               }
               style={{
-                width: `${Math.round(riskScore * 100)}%`,
+                width: `${Math.round(Math.min(1, Math.max(0, riskScore)) * 100)}%`,
                 height: '100%',
               }}
             ></div>
@@ -475,6 +482,17 @@ export default function AnalyticsDashboard({
             <span>Low</span>
             <span>Medium</span>
             <span>High</span>
+          </div>
+
+          <div className="mt-4 space-y-1 text-sm">
+            {data.riskData.map((item) => (
+              <div key={item.type} className="flex justify-between">
+                <span className="text-muted-foreground">{item.type}</span>
+                <span className="font-medium text-foreground">
+                  {Math.round(item.score * 100)}%
+                </span>
+              </div>
+            ))}
           </div>
 
           <div className="mt-4 text-sm text-muted-foreground">
@@ -503,15 +521,6 @@ export default function AnalyticsDashboard({
       )
     }
 
-    // Mock intervention types effectiveness (would be real in production)
-    const mockInterventions = [
-      { type: 'reflective', effectiveness: 0.84 },
-      { type: 'clarifying', effectiveness: 0.72 },
-      { type: 'challenging', effectiveness: 0.58 },
-      { type: 'supportive', effectiveness: 0.91 },
-      { type: 'directive', effectiveness: 0.63 },
-    ]
-
     return (
       <div className="p-4">
         <h3 className="mb-2 text-lg font-medium">Intervention Effectiveness</h3>
@@ -523,39 +532,41 @@ export default function AnalyticsDashboard({
             <span className="ml-2 font-medium">{data.exchangeCount}</span>
           </div>
 
-          {/* Mock effectiveness visualization */}
           <div className="space-y-3">
-            {mockInterventions.map((intervention) => (
-              <div key={intervention.type} className="w-full">
-                <div className="mb-1 flex justify-between">
-                  <span className="text-sm capitalize">
-                    {intervention.type}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {Math.round(intervention.effectiveness * 100)}% effective
-                  </span>
+            {data.interventionData.map((intervention) => {
+              const percent = Math.round(intervention.effectiveness * 100)
+              return (
+                <div key={intervention.type} className="w-full">
+                  <div className="mb-1 flex justify-between">
+                    <span className="text-sm capitalize">
+                      {intervention.type}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {percent}% effective
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full rounded-none bg-card">
+                    <div
+                      className={`h-2.5 rounded-none ${
+                        intervention.effectiveness > 0.7
+                          ? 'bg-foreground'
+                          : intervention.effectiveness > 0.4
+                            ? 'bg-primary'
+                            : 'bg-muted-foreground'
+                      }`}
+                      style={{
+                        width: `${percent}%`,
+                      }}
+                    ></div>
+                  </div>
                 </div>
-                <div className="h-2.5 w-full rounded-none bg-card">
-                  <div
-                    className={`h-2.5 rounded-none ${
-                      intervention.effectiveness > 0.7
-                        ? 'bg-foreground'
-                        : intervention.effectiveness > 0.4
-                          ? 'bg-primary'
-                          : 'bg-muted-foreground'
-                    }`}
-                    style={{
-                      width: `${Math.round(intervention.effectiveness * 100)}%`,
-                    }}
-                  ></div>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           <div className="mt-4 text-sm text-muted-foreground">
             <p>
-              Intervention analysis shows which therapeutic approaches are mos
+              Intervention analysis shows which therapeutic approaches are most
               effective with this client.
             </p>
             {securityLevel === 'maximum' && (
@@ -579,14 +590,10 @@ export default function AnalyticsDashboard({
       )
     }
 
-    // Mock emotional data (would be real in production)
-    const emotions = ['anger', 'sadness', 'fear', 'joy', 'surprise', 'disgust']
-    const mockEmotionData = emotions.map((emotion) => {
-      return {
-        emotion,
-        values: Array.from({ length: 5 }, (_, index) => (index + 1) / 5),
-      }
-    })
+    const patterns = data.windowResults
+    const emotionColor = (emotion: string) =>
+      EMOTION_COLORS[emotion as keyof typeof EMOTION_COLORS] ??
+      'bg-muted-foreground'
 
     return (
       <div className="p-4">
@@ -599,24 +606,18 @@ export default function AnalyticsDashboard({
             <span className="ml-2 font-medium">{data.messageCount}</span>
           </div>
 
-          {/* Mock emotion pattern visualization */}
           <div className="relative h-40 rounded-none border border-border bg-card p-2">
-            {mockEmotionData.map((item) => (
+            {patterns.map((item) => (
               <div key={item.emotion} className="absolute">
                 {item.values.map((value, index) => {
-                  // Position points along the x-axis
-                  const x = `${(index / (item.values.length - 1)) * 100}%`
-                  // Position points along the y-axis (inverted)
-                  const y = `${(1 - value) * 100}%`
-
-                  const colors = EMOTION_COLORS
-
-                  const color = colors[item.emotion as keyof typeof colors]
+                  const denominator = Math.max(1, item.values.length - 1)
+                  const x = `${(index / denominator) * 100}%`
+                  const y = `${(1 - Math.min(1, Math.max(0, value))) * 100}%`
 
                   return (
                     <div
                       key={`${item.emotion}-${index}`}
-                      className={`absolute ${color} h-2 w-2 rounded-none`}
+                      className={`absolute ${emotionColor(item.emotion)} h-2 w-2 rounded-none`}
                       style={{ left: x, top: y }}
                       title={`${item.emotion}: ${Math.round(value * 100)}%`}
                     ></div>
@@ -626,19 +627,15 @@ export default function AnalyticsDashboard({
             ))}
           </div>
 
-          {/* Legend */}
           <div className="mt-3 flex flex-wrap gap-3">
-            {emotions.map((emotion) => {
-              const color =
-                EMOTION_COLORS[emotion as keyof typeof EMOTION_COLORS]
-
-              return (
-                <div key={emotion} className="flex items-center">
-                  <div className={`${color} mr-1 h-2 w-2 rounded-none`}></div>
-                  <span className="text-xs capitalize">{emotion}</span>
-                </div>
-              )
-            })}
+            {patterns.map((item) => (
+              <div key={item.emotion} className="flex items-center">
+                <div
+                  className={`${emotionColor(item.emotion)} mr-1 h-2 w-2 rounded-none`}
+                ></div>
+                <span className="text-xs capitalize">{item.emotion}</span>
+              </div>
+            ))}
           </div>
 
           <div className="mt-4 text-sm text-muted-foreground">
@@ -725,6 +722,28 @@ export default function AnalyticsDashboard({
           </div>
         )
     }
+  }
+
+  if (messages.length === 0) {
+    return (
+      <div
+        className="overflow-hidden rounded-none border border-border bg-background text-foreground"
+        id="analytics-dashboard-empty"
+      >
+        <div className="flex items-center justify-between border-b border-border bg-secondary p-3">
+          <h2 className="text-lg font-medium">Therapy Analytics</h2>
+        </div>
+        <div className="p-8 text-center">
+          <div className="mb-2 font-medium text-foreground">
+            Analytics data unavailable
+          </div>
+          <p className="text-sm text-muted-foreground">
+            No session messages are available to analyze. Analytics will appear
+            here once there is a transcript to evaluate.
+          </p>
+        </div>
+      </div>
+    )
   }
 
   return (

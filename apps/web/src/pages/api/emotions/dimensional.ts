@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro'
 
 import type { DimensionalEmotion } from '../../../lib/ai/emotions/dimensionalTypes'
-import { protectApi } from '../../../lib/auth/apiAuth'
+import { resolveInternalUserId } from '../../../lib/auth/internal-identity'
+import { getSession } from '../../../lib/auth/session'
 import { getEmotionsRepository } from '../../../lib/repositories/emotionsRepository'
 import { getCacheService } from '../../../lib/services/cacheService'
 
@@ -18,9 +19,8 @@ export const prerender = false
  */
 export const GET: APIRoute = async ({ request }) => {
   try {
-    // Protect the API endpoint
-    const authResult = await protectApi(request)
-    if (!authResult.success) {
+    const session = await getSession(request)
+    if (!session) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
         headers: {
@@ -40,6 +40,20 @@ export const GET: APIRoute = async ({ request }) => {
     if (!clientId) {
       return new Response(JSON.stringify({ error: 'Client ID is required' }), {
         status: 400,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+    }
+
+    const internalUserId = await resolveInternalUserId(session.user)
+    const canReadClient =
+      clientId === session.user.id ||
+      clientId === internalUserId ||
+      session.user.role === 'admin'
+    if (!canReadClient) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -95,12 +109,36 @@ export const GET: APIRoute = async ({ request }) => {
     const startTime = performance.now()
 
     // Fetch dimensional emotion data
-    const dimensionalData = await emotionsRepository.getDimensionalEmotions({
-      clientId,
-      startDate,
-      endDate,
-      limit,
-    })
+    let dimensionalData: DimensionalEmotion[]
+    try {
+      dimensionalData = await emotionsRepository.getDimensionalEmotions({
+        clientId,
+        startDate,
+        endDate,
+        limit,
+      })
+    } catch (repositoryError: unknown) {
+      console.error('Dimensional emotion storage unavailable:', repositoryError)
+      return new Response(
+        JSON.stringify({
+          data: [],
+          meta: {
+            totalCount: 0,
+            pageCount: 1,
+            hasMore: false,
+            available: false,
+          },
+        }),
+        {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-store',
+            'Vary': 'Accept-Encoding, Authorization',
+          },
+        },
+      )
+    }
 
     // Measure query time
     const queryTime = performance.now() - startTime
@@ -120,6 +158,7 @@ export const GET: APIRoute = async ({ request }) => {
         totalCount: dimensionalData.length,
         pageCount: 1,
         hasMore: false,
+        available: true,
         queryTimeMs: Math.round(queryTime),
       },
     }

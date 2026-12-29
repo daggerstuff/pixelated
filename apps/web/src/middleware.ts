@@ -167,7 +167,10 @@ const GONE_API_PATHS = new Set([
 
 // Routes that resolve their own session in the handler. The legacy jwtOnly
 // prefix must not intercept them before the handler can return its 401/403.
-const HANDLER_AUTH_API_PATHS = new Set(['/api/bias-detection/export'])
+const HANDLER_AUTH_API_PATHS = new Set([
+  '/api/bias-detection/export',
+  '/api/emotions/dimensional',
+])
 
 function getRouteConfig(request: Request): RouteConfig | null {
   try {
