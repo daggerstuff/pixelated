@@ -10,12 +10,14 @@ HERE = Path(__file__).resolve().parent
 RECORDS = {
     "authorization": ("coach-authorization.py", True),
     "protocol": ("coach-confirmation-protocol.py", True),
+    "attestation": ("coach-confirmation-self-attestation.py", False),
     "retention": ("coach-retention-approval.py", False),
     "owners": ("coach-operations-owners.py", False),
 }
 SUMMARIES = {
     "authorization": ("decision_id", "decision", "stage"),
     "protocol": ("protocol_id", "date"),
+    "attestation": ("attestation_id", "date", "candidate"),
     "retention": ("decision_id", "decision", "retention_posture"),
     "owners": ("assignment_id", "date"),
 }
@@ -78,23 +80,33 @@ def privacy_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> d
 
 
 def confirmation_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Confirmation gate report.
+
+    The gate is self-attested by the founder since the 2026-12-27 governance
+    change: the self-attestation record is the closing evidence. The
+    independent-protocol record remains accepted for releases that use the
+    independent flow.
+    """
     protocol = records["protocol"]
+    attestation = records["attestation"]
+    evidence = attestation if attestation["state"] != "missing" else protocol
     ledger_state = gates.get("confirmation", {}).get("state", "unknown")
-    closed = ledger_state == "pass" and protocol["state"] == "valid"
+    closed = ledger_state == "pass" and evidence["state"] == "valid"
     steps = []
     if closed:
         steps.append("gate closed by the recorded founder self-attestation")
-    elif protocol["state"] == "missing":
+    elif evidence["state"] == "missing":
         steps.append("founder records the written self-attestation from confirmation-self-attestation.template.json")
-    elif protocol["state"] == "rejected":
-        steps.append("fix and revalidate the signed confirmation protocol record")
-    elif protocol["state"] == "valid":
+    elif evidence["state"] == "rejected":
+        steps.append("fix and revalidate the signed confirmation self-attestation record")
+    elif evidence["state"] == "valid":
         steps.append(
             "custodian freezes fresh unseen families and runs two blinded reviewers plus a distinct adjudicator per CONFIRMATION.md"
         )
     return {
         "ledger_state": ledger_state,
         "protocol": protocol,
+        "attestation": attestation,
         "packet_builder": "ai/inference/api/coach_confirmation_packet.py",
         "closed": closed,
         "next": steps,
@@ -127,6 +139,7 @@ def main() -> None:
     parser.add_argument("--ledger", type=Path, default=Path("docs/production-ready/release.json"))
     parser.add_argument("--authorization", type=Path)
     parser.add_argument("--protocol", type=Path)
+    parser.add_argument("--attestation", type=Path)
     parser.add_argument("--retention", type=Path)
     parser.add_argument("--owners", type=Path)
     args = parser.parse_args()
@@ -139,6 +152,7 @@ def main() -> None:
     records = {
         "authorization": check("authorization", args.authorization, ledger),
         "protocol": check("protocol", args.protocol, ledger),
+        "attestation": check("attestation", args.attestation, ledger),
         "retention": check("retention", args.retention, ledger),
         "owners": check("owners", args.owners, ledger),
     }
