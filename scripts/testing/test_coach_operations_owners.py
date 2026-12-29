@@ -33,7 +33,7 @@ def valid() -> dict[str, Any]:
         "assigned_by_role": "founder",
         "release": TOOL["EXPECTED_RELEASE"],
         "candidate": TOOL["EXPECTED_CANDIDATE"],
-        "scope": "allowlisted pilot cohort: synthetic transcripts only",
+        "scope": "allowlisted pilot cohort: training transcripts only",
         "alert_recipient": {
             "name": "Fixture Alert",
             "role": "platform on-call",
@@ -50,13 +50,13 @@ def valid() -> dict[str, Any]:
             "contact_route": "pager: fixture-backup",
         },
         "escalation": "Escalate from alert recipient to incident owner within 15 minutes; backup takes over if primary is unreachable.",
-        "written_decision": "Assign the named alert recipient, incident owner, and backup for the allowlisted synthetic pilot.",
+        "written_decision": "Assign the named alert recipient, incident owner, and backup for the allowlisted training pilot.",
         "signature": "Fixture Founder / signed 2026-12-27",
     }
 
 
 def test_negated_scope_rejected(tmp_path: Path) -> None:
-    candidate = {**valid(), "scope": "non-pilot, non-synthetic production transcripts"}
+    candidate = {**valid(), "scope": "non-pilot, non-training production transcripts"}
     result = record(candidate, tmp_path)
     assert result.returncode == 1
     assert "scope must read exactly" in result.stderr
@@ -75,7 +75,7 @@ def test_template_is_valid_json_and_pinned() -> None:
     assert template["release"] == TOOL["EXPECTED_RELEASE"]
     assert template["candidate"] == TOOL["EXPECTED_CANDIDATE"]
     assert "pilot" in template["scope"].lower()
-    assert "synthetic" in template["scope"].lower()
+    assert "training" in template["scope"].lower()
     for label in TOOL["PEOPLE"]:
         assert template[label].keys() == set(TOOL["PERSON_FIELDS"])
 

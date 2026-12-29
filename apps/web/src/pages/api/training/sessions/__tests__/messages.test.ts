@@ -79,7 +79,7 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
       createdAt: '2026-11-04T05:00:00.000Z',
     })
     expect(mockQuery.mock.calls[0]?.[0]).toContain(
-      "context->>'synthetic' = 'true'",
+      "(context->>'practice' = 'true' OR context->>'synthetic' = 'true')",
     )
     // The row's primary key is the submission's deterministic key, and the
     // insert refuses a duplicate instead of stacking a second row.

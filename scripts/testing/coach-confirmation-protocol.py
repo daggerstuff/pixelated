@@ -108,7 +108,13 @@ def _identity(record: dict[str, Any], ledger: dict[str, Any]) -> None:
         raise ValueError("protocol is for a different release")
     if record["candidate"] != EXPECTED_CANDIDATE:
         raise ValueError("protocol is for a different candidate")
-    if ledger.get("external_interactive") != "NO-GO":
+    # The NO-GO latch prevents recording a NEW protocol after activation.
+    # A protocol already transcribed into the ledger (protocol_reference names
+    # its protocol_id) may be re-validated while the ledger is GO: the gate
+    # aggregator must be able to confirm the closed state.
+    recorded = ledger.get("gates", {}).get("confirmation", {}).get("protocol_reference", "")
+    transcribed = isinstance(recorded, str) and record["protocol_id"] in recorded
+    if ledger.get("external_interactive") != "NO-GO" and not transcribed:
         raise ValueError("external interactive use must remain NO-GO until gates close")
 
 

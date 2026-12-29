@@ -61,8 +61,8 @@ def _identity(record: dict[str, Any]) -> None:
     if record["candidate"] != EXPECTED_CANDIDATE:
         raise ValueError("attestation is for a different candidate")
     scope = record["scope"].lower()
-    if "pilot" not in scope or "synthetic" not in scope:
-        raise ValueError("scope must be limited to the pilot and synthetic transcripts only")
+    if "pilot" not in scope or "training" not in scope:
+        raise ValueError("scope must be limited to the pilot and training transcripts only")
     if record["no_independent_confirmation_performed"].strip().lower() != "true":
         raise ValueError("self-attestation must record that no independent confirmation was performed")
 

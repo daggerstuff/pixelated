@@ -479,7 +479,7 @@ BEGIN
   EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;
   DELETE FROM coach_assignment WHERE session_id=target_session;
-  DELETE FROM sessions WHERE therapist_id=target AND session_type='training' AND context->>'synthetic'='true';
+  DELETE FROM sessions WHERE therapist_id=target AND session_type='training' AND (context->>'practice'='true' OR context->>'synthetic'='true');
   IF NOT EXISTS (SELECT FROM training_deletion_ledger l JOIN training_deletion_scope s USING(session_id,tenant)
     WHERE l.session_id=target_session AND l.target=target_turn) THEN
     RAISE EXCEPTION 'session cascade lost tenant after assignment deletion';

@@ -13,6 +13,7 @@ type TrainingClientProfile = {
 }
 
 type TrainingSessionContext = {
+  practice?: boolean
   synthetic?: boolean
   clientProfile?: Partial<TrainingClientProfile>
   difficultyLevel?: string | number
@@ -97,7 +98,7 @@ const toTrainingResponse = (
   const context = value as TrainingSessionContext
   const profile = context.clientProfile
   if (
-    context.synthetic !== true ||
+    (context.practice !== true && context.synthetic !== true) ||
     !profile ||
     typeof profile.name !== 'string' ||
     typeof profile.age !== 'number' ||
