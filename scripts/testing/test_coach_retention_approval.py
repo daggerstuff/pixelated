@@ -36,20 +36,20 @@ def valid() -> dict[str, Any]:
         "candidate": TOOL["EXPECTED_CANDIDATE"],
         "decision": "approve",
         "retention_posture": "accept_6h_pitr_no_scheduled_backups",
-        "scope": "allowlisted pilot cohort: synthetic transcripts only, 5-10 trainees, 3-5 fictional scenarios over 2-4 weeks",
+        "scope": "allowlisted pilot cohort: training transcripts only, 5-10 trainees, 3-5 practice scenarios over 2-4 weeks",
         "conditions": [],
         "deletion_handling": (
             "Deleted rows remain in point-in-time history for at most six hours; "
             "restore access is restricted to the incident owner."
         ),
         "acknowledged_evidence": list(TOOL["EVIDENCE"]),
-        "written_decision": "Approve the measured six-hour PITR posture for the allowlisted synthetic pilot.",
+        "written_decision": "Approve the measured six-hour PITR posture for the allowlisted training pilot.",
         "signature": "Fixture Reviewer / signed 2026-12-27",
     }
 
 
 def test_negated_scope_rejected(tmp_path: Path) -> None:
-    candidate = {**valid(), "scope": "non-pilot, non-synthetic production transcripts"}
+    candidate = {**valid(), "scope": "non-pilot, non-training production transcripts"}
     result = record(candidate, tmp_path)
     assert result.returncode == 1
     assert "scope must read exactly" in result.stderr
@@ -62,7 +62,7 @@ def test_template_is_valid_json_and_pinned() -> None:
     assert template["candidate"] == TOOL["EXPECTED_CANDIDATE"]
     assert template["acknowledged_evidence"] == list(TOOL["EVIDENCE"])
     assert "pilot" in template["scope"].lower()
-    assert "synthetic" in template["scope"].lower()
+    assert "training" in template["scope"].lower()
 
 
 @pytest.mark.parametrize(

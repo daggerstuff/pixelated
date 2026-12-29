@@ -136,8 +136,10 @@ def main() -> None:
     data = packet(args.packet)
     expected = pins(data)
     ledger = json.loads(args.ledger.read_bytes(), object_pairs_hook=unique)
-    if ledger["external_interactive"] != "NO-GO":
-        raise ValueError("interactive use must remain NO-GO")
+    if ledger["external_interactive"] not in ("NO-GO", "GO"):
+        raise ValueError("unexpected external_interactive state")
+    if ledger["external_interactive"] == "GO" and not ledger.get("external_interactive_activation"):
+        raise ValueError("GO requires a recorded external_interactive_activation")
     demo = ledger["recorded_demo"]
     if args.activate_revision or args.replace_undelivered:
         check_revision(args, demo, expected)

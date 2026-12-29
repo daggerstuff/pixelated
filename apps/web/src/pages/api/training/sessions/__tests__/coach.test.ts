@@ -259,7 +259,7 @@ it.skipIf(process.env['COACH_SQL_TEST'] !== '1')(
         other,
       ])
       await writer.query(
-        `INSERT INTO sessions VALUES ($1,$2,'training','{"synthetic":true}')`,
+        `INSERT INTO sessions VALUES ($1,$2,'training','{"practice":true}')`,
         [id, trainee],
       )
       await writer.query(

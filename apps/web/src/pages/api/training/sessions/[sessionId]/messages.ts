@@ -191,7 +191,7 @@ const handleMessagePost = async (
        WHERE id = $2
          AND therapist_id = $3
          AND session_type = 'training'
-         AND context->>'synthetic' = 'true'
+         AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
        ON CONFLICT (id) DO NOTHING
        RETURNING id, content, created_at`,
       [messageId, sessionId, therapistId, content],

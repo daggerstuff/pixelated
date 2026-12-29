@@ -58,7 +58,7 @@ const sessionRow = (id: string) => ({
     {
       id,
       context: {
-        synthetic: true,
+        practice: true,
         clientProfile: {
           name: 'Synthetic Client',
           age: 31,

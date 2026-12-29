@@ -33,10 +33,10 @@ def valid() -> dict[str, Any]:
         "attestor_role": "founder",
         "release": TOOL["EXPECTED_RELEASE"],
         "candidate": TOOL["EXPECTED_CANDIDATE"],
-        "scope": "allowlisted pilot cohort: synthetic transcripts only",
+        "scope": "allowlisted pilot cohort: training transcripts only",
         "basis": "Local controls passed; no independent confirmation was performed.",
         "no_independent_confirmation_performed": "true",
-        "written_attestation": "I accept the candidate for the allowlisted synthetic pilot scope without independent confirmation.",
+        "written_attestation": "I accept the candidate for the allowlisted training pilot scope without independent confirmation.",
         "signature": "Fixture Founder / signed 2026-12-29",
     }
 
@@ -47,7 +47,7 @@ def test_template_is_valid_json_and_pinned() -> None:
     assert template["release"] == TOOL["EXPECTED_RELEASE"]
     assert template["candidate"] == TOOL["EXPECTED_CANDIDATE"]
     assert "pilot" in template["scope"].lower()
-    assert "synthetic" in template["scope"].lower()
+    assert "training" in template["scope"].lower()
 
 
 def test_attestation(tmp_path: Path) -> None:

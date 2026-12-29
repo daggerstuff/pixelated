@@ -59,9 +59,9 @@ describe('GET /api/training/sessions/:sessionId', () => {
             id: SESSION_ID,
             context: {
               internalMetadata: 'not exposed',
-              synthetic: true,
+              practice: true,
               clientProfile: {
-                name: 'Synthetic Client',
+                name: 'Dana Whitfield',
                 age: 31,
                 gender: 'unspecified',
                 personalityType: 'reflective',
@@ -101,7 +101,7 @@ describe('GET /api/training/sessions/:sessionId', () => {
         },
       ],
       clientProfile: {
-        name: 'Synthetic Client',
+        name: 'Dana Whitfield',
         age: 31,
         gender: 'unspecified',
         personalityType: 'reflective',
@@ -136,7 +136,7 @@ describe('GET /api/training/sessions/:sessionId', () => {
         {
           id: SESSION_ID,
           context: {
-            synthetic: true,
+            practice: true,
             clientProfile: { name: 'Incomplete' },
           },
         },
@@ -151,13 +151,13 @@ describe('GET /api/training/sessions/:sessionId', () => {
     expect(response.status).toBe(404)
   })
 
-  it('does not expose ordinary sessions as synthetic training sessions', async () => {
+  it('does not expose ordinary sessions as practice training sessions', async () => {
     mockQuery.mockResolvedValueOnce({
       rowCount: 1,
       rows: [
         {
           context: {
-            synthetic: false,
+            practice: false,
             clientProfile: {
               name: 'Private Session',
               age: 41,
