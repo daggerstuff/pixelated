@@ -119,7 +119,7 @@ if (unavailable) {
   Astro.response.headers.set('Retry-After', '1')
 }
 
-// The reply path and the coaching surface are structure only. Each surface
+// The reply path and the coaching surface. Each surface
 // below asks its own path and renders the refusal (see `_reply-and-coaching.ts`).
 const transcript = sessionData?.messages ?? []
 

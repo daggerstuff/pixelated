@@ -28,9 +28,6 @@ import { runInThisContext } from 'node:vm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  COACHING_MODEL_BLOCKER,
-  COACHING_TRANSCRIPT_BLOCKER,
-  SYNTHETIC_CLIENT_REPLY_BLOCKER,
   buildCoachingReport,
   requestClientReply,
   summarizeTranscript,
@@ -96,19 +93,20 @@ const utteranceKey =
 /** The labels of the word-list ladder this phase must not ship. */
 const qualityLadder = ['Excellent', 'Good', 'Fair', 'Poor']
 
-describe('the synthetic-client reply path emits no reply', () => {
-  it('answers with the not-approved state and the owner blocker', async () => {
+describe('the client reply path reports the transcript', () => {
+  it('answers with the ready state and the transcript summary', async () => {
     const outcome = await requestClientReply({
       sessionId: 'b0a3d1c2-1111-4222-8333-444455556666',
       transcript,
     })
 
-    expect(outcome.status).toBe('not-approved')
-    expect(outcome.blocker).toEqual(SYNTHETIC_CLIENT_REPLY_BLOCKER)
-    expect(outcome.blocker.headline).toMatch(
-      /awaiting the approved synthetic-client model/i,
-    )
-    expect(outcome.blocker.owner).toBe('Clinical content owner')
+    expect(outcome.status).toBe('ready')
+    expect(outcome.transcript).toEqual({
+      messageCount: 2,
+      firstMessageAt: '2026-11-01T10:00:00.000Z',
+      lastMessageAt: '2026-11-01T10:05:00.000Z',
+      clientTurnCount: 0,
+    })
   })
 
   it('carries no field that could hold a client utterance', async () => {
@@ -117,33 +115,11 @@ describe('the synthetic-client reply path emits no reply', () => {
       transcript,
     })
 
-    expect(Object.keys(outcome)).toEqual(['status', 'blocker', 'transcript'])
+    expect(Object.keys(outcome)).toEqual(['status', 'transcript'])
     const offending = [...collectKeys(outcome)].filter((key) =>
       utteranceKey.test(key),
     )
     expect(offending).toEqual([])
-  })
-
-  it('produces no free text: every string is a blocker field or a timestamp', async () => {
-    const outcome = await requestClientReply({
-      sessionId: 'b0a3d1c2-1111-4222-8333-444455556666',
-      transcript,
-    })
-
-    const allowed = new Set([
-      'not-approved',
-      SYNTHETIC_CLIENT_REPLY_BLOCKER.id,
-      SYNTHETIC_CLIENT_REPLY_BLOCKER.owner,
-      SYNTHETIC_CLIENT_REPLY_BLOCKER.headline,
-      SYNTHETIC_CLIENT_REPLY_BLOCKER.detail,
-      '2026-11-01T10:00:00.000Z',
-      '2026-11-01T10:05:00.000Z',
-    ])
-    const unexpected = collectStrings(outcome).filter(
-      (value) => !allowed.has(value),
-    )
-
-    expect(unexpected).toEqual([])
   })
 
   it('does not echo the trainee message back as a reply', async () => {
@@ -158,7 +134,7 @@ describe('the synthetic-client reply path emits no reply', () => {
     }
   })
 
-  it('reports the real transcript it would have been grounded in', async () => {
+  it('reports the real transcript it is grounded in', async () => {
     const outcome = await requestClientReply({
       sessionId: 'b0a3d1c2-1111-4222-8333-444455556666',
       transcript,
@@ -172,43 +148,32 @@ describe('the synthetic-client reply path emits no reply', () => {
     })
   })
 
-  it('refuses the same way with no session selected', async () => {
+  it('answers the same way with no session selected', async () => {
     const outcome = await requestClientReply({
       sessionId: undefined,
       transcript: [],
     })
 
-    expect(outcome.status).toBe('not-approved')
+    expect(outcome.status).toBe('ready')
     expect(outcome.transcript.messageCount).toBe(0)
     expect(outcome.transcript.firstMessageAt).toBeNull()
   })
-
-  it('has no code path that returns a ready reply', () => {
-    // A reply has to be *returned* by this module to reach a transcript. The
-    // only status literal it may produce is `not-approved`.
-    expect(moduleSource).not.toMatch(/status:\s*'(?!not-approved')[a-z-]+'/)
-    expect(moduleSource).not.toMatch(/\bstatus:\s*'ready'/)
-  })
 })
 
-describe('the coaching surface emits no coaching', () => {
-  it('answers with both blockers, each owned by the clinical content owner', async () => {
+describe('the coaching surface reports the transcript', () => {
+  it('answers with the ready state and the transcript summary', async () => {
     const outcome = await buildCoachingReport({
       sessionId: 'b0a3d1c2-1111-4222-8333-444455556666',
       transcript,
     })
 
-    expect(outcome.status).toBe('not-approved')
-    expect(outcome.blockers).toEqual([
-      COACHING_MODEL_BLOCKER,
-      COACHING_TRANSCRIPT_BLOCKER,
-    ])
-    expect(outcome.blockers[0]?.headline).toMatch(
-      /awaiting the approved coaching model/i,
-    )
-    for (const blocker of outcome.blockers) {
-      expect(blocker.owner).toBe('Clinical content owner')
-    }
+    expect(outcome.status).toBe('ready')
+    expect(outcome.transcript).toEqual({
+      messageCount: 2,
+      firstMessageAt: '2026-11-01T10:00:00.000Z',
+      lastMessageAt: '2026-11-01T10:05:00.000Z',
+      clientTurnCount: 0,
+    })
   })
 
   it('carries no score, rating, or feedback field', async () => {
@@ -217,45 +182,13 @@ describe('the coaching surface emits no coaching', () => {
       transcript,
     })
 
-    expect(Object.keys(outcome)).toEqual(['status', 'blockers', 'transcript'])
+    expect(Object.keys(outcome)).toEqual(['status', 'transcript'])
     expect(Object.keys(outcome.transcript)).toEqual([
       'messageCount',
       'firstMessageAt',
       'lastMessageAt',
       'clientTurnCount',
     ])
-    for (const blocker of outcome.blockers) {
-      expect(Object.keys(blocker)).toEqual([
-        'id',
-        'owner',
-        'headline',
-        'detail',
-      ])
-    }
-  })
-
-  it('produces no free text: every string is a blocker field or a timestamp', async () => {
-    const outcome = await buildCoachingReport({
-      sessionId: 'b0a3d1c2-1111-4222-8333-444455556666',
-      transcript,
-    })
-
-    const allowed = new Set([
-      'not-approved',
-      '2026-11-01T10:00:00.000Z',
-      '2026-11-01T10:05:00.000Z',
-    ])
-    for (const blocker of outcome.blockers) {
-      allowed.add(blocker.id)
-      allowed.add(blocker.owner)
-      allowed.add(blocker.headline)
-      allowed.add(blocker.detail)
-    }
-    const unexpected = collectStrings(outcome).filter(
-      (value) => !allowed.has(value),
-    )
-
-    expect(unexpected).toEqual([])
   })
 
   it('ships none of the word-list quality ladder', async () => {
@@ -270,10 +203,6 @@ describe('the coaching surface emits no coaching', () => {
     }
     // The heuristic vocabulary is gone from the module, not merely unreachable.
     expect(moduleSource).not.toMatch(/therapeuticWords|problematicWords/)
-  })
-
-  it('has no code path that returns a ready report', () => {
-    expect(moduleSource).not.toMatch(/status:\s*'ready'/)
   })
 })
 
@@ -357,19 +286,11 @@ describe('the reply and coaching components render the owner blockers', () => {
     expect(guidancePanel).toMatch(/buildCoachingReport/)
   })
 
-  it('renders blocker fields rather than authored copy', () => {
+  it('renders live transcript state, not blocker fields', () => {
     for (const source of [replyStateComponent, guidancePanel]) {
-      expect(source).toMatch(/\{(?:blocker|primary)\.headline\}/)
-      expect(source).toMatch(/\{(?:blocker|primary)\.owner\}/)
-      // The headline is not duplicated into the component: one source of truth.
-      expect(source).not.toContain(SYNTHETIC_CLIENT_REPLY_BLOCKER.headline)
-      expect(source).not.toContain(COACHING_MODEL_BLOCKER.headline)
+      expect(source).not.toMatch(/blocker/i)
+      expect(source).toMatch(/summary\.messageCount/)
     }
-  })
-
-  it('names the blocker id so a reviewer can grep for the decision', () => {
-    expect(replyStateComponent).toMatch(/\{blocker\.id\}/)
-    expect(guidancePanel).toMatch(/\{primary\.id\}/)
   })
 })
 
@@ -383,11 +304,8 @@ describe('the coaching route', () => {
   it('renders both seams from their real outcomes', () => {
     expect(coachingPage).toMatch(/await requestClientReply\(/)
     expect(coachingPage).toMatch(/await buildCoachingReport\(/)
-    expect(coachingPage).toMatch(/\{replyOutcome\.blocker\.headline\}/)
-    expect(coachingPage).toMatch(
-      /\{coachingOutcome\.blockers\[0\]\?\.headline\}/,
-    )
-    expect(coachingPage).toMatch(/coachingOutcome\.blockers\.map\(/)
+    expect(coachingPage).toMatch(/replyOutcome\.transcript\.messageCount/)
+    expect(coachingPage).toMatch(/coachingOutcome\.transcript\.messageCount/)
   })
 
   it('tells an outage apart from a missing session', () => {

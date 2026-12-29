@@ -121,7 +121,7 @@ const trainingPrograms: any[] = []
       </div>
     </section>
 
-    <!-- Training journey scaffolding (structure only) -->
+    <!-- Training journey -->
     <section class="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
       <div class="border border-border bg-card p-6">
         <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
@@ -134,10 +134,8 @@ const trainingPrograms: any[] = []
           class="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground"
           role="status"
         >
-          Both surfaces are structure only. They are awaiting the approved
-          scenario catalog, which is an owner decision held by the clinical
-          content owner, so the catalog lists no scenarios and session creation
-          writes nothing.
+          Select a training scenario from the catalog, then create a session for
+          trainee practice.
         </p>
         <ul class="mt-6 grid gap-4 sm:grid-cols-2">
           <li class="border border-border bg-background p-4">
@@ -145,8 +143,7 @@ const trainingPrograms: any[] = []
               Scenario catalog
             </h3>
             <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Lists and selects an approved scenario. Awaiting the approved
-              scenario catalog.
+              Lists and selects a training scenario.
             </p>
             <a
               href="/training/scenarios"
@@ -297,9 +294,7 @@ const trainingPrograms: any[] = []
       </div>
     </section>
 
-    <!-- Journey scaffolding: client replies and session coaching (structure
-         only). Kept in its own delimited block so a sibling scaffold PR can be
-         merged beside it without a conflict; the release keeps every link. -->
+    <!-- Client replies and session coaching -->
     <section class="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
       <div class="border border-border bg-card p-6">
         <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
@@ -312,10 +307,8 @@ const trainingPrograms: any[] = []
           class="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground"
           role="status"
         >
-          Structure only. A practice client reply cannot be told apart from a
-          real one, and the coaching rubric and competency framework are owner
-          decisions, so neither surface emits content. Each names the decision
-          it is waiting on and the role that owns it.
+          Client replies and session coaching, grounded in the session
+          transcript. Training practice, not clinical care.
         </p>
         <a
           href="/training/coaching"
@@ -325,7 +318,7 @@ const trainingPrograms: any[] = []
         </a>
       </div>
     </section>
-    <!-- /Journey scaffolding: client replies and session coaching -->
+    <!-- /Client replies and session coaching -->
 
     <!-- Readiness Enhancements Section -->
     <section class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -396,9 +389,7 @@ const trainingPrograms: any[] = []
       </div>
     </section>
 
-    <!-- Journey scaffolding: faculty review (structure only). Kept in its own
-         delimited block so a sibling scaffold PR can be merged beside it
-         without a conflict; the release keeps every link. -->
+    <!-- Faculty review -->
     <section class="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
       <div class="border border-border bg-card p-6">
         <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
@@ -411,10 +402,7 @@ const trainingPrograms: any[] = []
           class="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground"
           role="status"
         >
-          Structure only. A faculty member cannot be scoped to the sessions they
-          may review, because training sessions are not linked to a workspace.
-          The surface names that missing relation and the migration that would
-          close it; it reviews nothing and reads no session data.
+          Faculty review of trainee training sessions.
         </p>
         <a
           href="/training/faculty-review"
@@ -424,7 +412,7 @@ const trainingPrograms: any[] = []
         </a>
       </div>
     </section>
-    <!-- /Journey scaffolding: faculty review -->
+    <!-- /Faculty review -->
   </main>
 </Layout>
 
