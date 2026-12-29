@@ -169,6 +169,9 @@ def test_self_attestation_does_not_close_without_pass_state(tmp_path: Path) -> N
     )
     assert report["gates"]["confirmation"]["attestation"]["state"] == "valid"
     assert report["gates"]["confirmation"]["closed"] is False
+    assert report["gates"]["confirmation"]["next"] == [
+        "record aggregate references in release.json confirmation flags and rerun"
+    ]
 
 
 def test_rejected_self_attestation_keeps_gate_open(tmp_path: Path) -> None:

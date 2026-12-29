@@ -33,7 +33,7 @@ def valid() -> dict[str, Any]:
         "attestor_role": "founder",
         "release": TOOL["EXPECTED_RELEASE"],
         "candidate": TOOL["EXPECTED_CANDIDATE"],
-        "scope": "allowlisted pilot cohort: training transcripts only",
+        "scope": TOOL["CANONICAL_SCOPE"],
         "basis": "Local controls passed; no independent confirmation was performed.",
         "no_independent_confirmation_performed": "true",
         "written_attestation": "I accept the candidate for the allowlisted training pilot scope without independent confirmation.",
@@ -46,8 +46,7 @@ def test_template_is_valid_json_and_pinned() -> None:
     assert template.keys() == set(TOOL["FIELDS"])
     assert template["release"] == TOOL["EXPECTED_RELEASE"]
     assert template["candidate"] == TOOL["EXPECTED_CANDIDATE"]
-    assert "pilot" in template["scope"].lower()
-    assert "training" in template["scope"].lower()
+    assert template["scope"] == TOOL["CANONICAL_SCOPE"]
 
 
 def test_attestation(tmp_path: Path) -> None:
@@ -73,6 +72,7 @@ def test_blank_template_rejected(tmp_path: Path) -> None:
         ("attestation_id", "bad id"),
         ("scope", "production patient care"),
         ("scope", "allowlisted pilot cohort"),
+        ("scope", "production patient care; pilot training transcripts"),
         ("no_independent_confirmation_performed", "false"),
     ],
 )

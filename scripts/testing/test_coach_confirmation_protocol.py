@@ -162,6 +162,18 @@ def test_untranscribed_protocol_rejected_on_go_ledger(tmp_path: Path) -> None:
     assert "NO-GO" in result.stderr
 
 
+def test_truncated_protocol_id_does_not_unlock_the_latch(tmp_path: Path) -> None:
+    """`confirm-proto-2026-12-27-0` must not match the recorded `confirm-proto-2026-12-27-01`."""
+    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
+    ledger["external_interactive"] = "GO"
+    ledger["gates"]["confirmation"]["protocol_reference"] = (
+        "confirmation-protocol-2026-12-29: confirm-proto-2026-12-27-01 signed and transcribed"
+    )
+    result = record({**valid(), "protocol_id": "confirm-proto-2026-12-27-0"}, tmp_path, ledger)
+    assert result.returncode == 1
+    assert "NO-GO" in result.stderr
+
+
 def test_duplicate_key() -> None:
     raw = json.dumps(valid())
     raw = raw[:-1] + ', "protocol_id": "confirm-proto-2026-12-27-01"}'

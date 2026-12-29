@@ -9,6 +9,9 @@ from typing import Any
 
 EXPECTED_RELEASE = "7b62ede92d6f26ffec5f54045723ea9645105039769db1b0c83d9784c3bcb0cd"
 EXPECTED_CANDIDATE = "interactive-v33-freeform"
+CANONICAL_SCOPE = (
+    "allowlisted pilot cohort: training transcripts only, 5-10 trainees, 3-5 practice scenarios over 2-4 weeks"
+)
 FIELDS = (
     "schema",
     "attestation_id",
@@ -60,9 +63,9 @@ def _identity(record: dict[str, Any]) -> None:
         raise ValueError("attestation is for a different release")
     if record["candidate"] != EXPECTED_CANDIDATE:
         raise ValueError("attestation is for a different candidate")
-    scope = record["scope"].lower()
-    if "pilot" not in scope or "training" not in scope:
-        raise ValueError("scope must be limited to the pilot and training transcripts only")
+    scope = " ".join(record["scope"].split()).lower()
+    if scope != CANONICAL_SCOPE:
+        raise ValueError("scope must be exactly the allowlisted pilot scope from the self-attestation template")
     if record["no_independent_confirmation_performed"].strip().lower() != "true":
         raise ValueError("self-attestation must record that no independent confirmation was performed")
 
