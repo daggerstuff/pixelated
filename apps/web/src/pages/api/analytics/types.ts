@@ -1,5 +1,3 @@
-import type { APIError } from '@/lib/api-client'
-
 // Base analytics event interface
 export interface BaseAnalyticsEvent {
   event: string
@@ -99,7 +97,7 @@ export interface EngagementMetrics {
 }
 
 // Error handling interfaces
-export interface AnalyticsValidationError extends APIError {
+export interface AnalyticsValidationError {
   code: 'VALIDATION_ERROR'
   errorMessage: string
   details: {
@@ -108,7 +106,7 @@ export interface AnalyticsValidationError extends APIError {
   }[]
 }
 
-export interface AnalyticsProcessingError extends APIError {
+export interface AnalyticsProcessingError {
   code: 'PROCESSING_ERROR'
   errorMessage: string
   details: {

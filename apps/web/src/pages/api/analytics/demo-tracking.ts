@@ -7,6 +7,7 @@ import type {
   DemoAnalyticsGetResponse,
   AnalyticsSummary,
   AnalyticsError,
+  AnalyticsValidationError,
   GA4Event,
   MixpanelEvent,
 } from './types'
@@ -29,7 +30,7 @@ export const POST = async ({ request }) => {
     const eventData = (await request.json()) as DemoAnalyticsEvent
 
     // Validate required fields
-    const validationErrors: AnalyticsError['details'] = []
+    const validationErrors: AnalyticsValidationError['details'] = []
     if (!eventData.event) {
       validationErrors.push({
         field: 'event',

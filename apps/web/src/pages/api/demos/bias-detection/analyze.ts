@@ -5,6 +5,7 @@ import type { APIRoute } from 'astro'
 import type {
   SessionData,
   BiasAnalysisResults,
+  CounterfactualScenario,
 } from '../../../../lib/types/bias-detection'
 import {
   calculateBiasFactors,
@@ -78,7 +79,9 @@ export const POST: APIRoute = async ({ request }) => {
 
     // Generate additional analysis components
     const counterfactualScenarios = (
-      generateCounterfactualScenarios as (...args: unknown[]) => unknown
+      generateCounterfactualScenarios as (
+        ...args: unknown[]
+      ) => CounterfactualScenario[]
     )(sessionData, biasFactors)
     const historicalComparison = generateHistoricalComparison(
       biasFactors.overall,

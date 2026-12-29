@@ -1,3 +1,7 @@
+/// <reference types="node" />
+
+import { Buffer } from 'node:buffer'
+
 import { test, expect } from '@playwright/test'
 
 import { APITestUtils } from './utils/APITestUtils'
