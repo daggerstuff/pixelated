@@ -21,14 +21,18 @@ Phases:
 from __future__ import annotations
 
 import argparse
+import email.utils
 import hashlib
 import http.cookiejar
 import json
+import math
+import os
 import re
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -39,8 +43,9 @@ USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Ge
 class Client:
     def __init__(self, worker: str, client_ip: str | None = None) -> None:
         parsed = urllib.parse.urlsplit(worker)
-        if parsed.scheme != "https" and parsed.hostname not in ("127.0.0.1", "localhost"):
-            raise ValueError("--worker must be an https URL; loopback http is rehearsal only")
+        loopback = parsed.hostname in ("127.0.0.1", "localhost")
+        if not ((parsed.scheme == "https" and parsed.hostname) or (parsed.scheme == "http" and loopback)):
+            raise ValueError("--worker must be an https URL; plain http is allowed on loopback only")
         self.worker = worker.rstrip("/")
         self.client_ip = client_ip
         self.retry_after: str | None = None
@@ -81,6 +86,11 @@ class Client:
             # phase: status 0 is recorded and the receipt is still written.
             status = 0
             raw = f"transport failure: {type(exc.reason).__name__}"
+        except OSError as exc:
+            # A reset or timeout while reading the body is the same kind of
+            # failure as a refused connection; URLError is one, this is the rest.
+            status = 0
+            raw = f"transport failure: {type(exc).__name__}"
         elapsed = time.monotonic() - started
         try:
             payload: dict[str, Any] | str = json.loads(raw) if raw else {}
@@ -117,10 +127,30 @@ def hashed_identifiers(node: Any) -> Any:
     return node
 
 
+def retry_delay(value: str | None, fallback: float) -> float:
+    """Seconds to wait from a Retry-After header: delta-seconds or an HTTP-date."""
+    if not value:
+        return fallback
+    text = value.strip()
+    try:
+        seconds = float(text)
+    except ValueError:
+        try:
+            seconds = (email.utils.parsedate_to_datetime(text) - datetime.now(UTC)).total_seconds()
+        except TypeError, ValueError:
+            return fallback
+    if not math.isfinite(seconds) or seconds < 0:
+        return fallback
+    return min(seconds, 10.0)
+
+
 def save(out: str, data: dict[str, Any]) -> None:
     receipt = Path(out)
-    receipt.write_text(json.dumps(data, indent=2))
-    receipt.chmod(0o600)
+    if receipt.is_symlink():
+        raise ValueError(f"refusing to write the receipt through a symlink: {receipt}")
+    handle = os.open(receipt, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(handle, "w") as stream:
+        stream.write(json.dumps(data, indent=2))
     print(json.dumps(hashed_identifiers(data), indent=2))
 
 
@@ -134,11 +164,7 @@ def post_message(client: Client, sid: str, text: str) -> tuple[int, dict[str, An
         status, payload, elapsed = client.request("POST", f"/api/training/sessions/{sid}/messages", {"content": text})
         if status != 503:
             return status, payload, elapsed
-        if client.retry_after:
-            try:
-                delay = min(float(client.retry_after), 10.0)
-            except ValueError:
-                delay = 1.0
+        delay = retry_delay(client.retry_after, delay)
         if attempt < 2:
             time.sleep(delay)
             delay = min(delay * 2, 10.0)
@@ -308,7 +334,12 @@ def disabled(args: argparse.Namespace) -> int:
     status, payload, _ = anon.request("GET", f"/api/training/sessions/{sid}/coach")
     receipt["checks"]["unauth_coach_get"] = {"status": status}
     trainee = Client(worker, "198.51.100.11")
-    trainee.signin(users["trainee"]["email"], users["password"])
+    try:
+        trainee.signin(users["trainee"]["email"], users["password"])
+    except RuntimeError as error:
+        receipt["checks"]["signin"] = {"error": str(error)}
+        save(args.out, receipt)
+        return 1
     status, payload, _ = trainee.request("GET", f"/api/training/sessions/{sid}/coach")
     receipt["checks"]["trainee_coach_get"] = {"status": status}
     status, payload, _ = trainee.request("POST", f"/api/training/sessions/{sid}/coach")
@@ -348,7 +379,12 @@ def restored(args: argparse.Namespace) -> int:
         "timings": {},
     }
     trainee = Client(worker, "198.51.100.11")
-    trainee.signin(users["trainee"]["email"], users["password"])
+    try:
+        trainee.signin(users["trainee"]["email"], users["password"])
+    except RuntimeError as error:
+        receipt["checks"]["signin"] = {"error": str(error)}
+        save(args.out, receipt)
+        return 1
     status, payload, elapsed = trainee.request("GET", f"/api/training/sessions/{sid}/coach")
     saved = payload if isinstance(payload, dict) else {}
     receipt["checks"]["saved_coach_get"] = {

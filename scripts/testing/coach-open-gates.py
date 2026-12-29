@@ -45,7 +45,8 @@ def privacy_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> d
     flags = gates.get("rights_privacy", {})
     retention = records["retention"]
     owners = records["owners"]
-    valid = retention["state"] == "valid" and owners["state"] == "valid"
+    approved = retention["state"] == "valid" and retention.get("decision") == "approve"
+    valid = approved and owners["state"] == "valid"
     ledger_state = flags.get("state", "unknown")
     closed = ledger_state == "pass" and valid
     steps = []
@@ -103,7 +104,7 @@ def confirmation_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]])
 def authorization_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> dict[str, Any]:
     record = records["authorization"]
     ledger_state = gates.get("authorization", {}).get("state", "unknown")
-    closed = ledger_state == "pass" and record["state"] == "valid"
+    closed = ledger_state == "pass" and record["state"] == "valid" and record.get("decision") == "approve"
     steps = []
     if record["state"] == "missing":
         steps.append("founder records written stage-specific decision from authorization-decision.template.json")
@@ -141,7 +142,10 @@ def main() -> None:
         "retention": check("retention", args.retention, ledger),
         "owners": check("owners", args.owners, ledger),
     }
-    gates: dict[str, Any] = ledger.get("gates") or {}
+    gate_flags = ledger.get("gates")
+    if not isinstance(gate_flags, dict):
+        raise SystemExit("release ledger rejected: gates must be a JSON object")
+    gates: dict[str, Any] = gate_flags
     gate_reports: dict[str, dict[str, Any]] = {
         "privacy": privacy_gate(gates, records),
         "confirmation": confirmation_gate(gates, records),
