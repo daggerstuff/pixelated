@@ -191,13 +191,14 @@ const parseCreateSessionInput = async (
   }
 }
 
-const buildSessionContext = (
+export const buildSessionContext = (
   scenario: ApprovedScenario,
-  catalog: ApprovedCatalog,
+  catalog: Extract<ScenarioCatalogSnapshot, { status: 'approved' }>,
+  scenarioVersionOverride?: string,
 ): Record<string, unknown> => ({
   synthetic: true,
   scenarioId: scenario.id,
-  scenarioVersion: catalog.approval.version,
+  scenarioVersion: scenarioVersionOverride ?? catalog.approval.version,
   difficultyLevel: scenario.difficulty,
   disclaimer: scenario.disclaimer,
   clientProfile: {

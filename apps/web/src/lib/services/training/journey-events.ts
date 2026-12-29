@@ -16,6 +16,7 @@ type JourneyEventType =
   | 'trainee_message_sent'
   | 'client_reply_sent'
   | 'TRAINING_FEEDBACK_GENERATED'
+  | 'TRAINING_RETRY_CREATED'
 
 export interface JourneyEventInput {
   readonly eventType: JourneyEventType
