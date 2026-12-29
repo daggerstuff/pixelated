@@ -7,8 +7,8 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
-EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
+EXPECTED_RELEASE = "cc27e9d505241322a027bbf1f07b228adbfc19506de162039be87411cf1450ef"
+EXPECTED_CANDIDATE = "interactive-v33-freeform"
 RETENTION_SCOPE = (
     "allowlisted pilot cohort: synthetic transcripts only, 5-10 trainees, 3-5 fictional scenarios over 2-4 weeks"
 )
