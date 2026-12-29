@@ -91,7 +91,7 @@ const isUuid = (value: string): boolean =>
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string')
 
-const toTrainingResponse = (
+export const toTrainingResponse = (
   value: unknown,
 ): {
   clientProfile: TrainingClientProfile
@@ -133,6 +133,7 @@ const toTrainingResponse = (
 type TrainingSessionRow = {
   id: string
   context: unknown
+  therapist_id?: string
   scenario_id?: string | null
   scenario_version?: string | null
   attempt_number?: number | null
@@ -171,7 +172,7 @@ type FeedbackRow = {
   total_count: number | string
 }
 
-const buildScenarioMetadata = (
+export const buildScenarioMetadata = (
   scenarioId: string | null | undefined,
   scenarioVersion: string | null | undefined,
 ) => {
@@ -272,12 +273,18 @@ const loadTrainingSession = async (
 
     const result = await query<TrainingSessionRow>(
       `SELECT id, context, scenario_id, scenario_version, attempt_number,
-              parent_session_id, state, created_at
+              parent_session_id, state, created_at, therapist_id
        FROM sessions
        WHERE id = $1
-         AND therapist_id = $2
          AND workspace_id = $3
-         AND session_type = 'training'`,
+         AND session_type = 'training'
+         AND (
+           therapist_id = $2
+           OR EXISTS (
+             SELECT 1 FROM coach_assignment ca
+             WHERE ca.session_id = sessions.id AND ca.faculty = $2
+           )
+         )`,
       [sessionId, therapistId, workspaceId],
     )
     if (result.rowCount === 0) {
@@ -289,6 +296,7 @@ const loadTrainingSession = async (
     if (!trainingData) {
       return jsonResponse({ error: 'Training session not found' }, 404)
     }
+    const ownerId = sessionRow?.therapist_id ?? therapistId
     const messages = await query<TrainingMessageRow>(
       `SELECT id, content, author_role, scenario_turn_index, reply_rule_id,
               created_at
@@ -296,7 +304,7 @@ const loadTrainingSession = async (
        WHERE session_id = $1 AND therapist_id = $2
        ORDER BY created_at ASC, id ASC
        LIMIT 500`,
-      [sessionId, therapistId],
+      [sessionId, ownerId],
     )
 
     const chainResult = await query<AttemptChainRow>(
@@ -334,7 +342,7 @@ const loadTrainingSession = async (
        FROM chain
        ORDER BY attempt_number ASC, created_at ASC
        LIMIT 50`,
-      [sessionId, therapistId, workspaceId],
+      [sessionId, ownerId, workspaceId],
     )
     const chainRows: AttemptChainRow[] =
       chainResult.rows.length > 0

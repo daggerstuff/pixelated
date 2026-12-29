@@ -30,6 +30,8 @@ vi.mock('@/lib/db', () => ({
 import { GET } from '../[sessionId]'
 
 const USER_ID = '6cf52d73-8188-487f-a1c6-4ebc014328c0'
+const FACULTY_ID = '9d1f0a54-1c7e-4a25-9f6b-2f0f9d1c7a11'
+const UNRELATED_ID = '2a1f7f0b-8c4c-4a5f-9a3b-6f5a1c2d3e4f'
 const WORKSPACE_ID = '00000000-0000-0000-0000-000000000001'
 const SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 const ROOT_SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20c'
@@ -288,6 +290,80 @@ describe('GET /api/training/sessions/:sessionId', () => {
     expect(response.status).toBe(200)
     expect(body.feedbackSummary).toEqual({ count: 0, latest: null })
     expect(body.messages).toEqual([])
+  })
+
+  it('admits the assigned faculty coach to the session read', async () => {
+    mockGetSession.mockResolvedValue({
+      user: { id: FACULTY_ID, role: 'faculty' },
+      expires: new Date(Date.now() + 60_000).toISOString(),
+    })
+    mockQuery
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [sessionRow({ therapist_id: USER_ID })],
+      })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 'cf3f44d1-adb0-4db2-96e1-5481fa80872b',
+            content: 'Opening client turn',
+            author_role: 'client',
+            scenario_turn_index: 0,
+            reply_rule_id: null,
+            created_at: new Date('2026-12-29T10:05:00.000Z'),
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+
+    const response = await invoke({
+      request: request(),
+      params: { sessionId: SESSION_ID },
+    })
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.sessionId).toBe(SESSION_ID)
+    expect(body.messages).toHaveLength(1)
+    const firstSql = mockQuery.mock.calls[0]?.[0] as string
+    expect(firstSql).toContain('coach_assignment')
+    expect(firstSql).toContain('ca.faculty = $2')
+    expect(firstSql).toContain('workspace_id = $3')
+    expect(mockQuery.mock.calls[0]?.[1]).toEqual([
+      SESSION_ID,
+      FACULTY_ID,
+      WORKSPACE_ID,
+    ])
+    expect(mockQuery.mock.calls[1]?.[1]).toEqual([SESSION_ID, USER_ID])
+    expect(mockWriteAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'TRAINING_SESSION_READ',
+        userId: FACULTY_ID,
+        workspaceId: WORKSPACE_ID,
+      }),
+    )
+  })
+
+  it('denies a same-workspace caller who is neither owner nor assigned faculty', async () => {
+    mockGetSession.mockResolvedValue({
+      user: { id: UNRELATED_ID, role: 'therapist' },
+      expires: new Date(Date.now() + 60_000).toISOString(),
+    })
+    mockQuery.mockResolvedValueOnce({ rowCount: 0, rows: [] })
+
+    const response = await invoke({
+      request: request(),
+      params: { sessionId: SESSION_ID },
+    })
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ error: 'Session not found' })
+    expect(mockQuery.mock.calls[0]?.[1]).toEqual([
+      SESSION_ID,
+      UNRELATED_ID,
+      WORKSPACE_ID,
+    ])
   })
 
   it('returns 404 for a session owned by another user or workspace', async () => {
