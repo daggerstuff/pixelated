@@ -55,8 +55,8 @@ def valid() -> dict[str, Any]:
         "stage": "allowlisted_pilot_cohort",
         "exposure_window": {
             "proposed": "2-4 weeks from authorized activation",
-            "start": "2027-01-04",
-            "end": "2027-01-29",
+            "start": "2026-12-28",
+            "end": "2027-01-25",
             "timezone": "UTC",
         },
         "disable_authority": {

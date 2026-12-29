@@ -71,6 +71,7 @@ def _texts(record: dict[str, Any]) -> None:
 
 def _signers(record: dict[str, Any]) -> None:
     names: list[str] = []
+    roles: list[tuple[str, str]] = []
     for label in SIGNERS:
         signer = record.get(label)
         if not isinstance(signer, dict) or signer.keys() != set(SIGNER_FIELDS):
@@ -80,8 +81,13 @@ def _signers(record: dict[str, Any]) -> None:
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{label}.{name} must be a non-empty string")
         names.append(signer["name"].strip().lower())
+        roles.append((label, signer["role"].strip().lower()))
     if names[0] == names[1]:
         raise ValueError("clinical lead and methodologist must be different people")
+    for label, role in roles:
+        expected = label.replace("_", " ")
+        if role != expected:
+            raise ValueError(f"{label}.role must read exactly: {expected}")
 
 
 def _lists(record: dict[str, Any]) -> None:
