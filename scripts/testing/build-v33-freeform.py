@@ -41,7 +41,8 @@ def digest(path: Path) -> str:
 def main() -> int:
     manifest = json.loads((SRC / "bundle/manifest.json").read_bytes())
     old_release = (SRC / "release.sha256").read_text().strip()
-    assert digest(SRC / "bundle/manifest.json") == old_release, "source manifest pin mismatch"
+    if digest(SRC / "bundle/manifest.json") != old_release:
+        raise SystemExit("source manifest pin mismatch: the bundle does not match release.sha256")
 
     # verify the source inventory is still exactly what its manifest pins
     files = {}
@@ -52,7 +53,11 @@ def main() -> int:
         if path.name == "manifest.json":
             continue
         files[path.relative_to(bundle).as_posix()] = digest(path)
-    assert files == manifest["files"], "source inventory drift"
+    if files != manifest["files"]:
+        changed = sorted(set(files) ^ set(manifest["files"])) or [
+            rel for rel in files if manifest["files"].get(rel) != files[rel]
+        ]
+        raise SystemExit(f"source inventory drift: {', '.join(changed[:5])}")
 
     # new code pin
     code_path = Path("ai/inference/api/training_coach.py")
@@ -74,12 +79,16 @@ def main() -> int:
     if DST.exists():
         print("destination exists; refusing to overwrite", DST)
         return 1
-    (DST / "bundle").mkdir(parents=True)
-    # hardlink every bundle file; the weights are shared, not copied
+    writable = [rel for rel in files if (bundle / rel).stat().st_mode & 0o222]
+    if writable:
+        raise SystemExit(f"refusing to link writable source files: {', '.join(sorted(writable)[:5])}")
+    DST.mkdir(parents=True, mode=0o700)
+    (DST / "bundle").mkdir(mode=0o700)
     for rel in files:
+        source = bundle / rel
         target = DST / "bundle" / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["ln", str(bundle / rel), str(target)], check=True)
+        subprocess.run(["ln", str(source), str(target)], check=True)
     manifest_bytes = json.dumps(spec, sort_keys=True).encode() + b"\n"
     manifest_path = DST / "bundle/manifest.json"
     if manifest_path.exists():
@@ -88,6 +97,11 @@ def main() -> int:
     release = hashlib.sha256(manifest_bytes).hexdigest()
     (DST / "release.sha256").write_text(release + "\n")
     (DST / "turns.json").write_bytes((SRC / "turns.json").read_bytes())
+    for generated in (manifest_path, DST / "release.sha256", DST / "turns.json"):
+        generated.chmod(0o400)
+    for directory in sorted((path for path in DST.rglob("*") if path.is_dir()), reverse=True):
+        directory.chmod(0o500)
+    DST.chmod(0o500)
     print("v33 release:", release)
     print("destination:", DST)
     return 0
