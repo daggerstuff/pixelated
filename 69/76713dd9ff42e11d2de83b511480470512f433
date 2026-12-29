@@ -1,0 +1,14 @@
+apps/web/src/pages/api/training/sessions/[sessionId]/coach.ts
+  h_07d84030f79d30 189-200,245-247,249-254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6976713dd9ff42e11d2de83b511480470512f433",
+  "prompts": {},
+  "humans": {
+    "h_07d84030f79d30": {
+      "author": "Dagger <dagger@pixelated.love>"
+    }
+  }
+}
