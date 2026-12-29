@@ -1,0 +1,152 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+
+import {
+  AUDIT_METADATA_MAX_DEPTH,
+  AUDIT_METADATA_MAX_JSON_BYTES,
+  AUDIT_METADATA_MAX_STRING_LENGTH,
+  redactAuditMetadata,
+} from '../redaction'
+
+const byteLength = (value: unknown): number =>
+  new TextEncoder().encode(JSON.stringify(value)).length
+
+describe('redactAuditMetadata', () => {
+  it('keeps allowlisted keys for the action and drops unlisted keys', () => {
+    const redacted = redactAuditMetadata('TRAINING_SESSION_READ', {
+      sessionId: 'session-123',
+      scenarioId: 'synthetic-missed-goal',
+      attemptNumber: 2,
+      unexpected: 'not allowed for this action',
+    })
+
+    expect(redacted).toEqual({
+      sessionId: 'session-123',
+      scenarioId: 'synthetic-missed-goal',
+      attemptNumber: 2,
+    })
+  })
+
+  it('drops sensitive keys and values at top level and in nested objects', () => {
+    const redacted = redactAuditMetadata('AUDIT_LOGS_READ', {
+      limit: 50,
+      offset: 0,
+      filters: {
+        severity: 'HIGH',
+        email: 'alice@example.test',
+        accessToken: 'tok_123',
+        cookie: 'auth_token=abc',
+        password: 'hunter2',
+        transcript: 'client said...',
+        clientProfile: { name: 'Fictional Client' },
+        nested: {
+          safe: 'kept',
+          sessionToken: 'secret-session',
+          apiKey: 'key',
+          credential: 'cred',
+        },
+      },
+      sessionId: 'token-shaped-value',
+      reason: 'alice@example.test',
+    })
+
+    expect(redacted).toEqual({
+      limit: 50,
+      offset: 0,
+      filters: {
+        severity: 'HIGH',
+        nested: { safe: 'kept' },
+      },
+    })
+    const serialized = JSON.stringify(redacted)
+    expect(serialized).not.toMatch(
+      /token|secret|password|cookie|email|transcript|clientprofile/i,
+    )
+  })
+
+  it('drops sensitive values that match the named pattern even on allowlisted keys', () => {
+    const redacted = redactAuditMetadata('AUTH_FAILURE', {
+      method: 'password',
+      provider: 'auth0',
+      reason: 'invalid_credentials',
+      status: 'failure',
+    })
+
+    expect(redacted).toEqual({
+      provider: 'auth0',
+      status: 'failure',
+    })
+  })
+
+  it('truncates containers deeper than the maximum depth', () => {
+    const redacted = redactAuditMetadata('EXPORT_REQUESTED', {
+      exportId: 'export-1',
+      counts: {
+        level2: {
+          keep: 'still here',
+          level3: {
+            tooDeep: 'dropped',
+          },
+        },
+        arrayAtDepth2: ['kept', { tooDeepArray: ['dropped'] }],
+      },
+    })
+
+    expect(AUDIT_METADATA_MAX_DEPTH).toBe(3)
+    expect(redacted).toEqual({
+      exportId: 'export-1',
+      counts: {
+        level2: {
+          keep: 'still here',
+        },
+        arrayAtDepth2: ['kept'],
+      },
+    })
+  })
+
+  it('truncates oversized strings to 256 characters', () => {
+    const oversized = 'x'.repeat(AUDIT_METADATA_MAX_STRING_LENGTH + 100)
+    const redacted = redactAuditMetadata('TRAINING_SESSION_READ', {
+      sessionId: oversized,
+    })
+
+    expect(AUDIT_METADATA_MAX_STRING_LENGTH).toBe(256)
+    expect(redacted['sessionId']).toHaveLength(256)
+    expect(redacted['sessionId']).toBe(oversized.slice(0, 256))
+  })
+
+  it('keeps serialized metadata within the 4096-byte JSON budget', () => {
+    const redacted = redactAuditMetadata('AUDIT_LOGS_READ', {
+      limit: 500,
+      filters: {
+        rows: Array.from({ length: 80 }, () => 'y'.repeat(200)),
+      },
+    })
+
+    expect(AUDIT_METADATA_MAX_JSON_BYTES).toBe(4096)
+    expect(byteLength(redacted)).toBeLessThanOrEqual(4096)
+    expect(redacted['limit']).toBe(500)
+  })
+
+  it('returns an empty object for missing or non-object metadata', () => {
+    expect(redactAuditMetadata('AUTH_SUCCESS', undefined)).toEqual({})
+    expect(redactAuditMetadata('AUTH_SUCCESS', null)).toEqual({})
+    expect(
+      redactAuditMetadata('AUTH_SUCCESS', [
+        'not',
+        'an',
+        'object',
+      ] as unknown as Record<string, unknown>),
+    ).toEqual({})
+  })
+
+  it('falls back to the default allowlist for unknown actions', () => {
+    const redacted = redactAuditMetadata('UNKNOWN_ACTION', {
+      sessionId: 'session-1',
+      reason: 'ok',
+      counts: { total: 3 },
+    })
+
+    expect(redacted).toEqual({ sessionId: 'session-1', reason: 'ok' })
+  })
+})
