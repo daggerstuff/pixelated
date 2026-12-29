@@ -13,11 +13,11 @@ type Snapshot = {
   opening: string
   turns: { id: string; text: string }[]
 }
-type Answer = { turn_id: string; skill: string }
+type Answer = { turn_id: string; skill: string; feedback?: string | null }
 type TurnRow = { id: string; role: string; text: string }
 const current = `FROM coach_current c WHERE c.session_id=$1 AND c.release=$2 AND c.trainee=$3`
 const same = `${current} AND c.tenant=$4 AND c.epoch=$5 AND c.revision=$6`
-const read = `SELECT r.turn_id,r.skill FROM coach_current c JOIN coach_result r
+const read = `SELECT r.turn_id,r.skill,r.feedback FROM coach_current c JOIN coach_result r
  USING(session_id,tenant,epoch,revision,release) WHERE c.session_id=$1 AND c.release=$2
  AND (c.trainee=$3 OR c.faculty=$3) AND r.skill IS NOT NULL`
 function reply(status: number, value: unknown = null) {
@@ -108,7 +108,10 @@ const handle: APIRoute = async ({ request, params }) => {
   const sessionId: string = id
   const deadline = new Date(Date.now() + 15_000)
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
-  const write = <T extends QueryResultRow>(sql: string, args: string[]) =>
+  const write = <T extends QueryResultRow>(
+    sql: string,
+    args: (string | null)[],
+  ) =>
     transaction(async (client) => {
       signal.throwIfAborted()
       const remaining = deadline.getTime() - Date.now()
@@ -194,21 +197,24 @@ const handle: APIRoute = async ({ request, params }) => {
     if (
       !a ||
       typeof a !== 'object' ||
-      Object.keys(a).length !== 2 ||
       !('turn' in a) ||
       !('skill' in a) ||
       (a.skill !== 'reflect' && a.skill !== 'clarify')
     )
       return reply(502)
+    const feedback =
+      'feedback' in a && typeof a.feedback === 'string' && a.feedback.trim()
+        ? a.feedback.slice(0, 400)
+        : null
     const turn = snap.turns.find((_, i) => a.turn === `t${i}`)
     if (!turn) return reply(502)
     signal.throwIfAborted()
     const result = await write<Answer>(
-      `UPDATE coach_result r SET turn_id=$8,skill=$9 ${same}
+      `UPDATE coach_result r SET turn_id=$8,skill=$9,feedback=$10 ${same}
     AND r.session_id=c.session_id AND r.tenant=c.tenant AND r.epoch=c.epoch AND r.revision=c.revision
     AND r.release=c.release AND r.ticket=$7 AND r.lease>clock_timestamp()
-    AND clock_timestamp()<$10::timestamptz AND r.skill IS NULL RETURNING r.turn_id,r.skill`,
-      [...scope, ticket, turn.id, a.skill, deadline.toISOString()],
+    AND clock_timestamp()<$11::timestamptz AND r.skill IS NULL RETURNING r.turn_id,r.skill,r.feedback`,
+      [...scope, ticket, turn.id, a.skill, feedback, deadline.toISOString()],
     )
     if (!result.rows.length) return reply(409)
     const row = (
