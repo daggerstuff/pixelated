@@ -82,7 +82,11 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     // Get export options from request
-    const payload = await request.json()
+    const payload = (await request.json()) as {
+      sessionId?: string
+      format?: string
+      encryptionMode?: string
+    }
     const { sessionId, format = 'json', encryptionMode = 'hipaa' } = payload
 
     if (!sessionId) {
@@ -114,7 +118,9 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     // Initialize export service
-    const exportService = ExportService.getInstance(fheService as unknown)
+    const exportService = ExportService.getInstance(
+      fheService as unknown as Parameters<typeof ExportService.getInstance>[0],
+    )
     await exportService.initialize()
 
     // Map format and encryption mode
@@ -145,7 +151,6 @@ export const POST: APIRoute = async ({ request }) => {
         format: exportResult.format,
         timestamp: exportResult.timestamp,
         totalMessages: exportResult.totalMessages,
-        downloadUrl: `/api/export/download/${exportResult.id}`,
       }),
       {
         status: 200,
