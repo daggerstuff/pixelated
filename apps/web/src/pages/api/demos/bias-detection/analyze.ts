@@ -148,6 +148,7 @@ export const POST: APIRoute = async ({ request }) => {
     // Prepare response data
     const responseData = {
       success: true,
+      simulated: true,
       analysis: analysisResults,
       counterfactualScenarios,
       historicalComparison,
@@ -187,6 +188,7 @@ export const GET: APIRoute = async () => {
     JSON.stringify({
       service: 'Bias Detection Analysis API',
       version: '2.0.0',
+      simulated: true,
       status: 'operational',
       endpoints: {
         analyze: 'POST /api/demos/bias-detection/analyze',

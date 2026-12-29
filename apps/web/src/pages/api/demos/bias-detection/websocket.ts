@@ -9,6 +9,7 @@ export const GET: APIRoute = async ({ request }) => {
     return new Response(
       JSON.stringify({
         error: 'WebSocket upgrade required',
+        simulated: true,
         message: 'This endpoint requires a WebSocket connection',
         usage: {
           protocol: 'ws:// or wss://',
@@ -35,6 +36,7 @@ export const GET: APIRoute = async ({ request }) => {
   return new Response(
     JSON.stringify({
       service: 'Real-time Bias Detection WebSocket',
+      simulated: true,
       status: 'available',
       features: [
         'Real-time analysis streaming',
@@ -143,6 +145,7 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(
         JSON.stringify({
           success: true,
+          simulated: true,
           message: 'WebSocket connection test successful',
           simulatedResponse: {
             type: 'connection_established',
@@ -203,6 +206,7 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(
         JSON.stringify({
           success: true,
+          simulated: true,
           message: 'Simulated real-time analysis flow',
           progressSteps,
           estimatedDuration: '2-5 seconds',
@@ -227,6 +231,7 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response(
       JSON.stringify({
         error: 'Unknown message type',
+        simulated: true,
         supportedTypes: ['test_connection', 'simulate_analysis'],
       }),
       {

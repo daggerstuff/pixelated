@@ -23,6 +23,8 @@ export interface DemoAnalyticsEvent extends BaseAnalyticsEvent {
 export interface EnrichedAnalyticsEvent extends DemoAnalyticsEvent {
   server_timestamp: number
   ip_address: string
+  simulated: true
+  session_local: true
 }
 
 // Analytics summary interfaces
@@ -47,12 +49,16 @@ export interface AnalyticsSummary {
 export interface DemoAnalyticsSuccessResponse {
   success: true
   event_id: string
+  simulated: true
+  session_local: true
 }
 
 export interface DemoAnalyticsGetResponse {
   total_events: number
   events: EnrichedAnalyticsEvent[]
   summary: AnalyticsSummary
+  simulated: true
+  session_local: true
 }
 
 // Engagement metrics interfaces

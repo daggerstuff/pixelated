@@ -218,60 +218,50 @@ export const POST: APIRoute = async ({ request }: APIContext) => {
     const agentUrl = import.meta.env["EMBEDDING_AGENT_URL"] ?? "http://localhost:8001";
     const client = createEmbeddingAgentClient(agentUrl);
 
-    try {
-      const response = await client.embedText(embeddingRequest);
+    const response = await client.embedText(embeddingRequest);
 
-      logger.info("Generated embedding", {
-        userId: session.user.id,
-        textLength: embeddingRequest.text.length,
-        model: response.modelUsed,
-        dimension: response.dimension,
-        cached: response.cached,
-        processingTimeMs: response.processingTimeMs,
-      });
+    logger.info("Generated embedding", {
+      userId: session.user.id,
+      textLength: embeddingRequest.text.length,
+      model: response.modelUsed,
+      dimension: response.dimension,
+      cached: response.cached,
+      processingTimeMs: response.processingTimeMs,
+    });
 
-      return new Response(JSON.stringify(response), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "X-Processing-Time-Ms": String(Date.now() - startTime),
-          "X-Model-Used": response.modelUsed,
-          "X-Cached": String(response.cached),
-        },
-      });
-    } catch (error: unknown) {
-      // If the agent service is unavailable, fall back to local mock
-      if (error instanceof EmbeddingAgentError && error.statusCode === 0) {
-        logger.warn("Embedding agent unavailable, using mock implementation");
-        const mockResponse = generateMockEmbedding(embeddingRequest.text);
-
-        return new Response(JSON.stringify(mockResponse), {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json",
-            "X-Processing-Time-Ms": String(Date.now() - startTime),
-            "X-Model-Used": "mock",
-            "X-Cached": "false",
-          },
-        });
-      }
-      throw error;
-    }
+    return new Response(JSON.stringify(response), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Processing-Time-Ms": String(Date.now() - startTime),
+        "X-Model-Used": response.modelUsed,
+        "X-Cached": String(response.cached),
+      },
+    });
   } catch (error: unknown) {
     logger.error("Embed endpoint error:", error);
 
     if (error instanceof EmbeddingAgentError) {
-      return new Response(
-        JSON.stringify({
-          error: "Embedding service error",
-          message: error instanceof Error ? error.message : "Unknown error",
-          statusCode: error.statusCode,
-        }),
-        {
-          status: error.statusCode || 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
+      const unavailable =
+        error.statusCode === 0 ||
+        error.statusCode === 408 ||
+        error.statusCode >= 500;
+      const status = unavailable ? 503 : error.statusCode || 500;
+      const body: Record<string, unknown> = {
+        error: unavailable
+          ? "Embedding service unavailable"
+          : "Embedding service error",
+        code: unavailable
+          ? "EMBEDDING_AGENT_UNAVAILABLE"
+          : "EMBEDDING_AGENT_ERROR",
+        message: error instanceof Error ? error.message : "Unknown error",
+        statusCode: error.statusCode,
+      };
+      if (unavailable) body["available"] = false;
+      return new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     return new Response(
@@ -291,48 +281,3 @@ export const POST: APIRoute = async ({ request }: APIContext) => {
     );
   }
 };
-
-/**
- * Generate a mock embedding for testing when the agent is unavailable.
- */
-function generateMockEmbedding(text: string): EmbeddingResponse {
-  // Generate deterministic hash-based mock embedding
-  const hash = simpleHash(text);
-  const dimension = 384;
-  const embedding: number[] = [];
-
-  // Create pseudo-random but deterministic embedding
-  let seed = hash;
-  for (let i = 0; i < dimension; i++) {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-    embedding.push((seed / 0x7fffffff) * 2 - 1);
-  }
-
-  // Normalize
-  const norm = Math.sqrt(embedding.reduce((sum, x) => sum + x * x, 0));
-  const normalizedEmbedding = embedding.map((x) => x / norm);
-
-  return {
-    embedding: normalizedEmbedding,
-    embeddingId: `mock_${hash.toString(16)}`,
-    modelUsed: "mock-embedding-v1",
-    dimension,
-    textHash: hash.toString(16),
-    cached: false,
-    processingTimeMs: 5,
-    createdAt: new Date().toISOString(),
-  };
-}
-
-/**
- * Simple hash function for text.
- */
-function simpleHash(str: string): number {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash; // Convert to 32-bit integer
-  }
-  return Math.abs(hash);
-}

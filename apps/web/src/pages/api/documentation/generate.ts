@@ -1,19 +1,14 @@
 import type { APIRoute } from 'astro'
 
-import {
-  AIMessage,
-  AIServiceOptions,
-  createLLMService,
-} from '@/lib/ai/AIService'
+import { createLLMService } from '@/lib/ai/AIService'
+import type { AIMessage, AIServiceOptions } from '@/lib/ai/AIService'
 import { getCurrentUser } from '@/lib/auth'
 import { AIRepository } from '@/lib/db/ai/repository'
 import { DocumentationSystem as DocumentationService } from '@/lib/documentation/DocumentationSystem'
 import { createBuildSafeLogger } from '@/lib/logging/build-safe-logger'
 
 const logger = createBuildSafeLogger('documentation-api')
-
-// Instantiate dependencies for DocumentationService
-const repository = new AIRepository()
+const RETRY_AFTER_SECONDS = '60'
 
 function resolveSafeLlmBaseUrl(): string | undefined {
   return (
@@ -23,60 +18,60 @@ function resolveSafeLlmBaseUrl(): string | undefined {
     'https://api.openai.com/v1'
   )
 }
-const llmConfig = {
-  apiKey: process.env['LLM_API_KEY'] ?? 'dummy-key',
-  baseUrl: resolveSafeLlmBaseUrl(),
-}
-// Create the base service
-const baseAiService = createLLMService(llmConfig)
-// Add a stub getModelInfo to satisfy the AIService interface
-const aiService = {
-  ...baseAiService,
-  getModelInfo: () => ({
-    id: 'dummy-model',
-    name: 'Dummy Model',
-    provider: 'llm',
-    capabilities: ['chat'],
-    contextWindow: 2048,
-    maxTokens: 1024,
-  }),
-  generateCompletion: async (
-    messages: AIMessage[],
-    options: AIServiceOptions | undefined,
-  ) => {
-    const result = await baseAiService.generateCompletion(messages, options)
-    if ('id' in result) {
-      return result
-    }
-    // Convert plain result to minimal AICompletion
-    return {
-      id: 'dummy-completion',
-      created: Date.now(),
-      model: 'dummy-model',
-      choices: [
-        {
-          message: {
-            role: 'assistant' as const,
-            content: result.content,
-          },
-          finishReason: 'stop' as const,
-        },
-      ],
-      usage: result.usage ?? {
-        promptTokens: 0,
-        completionTokens: 0,
-        totalTokens: 0,
-      },
+
+function buildDocumentationService(): DocumentationService {
+  const baseAiService = createLLMService({
+    apiKey: process.env['LLM_API_KEY'] ?? '',
+    baseUrl: resolveSafeLlmBaseUrl(),
+  })
+  const aiService = {
+    ...baseAiService,
+    getModelInfo: () => ({
+      id: 'documentation-model',
+      name: 'Documentation Model',
       provider: 'llm',
-      content: result.content,
-    } as import('@/lib/ai/models/ai-types').AICompletion
-  },
+      capabilities: ['chat'],
+      contextWindow: 2048,
+      maxTokens: 1024,
+    }),
+    generateCompletion: async (
+      messages: AIMessage[],
+      options: AIServiceOptions | undefined,
+    ) => {
+      const result = await baseAiService.generateCompletion(messages, options)
+      if ('id' in result) {
+        return result
+      }
+      return {
+        id: 'completion',
+        created: Date.now(),
+        model: 'documentation-model',
+        choices: [
+          {
+            message: {
+              role: 'assistant' as const,
+              content: result.content,
+            },
+            finishReason: 'stop' as const,
+          },
+        ],
+        usage: result.usage ?? {
+          promptTokens: 0,
+          completionTokens: 0,
+          totalTokens: 0,
+        },
+        provider: 'llm',
+        content: result.content,
+      } as import('@/lib/ai/models/ai-types').AICompletion
+    },
+  }
+
+  return new DocumentationService(new AIRepository(), aiService)
 }
-const documentationService = new DocumentationService(repository, aiService)
 
 interface GenerateDocRequestBody {
   section?: string
-  options?: Parameters<typeof documentationService.generateDocumentation>[1]
+  options?: Parameters<DocumentationService['generateDocumentation']>[1]
 }
 
 export const POST: APIRoute = async ({ request }) => {
@@ -114,6 +109,23 @@ export const POST: APIRoute = async ({ request }) => {
       )
     }
 
+    if (!process.env['LLM_API_KEY']?.trim()) {
+      return new Response(
+        JSON.stringify({
+          error: 'Documentation generation is unavailable',
+          code: 'LLM_NOT_CONFIGURED',
+          message: 'LLM_API_KEY is not configured',
+        }),
+        {
+          status: 503,
+          headers: {
+            'Content-Type': 'application/json',
+            'Retry-After': RETRY_AFTER_SECONDS,
+          },
+        },
+      )
+    }
+
     // Parse request body
     const body = (await request.json()) as GenerateDocRequestBody
     const { section, options } = body
@@ -134,6 +146,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     // Generate documentation
+    const documentationService = buildDocumentationService()
     const result = await documentationService.generateDocumentation(
       section,
       options,

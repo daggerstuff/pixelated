@@ -1,82 +1,116 @@
 import type { APIRoute } from 'astro'
 
-import { initializeDatabase, query } from '@/lib/db'
+import { resolveAuditActor } from '@/lib/audit/postgres'
+import { getSession } from '@/lib/auth/session'
+import { initializeDatabase, isDatabaseUnavailableError, query } from '@/lib/db'
 import { createBuildSafeLogger } from '@/lib/logging/build-safe-logger'
 
 const logger = createBuildSafeLogger('bias-detection-summary-api')
+const RETRY_AFTER_SECONDS = '1'
 
-export const GET: APIRoute = async () => {
+function jsonResponse(
+  body: unknown,
+  status = 200,
+  extraHeaders: Record<string, string> = {},
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      ...extraHeaders,
+    },
+  })
+}
+
+export const GET: APIRoute = async ({ request }) => {
+  const session = await getSession(request)
+  if (!session?.user) {
+    return jsonResponse({ error: 'Authentication required' }, 401)
+  }
+
   try {
-    // Initialize database connection if not already done
     initializeDatabase()
 
-    // Get system metrics
+    const actor = await resolveAuditActor(session, {
+      propagateDatabaseErrors: true,
+    })
+    if (!actor.userId || !actor.workspaceId) {
+      return jsonResponse({ error: 'Workspace not resolved' }, 403)
+    }
+
     const metricsQuery = `
       SELECT
-        COUNT(*) as total_sessions,
-        AVG(overall_bias_score) as avg_bias_score,
-        COUNT(CASE WHEN alert_level = 'critical' OR alert_level = 'high' THEN 1 END) as active_alerts
-      FROM bias_analyses
-      WHERE created_at >= NOW() - INTERVAL '24 hours'
+        COUNT(*)::int as total_sessions,
+        COALESCE(AVG(ba.overall_bias_score), 0) as avg_bias_score,
+        COUNT(CASE WHEN ba.alert_level = 'critical' OR ba.alert_level = 'high' THEN 1 END)::int as active_alerts
+      FROM bias_analyses ba
+      JOIN users u ON u.id = ba.therapist_id
+      WHERE u.workspace_id = $1
+        AND ba.created_at >= NOW() - INTERVAL '24 hours'
     `
+    const metricsResult = await query(metricsQuery, [actor.workspaceId])
 
-    const metricsResult = await query(metricsQuery)
-
-    // Get recent analyses
     const recentAnalysesQuery = `
       SELECT
-        session_id,
-        overall_bias_score as bias_score,
-        alert_level,
-        created_at,
-        metadata->>'scenario' as session_type
-      FROM bias_analyses
-      ORDER BY created_at DESC
+        ba.session_id,
+        ba.overall_bias_score as bias_score,
+        ba.alert_level,
+        ba.created_at,
+        COALESCE(s.context->>'scenario', s.session_type) as session_type
+      FROM bias_analyses ba
+      JOIN users u ON u.id = ba.therapist_id
+      LEFT JOIN sessions s ON s.id = ba.session_id
+      WHERE u.workspace_id = $1
+      ORDER BY ba.created_at DESC
       LIMIT 5
     `
+    const recentAnalysesResult = await query(recentAnalysesQuery, [
+      actor.workspaceId,
+    ])
 
-    const recentAnalysesResult = await query(recentAnalysesQuery)
-
-    // Get active alerts (using a simplified approach since alerts table may not exist yet)
     const alertsQuery = `
       SELECT
-        id,
-        'High Bias Detected' as title,
-        'Bias score exceeded threshold' as description,
-        'high' as severity,
-        created_at
-      FROM bias_analyses
-      WHERE alert_level IN ('high', 'critical')
-      AND created_at >= NOW() - INTERVAL '24 hours'
-      ORDER BY created_at DESC
+        ba.id,
+        ba.alert_level as severity,
+        ba.created_at
+      FROM bias_analyses ba
+      JOIN users u ON u.id = ba.therapist_id
+      WHERE u.workspace_id = $1
+        AND ba.alert_level IN ('high', 'critical')
+        AND ba.created_at >= NOW() - INTERVAL '24 hours'
+      ORDER BY ba.created_at DESC
       LIMIT 5
     `
+    const alertsResult = await query(alertsQuery, [actor.workspaceId])
 
-    const alertsResult = await query(alertsQuery)
-
-    // Calculate system uptime (simplified)
-    const uptimeQuery = `
+    const windowQuery = `
       SELECT
-        EXTRACT(EPOCH FROM (NOW() - MIN(created_at))) / 3600 as uptime_hours
-      FROM bias_analyses
-      WHERE created_at >= NOW() - INTERVAL '7 days'
+        COALESCE(EXTRACT(EPOCH FROM (NOW() - MIN(ba.created_at))) / 3600, 0) as window_hours
+      FROM bias_analyses ba
+      JOIN users u ON u.id = ba.therapist_id
+      WHERE u.workspace_id = $1
+        AND ba.created_at >= NOW() - INTERVAL '7 days'
     `
-
-    const uptimeResult = await query(uptimeQuery)
+    const windowResult = await query(windowQuery, [actor.workspaceId])
 
     const metrics =
       (metricsResult.rows[0] as Record<string, unknown> | undefined) ?? {}
-    const uptime =
-      (uptimeResult.rows[0] as { uptime_hours?: number })?.uptime_hours ?? 0
+    const windowHours = Number(
+      (windowResult.rows[0] as { window_hours?: number | string } | undefined)
+        ?.window_hours ?? 0,
+    )
 
-    // Format response
     const response = {
       metrics: {
-        'total-sessions': metrics['total_sessions'] ?? 0,
+        'total-sessions': Number(metrics['total_sessions'] ?? 0),
         'avg-bias-score':
-          (((metrics['avg_bias_score'] as number) ?? 0) * 100).toFixed(1) + '%',
-        'active-alerts': metrics['active_alerts'] ?? 0,
-        'system-uptime': uptime > 24 ? '99.7%' : '98.5%',
+          ((Number(metrics['avg_bias_score'] ?? 0) || 0) * 100).toFixed(1) +
+          '%',
+        'active-alerts': Number(metrics['active_alerts'] ?? 0),
+        'data-window-hours': Number.isFinite(windowHours)
+          ? Number(windowHours.toFixed(1))
+          : 0,
       },
       recentAnalyses: recentAnalysesResult.rows.map(
         (row: Record<string, unknown>) => ({
@@ -87,36 +121,38 @@ export const GET: APIRoute = async () => {
           sessionType: (row['session_type'] as string) ?? 'Unknown',
         }),
       ),
-      activeAlerts: alertsResult.rows.map((row: Record<string, unknown>) => ({
-        id: row['id'],
-        title: row['title'],
-        description: row['description'],
-        severity: row['severity'],
-        timestamp: row['created_at'],
-      })),
+      activeAlerts: alertsResult.rows.map((row: Record<string, unknown>) => {
+        const severity = (row['severity'] as string) ?? 'high'
+        return {
+          id: row['id'],
+          title:
+            severity === 'critical'
+              ? 'Critical bias detected'
+              : 'High bias detected',
+          description: `Bias analysis flagged a ${severity} alert`,
+          severity,
+          timestamp: row['created_at'],
+        }
+      }),
       timestamp: new Date().toISOString(),
     }
 
-    return new Response(JSON.stringify(response), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    return jsonResponse(response, 200)
   } catch (error: unknown) {
-    logger.error('Failed to fetch bias detection dashboard summary', error)
-    return new Response(
-      JSON.stringify({
-        error: 'Failed to fetch dashboard data',
-        details:
-          process.env['NODE_ENV'] === 'development'
-            ? error instanceof Error
-              ? error.message
-              : 'Unknown error'
-            : undefined,
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    )
+    if (isDatabaseUnavailableError(error)) {
+      logger.error('Bias detection summary database unavailable', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return jsonResponse(
+        { error: 'Bias detection summary is temporarily unavailable' },
+        503,
+        { 'Retry-After': RETRY_AFTER_SECONDS },
+      )
+    }
+
+    logger.error('Failed to fetch bias detection dashboard summary', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return jsonResponse({ error: 'Failed to fetch dashboard data' }, 500)
   }
 }
