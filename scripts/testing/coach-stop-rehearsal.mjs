@@ -141,7 +141,7 @@ const saveMessage = async (content, sessionId = session) => {
 const feedback = (sessionId = session) =>
   request(`/api/training/sessions/${sessionId}/coach`, { method: 'POST' })
 const receipt = {
-  date: '2026-12-27',
+  date: new Date().toISOString().slice(0, 10),
   scope: 'isolated local coach-serving stack: disposable PostgreSQL, HTTPS identity fixture, Astro dev route, real pinned v32b listener over SSH tunnel; no stub inference, no deployed Worker, no production data',
   database: db,
   release,

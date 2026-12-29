@@ -47,7 +47,7 @@ def privacy_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> d
     owners = records["owners"]
     valid = retention["state"] == "valid" and owners["state"] == "valid"
     ledger_state = flags.get("state", "unknown")
-    closed = ledger_state == "pass"
+    closed = ledger_state == "pass" and valid
     steps = []
     if retention["state"] == "missing":
         steps.append("institutional privacy/security reviewer signs retention-approval.template.json")
@@ -79,7 +79,7 @@ def privacy_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> d
 def confirmation_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> dict[str, Any]:
     protocol = records["protocol"]
     ledger_state = gates.get("confirmation", {}).get("state", "unknown")
-    closed = ledger_state == "pass"
+    closed = ledger_state == "pass" and protocol["state"] == "valid"
     steps = []
     if closed:
         steps.append("gate closed by the recorded founder self-attestation")
@@ -103,7 +103,7 @@ def confirmation_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]])
 def authorization_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> dict[str, Any]:
     record = records["authorization"]
     ledger_state = gates.get("authorization", {}).get("state", "unknown")
-    closed = ledger_state == "pass"
+    closed = ledger_state == "pass" and record["state"] == "valid"
     steps = []
     if record["state"] == "missing":
         steps.append("founder records written stage-specific decision from authorization-decision.template.json")
@@ -133,24 +133,27 @@ def main() -> None:
         ledger = json.loads(args.ledger.read_bytes(), object_pairs_hook=unique)
     except (OSError, ValueError) as error:
         raise SystemExit(f"release ledger rejected: {error}") from error
+    if not isinstance(ledger, dict):
+        raise SystemExit("release ledger rejected: expected a JSON object")
     records = {
         "authorization": check("authorization", args.authorization, ledger),
         "protocol": check("protocol", args.protocol, ledger),
         "retention": check("retention", args.retention, ledger),
         "owners": check("owners", args.owners, ledger),
     }
-    gates = ledger.get("gates", {})
-    report = {
+    gates: dict[str, Any] = ledger.get("gates") or {}
+    gate_reports: dict[str, dict[str, Any]] = {
+        "privacy": privacy_gate(gates, records),
+        "confirmation": confirmation_gate(gates, records),
+        "authorization": authorization_gate(gates, records),
+    }
+    report: dict[str, Any] = {
         "as_of": ledger.get("as_of"),
         "external_interactive": ledger.get("external_interactive"),
-        "gates": {
-            "privacy": privacy_gate(gates, records),
-            "confirmation": confirmation_gate(gates, records),
-            "authorization": authorization_gate(gates, records),
-        },
+        "gates": gate_reports,
     }
-    report["closed"] = [name for name, gate in report["gates"].items() if gate["closed"]]
-    report["open"] = [name for name, gate in report["gates"].items() if not gate["closed"]]
+    report["closed"] = [name for name, gate in gate_reports.items() if gate["closed"]]
+    report["open"] = [name for name, gate in gate_reports.items() if not gate["closed"]]
     print(json.dumps(report, indent=2, sort_keys=True))
 
 

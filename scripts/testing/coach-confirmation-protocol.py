@@ -115,6 +115,8 @@ def _dates(record: dict[str, Any]) -> None:
 
 
 def validate(raw: bytes, ledger: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(ledger, dict):
+        raise ValueError("release ledger must be a JSON object")
     record = json.loads(raw, object_pairs_hook=unique)
     if not isinstance(record, dict) or record.keys() != set(FIELDS):
         raise ValueError("missing or invalid protocol fields")
