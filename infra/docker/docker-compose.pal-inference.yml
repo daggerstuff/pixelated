@@ -20,6 +20,8 @@ services:
     environment:
       - PAL_API_PORT=8010
       - PAL_LATENCY_BUDGET_SECONDS=${PAL_LATENCY_BUDGET_SECONDS:-2.0}
+      - PAL_SELECTOR_API_KEY=${PAL_SELECTOR_API_KEY:-}
+      - PAL_GENERATOR_API_KEY=${PAL_GENERATOR_API_KEY:-}
       # Uncomment and set these for production LLM backends:
       # - PAL_SELECTOR_ENDPOINT=${PAL_SELECTOR_ENDPOINT}
       # - PAL_SELECTOR_MODEL=${PAL_SELECTOR_MODEL:-gpt-4o-mini}
