@@ -88,7 +88,13 @@ def _identity(decision: dict[str, Any]) -> None:
 
 
 def _stage(decision: dict[str, Any], ledger: dict[str, Any]) -> None:
-    if ledger.get("external_interactive") != "NO-GO":
+    # The NO-GO latch prevents recording a NEW decision after activation.
+    # A decision already transcribed into the ledger (decision_reference names
+    # its decision_id) may be re-validated while the ledger is GO: the gate
+    # aggregator must be able to confirm the closed state.
+    recorded = ledger.get("gates", {}).get("authorization", {}).get("decision_reference", "")
+    transcribed = isinstance(recorded, str) and decision["decision_id"] in recorded
+    if ledger.get("external_interactive") != "NO-GO" and not transcribed:
         raise ValueError("external interactive use must remain NO-GO until gates close")
     if decision["decision"] not in DECISIONS:
         raise ValueError("expected approve, reject, or defer")

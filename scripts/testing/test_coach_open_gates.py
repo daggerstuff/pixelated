@@ -143,3 +143,41 @@ def test_pass_state_with_rejected_records_is_not_closed(tmp_path: Path) -> None:
     # The pass flags alone must not close a gate whose record is rejected.
     assert report["closed"] == ["privacy"]
     assert set(report["open"]) == {"confirmation", "authorization"}
+
+
+def test_self_attestation_closes_confirmation_gate(tmp_path: Path) -> None:
+    """The governance change: a valid self-attestation is the closing evidence."""
+    ledger: dict[str, Any] = open_gates_ledger()
+    ledger["gates"]["confirmation"]["state"] = "pass"
+    report = run(
+        tmp_path,
+        ledger=ledger,
+        attestation=fixture_valid("test_coach_confirmation_self_attestation.py"),
+    )
+    gates = report["gates"]
+    assert gates["confirmation"]["attestation"]["state"] == "valid"
+    assert gates["confirmation"]["closed"] is True
+    assert gates["confirmation"]["next"] == ["gate closed by the recorded founder self-attestation"]
+    assert "confirmation" in report["closed"]
+
+
+def test_self_attestation_does_not_close_without_pass_state(tmp_path: Path) -> None:
+    report = run(
+        tmp_path,
+        ledger=open_gates_ledger(),
+        attestation=fixture_valid("test_coach_confirmation_self_attestation.py"),
+    )
+    assert report["gates"]["confirmation"]["attestation"]["state"] == "valid"
+    assert report["gates"]["confirmation"]["closed"] is False
+
+
+def test_rejected_self_attestation_keeps_gate_open(tmp_path: Path) -> None:
+    ledger: dict[str, Any] = open_gates_ledger()
+    ledger["gates"]["confirmation"]["state"] = "pass"
+    bad = {
+        **fixture_valid("test_coach_confirmation_self_attestation.py"),
+        "no_independent_confirmation_performed": "false",
+    }
+    report = run(tmp_path, ledger=ledger, attestation=bad)
+    assert report["gates"]["confirmation"]["attestation"]["state"] == "rejected"
+    assert report["gates"]["confirmation"]["closed"] is False
