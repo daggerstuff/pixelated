@@ -124,6 +124,19 @@ order passes.
   `pilot_truth_*` databases, removed fixture temp directories, and reverted
   the local `BYPASSRLS` grant (`rolbypassrls=false`).
 
+## README accuracy correction (2026-12-30)
+
+Scrutiny round 1 found two false claims in the READMEs above: the message route
+was described as one transaction (it uses two transactions with the model call
+outside any transaction or row lock), and `rehearsal.sql` was described as
+supplying `coach_assignment` (that table is created by
+`db/migrations/026_coach_pilot_schema.sql`; `rehearsal.sql` is an idempotent
+mirror of migrations 026–040). Both are corrected in pinned commit
+`8cb238ace43b3cedd328a4682c333d4f228b22b3`
+(`docs(pilot-truth): correct README accuracy claims`), together with the other
+cross-check corrections listed in `readme-accuracy-fix.txt`. Markdownlint passed
+on `README.md`, `tests/e2e/README.md`, and this file.
+
 ## Honesty boundary
 
 Everything above is local to `feat/pilot-truth` with synthetic data. Nothing
