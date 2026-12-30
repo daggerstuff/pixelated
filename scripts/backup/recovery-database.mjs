@@ -1,13 +1,19 @@
 /**
  * Database restore verification helpers for the backup recovery test job.
  */
+import { spawnSync } from 'node:child_process'
+
 import pg from 'pg'
 
+import { buildPgClientEnv } from './backup-config.mjs'
 import { RecoveryJobError, truncateMessage } from './recovery-common.mjs'
 
 const { Client } = pg
 
 const KEY_TABLES = ['workspaces', 'users', 'backup_runs']
+const BACKUP_COLUMNS = `id, workspace_id, status, storage_key,
+  plaintext_size_bytes, sha256`
+const PG_RESTORE_TIMEOUT_MS = 120_000
 
 function checksumMatches(expected, actual) {
   if (typeof expected !== 'string') return false
@@ -42,6 +48,14 @@ async function selectBackupRun(client, workspaceId, backupRunId) {
     [workspaceId],
   )
   return result.rows[0] ?? null
+}
+
+function sanitizedChildBaseEnv() {
+  const childEnv = { ...process.env }
+  delete childEnv.AUTH0_RECOVERY_CLIENT_SECRET
+  delete childEnv.AUTH0_RECOVERY_CLIENT_ID
+  delete childEnv.AUTH0_RECOVERY_DOMAIN
+  return childEnv
 }
 
 function runPgRestore(dbConfig, scratchDatabase, dumpPath) {
@@ -221,4 +235,6 @@ export {
   collectDatabaseChecks,
   createScratchDatabase,
   dropScratchDatabase,
+  runPgRestore,
+  selectBackupRun,
 }

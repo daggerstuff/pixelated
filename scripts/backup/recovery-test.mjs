@@ -29,16 +29,14 @@
  * Secrets and backup contents are never logged.
  */
 
-import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
 import pg from 'pg'
 
 import {
-  buildPgClientEnv,
   resolveDbConfig,
   resolveEncryptionConfig,
   resolveStorageConfig,
@@ -52,6 +50,8 @@ import {
   collectDatabaseChecks,
   createScratchDatabase,
   dropScratchDatabase,
+  runPgRestore,
+  selectBackupRun,
 } from './recovery-database.mjs'
 
 const { Client } = pg
@@ -60,14 +60,10 @@ const RUN_COLUMNS = `id, workspace_id, requested_by, kind, backup_run_id,
   status, checks, error_code, error_message, created_at, started_at,
   completed_at`
 
-const BACKUP_COLUMNS = `id, workspace_id, status, storage_key,
-  plaintext_size_bytes, sha256`
-
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SAFE_IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
 const MAX_IDENTIFIER_LENGTH = 63
-const PG_RESTORE_TIMEOUT_MS = 120_000
 
 function failClosed(code, missing) {
   process.stderr.write(`${JSON.stringify({ code, missing })}\n`)
@@ -128,14 +124,6 @@ function deriveScratchName(databaseName) {
     .slice(0, MAX_IDENTIFIER_LENGTH - fixedLength)
   const prefix = /^[a-z_]/.test(base) ? base : `db_${base}`
   return `${prefix}_recovery_${suffix}`
-}
-
-function sanitizedChildBaseEnv() {
-  const childEnv = { ...process.env }
-  delete childEnv.AUTH0_RECOVERY_CLIENT_SECRET
-  delete childEnv.AUTH0_RECOVERY_CLIENT_ID
-  delete childEnv.AUTH0_RECOVERY_DOMAIN
-  return childEnv
 }
 
 async function peekNextQueuedRun(client, runId) {

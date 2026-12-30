@@ -2,11 +2,12 @@
 /* @vitest-environment node */
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -14,8 +15,24 @@ const REPO_ROOT = path.resolve(process.cwd())
 const SCRIPT_DIR = path.join(REPO_ROOT, 'scripts/backup')
 const DB_BACKUP_SCRIPT = path.join(SCRIPT_DIR, 'db-backup.mjs')
 const RECOVERY_SCRIPT = path.join(SCRIPT_DIR, 'recovery-test.mjs')
+const RECOVERY_DATABASE_MODULE = path.join(SCRIPT_DIR, 'recovery-database.mjs')
 
 type JsonObject = Record<string, unknown>
+
+interface RecoveryDatabaseModule {
+  checksumMatches: unknown
+  collectDatabaseChecks: unknown
+  createScratchDatabase: unknown
+  dropScratchDatabase: unknown
+  selectBackupRun: unknown
+  runPgRestore: unknown
+}
+
+async function loadRecoveryDatabaseModule(): Promise<RecoveryDatabaseModule> {
+  return (await import(
+    pathToFileURL(RECOVERY_DATABASE_MODULE).href
+  )) as RecoveryDatabaseModule
+}
 
 function buildEnv(
   overrides: Record<string, string | undefined>,
@@ -119,13 +136,37 @@ afterEach(() => {
   }
 })
 
-describe('recovery-test job script fail-closed behavior', () => {
-  it('has no randomized outcomes or simulated pass/fail literals', () => {
-    const source = readFileSync(RECOVERY_SCRIPT, 'utf8')
+describe('recovery-database module exports', () => {
+  it('exports selectBackupRun and runPgRestore alongside the restore helpers', async () => {
+    const recoveryDatabase = await loadRecoveryDatabaseModule()
 
-    expect(source).not.toMatch(/Math\.random/)
-    expect(source).not.toMatch(/simulateRecoveryTest/)
-    expect(source).not.toMatch(/RecoveryTestStatus\.(PASSED|FAILED)/)
+    expect(typeof recoveryDatabase.selectBackupRun).toBe('function')
+    expect(typeof recoveryDatabase.runPgRestore).toBe('function')
+    expect(typeof recoveryDatabase.checksumMatches).toBe('function')
+    expect(typeof recoveryDatabase.collectDatabaseChecks).toBe('function')
+    expect(typeof recoveryDatabase.createScratchDatabase).toBe('function')
+    expect(typeof recoveryDatabase.dropScratchDatabase).toBe('function')
+  })
+})
+
+describe('recovery-test job script fail-closed behavior', () => {
+  it('has no randomized outcomes or simulated pass/fail literals across scripts/backup/*.mjs', () => {
+    const moduleFiles = readdirSync(SCRIPT_DIR)
+      .filter((entry) => entry.endsWith('.mjs'))
+      .sort()
+    expect(moduleFiles.length).toBeGreaterThan(0)
+    const violations: string[] = []
+    for (const file of moduleFiles) {
+      const source = readFileSync(path.join(SCRIPT_DIR, file), 'utf8')
+      if (/Math\.random/.test(source)) violations.push(`${file}: Math.random`)
+      if (/simulateRecoveryTest/.test(source)) {
+        violations.push(`${file}: simulateRecoveryTest`)
+      }
+      if (/RecoveryTestStatus\.(PASSED|FAILED)/.test(source)) {
+        violations.push(`${file}: RecoveryTestStatus literal`)
+      }
+    }
+    expect(violations).toEqual([])
   })
 
   it('prints usage and exits 0 for --help', () => {
