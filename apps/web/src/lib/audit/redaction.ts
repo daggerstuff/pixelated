@@ -11,7 +11,7 @@ export const AUDIT_METADATA_MAX_DEPTH = 3
 export const AUDIT_METADATA_MAX_STRING_LENGTH = 256
 export const AUDIT_METADATA_MAX_JSON_BYTES = 4096
 
-export const SENSITIVE_METADATA_PATTERN =
+const SENSITIVE_METADATA_PATTERN =
   /token|secret|password|passwd|authorization|cookie|api[-_]?key|credential|session[-_]?token|email|content|transcript|clientprofile/i
 
 // The named pattern does not match a bare address like `alice@example.test`,
@@ -23,9 +23,7 @@ const EMAIL_ADDRESS_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i
  * screened for sensitive names but are not required to appear here, so
  * structured fields such as `filters` or `counts` keep their contents.
  */
-export const AUDIT_METADATA_ALLOWLIST: Readonly<
-  Record<string, readonly string[]>
-> = {
+const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
   AUTH_SUCCESS: ['method', 'provider', 'role', 'sessionId'],
   AUTH_FAILURE: ['method', 'provider', 'reason', 'errorCode', 'status'],
   AUTH_LOGOUT: ['provider', 'sessionId'],
@@ -69,6 +67,7 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<
     'feedbackCount',
     'retryCount',
   ],
+  CLINICAL_VALIDITY_RUN_REQUESTED: ['runId', 'scope'],
 }
 
 const DEFAULT_ALLOWED_KEYS: readonly string[] = [

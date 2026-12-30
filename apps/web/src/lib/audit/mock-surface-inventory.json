@@ -648,17 +648,25 @@
       "kind": "api",
       "route": "GET /api/dashboard/clinical-validity",
       "path": "apps/web/src/pages/api/dashboard/clinical-validity.ts",
-      "auth": "public",
+      "additionalPaths": [
+        "apps/web/src/pages/api/dashboard/clinical-validity/runs.ts"
+      ],
+      "auth": "authenticated",
       "risk": "high",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "CLINICAL_VALIDITY_API_GONE",
-      "note": "mockData, ?mock=true bypass, Math.random trend",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real",
+      "note": "Workspace-scoped clinical validity runs from Postgres; POST runs enqueues a run scored by scripts/clinical-validity/run-scorer.mjs",
       "probes": [
         {
           "method": "GET",
-          "path": "/api/dashboard/clinical-validity"
+          "path": "/api/dashboard/clinical-validity",
+          "auth": "required"
+        },
+        {
+          "method": "POST",
+          "path": "/api/dashboard/clinical-validity/runs",
+          "auth": "required"
         }
       ]
     },

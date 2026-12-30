@@ -27,6 +27,20 @@ describe('redactAuditMetadata', () => {
     })
   })
 
+  it('keeps clinical validity run request metadata and drops transcript text', () => {
+    const redacted = redactAuditMetadata('CLINICAL_VALIDITY_RUN_REQUESTED', {
+      runId: 'run-123',
+      scope: 'workspace',
+      transcript: 'client said...',
+      content: 'client said...',
+      token: 'tok_123',
+      email: 'alice@example.test',
+      unexpected: 'not allowed for this action',
+    })
+
+    expect(redacted).toEqual({ runId: 'run-123', scope: 'workspace' })
+  })
+
   it('drops sensitive keys and values at top level and in nested objects', () => {
     const redacted = redactAuditMetadata('AUDIT_LOGS_READ', {
       limit: 50,
