@@ -1095,7 +1095,7 @@ importers:
         version: 3.3.0
       glob:
         specifier: ^15.0.2
-        version: 15.0.14
+        version: 15.0.16
       hastscript:
         specifier: ^9.0.3
         version: 9.0.3
@@ -1136,8 +1136,8 @@ importers:
         specifier: ^0.50.1
         version: 0.50.1(supports-color@10.2.2)
       mcp-remote:
-        specifier: ^0.19.1
-        version: 0.19.1
+        specifier: ^0.20.0
+        version: 0.20.0
       mdast-util-directive:
         specifier: ^3.2.1
         version: 3.2.1(supports-color@10.2.2)
@@ -9799,8 +9799,8 @@ packages:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
 
-  glob@15.0.14:
-    resolution: {integrity: sha512-JkjkvDiWnQ5FkEJrS8ttopgKak3MZMshiBVQBEEiisSdiw1bcE8rGmAz/WkfLXNU9XljJwpWyqvZQIlyg5YTgw==}
+  glob@15.0.16:
+    resolution: {integrity: sha512-+3WQYWXYbqfr0veqoOS5ll0bdV6FFGNG+b6uIyhQJvgt4h2z0bhuvwtO3G5TwlmTdNN2whINgJEr2cgqFkSSYw==}
     engines: {node: 20 || >=22}
 
   global-directory@4.0.1:
@@ -11093,8 +11093,8 @@ packages:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
 
-  mcp-remote@0.19.1:
-    resolution: {integrity: sha512-RLeaQ84XIgeZV9x1GLKNyA+tmFEDE4bnoROkYDlwyfvsQxb3pTN7GJOnpmzki0C5hGWTTAVVPGSayFLjxaRCjA==}
+  mcp-remote@0.20.0:
+    resolution: {integrity: sha512-miV5+8XUte3MF3Bv0NOxJiz3wdmvlbY49P4sU0qp6D5v//+vh39+1/+UoNla79bmkW7XCqch8a8/Zd1j6CEoAw==}
     hasBin: true
 
   mdast-util-directive@3.2.1:
@@ -12001,8 +12001,8 @@ packages:
     resolution: {integrity: sha512-QLcPegTHF11axjfojBIoDygmS2E3Lf+8+jI6wOVmNVenrKSo3mFdSGiIgdSHenczw3wPtlVMQaFVwGmM7BJdtg==}
     engines: {node: '>=0.10.0'}
 
-  path-scurry@4.1.5:
-    resolution: {integrity: sha512-yVN2n74Tx+DidAeKDI3u4qjpzNdlbCKQOYZD9pXJ1AD2FiT/ND3t6Mgvh+bMob/wmJMvY3W2dxHHA39EYmx0NA==}
+  path-scurry@4.1.6:
+    resolution: {integrity: sha512-s/ShmLvkGuw2IJ86bTLN+/CdttmMGWtmRjpgeaWCgisossA+iAxvIGuwaQvmTjNap7GXDgoN6Dan+X9G7z8I1g==}
     engines: {node: 20 || >=22}
 
   path-to-regexp@6.3.0:
@@ -19114,7 +19114,7 @@ snapshots:
       '@rollup/pluginutils': 3.1.0(rollup@2.80.0)
       commondir: 1.0.1
       estree-walker: 2.0.2
-      glob: 15.0.14
+      glob: 15.0.16
       is-reference: 1.2.1
       magic-string: 0.25.9
       resolve: 1.22.13
@@ -19256,7 +19256,7 @@ snapshots:
       '@sentry/core': 10.75.3
       dotenv: 18.0.1
       find-up: 5.0.0
-      glob: 15.0.14
+      glob: 15.0.16
       magic-string: 0.30.21
     optionalDependencies:
       rollup: 5.2.1
@@ -20700,7 +20700,7 @@ snapshots:
       async-sema: 3.1.1
       bindings: 1.5.0
       estree-walker: 2.0.2
-      glob: 15.0.14
+      glob: 15.0.16
       graceful-fs: 4.2.11
       node-gyp-build: 4.8.4
       picomatch: 4.0.7
@@ -21429,7 +21429,7 @@ snapshots:
   babel-plugin-module-resolver@5.0.2:
     dependencies:
       find-babel-config: 2.1.2
-      glob: 15.0.14
+      glob: 15.0.16
       pkg-up: 3.1.0
       reselect: 4.1.8
       resolve: 1.22.13
@@ -23214,10 +23214,10 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@15.0.14:
+  glob@15.0.16:
     dependencies:
       minimatch: 10.2.6
-      path-scurry: 4.1.5
+      path-scurry: 4.1.6
 
   global-directory@4.0.1:
     dependencies:
@@ -24569,7 +24569,7 @@ snapshots:
 
   math-intrinsics@1.1.0: {}
 
-  mcp-remote@0.19.1:
+  mcp-remote@0.20.0:
     dependencies:
       open: 10.2.0
       strict-url-sanitise: 0.0.1
@@ -25763,7 +25763,7 @@ snapshots:
     dependencies:
       path-root-regex: 0.1.2
 
-  path-scurry@4.1.5: {}
+  path-scurry@4.1.6: {}
 
   path-to-regexp@6.3.0: {}
 
@@ -26402,7 +26402,7 @@ snapshots:
 
   rimraf@5.0.10:
     dependencies:
-      glob: 15.0.14
+      glob: 15.0.16
 
   robots-parser@3.0.1: {}
 
