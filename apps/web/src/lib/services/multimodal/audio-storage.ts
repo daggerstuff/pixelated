@@ -188,10 +188,33 @@ async function createS3Adapter(
   }
 }
 
+interface GcsFile {
+  save(
+    bytes: Buffer,
+    options?: { contentType?: string; resumable?: boolean },
+  ): Promise<void>
+  download(): Promise<[Buffer]>
+  delete(options?: { ignoreNotFound?: boolean }): Promise<void>
+}
+
+interface GcsBucket {
+  file(key: string): GcsFile
+}
+
+interface GcsStorage {
+  bucket(name: string): GcsBucket
+}
+
+type GcsStorageConstructor = new (options?: {
+  projectId?: string
+}) => GcsStorage
+
 async function createGcsAdapter(
   config: Extract<AudioStorageConfig, { provider: 'gcs' }>,
 ): Promise<AudioStorageAdapter> {
-  const { Storage } = await import('@google-cloud/storage')
+  const { Storage } = (await import('@google-cloud/storage')) as {
+    Storage: GcsStorageConstructor
+  }
   const storage = new Storage(
     config.projectId ? { projectId: config.projectId } : {},
   )

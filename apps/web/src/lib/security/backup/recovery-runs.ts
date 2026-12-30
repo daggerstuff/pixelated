@@ -117,7 +117,7 @@ async function canCreateRecoveryScratchDatabase(): Promise<boolean> {
   const result = await query<{ can_create: boolean }>(
     PROBE_SCRATCH_CAPABILITY_SQL,
   )
-  return result.rows[0]?.can_create === true
+  return result.rows[0]?.can_create ?? false
 }
 
 export async function isRecoveryTestEnvironmentAvailable(

@@ -89,7 +89,7 @@ const { FakePool, hooks, mockGetSession, mockResolveInternalUserId } =
         return this
       }
 
-      connect(): Promise<FakePoolClient> {
+      connect(): Promise<FakeClient> {
         const behaviour = state.behaviours.shift() ?? { kind: 'resolve' }
         if (behaviour.kind === 'reuse') {
           return Promise.resolve(behaviour.client)

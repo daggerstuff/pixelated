@@ -301,8 +301,8 @@ describe('Demo Helpers', () => {
         (_blob: Blob | MediaSource) => 'blob:mock-export',
       )
       const revokeObjectURL = vi.fn()
-      const originalCreateObjectURL = URL.createObjectURL
-      const originalRevokeObjectURL = URL.revokeObjectURL
+      const originalCreateObjectURL = URL.createObjectURL.bind(URL)
+      const originalRevokeObjectURL = URL.revokeObjectURL.bind(URL)
       URL.createObjectURL = createObjectURL
       URL.revokeObjectURL = revokeObjectURL
       const click = vi

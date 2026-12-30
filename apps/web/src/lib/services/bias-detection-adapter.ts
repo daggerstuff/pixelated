@@ -78,6 +78,14 @@ const finiteScore = (value: unknown): number | undefined => {
   return clamp01(value)
 }
 
+const layerName = (value: unknown): string => {
+  if (typeof value === 'string') return value.toLowerCase()
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value).toLowerCase()
+  }
+  return ''
+}
+
 const resolveTimeoutMs = (value: number | undefined): number => {
   if (value === undefined || !Number.isFinite(value) || value <= 0) {
     return DEFAULT_TIMEOUT_MS
@@ -243,7 +251,7 @@ const readRemoteLayers = (value: unknown) => {
   const find = (...names: string[]): RemoteLayer | undefined => {
     const lowered = names.map((name) => name.toLowerCase())
     const fromList = list.find((record) =>
-      lowered.includes(String(record['layer'] ?? '').toLowerCase()),
+      lowered.includes(layerName(record['layer'])),
     )
     if (fromList) return { raw: fromList, score: layerScore(fromList) }
     for (const name of lowered) {

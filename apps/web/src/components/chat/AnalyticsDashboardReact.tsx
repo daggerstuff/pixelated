@@ -5,6 +5,10 @@ import type { Message } from '../../types/chat'
 
 let fallbackAnalyticsId = 0
 
+function generateId() {
+  return `id-${++fallbackAnalyticsId}`
+}
+
 // Dynamic FHE imports
 async function loadFHE() {
   const [fheService, fheAnalytics] = await Promise.all([
@@ -161,10 +165,6 @@ export default function AnalyticsDashboard({
     void initFHE()
   }, [securityLevel, encryptionEnabled, messages.length])
 
-  const generateId = () => {
-    return `id-${++fallbackAnalyticsId}`
-  }
-
   // Load analytics data
   const loadAnalytics = React.useCallback(async () => {
     if (!fheInitialized || messages.length === 0) {
@@ -237,7 +237,7 @@ export default function AnalyticsDashboard({
   // Set up refresh interval
   useEffect(() => {
     if (!refreshInterval) {
-      return
+      return () => {}
     }
 
     const intervalId = setInterval(() => {

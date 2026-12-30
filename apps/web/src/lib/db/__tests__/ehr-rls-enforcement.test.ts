@@ -424,9 +424,13 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
           'can_update',
           'can_delete',
         ]) {
+          const tableName =
+            typeof row['table_name'] === 'string'
+              ? row['table_name']
+              : '(unknown)'
           expect(
             row[priv],
-            `${row['table_name']} must grant ${priv} to ${APP_ROLE}`,
+            `${tableName} must grant ${priv} to ${APP_ROLE}`,
           ).toBe(true)
         }
       }

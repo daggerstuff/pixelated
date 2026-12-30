@@ -129,7 +129,12 @@ describe('analyzeDemoBias', () => {
     ]
     expect(url).toBe('http://127.0.0.1:18738/api/v1/bias/analyze')
     expect(init.method).toBe('POST')
-    const sent = JSON.parse(String(init.body)) as Record<string, unknown>
+    const body = init.body
+    expect(typeof body).toBe('string')
+    const sent = JSON.parse(typeof body === 'string' ? body : '') as Record<
+      string,
+      unknown
+    >
     expect(sent['content']).toBe(baseInput.content)
     expect(sent['text']).toBe(baseInput.content)
     expect(sent['session_id']).toBe(baseInput.sessionId)

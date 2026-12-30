@@ -17,7 +17,7 @@ export const prerender = false
 // In-memory storage for demo (replace with database in production)
 const analyticsData: EnrichedAnalyticsEvent[] = []
 
-export const POST = async ({ request }) => {
+export const POST = async ({ request }: { request: Request }) => {
   const session = await getSession(request)
   if (!session?.user) {
     return new Response(JSON.stringify({ error: 'Authentication required' }), {
@@ -130,7 +130,7 @@ export const POST = async ({ request }) => {
   }
 }
 
-export const GET = async ({ request, url }) => {
+export const GET = async ({ request, url }: { request: Request; url: URL }) => {
   const session = await getSession(request)
   if (!session?.user) {
     return new Response(JSON.stringify({ error: 'Authentication required' }), {

@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AnalyticsService } from '@/lib/analytics'
+import { AnalyticsEventType, AnalyticsService } from '@/lib/analytics'
 
 // Types
 interface ConversionEvent {
@@ -58,7 +58,9 @@ export function ConversionDashboard() {
       // Here we're getting data from the AnalyticsService
       const events = analytics
         .getEvents()
-        .filter((event) => event.eventType === 'conversion_event')
+        .filter(
+          (event) => event.eventType === AnalyticsEventType.CONVERSION_EVENT,
+        )
 
       // Transform to our expected format
       const conversions = events.map((event) => ({
@@ -99,7 +101,7 @@ export function ConversionDashboard() {
       void loadConversionData()
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [period, filter, loadConversionData])
+  }, [loadConversionData])
 
   // Calculate summary metrics
   const summaryData = useMemo(() => {
@@ -107,7 +109,7 @@ export function ConversionDashboard() {
     const conversionTypes = {} as Record<string, ConversionEvent[]>
     conversionEvents.forEach((event) => {
       conversionTypes[event.conversionId] ??= []
-      conversionTypes[event.conversionId]!.push(event)
+      conversionTypes[event.conversionId].push(event)
     })
 
     // Generate summary for each conversion type
@@ -136,7 +138,7 @@ export function ConversionDashboard() {
         trend,
       }
     })
-  }, [conversionEvents])
+  }, [conversionEvents, now])
 
   // Calculate sources breakdown
   const sourceData = useMemo(() => {

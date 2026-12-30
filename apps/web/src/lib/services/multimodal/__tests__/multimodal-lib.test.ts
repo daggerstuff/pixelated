@@ -175,7 +175,7 @@ describe('STT client', () => {
         filename: 'clip.webm',
         mimeType: 'audio/webm',
         env: {},
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl,
       }),
     ).rejects.toBeInstanceOf(SttNotConfiguredError)
     expect(fetchImpl).not.toHaveBeenCalled()
@@ -241,10 +241,10 @@ describe('STT client', () => {
         filename: 'clip.webm',
         mimeType: 'audio/webm',
         env,
-        fetchImpl: (async () =>
+        fetchImpl: async () =>
           new Response('upstream down', {
             status: 502,
-          })) as unknown as typeof fetch,
+          }),
       }),
     ).rejects.toMatchObject({ code: 'STT_UNAVAILABLE', upstreamStatus: 502 })
 
@@ -254,9 +254,9 @@ describe('STT client', () => {
         filename: 'clip.webm',
         mimeType: 'audio/webm',
         env,
-        fetchImpl: (async () => {
+        fetchImpl: async () => {
           throw new Error('connection refused')
-        }) as unknown as typeof fetch,
+        },
       }),
     ).rejects.toBeInstanceOf(SttUpstreamError)
   })
@@ -275,11 +275,11 @@ describe('STT client', () => {
           filename: 'clip.webm',
           mimeType: 'audio/webm',
           env,
-          fetchImpl: (async () =>
+          fetchImpl: async () =>
             new Response(body, {
               status: 200,
               headers: { 'content-type': 'application/json' },
-            })) as unknown as typeof fetch,
+            }),
         }),
       ).rejects.toBeInstanceOf(SttResponseInvalidError)
     }
@@ -307,7 +307,7 @@ describe('text-emotion client', () => {
       analyzeTextEmotion({
         text: 'hello',
         env: {},
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl,
       }),
     ).rejects.toBeInstanceOf(TextEmotionNotConfiguredError)
     expect(fetchImpl).not.toHaveBeenCalled()
@@ -381,7 +381,7 @@ describe('text-emotion client', () => {
     const result = await analyzeTextEmotion({
       text: 'the transcript',
       env: { TEXT_EMOTION_ENDPOINT: 'http://127.0.0.1:18737/text-emotion' },
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     })
     expect(result).toMatchObject({
       textEmotion: { primary_emotion: 'anger', confidence: 0.7 },
@@ -398,8 +398,7 @@ describe('text-emotion client', () => {
       analyzeTextEmotion({
         text: 'hello',
         env,
-        fetchImpl: (async () =>
-          new Response('down', { status: 503 })) as unknown as typeof fetch,
+        fetchImpl: async () => new Response('down', { status: 503 }),
       }),
     ).rejects.toMatchObject({
       code: 'TEXT_EMOTION_UNAVAILABLE',
@@ -410,9 +409,9 @@ describe('text-emotion client', () => {
       analyzeTextEmotion({
         text: 'hello',
         env,
-        fetchImpl: (async () => {
+        fetchImpl: async () => {
           throw new Error('socket hang up')
-        }) as unknown as typeof fetch,
+        },
       }),
     ).rejects.toBeInstanceOf(TextEmotionUpstreamError)
   })
@@ -424,11 +423,11 @@ describe('text-emotion client', () => {
         analyzeTextEmotion({
           text: 'hello',
           env,
-          fetchImpl: (async () =>
+          fetchImpl: async () =>
             new Response(body, {
               status: 200,
               headers: { 'content-type': 'application/json' },
-            })) as unknown as typeof fetch,
+            }),
         }),
       ).rejects.toBeInstanceOf(TextEmotionResponseInvalidError)
     }

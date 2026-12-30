@@ -6,12 +6,18 @@ import { GET, POST } from '../../../pages/api/session/comparison'
 
 const state = vi.hoisted(() => {
   process.env['DATABASE_URL'] ??= 'postgres://test:test@localhost/test'
-  return {
-    writes: [] as unknown[][],
-    comparisonId: 42 as number | string,
+  const hoistedState: {
+    writes: unknown[][]
+    comparisonId: number | string
+    query: ReturnType<typeof vi.fn>
+    release: ReturnType<typeof vi.fn>
+  } = {
+    writes: [],
+    comparisonId: 42,
     query: vi.fn(),
     release: vi.fn(),
   }
+  return hoistedState
 })
 vi.mock('../../../lib/auth/session', () => ({ getSession: vi.fn() }))
 vi.mock('../../../lib/auth/internal-identity', () => ({

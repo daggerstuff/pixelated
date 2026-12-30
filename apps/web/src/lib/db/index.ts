@@ -1706,6 +1706,14 @@ class SessionManager {
   }
 }
 
+type BiasSummaryResult = {
+  total_analyses: number
+  avg_bias_score: number
+  high_alerts: number
+  low_alerts: number
+  last_analysis: string | null
+}
+
 /**
  * Bias analysis management utilities
  */
@@ -1824,8 +1832,11 @@ class BiasAnalysisManager {
   /**
    * Get bias analysis summary for therapist
    */
-  async getBiasSummary(therapistId: string, days: number = 30): Promise<any> {
-    const result = await query(
+  async getBiasSummary(
+    therapistId: string,
+    days: number = 30,
+  ): Promise<BiasSummaryResult> {
+    const result = await query<BiasSummaryResult>(
       `
       SELECT
         COUNT(*) as total_analyses,

@@ -547,7 +547,7 @@ export const POST = async ({ request }: { request: Request }) => {
   }
 
   try {
-    const body: AnalyzeRequest = await request.json()
+    const body = (await request.json()) as AnalyzeRequest
 
     if (!body.content || typeof body.content !== 'string') {
       return new Response(

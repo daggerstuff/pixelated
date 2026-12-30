@@ -98,7 +98,7 @@ describe('EnhancedBiasDetectionInterface', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     render(<EnhancedBiasDetectionInterface />)
-    fireEvent.click(screen.getByText(preset!.name))
+    fireEvent.click(screen.getByText(preset.name))
 
     expect(await screen.findByText('Analysis Results')).toBeTruthy()
     expect(screen.getAllByText('42.0%').length).toBeGreaterThan(0)
@@ -114,16 +114,21 @@ describe('EnhancedBiasDetectionInterface', () => {
     ]
     expect(url).toBe('/api/demos/bias-detection/analyze')
     expect(init.method).toBe('POST')
-    const sent = JSON.parse(String(init.body)) as Record<string, unknown>
-    expect(sent['content']).toBe(preset!.content)
-    expect(sent['demographics']).toEqual(preset!.demographics)
-    expect(sent['scenario']).toBe(preset!.scenario)
+    const body = init.body
+    expect(typeof body).toBe('string')
+    const sent = JSON.parse(typeof body === 'string' ? body : '') as Record<
+      string,
+      unknown
+    >
+    expect(sent['content']).toBe(preset.content)
+    expect(sent['demographics']).toEqual(preset.demographics)
+    expect(sent['scenario']).toBe(preset.scenario)
     expect(sent['therapistId']).toBe('demo-therapist')
     expect(typeof sent['sessionId']).toBe('string')
   })
 
   it('shows an honest unavailable state when the bias service returns 503', async () => {
-    const preset = PRESET_SCENARIOS[0]!
+    const preset = PRESET_SCENARIOS[0]
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -146,7 +151,7 @@ describe('EnhancedBiasDetectionInterface', () => {
   })
 
   it('reports that historical comparison is not provided by the bias service', async () => {
-    const preset = PRESET_SCENARIOS[0]!
+    const preset = PRESET_SCENARIOS[0]
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => jsonResponse(realAnalysisResponse)),

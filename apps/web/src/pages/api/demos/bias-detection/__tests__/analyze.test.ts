@@ -210,8 +210,10 @@ describe('POST /api/demos/bias-detection/analyze', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
       'http://127.0.0.1:18738/api/v1/bias/analyze',
     )
+    const sentBody = fetchMock.mock.calls[0]?.[1]?.body
+    expect(typeof sentBody).toBe('string')
     const sent = JSON.parse(
-      String(fetchMock.mock.calls[0]?.[1]?.body),
+      typeof sentBody === 'string' ? sentBody : '',
     ) as Record<string, unknown>
     expect(sent['content']).toBe(validBody.content)
     expect(sent['session_id']).toBe('demo-session-1')

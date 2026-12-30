@@ -43,22 +43,25 @@ function runScript(
   })
 }
 
+function scriptOutput(value: string | Buffer | null | undefined): string {
+  if (typeof value === 'string') return value
+  if (value instanceof Uint8Array) return Buffer.from(value).toString('utf8')
+  return ''
+}
+
 function lastStderrJson(result: {
-  stdout?: unknown
-  stderr?: unknown
+  stdout?: string | Buffer | null
+  stderr?: string | Buffer | null
 }): JsonObject {
-  const line = String(result.stderr ?? '')
-    .trim()
-    .split('\n')
-    .at(-1)
+  const line = scriptOutput(result.stderr).trim().split('\n').at(-1)
   return JSON.parse(line ?? '{}') as JsonObject
 }
 
 function lastStdoutJson(result: {
-  stdout?: unknown
-  stderr?: unknown
+  stdout?: string | Buffer | null
+  stderr?: string | Buffer | null
 }): JsonObject {
-  const line = String(result.stdout ?? '')
+  const line = scriptOutput(result.stdout)
     .trim()
     .split('\n')
     .filter((entry) => entry.trim().length > 0)
@@ -257,7 +260,7 @@ describe.skipIf(!liveSqlEnabled)(
              FROM pg_roles
             WHERE rolname = current_user`,
         )
-        const canCreate = capability.rows[0]?.can_create === true
+        const canCreate = capability.rows[0]?.can_create ?? false
 
         await client.query(
           `INSERT INTO recovery_test_runs
@@ -463,12 +466,8 @@ describe.skipIf(!liveSqlEnabled)(
           auth0Env,
         )
         expect(auth0PassResult.status).toBe(0)
-        expect(auth0PassResult.stdout as string).not.toContain(
-          auth0ClientSecret,
-        )
-        expect(auth0PassResult.stderr as string).not.toContain(
-          auth0ClientSecret,
-        )
+        expect(auth0PassResult.stdout).not.toContain(auth0ClientSecret)
+        expect(auth0PassResult.stderr).not.toContain(auth0ClientSecret)
         const auth0PassSummary = lastStdoutJson(auth0PassResult)
         expect(auth0PassSummary['status']).toBe('passed')
         expect(auth0PassSummary['kind']).toBe('auth0_config')
