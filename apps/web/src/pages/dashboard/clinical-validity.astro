@@ -1,8 +1,21 @@
 ---
 export const prerender = false
 
-import Card from '@/components/ui/Card.astro'
+import { WorkspaceClinicalValidity } from '@/components/dashboard/WorkspaceMetrics'
 import DashboardLayout from '@/layouts/DashboardLayout.astro'
+import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
+import { resolvePageSession } from '@/lib/auth/session'
+
+const { session, providerUnavailable } = await resolvePageSession(
+  Astro.request,
+  Astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(Astro.url.pathname)
+}
+if (!session) {
+  return Astro.redirect('/login?redirect=/dashboard/clinical-validity')
+}
 ---
 
 <DashboardLayout
@@ -10,58 +23,14 @@ import DashboardLayout from '@/layouts/DashboardLayout.astro'
   description="Clinical validity scoring status"
 >
   <div class="container mx-auto px-4 py-6">
-    <div class="mb-8">
-      <h1 class="mb-2 text-3xl font-bold tracking-tight">
-        Clinical Validity Dashboard
-      </h1>
-      <p class="text-muted-foreground">
-        Monitor scoring performance across clinical dimensions and annotation
-        queue status.
-      </p>
-    </div>
-
-    <div
-      id="clinical-validity-unavailable"
-      role="status"
-      class="mb-8 rounded-none border border-border bg-secondary p-6"
-    >
-      <h2 class="mb-2 text-xl font-semibold text-foreground">
-        Clinical validity data unavailable
+    <h1 class="mb-8 text-3xl font-bold tracking-tight">
+      Clinical Validity Dashboard
+    </h1>
+    <section aria-labelledby="clinical-validity-run-heading" class="space-y-4">
+      <h2 id="clinical-validity-run-heading" class="text-xl font-semibold">
+        Latest scoring run
       </h2>
-      <p class="text-muted-foreground">
-        The clinical validity API is unavailable, so no pass rates, score
-        distributions, queue depth, or trend data can be shown. No placeholder
-        measurements are displayed in their place.
-      </p>
-    </div>
-
-    <Card class="bg-surface/50">
-      <div class="p-6">
-        <h3 class="mb-3 text-lg font-semibold">
-          About Clinical Validity Scoring
-        </h3>
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div>
-            <h4 class="mb-2 font-medium">Dimensions</h4>
-            <ul class="space-y-1 text-sm text-muted-foreground">
-              <li>• Technique: Therapeutic modality detection</li>
-              <li>• Alliance: Collaboration &amp; validation</li>
-              <li>• Structure: Assessment &amp; planning</li>
-              <li>• Cultural: Cultural awareness</li>
-              <li>• EBP: Evidence-based practice</li>
-              <li>• DSM-5: Clinical diagnosis alignment</li>
-            </ul>
-          </div>
-          <div>
-            <h4 class="mb-2 font-medium">Scoring Thresholds</h4>
-            <ul class="space-y-1 text-sm text-muted-foreground">
-              <li>• Accept: ≥ 0.6</li>
-              <li>• Borderline: 0.4 – 0.6</li>
-              <li>• Reject: &lt; 0.4</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </Card>
+      <WorkspaceClinicalValidity client:load />
+    </section>
   </div>
 </DashboardLayout>

@@ -38,8 +38,8 @@ beforeEach(() => {
 })
 
 describe('analytics pages are honest', () => {
-  it('renders an explicit unavailable state on /analytics with no fabricated data', () => {
-    expect(analyticsPageSource).toContain('analytics-unavailable')
+  it('mounts workspace analytics on the authenticated page with no fabricated data', () => {
+    expect(analyticsPageSource).toContain('<WorkspaceAnalytics client:load />')
     expect(analyticsPageSource).toContain('resolvePageSession')
     expect(analyticsPageSource).toMatch(/Astro\.redirect\([^)]*\/login/)
     expect(combinedAnalyticsSources).not.toContain(HARDCODED_SERIES)

@@ -50,7 +50,9 @@ const { nprogress, mediumZoom } = FEATURES
 // actually painted on, not the retired #1a1a1a.
 const THEME_COLOR_DARK = '#0b0b0c'
 const THEME_COLOR_LIGHT = '#f6f5f0'
-const shouldRenderAnalytics = process.env['NODE_ENV'] !== 'test'
+// Vercel telemetry endpoints are available only on Vercel deployments.
+const shouldRenderAnalytics =
+  !!process.env['VERCEL'] && process.env['NODE_ENV'] !== 'test'
 ---
 
 <!doctype html>
@@ -72,14 +74,14 @@ const shouldRenderAnalytics = process.env['NODE_ENV'] !== 'test'
     )}
   </head>
   <body
-    style="background: var(--np-bg); color: var(--np-text);"
+    style="background: var(--np-bg); color: var(--np-text)"
     class="flex min-h-screen flex-col overflow-x-hidden font-sans"
   >
     <!-- Skip to content link for accessibility -->
     <a
       href="#main-content"
       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:px-4 focus:py-2"
-      style="background:var(--np-elevated);color:var(--np-text);"
+      style="background: var(--np-elevated); color: var(--np-text)"
     >
       Skip to content
     </a>
@@ -94,7 +96,10 @@ const shouldRenderAnalytics = process.env['NODE_ENV'] !== 'test'
           <aside
             class="sidebar fixed inset-y-0 z-20 w-64 flex-shrink-0 transform pt-16 transition-transform duration-300 lg:static lg:h-auto lg:translate-x-0"
             id="sidebar"
-            style="background: var(--np-bg); border-right: 1px solid var(--np-line);"
+            style="
+              background: var(--np-bg);
+              border-right: 1px solid var(--np-line);
+            "
           >
             <Sidebar />
           </aside>

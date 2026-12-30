@@ -612,11 +612,10 @@
       "path": "apps/web/src/pages/analytics/index.astro",
       "auth": "authenticated",
       "risk": "high",
-      "treatment": "empty",
-      "disposition": "honest-empty",
-      "state": "honest-unavailable-page",
-      "honestMarkers": ["analytics-unavailable"],
-      "note": "fabricated sentiment/topics/risk/conversion series",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "auth-real-page",
+      "note": "Workspace analytics rendered from the analytics dashboard API",
       "probes": [
         {
           "method": "GET",
@@ -675,17 +674,17 @@
       "kind": "page",
       "route": "/dashboard/clinical-validity",
       "path": "apps/web/src/pages/dashboard/clinical-validity.astro",
-      "auth": "public",
+      "auth": "authenticated",
       "risk": "high",
-      "treatment": "empty",
-      "disposition": "honest-empty",
-      "state": "honest-unavailable-page",
-      "honestMarkers": ["clinical-validity-unavailable"],
-      "note": "mockData rendered, SSR fetch always fails",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "auth-real-page",
+      "note": "Latest workspace run rendered from the clinical validity API",
       "probes": [
         {
           "method": "GET",
-          "path": "/dashboard/clinical-validity"
+          "path": "/dashboard/clinical-validity",
+          "auth": "required"
         }
       ]
     },

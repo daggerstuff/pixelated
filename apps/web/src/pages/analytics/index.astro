@@ -2,7 +2,7 @@
 export const prerender = false
 import { ConversionDashboard } from '@/components/analytics/ConversionDashboard'
 import { PrivacyDashboard } from '@/components/analytics/PrivacyDashboard'
-import AnalyticsDashboard from '@/components/chat/AnalyticsDashboardReact'
+import { WorkspaceAnalytics } from '@/components/dashboard/WorkspaceMetrics'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
 import { resolvePageSession } from '@/lib/auth/session'
@@ -17,13 +17,6 @@ if (providerUnavailable) {
 }
 if (!session) {
   return Astro.redirect('/login?redirect=/analytics')
-}
-
-// Default analytics configuration
-const defaultConfig = {
-  securityLevel: 'maximum' as const,
-  encryptionEnabled: true,
-  scenario: 'analytics',
 }
 ---
 
@@ -72,29 +65,18 @@ const defaultConfig = {
 
       {/* Main Analytics Content */}
       <div class="space-y-8">
-        <div
-          id="analytics-unavailable"
-          role="status"
-          class="rounded-lg border border-border bg-secondary p-4"
+        <section
+          aria-labelledby="workspace-analytics-heading"
+          class="rounded-lg border bg-card p-6"
         >
-          <h2 class="mb-1 text-lg font-semibold">Analytics data unavailable</h2>
-          <p class="text-sm text-muted-foreground">
-            No persisted analytics events are available for this account yet.
-            The panels below show an honest empty state until real data is
-            recorded.
-          </p>
-        </div>
-
-        <div class="rounded-lg border bg-card p-6">
-          <h2 class="mb-4 text-2xl font-semibold">Usage Analytics</h2>
-          <AnalyticsDashboard
-            client:load
-            messages={[]}
-            securityLevel={defaultConfig.securityLevel}
-            encryptionEnabled={defaultConfig.encryptionEnabled}
-            scenario={defaultConfig.scenario}
-          />
-        </div>
+          <h2
+            id="workspace-analytics-heading"
+            class="mb-4 text-2xl font-semibold"
+          >
+            Workspace usage
+          </h2>
+          <WorkspaceAnalytics client:load />
+        </section>
 
         <div class="rounded-lg border bg-card p-6">
           <h2 class="mb-4 text-2xl font-semibold">Conversion Overview</h2>

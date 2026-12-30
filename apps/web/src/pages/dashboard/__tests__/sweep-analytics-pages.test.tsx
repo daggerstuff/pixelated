@@ -33,9 +33,14 @@ afterEach(() => {
 })
 
 describe('swept analytics pages', () => {
-  it('renders clinical validity unavailable content without mock pass-rate numbers', () => {
-    expect(clinicalValiditySource).toContain('clinical-validity-unavailable')
-    expect(clinicalValiditySource).toContain('unavailable')
+  it('mounts clinical validity on an authenticated page without mock pass rates', () => {
+    expect(clinicalValiditySource).toContain(
+      '<WorkspaceClinicalValidity client:load />',
+    )
+    expect(clinicalValiditySource).toContain('resolvePageSession')
+    expect(clinicalValiditySource).toContain(
+      '/login?redirect=/dashboard/clinical-validity',
+    )
 
     for (const literal of [
       'mockData',
