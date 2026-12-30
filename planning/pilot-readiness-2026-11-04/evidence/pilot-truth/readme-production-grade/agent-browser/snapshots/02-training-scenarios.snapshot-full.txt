@@ -1,0 +1,138 @@
+- link "Skip to main content" [ref=e22]
+- banner
+  - navigation "Primary navigation" [ref=e23]
+    - link "Pixelated Empathy" [ref=e25]
+      - StaticText "Pixelated Empathy"
+    - link "Home" [ref=e26]
+    - link "Features" [ref=e27]
+    - link "Trust" [ref=e28]
+    - link "About" [ref=e29]
+    - link "Contact" [ref=e30]
+    - button "Search (Ctrl/K)" [ref=e31]
+    - button "Toggle color theme" [ref=e32]
+- main
+  - main
+    - generic
+      - paragraph
+        - StaticText "TRAINING JOURNEY"
+      - heading "Conversation practice" [level=1, ref=e33]
+      - paragraph
+        - StaticText "Practice with three approved training scenarios. Each session stores your messages and the scenario's model-generated client replies; faculty feedback appears when it is recorded."
+      - generic
+        - heading "Training scenarios" [level=2, ref=e34]
+        - paragraph
+          - StaticText "Choose from the three approved synthetic training scenarios."
+        - link "View scenario catalog" [ref=e35]
+        - form
+          - group "Approved synthetic training scenarios"
+            - Legend
+              - StaticText "Approved synthetic training scenarios"
+            - generic
+              - LabelText [ref=e53] clickable [cursor:pointer]
+                - radio "Discomfort in a team meeting BEGINNER Practice opening a conversation with a client who finds it hard to speak up in team meetings. Jordan, age 29 · Feels uncomfortable speaking up in team meetings and worries about being judged" [checked=false, ref=e66]
+                - StaticText "Discomfort in a team meeting"
+                - StaticText "BEGINNER"
+                - StaticText "Practice opening a conversation with a client who finds it hard to speak up in team meetings."
+                - StaticText "Jordan, age 29 · Feels uncomfortable speaking up in team meetings and worries about being judged"
+              - LabelText [ref=e54] clickable [cursor:pointer]
+                - radio "When a goal was missed INTERMEDIATE Practice exploring a missed goal with a client who is self-critical and worried about disappointing others. Sam, age 41 · Feels frustrated and stuck after missing a personal deadline and worries about letting others down" [checked=false, ref=e67]
+                - StaticText "When a goal was missed"
+                - StaticText "INTERMEDIATE"
+                - StaticText "Practice exploring a missed goal with a client who is self-critical and worried about disappointing others."
+                - StaticText "Sam, age 41 · Feels frustrated and stuck after missing a personal deadline and worries about letting others down"
+              - LabelText [ref=e55] clickable [cursor:pointer]
+                - radio "Asking for help ADVANCED Practice responding to a client who wants support but fears being a burden. Riley, age 26 · Wants to ask for help but fears being too much for other people" [checked=false, ref=e68]
+                - StaticText "Asking for help"
+                - StaticText "ADVANCED"
+                - StaticText "Practice responding to a client who wants support but fears being a burden."
+                - StaticText "Riley, age 26 · Wants to ask for help but fears being too much for other people"
+          - paragraph
+            - StaticText "Synthetic training content for educational practice only. Every client, situation, and detail in this catalog is fictional and invented. This is not clinical care, diagnosis, treatment, or a claim of therapeutic efficacy, and it must not be used as patient data."
+          - button "Create training session" [ref=e42]
+          - link "Open the creation form" [ref=e43]
+      - generic
+        - heading "Session history" [level=2, ref=e36]
+        - paragraph
+          - StaticText "Your stored practice training sessions, grouped by scenario and attempt."
+        - link "New session" [ref=e37]
+        - generic
+          - heading "Discomfort in a team meeting" [level=3, ref=e44]
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 17:35 UTC" [ref=e56]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 17:35 UTC"
+          - heading "Discomfort in a team meeting" [level=3, ref=e45]
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 17:35 UTC" [ref=e57]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 17:35 UTC"
+          - heading "Discomfort in a team meeting" [level=3, ref=e46]
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 17:35 UTC" [ref=e58] hint="id:session-row-93a02a32-3b06-4a91-8a4d-5eb0d41e0"
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 17:35 UTC"
+          - heading "Discomfort in a team meeting" [level=3, ref=e47]
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 17:35 UTC" [ref=e59]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 17:35 UTC"
+          - heading "Discomfort in a team meeting" [level=3, ref=e48]
+          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 17:34 UTC" [ref=e60]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 17:34 UTC"
+            - listitem [level=1]
+              - link "Attempt 2 active · 2026-12-30 17:34 UTC" [ref=e61]
+                - StaticText "Attempt 2"
+                - StaticText "active · 2026-12-30 17:34 UTC"
+          - heading "Asking for help" [level=3, ref=e49]
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 17:34 UTC" [ref=e62]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 17:34 UTC"
+          - heading "When a goal was missed" [level=3, ref=e50]
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 17:34 UTC" [ref=e63]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 17:34 UTC"
+          - heading "Discomfort in a team meeting" [level=3, ref=e51]
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 17:34 UTC" [ref=e64]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 17:34 UTC"
+          - heading "Training session" [level=3, ref=e52]
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 17:34 UTC" [ref=e65]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 17:34 UTC"
+      - generic
+        - heading "Client replies and session coaching" [level=2, ref=e38]
+        - paragraph
+          - StaticText "Client replies are generated by the configured training model for the approved scenario. A session page shows the stored conversation and the model-backed reply disclosure; transcript-grounded coaching feedback is not yet available and names the decision it is waiting on."
+        - link "Open session coaching" [ref=e39]
+      - generic
+        - heading "Faculty review" [level=2, ref=e40]
+        - paragraph
+          - StaticText "Faculty reviewers can read workspace training transcripts and record feedback on the trainee's responses."
+        - link "Open faculty review" [ref=e41]
+- contentinfo
+  - StaticText "© 2026 Pixelated Empathy · Founder-led · United States ·"
+  - link "info@pixelatedempathy.com" [ref=e24]

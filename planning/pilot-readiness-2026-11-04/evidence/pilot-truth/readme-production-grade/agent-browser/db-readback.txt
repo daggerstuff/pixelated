@@ -1,0 +1,105 @@
+pinned_commit=7b9785c9e5f43c600d8585d2ab954468ae6d753a
+generated_at=2026-12-30T17:37:08Z
+database=pilot_truth_1798652054_1400726
+scenario_id=synthetic-meeting-discomfort
+attempt_one_session_id=511bd181-3bd0-444a-b3c3-6084e3608d40
+attempt_two_session_id=5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4
+failure_session_id=f15bbc34-7182-4612-b713-884e8dd685fd
+model_failure_session_id=fd49d47a-baf5-4da1-95c5-95cf0c6aece4
+model_failure_submission_id=026dc284-3355-4080-ac14-c15c974c9ed8
+model_failure_message_id=ec7bad69-f6ef-8a1f-acbf-3630847578d7
+model_failure_client_reply_id=ebf14469-412f-8370-b2c0-f295bad1071e
+attempt2_trainee_message_id=e8174330-048a-83fb-89a5-2d25d62a930e
+system_feedback_id=22653129-f930-86c5-8f6d-0b0c1ac23be8
+system_feedback_cited_turn_ids=a710218f-35c2-8af9-87c2-b3cc1900f301
+smoke_export_id=f1f69df6-ec1b-4bf4-ac2d-fbeffd3b1abb
+smoke_backup_run_id=cc84fdfd-ac7e-404c-87ee-70ad49584a9f
+smoke_recording_id=dbf2a684-1cf3-4d21-a851-b11b1ebb144a
+smoke_fusion_id=b3819946-c2c4-4d6f-a8cc-066a66d1bc4f
+smoke_retry_recording_id=422ff2ec-6cfd-45a2-9343-c61dc20c7cb9
+
+== sessions ==
+511bd181-3bd0-444a-b3c3-6084e3608d40|synthetic-meeting-discomfort|attempt=1|parent=-|state=active
+f15bbc34-7182-4612-b713-884e8dd685fd|synthetic-meeting-discomfort|attempt=1|parent=-|state=active
+fd49d47a-baf5-4da1-95c5-95cf0c6aece4|synthetic-meeting-discomfort|attempt=1|parent=-|state=active
+5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|synthetic-meeting-discomfort|attempt=2|parent=511bd181-3bd0-444a-b3c3-6084e3608d40|state=active
+
+== message counts by session/role ==
+[attempt1 511bd181-3bd0-444a-b3c3-6084e3608d40]
+client=3
+trainee=2
+[attempt2 5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4]
+client=2
+trainee=1
+[failure f15bbc34-7182-4612-b713-884e8dd685fd]
+client=2
+trainee=1
+[model_failure fd49d47a-baf5-4da1-95c5-95cf0c6aece4]
+client=2
+trainee=1
+
+== message rows ==
+511bd181-3bd0-444a-b3c3-6084e3608d40|fa874114-d285-8e65-860f-14c37a41d03a|client|turn=0|I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze.
+511bd181-3bd0-444a-b3c3-6084e3608d40|93a6e9ba-ed55-82fe-ad5d-5eaf9215da70|trainee|turn=0|I hear that the meeting feels overwhelming for you.
+511bd181-3bd0-444a-b3c3-6084e3608d40|4cdb1342-5faf-86e1-8b92-f6edf16c39ad|client|turn=1|I could use a moment to think about what feels hardest.
+511bd181-3bd0-444a-b3c3-6084e3608d40|a710218f-35c2-8af9-87c2-b3cc1900f301|trainee|turn=1|Can you tell me more about what worries you most?
+511bd181-3bd0-444a-b3c3-6084e3608d40|a189d5c6-d502-8411-a1b8-e3729041c13a|client|turn=2|I could use a moment to think about what feels hardest.
+5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|b1c9595f-c6a6-87b2-b045-f13384711c23|client|turn=0|I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze.
+5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|e8174330-048a-83fb-89a5-2d25d62a930e|trainee|turn=0|I want to understand what happened at the meeting.
+5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|27ef24bd-2fd5-8edd-968f-c2ee1b98b2e4|client|turn=1|I could use a moment to think about what feels hardest.
+f15bbc34-7182-4612-b713-884e8dd685fd|16eb0085-5f3a-8826-b3dd-4cfbbef7a388|client|turn=0|I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze.
+f15bbc34-7182-4612-b713-884e8dd685fd|28eaa8ee-4588-8e6d-acc7-4c8b36202f95|trainee|turn=0|I am here with you; take your time.
+f15bbc34-7182-4612-b713-884e8dd685fd|153f733f-5994-859f-835a-8a54eddf5d8b|client|turn=1|I could use a moment to think about what feels hardest.
+fd49d47a-baf5-4da1-95c5-95cf0c6aece4|a38d5c56-0c97-8412-b118-a9850a3cd0ae|client|turn=0|I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze.
+fd49d47a-baf5-4da1-95c5-95cf0c6aece4|ec7bad69-f6ef-8a1f-acbf-3630847578d7|trainee|turn=0|I am here with you; take your time.
+fd49d47a-baf5-4da1-95c5-95cf0c6aece4|ebf14469-412f-8370-b2c0-f295bad1071e|client|turn=1|I could use a moment to think about what feels hardest.
+
+== feedback rows ==
+511bd181-3bd0-444a-b3c3-6084e3608d40|22653129-f930-86c5-8f6d-0b0c1ac23be8|system|cited=1|Fixture feedback cites a persisted trainee turn. Overall weighted score 25/100. Synthetic educational practice only; not clinical care.
+5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|79a357cb-5fa5-8c64-a894-a921d82b44f4|faculty|cited=1|Clear reflection; keep naming the client concern before asking a question.
+
+== journey events ==
+511bd181-3bd0-444a-b3c3-6084e3608d40|CLIENT_REPLY_SENT=3
+511bd181-3bd0-444a-b3c3-6084e3608d40|TRAINEE_MESSAGE_SENT=2
+511bd181-3bd0-444a-b3c3-6084e3608d40|TRAINING_FEEDBACK_GENERATED=1
+511bd181-3bd0-444a-b3c3-6084e3608d40|TRAINING_SESSION_CREATED=1
+5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|CLIENT_REPLY_SENT=2
+5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|FACULTY_FEEDBACK_CREATED=1
+5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|TRAINEE_MESSAGE_SENT=1
+5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|TRAINING_RETRY_CREATED=1
+f15bbc34-7182-4612-b713-884e8dd685fd|CLIENT_REPLY_SENT=2
+f15bbc34-7182-4612-b713-884e8dd685fd|TRAINEE_MESSAGE_SENT=1
+f15bbc34-7182-4612-b713-884e8dd685fd|TRAINING_SESSION_CREATED=1
+fd49d47a-baf5-4da1-95c5-95cf0c6aece4|CLIENT_REPLY_SENT=2
+fd49d47a-baf5-4da1-95c5-95cf0c6aece4|TRAINEE_MESSAGE_SENT=1
+fd49d47a-baf5-4da1-95c5-95cf0c6aece4|TRAINING_SESSION_CREATED=1
+
+== generation provenance ==
+511bd181-3bd0-444a-b3c3-6084e3608d40|client_reply|training-double|attempts=1|msg=4cdb1342-5faf-86e1-8b92-f6edf16c39ad|fb=-
+511bd181-3bd0-444a-b3c3-6084e3608d40|client_reply|training-double|attempts=1|msg=a189d5c6-d502-8411-a1b8-e3729041c13a|fb=-
+511bd181-3bd0-444a-b3c3-6084e3608d40|rubric|training-double|attempts=1|msg=-|fb=22653129-f930-86c5-8f6d-0b0c1ac23be8
+5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|client_reply|training-double|attempts=1|msg=27ef24bd-2fd5-8edd-968f-c2ee1b98b2e4|fb=-
+f15bbc34-7182-4612-b713-884e8dd685fd|client_reply|training-double|attempts=1|msg=153f733f-5994-859f-835a-8a54eddf5d8b|fb=-
+fd49d47a-baf5-4da1-95c5-95cf0c6aece4|client_reply|training-double|attempts=1|msg=ebf14469-412f-8370-b2c0-f295bad1071e|fb=-
+
+== faculty feedback audit rows ==
+FACULTY_FEEDBACK_CREATED|resource_id=5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4|count=1
+
+== smoke export ==
+f1f69df6-ec1b-4bf4-ac2d-fbeffd3b1abb|00000000-0000-0000-0000-000000000001|completed|json|session_messages|application/json; charset=utf-8|sha_len=64|size=1946
+
+== smoke backup ==
+cc84fdfd-ac7e-404c-87ee-70ad49584a9f|00000000-0000-0000-0000-000000000001|queued
+
+== smoke multimodal recordings ==
+dbf2a684-1cf3-4d21-a851-b11b1ebb144a|completed|00000000-0000-0000-0000-000000000001|1167b3e6cd9c81a548b39dacc660c0cfc8e72ac04a46cd191820ff6db9bb4307
+422ff2ec-6cfd-45a2-9343-c61dc20c7cb9|completed|00000000-0000-0000-0000-000000000001|1167b3e6cd9c81a548b39dacc660c0cfc8e72ac04a46cd191820ff6db9bb4307
+
+== smoke multimodal transcriptions ==
+dbf2a684-1cf3-4d21-a851-b11b1ebb144a|completed|-|openai-compatible|whisper-1
+422ff2ec-6cfd-45a2-9343-c61dc20c7cb9|failed|STT_UNAVAILABLE|openai-compatible|unknown
+422ff2ec-6cfd-45a2-9343-c61dc20c7cb9|completed|-|openai-compatible|whisper-1
+
+== smoke multimodal fusion ==
+b3819946-c2c4-4d6f-a8cc-066a66d1bc4f|dbf2a684-1cf3-4d21-a851-b11b1ebb144a|3|3
+f9b64f94-21f3-44d4-9916-7c2f27ee03a4|422ff2ec-6cfd-45a2-9343-c61dc20c7cb9|3|3

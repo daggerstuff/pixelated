@@ -1,0 +1,13 @@
+{
+  "recordingId": "dbf2a684-1cf3-4d21-a851-b11b1ebb144a",
+  "status": "uploaded",
+  "recording": {
+    "id": "dbf2a684-1cf3-4d21-a851-b11b1ebb144a",
+    "workspaceId": "00000000-0000-0000-0000-000000000001",
+    "sessionId": "fd49d47a-baf5-4da1-95c5-95cf0c6aece4",
+    "status": "uploaded",
+    "sha256": "1167b3e6cd9c81a548b39dacc660c0cfc8e72ac04a46cd191820ff6db9bb4307",
+    "sizeBytes": 43,
+    "mimeType": "audio/wav"
+  }
+}

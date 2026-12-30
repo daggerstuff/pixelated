@@ -1,0 +1,96 @@
+### DB pilot_truth_seed_1798652465_1410820: migrate 001-040 + rehearsal
+$ tsx scripts/db-migrate.ts migrate
+[build-safe-logger][index] EHR application-role guard disabled for this process: the migration runner may connect with owner privileges.
+psql:docs/production-ready/rehearsal.sql:42: NOTICE:  relation "coach_assignment" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:71: NOTICE:  relation "coach_result" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:161: NOTICE:  column "feedback" of relation "coach_result" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:230: NOTICE:  column "workspace_id" of relation "audit_logs" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:230: NOTICE:  column "severity" of relation "audit_logs" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:230: NOTICE:  relation "idx_audit_logs_workspace_created_at" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:230: NOTICE:  relation "idx_audit_logs_action" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:230: NOTICE:  relation "idx_audit_logs_user_id" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:230: NOTICE:  relation "idx_audit_logs_resource" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:260: NOTICE:  relation "data_exports" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:263: NOTICE:  relation "idx_data_exports_requested_by" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:265: NOTICE:  relation "idx_data_exports_subject_user_id" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:267: NOTICE:  relation "idx_data_exports_workspace_created_at" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:269: NOTICE:  relation "idx_data_exports_download_token_expires_at" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  column "workspace_id" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  column "scenario_id" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  column "scenario_version" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  column "attempt_number" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  column "parent_session_id" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  relation "idx_sessions_workspace_id" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  relation "idx_sessions_therapist_id" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  relation "idx_sessions_scenario_id" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  relation "idx_sessions_parent_session_id" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:581: NOTICE:  column "author_role" of relation "training_session_messages" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:581: NOTICE:  column "scenario_turn_index" of relation "training_session_messages" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:581: NOTICE:  column "reply_rule_id" of relation "training_session_messages" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:606: NOTICE:  relation "idx_training_session_messages_session_author_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:610: NOTICE:  relation "idx_training_session_messages_session_turn" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:651: NOTICE:  relation "training_session_feedback" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:655: NOTICE:  relation "idx_training_session_feedback_system_revision" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:658: NOTICE:  relation "idx_training_session_feedback_session_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:661: NOTICE:  relation "idx_training_session_feedback_author" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:783: NOTICE:  relation "idx_training_journey_sessions_id_workspace" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:783: NOTICE:  relation "training_journey_events" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:783: NOTICE:  relation "idx_training_journey_events_workspace_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:783: NOTICE:  relation "idx_training_journey_events_workspace_type_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:783: NOTICE:  relation "idx_training_journey_events_session_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  column "progress_metrics" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  column "progress_snapshots" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  column "skill_scores" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  relation "idx_sessions_therapist_progress" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  relation "session_analytics" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  relation "idx_session_analytics_session" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  relation "idx_session_analytics_metric" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  relation "skill_development" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  relation "session_milestones" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  relation "idx_session_milestones_session" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  relation "session_comparisons" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:952: NOTICE:  relation "idx_session_comparisons_therapist" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1048: NOTICE:  relation "clinical_validity_runs" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1048: NOTICE:  relation "idx_clinical_validity_runs_workspace_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1048: NOTICE:  relation "idx_clinical_validity_runs_status" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1048: NOTICE:  relation "ux_clinical_validity_runs_active_workspace" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1048: NOTICE:  relation "clinical_validity_run_items" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1048: NOTICE:  relation "idx_clinical_validity_run_items_run" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1048: NOTICE:  relation "idx_clinical_validity_run_items_session" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1048: NOTICE:  relation "idx_clinical_validity_run_items_workspace" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1105: NOTICE:  relation "backup_runs" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1105: NOTICE:  relation "idx_backup_runs_workspace_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1105: NOTICE:  relation "idx_backup_runs_status_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1105: NOTICE:  relation "idx_backup_runs_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1150: NOTICE:  relation "recovery_test_runs" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1150: NOTICE:  relation "idx_recovery_test_runs_workspace_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1150: NOTICE:  relation "idx_recovery_test_runs_status_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1150: NOTICE:  relation "idx_recovery_test_runs_backup_run" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  column "workspace_id" of relation "audio_recordings" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  column "uploaded_by" of relation "audio_recordings" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  column "status" of relation "audio_recordings" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  column "sha256" of relation "audio_recordings" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  column "error_code" of relation "audio_recordings" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  column "status" of relation "transcriptions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  column "error_code" of relation "transcriptions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  column "error_message" of relation "transcriptions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  column "request_id" of relation "transcriptions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  column "workspace_id" of relation "multimodal_fusion_results" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  relation "idx_audio_recordings_workspace_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  relation "idx_audio_recordings_workspace_session" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  relation "idx_audio_recordings_sha256" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  relation "idx_transcriptions_recording_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  relation "idx_transcriptions_status" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  relation "idx_fusion_workspace_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1262: NOTICE:  relation "idx_fusion_recording_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1330: NOTICE:  relation "training_generation_provenance" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1330: NOTICE:  relation "idx_training_generation_provenance_message" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1330: NOTICE:  relation "idx_training_generation_provenance_feedback" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1330: NOTICE:  relation "idx_training_generation_provenance_session_created" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:1330: NOTICE:  relation "idx_training_generation_provenance_workspace_kind_created" already exists, skipping
+### seed pass 1
+COMMIT
+### seed pass 2 (idempotency)
+COMMIT
+### readback
+users=25 workspaces=8 sessions=11 auth_accounts=22 audit_logs=1016 data_exports=1 coach_assignment=2 journey_events=0

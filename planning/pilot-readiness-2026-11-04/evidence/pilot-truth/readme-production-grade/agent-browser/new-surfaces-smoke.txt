@@ -1,0 +1,128 @@
+pinned_commit=7b9785c9e5f43c600d8585d2ab954468ae6d753a
+generated_at=2026-12-30T17:36:59Z
+database=pilot_truth_1798652054_1400726
+OK smoke analytics unauthenticated=401
+OK smoke analytics W1=200
+OK smoke analytics W1 workspace=00000000-0000-0000-0000-000000000001
+OK smoke analytics W1 cohort has current session data
+OK smoke analytics cache-control no-store
+OK smoke analytics W2=200
+OK smoke analytics W2 workspace=00000000-0000-4000-8000-000000000002
+OK smoke analytics W2 cohort sessions=0
+OK smoke analytics W2 bias analyses=0
+OK smoke analytics invalid query=400
+OK smoke analytics invalid query code=invalid-query-params
+OK smoke security events unauthenticated=401
+OK smoke security events non-admin=403
+OK smoke security events W1=200
+OK smoke security events W1 real and excludes W2 seeded event
+OK smoke security events W2=200
+OK smoke security events W2 shows seeded W2 event and hides W1
+OK smoke security events invalid query=400
+OK smoke bias metrics unauthenticated=401
+OK smoke bias metrics JSON=200
+OK smoke bias metrics JSON workspace-scoped honest zero
+OK smoke bias metrics prometheus=200
+OK smoke bias metrics prometheus content-type text/plain
+OK smoke bias metrics prometheus workspace zero metric
+OK smoke bias metrics invalid format=400
+OK smoke conversation export unauthenticated=401
+OK smoke conversation export invalid session id=400
+OK smoke conversation export foreign session=404
+OK smoke conversation export create=201
+OK smoke export download token issued (redacted)
+OK smoke export downloadUrl=/api/export/download/f1f69df6-ec1b-4bf4-ac2d-fbeffd3b1abb
+OK smoke export counts=3/1/2
+OK smoke export download query token=400
+OK smoke export download query token code=token-in-query
+OK smoke export download wrong token=403
+OK smoke export download wrong token code=invalid-export-token
+OK smoke export download unknown id=404
+OK smoke export download foreign workspace=404
+OK smoke export download owned=200
+OK smoke export download content-disposition attachment
+OK smoke export download owned session content
+OK smoke readiness unauthenticated=401
+OK smoke readiness non-admin=403
+OK smoke readiness admin=200
+OK smoke readiness ready with migrated schema and model env present
+OK smoke readiness body has no fs leakage
+OK smoke clinical validity unauthenticated=401
+OK smoke clinical validity W1=200
+OK smoke clinical validity W1 honest empty
+OK smoke clinical validity W2=200
+OK smoke clinical validity W2 honest empty
+OK smoke clinical validity enqueue trainee=503
+OK smoke clinical validity enqueue code=CLINICAL_VALIDITY_RUNNER_NOT_CONFIGURED
+OK smoke clinical validity enqueue admin=503
+OK smoke clinical validity enqueue admin code=CLINICAL_VALIDITY_RUNNER_NOT_CONFIGURED
+OK smoke backup unauthenticated=401
+OK smoke backup non-admin=403
+OK smoke backup list W1=200
+OK smoke backup configured=true
+OK smoke backup list W2=200
+OK smoke backup W2 configured=true
+OK smoke backup W2 empty
+OK smoke backup enqueue=202
+OK smoke backup enqueue status=queued
+OK smoke backup enqueue run id=cc84fdfd-ac7e-404c-87ee-70ad49584a9f
+OK smoke backup enqueue run status=queued
+OK smoke backup list W1 after enqueue=200
+OK smoke backup W1 list includes enqueued run
+OK smoke backup list W2 after enqueue=200
+OK smoke backup W2 still empty after W1 enqueue
+OK smoke recovery unauthenticated=401
+OK smoke recovery non-admin=403
+OK smoke recovery list W1=200
+OK smoke recovery list unconfigured honest empty
+OK smoke recovery database enqueue=503
+OK smoke recovery database code=RECOVERY_TEST_ENVIRONMENT_UNAVAILABLE
+OK smoke recovery auth0 enqueue=503
+OK smoke recovery auth0 code=AUTH0_RECOVERY_NOT_CONFIGURED
+OK smoke recovery invalid request=400
+OK smoke recovery invalid request code=RECOVERY_TEST_INVALID_REQUEST
+OK smoke multimodal upload unauthenticated=401
+OK smoke multimodal upload foreign session=404
+OK smoke multimodal upload=201
+OK smoke multimodal upload status=uploaded
+OK smoke multimodal upload workspace=00000000-0000-0000-0000-000000000001
+OK smoke multimodal upload session=fd49d47a-baf5-4da1-95c5-95cf0c6aece4
+OK smoke multimodal upload sha256=1167b3e6cd9c81a548b39dacc660c0cfc8e72ac04a46cd191820ff6db9bb4307
+OK smoke multimodal upload size=43
+OK smoke multimodal upload mime=audio/wav
+OK smoke recordings unauthenticated=401
+OK smoke recordings W1=200
+OK smoke recordings W1 includes upload and is workspace-scoped
+OK smoke recordings W2=200
+OK smoke recordings W2 empty
+OK smoke multimodal fuse before transcription=409
+OK smoke multimodal fuse before transcription code=TRANSCRIPTION_REQUIRED
+OK smoke multimodal transcribe=200
+OK smoke multimodal transcribe status=completed
+OK smoke multimodal transcribe fullText=Synthetic validation transcript 1167b3e6cd9c81a548b39dacc660c0cfc8e72ac04a46cd191820ff6db9bb4307
+OK smoke multimodal transcribe language=en
+OK smoke multimodal transcribe confidence=0.9
+OK smoke multimodal transcribe provider=openai-compatible
+OK smoke multimodal transcribe model=whisper-1
+OK smoke multimodal fuse=200
+OK smoke multimodal fuse recording=dbf2a684-1cf3-4d21-a851-b11b1ebb144a
+OK smoke multimodal fusion workspace=00000000-0000-0000-0000-000000000001
+OK smoke multimodal fusion session=fd49d47a-baf5-4da1-95c5-95cf0c6aece4
+OK smoke multimodal fusion audioEmotion=null
+OK smoke multimodal textEmotion matches deterministic double
+OK smoke multimodal fusedEmotion matches textEmotion without audio
+OK smoke multimodal second upload=201
+OK smoke multimodal transcribe unavailable=503
+OK smoke multimodal transcribe unavailable code=STT_UNAVAILABLE
+OK smoke multimodal transcribe retry=200
+OK smoke multimodal transcribe retry status=completed
+OK smoke multimodal fuse unavailable=503
+OK smoke multimodal fuse unavailable code=TEXT_EMOTION_UNAVAILABLE
+OK smoke multimodal fuse retry=200
+OK smoke multimodal fuse retry recording=422ff2ec-6cfd-45a2-9343-c61dc20c7cb9
+OK smoke multimodal fuse retry returned 3 text emotions
+OK smoke removed multimodal websocket GET=404
+OK smoke removed multimodal websocket POST=404
+OK smoke no 410 statuses observed
+observed_statuses= 401 200 200 400 401 403 200 200 400 401 200 200 400 401 400 404 201 400 403 404 404 200 401 403 200 401 200 200 503 503 401 403 200 200 202 200 200 401 403 200 503 503 400 401 404 201 401 200 200 409 200 200 201 503 200 503 200 404 404
+smoke_check_count=123

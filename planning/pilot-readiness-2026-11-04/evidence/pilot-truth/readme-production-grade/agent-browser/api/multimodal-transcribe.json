@@ -1,0 +1,13 @@
+{
+  "recordingId": "dbf2a684-1cf3-4d21-a851-b11b1ebb144a",
+  "transcriptionId": "396bf822-3966-47dd-8bba-9a0ac2fc557c",
+  "status": "completed",
+  "transcription": {
+    "fullText": "Synthetic validation transcript 1167b3e6cd9c81a548b39dacc660c0cfc8e72ac04a46cd191820ff6db9bb4307",
+    "language": "en",
+    "overallConfidence": 0.9,
+    "provider": "openai-compatible",
+    "modelName": "whisper-1",
+    "status": "completed"
+  }
+}

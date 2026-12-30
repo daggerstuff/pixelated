@@ -1,0 +1,42 @@
+{
+  "fusionId": "b3819946-c2c4-4d6f-a8cc-066a66d1bc4f",
+  "recordingId": "dbf2a684-1cf3-4d21-a851-b11b1ebb144a",
+  "fusion": {
+    "id": "b3819946-c2c4-4d6f-a8cc-066a66d1bc4f",
+    "workspaceId": "00000000-0000-0000-0000-000000000001",
+    "sessionId": "fd49d47a-baf5-4da1-95c5-95cf0c6aece4",
+    "textEmotion": {
+      "emotions": [
+        {
+          "label": "sadness",
+          "score": 0.37
+        },
+        {
+          "label": "anxiety",
+          "score": 0.93
+        },
+        {
+          "label": "neutral",
+          "score": 0.04
+        }
+      ]
+    },
+    "fusedEmotion": {
+      "emotions": [
+        {
+          "label": "sadness",
+          "score": 0.37
+        },
+        {
+          "label": "anxiety",
+          "score": 0.93
+        },
+        {
+          "label": "neutral",
+          "score": 0.04
+        }
+      ]
+    },
+    "audioEmotion": null
+  }
+}

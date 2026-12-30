@@ -1,0 +1,22 @@
+stack ready pinned=7b9785c9e5f43c600d8585d2ab954468ae6d753a db=pilot_truth_1798652054_1400726
+### playwright-e2e: env DISABLE_PLAYWRIGHT_WEBSERVER=1 BASE_URL=http://127.0.0.1:18735 DB_NAME=pilot_truth_1798652054_1400726 PILOT_TRUTH_FIXTURE_DIR=/tmp/pilot-truth-readme-fixture3.VYjQtH ./node_modules/.bin/playwright test --config=config/playwright.config.ts --project=chromium tests/e2e/pilot-truth/journey.spec.ts
+exit=0
+### agent-browser: env EVIDENCE_IP_PREFIX=198.18.46 BASE_URL=http://127.0.0.1:18735 DB_NAME=pilot_truth_1798652054_1400726 PILOT_TRUTH_FIXTURE_DIR=/tmp/pilot-truth-readme-fixture3.VYjQtH PINNED_COMMIT=7b9785c9e5f43c600d8585d2ab954468ae6d753a EVIDENCE_OUT_DIR=/home/vivi/pixelated/.worktrees/pix-5255-memory-research-merge/planning/pilot-readiness-2026-11-04/evidence/pilot-truth/readme-production-grade/agent-browser bash planning/pilot-readiness-2026-11-04/evidence/pilot-truth/run-agent-browser-evidence.sh
+exit=0
+### sweep: node scripts/testing/sweep-mock-surfaces.mjs --base-url http://127.0.0.1:18735 --fixture-tokens /tmp/pilot-truth-readme-fixture3.VYjQtH/tokens --client-id 00000000-0000-4000-8000-0000000000a6
+exit=0
+### reconcile-before-prepare: node scripts/testing/reconcile-l05-truth.mjs --base-url http://127.0.0.1:18735 --fixture-tokens /tmp/pilot-truth-readme-fixture3.VYjQtH/tokens --db-name pilot_truth_1798652054_1400726 --pinned-commit 7b9785c9e5f43c600d8585d2ab954468ae6d753a
+exit=1
+### reconcile-prepare: node scripts/testing/reconcile-l05-truth.mjs --base-url http://127.0.0.1:18735 --fixture-tokens /tmp/pilot-truth-readme-fixture3.VYjQtH/tokens --db-name pilot_truth_1798652054_1400726 --pinned-commit 7b9785c9e5f43c600d8585d2ab954468ae6d753a --prepare
+exit=0
+### reconcile-clean: node scripts/testing/reconcile-l05-truth.mjs --base-url http://127.0.0.1:18735 --fixture-tokens /tmp/pilot-truth-readme-fixture3.VYjQtH/tokens --db-name pilot_truth_1798652054_1400726 --pinned-commit 7b9785c9e5f43c600d8585d2ab954468ae6d753a
+exit=0
+### job-clinical-example: env DB_NAME=pilot_truth_1798652054_1400726 DB_HOST=/var/run/postgresql DB_PORT=5432 DB_USER=vivi DB_PASSWORD= CLINICAL_VALIDITY_PYTHON=python3 CLINICAL_VALIDITY_AI_DIR=/home/vivi/pixelated/.worktrees/pix-5255-memory-research-merge/ai node scripts/clinical-validity/run-scorer.mjs
+exit=0
+### job-backup-example: env DB_NAME=pilot_truth_1798652054_1400726 DB_HOST=/var/run/postgresql DB_PORT=5432 DB_USER=vivi DB_PASSWORD= BACKUP_ENCRYPTION_KEY=<redacted> BACKUP_STORAGE_PROVIDER=local BACKUP_LOCAL_DIR=/tmp/pilot-truth-readme-fixture3.VYjQtH/backups node scripts/backup/db-backup.mjs
+exit=0
+### job-clinical-missing-python: env -u CLINICAL_VALIDITY_PYTHON CLINICAL_VALIDITY_PYTHON=/nonexistent/python3 DB_NAME=pilot_truth_1798652054_1400726 DB_HOST=/var/run/postgresql DB_PORT=5432 DB_USER=vivi DB_PASSWORD= node scripts/clinical-validity/run-scorer.mjs
+exit=2
+### job-backup-missing-key: env -u BACKUP_ENCRYPTION_KEY BACKUP_STORAGE_PROVIDER=local BACKUP_LOCAL_DIR=/tmp/pilot-truth-readme-fixture3.VYjQtH/backups DB_NAME=pilot_truth_1798652054_1400726 DB_HOST=/var/run/postgresql DB_PORT=5432 DB_USER=vivi DB_PASSWORD= node scripts/backup/db-backup.mjs
+exit=2
+done
