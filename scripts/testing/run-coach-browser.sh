@@ -4,6 +4,10 @@ umask 077
 unset PGHOST PGPORT PGUSER PGSERVICE PGOPTIONS PGPASSWORD
 export COACH_BROWSER_DB_SOCKET="${COACH_BROWSER_DB_SOCKET:-/var/run/postgresql}"
 export COACH_BROWSER_DB_PORT="${COACH_BROWSER_DB_PORT:-5432}"
+export AUTH0_CLIENT_ID="${AUTH0_CLIENT_ID-fixture}"
+export AUTH0_CLIENT_SECRET="${AUTH0_CLIENT_SECRET-fixture}"
+export AUTH0_MANAGEMENT_CLIENT_ID="${AUTH0_MANAGEMENT_CLIENT_ID-fixture}"
+export AUTH0_MANAGEMENT_CLIENT_SECRET="${AUTH0_MANAGEMENT_CLIENT_SECRET-fixture}"
 socket=$COACH_BROWSER_DB_SOCKET
 port=$COACH_BROWSER_DB_PORT
 owner=$(id -un)
@@ -12,8 +16,13 @@ db=coach_browser_$(od -An -N6 -tu8 /dev/urandom | tr -d ' ')
 admin=()
 created=0
 fixture=
+model_double=
+port_open() {
+  (echo > "/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
 cleanup() {
   if [[ -n $fixture ]]; then kill "$fixture" 2>/dev/null || true; wait "$fixture" 2>/dev/null || true; fi
+  if [[ -n $model_double ]]; then kill "$model_double" 2>/dev/null || true; wait "$model_double" 2>/dev/null || true; fi
   local failed=0
   if ((created)); then "${admin[@]}" dropdb -h "$socket" -p "$port" -- "$db" || failed=1; fi
   rm -rf -- "$dir"
@@ -60,6 +69,34 @@ for ((i=0; i<100; i++)); do
   sleep 0.1
 done
 test -s "$dir/tokens"
+model_port=
+if ! port_open 18736; then
+  model_port=18736
+else
+  for candidate in $(seq 18740 18799); do
+    if ! port_open "$candidate"; then model_port=$candidate; break; fi
+  done
+fi
+if [[ -z $model_port ]]; then
+  printf 'Model double port 18736 is busy and no free port exists in 18740-18799\n' >&2
+  exit 1
+fi
+node scripts/testing/training-model-double.mjs --port "$model_port" >"$dir/model-double.log" 2>&1 &
+model_double=$!
+ready=0
+for ((i=0; i<100; i++)); do
+  if ! kill -0 "$model_double" 2>/dev/null; then break; fi
+  if curl -fsS "http://127.0.0.1:${model_port}/health" >/dev/null 2>&1; then ready=1; break; fi
+  sleep 0.1
+done
+if (( ! ready )); then
+  printf 'Model double failed to become healthy on 127.0.0.1:%s\n' "$model_port" >&2
+  cat "$dir/model-double.log" >&2 || true
+  exit 1
+fi
+export TRAINING_LLM_BASE_URL="http://127.0.0.1:${model_port}/v1"
+export TRAINING_LLM_API_KEY="${TRAINING_LLM_API_KEY-fixture}"
+export TRAINING_LLM_MODEL="${TRAINING_LLM_MODEL-training-double}"
 node scripts/testing/coach-browser-cold.mjs "$dir"
 cleanup
 trap - EXIT

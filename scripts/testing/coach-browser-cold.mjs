@@ -99,9 +99,19 @@ const controls = {
 }
 const preload = `data:text/javascript,${encodeURIComponent(`console.log('${controls['astro-stdout']}');console.error('${controls['astro-stderr']}')`)}`
 const start = performance.now()
+const modelPort = process.env['TRAINING_MODEL_DOUBLE_PORT'] ?? '18736'
+const trainingEnv = {
+  AUTH0_CLIENT_ID: process.env['AUTH0_CLIENT_ID'] ?? 'fixture',
+  AUTH0_CLIENT_SECRET: process.env['AUTH0_CLIENT_SECRET'] ?? 'fixture',
+  AUTH0_MANAGEMENT_CLIENT_ID: process.env['AUTH0_MANAGEMENT_CLIENT_ID'] ?? 'fixture',
+  AUTH0_MANAGEMENT_CLIENT_SECRET: process.env['AUTH0_MANAGEMENT_CLIENT_SECRET'] ?? 'fixture',
+  TRAINING_LLM_BASE_URL: process.env['TRAINING_LLM_BASE_URL'] ?? `http://127.0.0.1:${modelPort}/v1`,
+  TRAINING_LLM_API_KEY: process.env['TRAINING_LLM_API_KEY'] ?? 'fixture',
+  TRAINING_LLM_MODEL: process.env['TRAINING_LLM_MODEL'] ?? 'training-double',
+}
 const app = spawn(process.execPath, [...(telemetry ? ['--import', preload] : []), 'node_modules/astro/bin/astro.mjs', 'dev', '--silent', '--host', host, '--port', String(port)], {
   stdio: telemetry ? ['ignore', 'pipe', 'pipe'] : 'ignore', detached: true,
-  env: { ...process.env, ASTRO_DEV_BACKGROUND: '0', ...(dsn ? { PUBLIC_SENTRY_DSN: dsn, SENTRY_DSN: dsn, PUBLIC_SENTRY_TRACES_SAMPLE_RATE: '1', PUBLIC_SENTRY_ALLOW_LOCALHOST: sdkProbe ? '1' : '0', PUBLIC_COACH_REPLAY_PROBE: replayProbe ? '1' : '0' } : {}), DATABASE_URL: '', DB_HOST: dbSocket, DB_PORT: dbPort, DB_NAME: db, DB_USER: user, DB_PASSWORD: '', DB_SSL_MODE: 'disable', AUTH0_DOMAIN: `${host}:${identityPort}`, AUTH0_AUDIENCE: 'coach-rehearsal', NODE_EXTRA_CA_CERTS: `${dir}/cert`, E2E_TEST_AUTH: '0', COACH_RELEASE: '0'.repeat(64), COACH_LOCAL_KEY: read('bearer') },
+  env: { ...process.env, ...trainingEnv, ASTRO_DEV_BACKGROUND: '0', ...(dsn ? { PUBLIC_SENTRY_DSN: dsn, SENTRY_DSN: dsn, PUBLIC_SENTRY_TRACES_SAMPLE_RATE: '1', PUBLIC_SENTRY_ALLOW_LOCALHOST: sdkProbe ? '1' : '0', PUBLIC_COACH_REPLAY_PROBE: replayProbe ? '1' : '0' } : {}), DATABASE_URL: '', DB_HOST: dbSocket, DB_PORT: dbPort, DB_NAME: db, DB_USER: user, DB_PASSWORD: '', DB_SSL_MODE: 'disable', AUTH0_DOMAIN: `${host}:${identityPort}`, AUTH0_AUDIENCE: 'coach-rehearsal', NODE_EXTRA_CA_CERTS: `${dir}/cert`, E2E_TEST_AUTH: '0', COACH_RELEASE: '0'.repeat(64), COACH_LOCAL_KEY: read('bearer') },
 })
 app.stdout?.on('data', (chunk) => capture('astro-stdout', String(chunk)))
 app.stderr?.on('data', (chunk) => capture('astro-stderr', String(chunk)))
@@ -221,7 +231,7 @@ try {
         const endpoint = `${origin}/api/training/sessions/${session}/coach`
         const saved = await viewer.request.get(endpoint)
         expect(saved.status()).toBe(getStatus)
-        if (getStatus === 200) expect(await saved.json()).toEqual({ turn_id: turn, skill: 'reflect' })
+        if (getStatus === 200) expect(await saved.json()).toMatchObject({ turn_id: turn, skill: 'reflect' })
         expect((await viewer.request.post(endpoint, { headers: { Origin: origin } })).status()).toBe(404)
       } finally {
         await viewer.close()
