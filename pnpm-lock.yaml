@@ -1136,8 +1136,8 @@ importers:
         specifier: ^0.50.1
         version: 0.50.1(supports-color@10.2.2)
       mcp-remote:
-        specifier: ^0.19.1
-        version: 0.19.1
+        specifier: ^0.20.0
+        version: 0.20.0
       mdast-util-directive:
         specifier: ^3.2.1
         version: 3.2.1(supports-color@10.2.2)
@@ -11093,8 +11093,8 @@ packages:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
 
-  mcp-remote@0.19.1:
-    resolution: {integrity: sha512-RLeaQ84XIgeZV9x1GLKNyA+tmFEDE4bnoROkYDlwyfvsQxb3pTN7GJOnpmzki0C5hGWTTAVVPGSayFLjxaRCjA==}
+  mcp-remote@0.20.0:
+    resolution: {integrity: sha512-miV5+8XUte3MF3Bv0NOxJiz3wdmvlbY49P4sU0qp6D5v//+vh39+1/+UoNla79bmkW7XCqch8a8/Zd1j6CEoAw==}
     hasBin: true
 
   mdast-util-directive@3.2.1:
@@ -24569,7 +24569,7 @@ snapshots:
 
   math-intrinsics@1.1.0: {}
 
-  mcp-remote@0.19.1:
+  mcp-remote@0.20.0:
     dependencies:
       open: 10.2.0
       strict-url-sanitise: 0.0.1
