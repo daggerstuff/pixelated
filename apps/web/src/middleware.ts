@@ -236,7 +236,9 @@ function isSessionRequiredPage(pathname: string): boolean {
 const SESSION_BEARING_API_PREFIXES = [
   '/api/admin/',
   '/api/ai/',
+  '/api/analytics/dashboard',
   '/api/audit/',
+  '/api/components/analytics/charts',
   '/api/crisis/',
   '/api/dashboard',
   '/api/export/',
@@ -245,8 +247,17 @@ const SESSION_BEARING_API_PREFIXES = [
   '/api/ws/',
 ] as const
 
+const SESSION_BEARING_AUTH_API_PATHS = new Set([
+  '/api/auth/auth0-analytics-charts',
+  '/api/auth/auth0-engagement-analytics',
+])
+
 function isSessionBearingApiRoute(pathname: string): boolean {
-  if (pathname === '/api/session' || pathname.startsWith('/api/session/')) {
+  if (
+    pathname === '/api/session' ||
+    pathname.startsWith('/api/session/') ||
+    SESSION_BEARING_AUTH_API_PATHS.has(pathname)
+  ) {
     return true
   }
   return SESSION_BEARING_API_PREFIXES.some((prefix) =>

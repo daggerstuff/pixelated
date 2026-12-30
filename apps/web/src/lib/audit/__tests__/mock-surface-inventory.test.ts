@@ -3,8 +3,6 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import * as auth0AnalyticsCharts from '../../../pages/api/auth/auth0-analytics-charts'
-import * as auth0EngagementAnalytics from '../../../pages/api/auth/auth0-engagement-analytics'
 import * as auth0RecoveryTests from '../../../pages/api/auth/auth0-recovery-tests'
 import * as biasDetectionMetrics from '../../../pages/api/bias-detection/metrics'
 import * as clinicalValidity from '../../../pages/api/dashboard/clinical-validity'
@@ -107,9 +105,6 @@ const MOCK_FILENAME_PATTERN = /mock/i
 const SOURCE_EXTENSION = /\.(astro|ts|tsx)$/
 
 const unconditionalGatedModules: Record<string, Record<string, unknown>> = {
-  'apps/web/src/pages/api/auth/auth0-analytics-charts.ts': auth0AnalyticsCharts,
-  'apps/web/src/pages/api/auth/auth0-engagement-analytics.ts':
-    auth0EngagementAnalytics,
   'apps/web/src/pages/api/auth/auth0-recovery-tests.ts': auth0RecoveryTests,
   'apps/web/src/pages/api/bias-detection/metrics.ts': biasDetectionMetrics,
   'apps/web/src/pages/api/dashboard/clinical-validity.ts': clinicalValidity,

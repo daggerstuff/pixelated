@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import * as auth0AnalyticsCharts from '../auth/auth0-analytics-charts'
-import * as auth0EngagementAnalytics from '../auth/auth0-engagement-analytics'
 import * as auth0RecoveryTests from '../auth/auth0-recovery-tests'
 import * as biasDetectionMetrics from '../bias-detection/metrics'
 import * as clinicalValidity from '../dashboard/clinical-validity'
@@ -77,22 +75,6 @@ const gatedRoutes: GatedRoute[] = [
     code: 'SECURITY_EVENTS_API_GONE',
     error: 'Security events API is not available',
     module: securityEvents as unknown as Record<string, unknown>,
-  },
-  {
-    name: 'auth/auth0-analytics-charts',
-    file: 'auth/auth0-analytics-charts.ts',
-    path: '/api/auth/auth0-analytics-charts',
-    code: 'AUTH0_ANALYTICS_CHARTS_API_GONE',
-    error: 'Auth0 analytics charts API is not available',
-    module: auth0AnalyticsCharts as unknown as Record<string, unknown>,
-  },
-  {
-    name: 'auth/auth0-engagement-analytics',
-    file: 'auth/auth0-engagement-analytics.ts',
-    path: '/api/auth/auth0-engagement-analytics',
-    code: 'AUTH0_ENGAGEMENT_ANALYTICS_API_GONE',
-    error: 'Auth0 engagement analytics API is not available',
-    module: auth0EngagementAnalytics as unknown as Record<string, unknown>,
   },
   {
     name: 'bias-detection/metrics',

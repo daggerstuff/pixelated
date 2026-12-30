@@ -552,15 +552,14 @@
     {
       "i": 10,
       "kind": "api",
-      "route": "POST /api/analytics/dashboard",
+      "route": "GET/POST /api/analytics/dashboard",
       "path": "apps/web/src/pages/api/analytics/dashboard.ts",
-      "auth": "public",
+      "auth": "authenticated",
       "risk": "high",
-      "treatment": "auth+gate-410",
-      "disposition": "gated",
-      "state": "auth-gated-410",
-      "code": "ANALYTICS_DASHBOARD_API_GONE",
-      "note": "no auth; Redis zeros",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-cohort-analytics",
+      "note": "workspace-scoped training_cohort_daily/session_facts plus bias aggregates",
       "probes": [
         {
           "method": "GET",
@@ -1246,15 +1245,15 @@
       "path": "apps/web/src/pages/api/auth/auth0-analytics-charts.ts",
       "auth": "authenticated",
       "risk": "medium",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "AUTH0_ANALYTICS_CHARTS_API_GONE",
-      "note": "Math.random series, no consumer",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-journey-charts",
+      "note": "workspace-scoped cohort and journey-event series",
       "probes": [
         {
           "method": "GET",
-          "path": "/api/auth/auth0-analytics-charts"
+          "path": "/api/auth/auth0-analytics-charts",
+          "auth": "required"
         }
       ]
     },
@@ -1263,17 +1262,17 @@
       "kind": "api",
       "route": "GET /api/auth/auth0-engagement-analytics",
       "path": "apps/web/src/pages/api/auth/auth0-engagement-analytics.ts",
-      "auth": "admin",
+      "auth": "authenticated",
       "risk": "medium",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "AUTH0_ENGAGEMENT_ANALYTICS_API_GONE",
-      "note": "hardcoded placeholder series",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-engagement-metrics",
+      "note": "workspace-scoped sessions and journey-event engagement metrics",
       "probes": [
         {
           "method": "GET",
-          "path": "/api/auth/auth0-engagement-analytics"
+          "path": "/api/auth/auth0-engagement-analytics",
+          "auth": "required"
         }
       ]
     },
@@ -1320,13 +1319,12 @@
       "kind": "api",
       "route": "GET /api/components/analytics/charts",
       "path": "apps/web/src/pages/api/components/analytics/charts.ts",
-      "auth": "public",
+      "auth": "authenticated",
       "risk": "high",
-      "treatment": "auth+gate-410",
-      "disposition": "gated",
-      "state": "auth-gated-410",
-      "code": "COMPONENTS_ANALYTICS_CHARTS_API_GONE",
-      "note": "no auth; Math.random charts",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-component-charts",
+      "note": "workspace-scoped cohort and audio emotion chart series",
       "probes": [
         {
           "method": "GET",

@@ -59,6 +59,13 @@ vi.mock('@/lib/documentation/DocumentationSystem', () => ({
   },
 }))
 
+import {
+  CHART_COHORT_DAILY_SQL,
+  DASHBOARD_BIAS_AGGREGATES_SQL,
+  DASHBOARD_COHORT_DAILY_SQL,
+  DASHBOARD_COHORT_FACTS_SQL,
+} from '@/lib/services/analytics/analytics-query'
+
 import * as batchRoute from '../ai/embeddings/batch'
 import * as embedRoute from '../ai/embeddings/embed'
 import * as searchRoute from '../ai/embeddings/search'
@@ -140,7 +147,65 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-describe('analytics/dashboard auth + 410', () => {
+describe('analytics/dashboard auth + real aggregates', () => {
+  const factsRow = {
+    session_count: 2,
+    retry_count: 1,
+    completed_session_count: 1,
+    message_count: '6',
+    trainee_message_count: '2',
+    client_message_count: '4',
+    feedback_count: '2',
+    system_feedback_count: '1',
+    faculty_feedback_count: '1',
+  }
+  const dailyRows = [
+    {
+      cohort_day: '2026-12-29',
+      session_count: '2',
+      retry_count: '1',
+      completed_session_count: '1',
+      message_count: '6',
+      trainee_message_count: '2',
+      client_message_count: '4',
+      feedback_count: '2',
+      system_feedback_count: '1',
+      faculty_feedback_count: '1',
+    },
+  ]
+  const biasRow = {
+    total_analyses: 2,
+    avg_bias_score: 0.55,
+    max_bias_score: 0.55,
+    low_count: 0,
+    medium_count: 1,
+    high_count: 1,
+    critical_count: 0,
+    active_alerts: 1,
+  }
+
+  function mockDashboardQueries(options: { failQuery?: unknown } = {}) {
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (options.failQuery) throw options.failQuery
+      if (sql.includes('SELECT workspace_id FROM users')) {
+        return { rows: [{ workspace_id: WORKSPACE_ID }], rowCount: 1 }
+      }
+      if (sql === DASHBOARD_COHORT_FACTS_SQL) {
+        return { rows: [factsRow], rowCount: 1 }
+      }
+      if (sql === DASHBOARD_COHORT_DAILY_SQL) {
+        return { rows: dailyRows, rowCount: dailyRows.length }
+      }
+      if (sql === DASHBOARD_BIAS_AGGREGATES_SQL) {
+        return { rows: [biasRow], rowCount: 1 }
+      }
+      if (sql.includes('INSERT INTO audit_logs')) {
+        return { rows: [], rowCount: 1 }
+      }
+      throw new Error(`Unexpected query: ${sql}`)
+    })
+  }
+
   it('returns 401 without a session for POST and GET', async () => {
     const post = await invoke(
       analyticsDashboard,
@@ -156,29 +221,85 @@ describe('analytics/dashboard auth + 410', () => {
       '/api/analytics/dashboard',
     )
     expect(get.status).toBe(401)
+    expect(get.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(mocks.query).not.toHaveBeenCalled()
   })
 
-  it('returns 410 with a stable code after auth', async () => {
+  it('returns workspace-scoped cohort and bias aggregates for GET and POST', async () => {
     mocks.getSession.mockResolvedValue(therapistSession)
+    mockDashboardQueries()
 
     for (const method of ['POST', 'GET']) {
       const response = await invoke(
         analyticsDashboard,
         method,
-        '/api/analytics/dashboard',
-        method === 'POST' ? {} : undefined,
+        '/api/analytics/dashboard?timeRange=30d',
+        method === 'POST' ? { timeRange: '30d' } : undefined,
       )
-      expect(response.status).toBe(410)
-      const body = (await response.json()) as { code?: string; error?: string }
-      expect(body.code).toBe('ANALYTICS_DASHBOARD_API_GONE')
-      expect(body.error).toBeTruthy()
+      expect(response.status).toBe(200)
+      expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+      const body = (await response.json()) as {
+        workspaceId: string
+        cohort: { sessionCount: number; daily: unknown[] }
+        series: { labels: string[]; sessions: number[] }
+        bias: { totalAnalyses: number; activeAlerts: number }
+      }
+      expect(body.workspaceId).toBe(WORKSPACE_ID)
+      expect(body.cohort.sessionCount).toBe(2)
+      expect(body.cohort.daily).toHaveLength(1)
+      expect(body.series).toEqual(
+        expect.objectContaining({
+          labels: ['2026-12-29'],
+          sessions: [2],
+        }),
+      )
+      expect(body.bias).toMatchObject({
+        totalAnalyses: 2,
+        activeAlerts: 1,
+      })
     }
+
+    const sqls = mocks.query.mock.calls.map(([sql]) => String(sql))
+    expect(sqls).toContain(DASHBOARD_COHORT_FACTS_SQL)
+    expect(sqls).toContain(DASHBOARD_COHORT_DAILY_SQL)
+    expect(sqls).toContain(DASHBOARD_BIAS_AGGREGATES_SQL)
+    expect(
+      sqls.some(
+        (sql) =>
+          sql.includes('bias_analyses') && sql.includes('u.workspace_id = $1'),
+      ),
+    ).toBe(true)
   })
 
-  it('has no randomized or mock analytics logic left in source', () => {
+  it('returns 400 for invalid params and 503 with Retry-After on database outage', async () => {
+    mocks.getSession.mockResolvedValue(therapistSession)
+    mockDashboardQueries()
+
+    const invalid = await invoke(
+      analyticsDashboard,
+      'GET',
+      '/api/analytics/dashboard?timeRange=2d',
+    )
+    expect(invalid.status).toBe(400)
+    expect(invalid.headers.get('Cache-Control')).toBe('private, no-store')
+
+    mockDashboardQueries({ failQuery: { code: 'DB_UNAVAILABLE' } })
+    const outage = await invoke(
+      analyticsDashboard,
+      'GET',
+      '/api/analytics/dashboard',
+    )
+    expect(outage.status).toBe(503)
+    expect(outage.headers.get('Retry-After')).toBe('1')
+    expect(outage.headers.get('Cache-Control')).toBe('private, no-store')
+  })
+
+  it('has no randomized or gated analytics logic left in source', () => {
     const source = readRouteSource('analytics/dashboard.ts')
     expect(source).not.toMatch(/Math\.random/)
     expect(source).not.toMatch(/AnalyticsService/)
+    expect(source).not.toMatch(/goneSurfaceResponse/)
+    expect(source).not.toMatch(/ANALYTICS_DASHBOARD_API_GONE/)
   })
 })
 
@@ -256,7 +377,38 @@ describe('analytics/demo-tracking auth + label', () => {
   })
 })
 
-describe('components/analytics/charts auth + 410', () => {
+describe('components/analytics/charts auth + real chart data', () => {
+  const dailyRows = [
+    {
+      cohort_day: '2026-12-29',
+      session_count: '2',
+      retry_count: '1',
+      completed_session_count: '1',
+      message_count: '6',
+      trainee_message_count: '2',
+      client_message_count: '4',
+      feedback_count: '2',
+      system_feedback_count: '1',
+      faculty_feedback_count: '1',
+    },
+  ]
+
+  function mockChartQueries(options: { failQuery?: unknown } = {}) {
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (options.failQuery) throw options.failQuery
+      if (sql.includes('SELECT workspace_id FROM users')) {
+        return { rows: [{ workspace_id: WORKSPACE_ID }], rowCount: 1 }
+      }
+      if (sql === CHART_COHORT_DAILY_SQL) {
+        return { rows: dailyRows, rowCount: dailyRows.length }
+      }
+      if (sql.includes('INSERT INTO audit_logs')) {
+        return { rows: [], rowCount: 1 }
+      }
+      throw new Error(`Unexpected query: ${sql}`)
+    })
+  }
+
   it('returns 401 without a session', async () => {
     const response = await invoke(
       analyticsCharts,
@@ -264,27 +416,67 @@ describe('components/analytics/charts auth + 410', () => {
       '/api/components/analytics/charts',
     )
     expect(response.status).toBe(401)
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(mocks.query).not.toHaveBeenCalled()
   })
 
-  it('returns 410 with a stable code after auth', async () => {
+  it('returns real chart data after auth', async () => {
     mocks.getSession.mockResolvedValue(therapistSession)
+    mockChartQueries()
 
     const response = await invoke(
       analyticsCharts,
       'GET',
-      '/api/components/analytics/charts',
+      '/api/components/analytics/charts?category=sessions&type=line',
     )
-    expect(response.status).toBe(410)
-    await expect(response.json()).resolves.toEqual({
-      error: 'Analytics charts API is not available',
-      code: 'COMPONENTS_ANALYTICS_CHARTS_API_GONE',
+    expect(response.status).toBe(200)
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+    const body = (await response.json()) as {
+      data: {
+        labels: string[]
+        datasets: Array<{ label: string; data: number[] }>
+      }
+      metadata: { source: string; totalDataPoints: number }
+    }
+    expect(body.data).toEqual({
+      labels: ['2026-12-29'],
+      datasets: [
+        { label: 'Sessions', data: [2] },
+        { label: 'Retries', data: [1] },
+        { label: 'Completed Sessions', data: [1] },
+      ],
     })
+    expect(body.metadata.source).toBe('training_cohort_daily')
+    expect(body.metadata.totalDataPoints).toBe(1)
   })
 
-  it('has no randomized chart logic left in source', () => {
+  it('returns 400 for invalid params and 503 on database outage', async () => {
+    mocks.getSession.mockResolvedValue(therapistSession)
+    mockChartQueries()
+
+    const invalid = await invoke(
+      analyticsCharts,
+      'GET',
+      '/api/components/analytics/charts?category=unknown',
+    )
+    expect(invalid.status).toBe(400)
+
+    mockChartQueries({ failQuery: { code: 'DB_UNAVAILABLE' } })
+    const outage = await invoke(
+      analyticsCharts,
+      'GET',
+      '/api/components/analytics/charts',
+    )
+    expect(outage.status).toBe(503)
+    expect(outage.headers.get('Retry-After')).toBe('1')
+  })
+
+  it('has no randomized or gated chart logic left in source', () => {
     const source = readRouteSource('components/analytics/charts.ts')
     expect(source).not.toMatch(/Math\.random/)
     expect(source).not.toMatch(/generateProgressChartData/)
+    expect(source).not.toMatch(/goneSurfaceResponse/)
+    expect(source).not.toMatch(/COMPONENTS_ANALYTICS_CHARTS_API_GONE/)
   })
 })
 
