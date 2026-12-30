@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import * as auth0RecoveryTests from '../auth/auth0-recovery-tests'
-import * as backupRecoveryTests from '../security/backup/recovery-tests'
 import * as multimodalStream from '../ws/pixel/multimodal-stream'
 
 type Handler = (context: unknown) => Response | Promise<Response>
@@ -22,22 +20,6 @@ interface GatedRoute {
 const apiDir = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const gatedRoutes: GatedRoute[] = [
-  {
-    name: 'security/backup/recovery-tests',
-    file: 'security/backup/recovery-tests.ts',
-    path: '/api/security/backup/recovery-tests',
-    code: 'SECURITY_RECOVERY_TESTS_API_GONE',
-    error: 'Backup recovery test API is not available',
-    module: backupRecoveryTests as unknown as Record<string, unknown>,
-  },
-  {
-    name: 'auth/auth0-recovery-tests',
-    file: 'auth/auth0-recovery-tests.ts',
-    path: '/api/auth/auth0-recovery-tests',
-    code: 'AUTH0_RECOVERY_TESTS_API_GONE',
-    error: 'Auth0 recovery test API is not available',
-    module: auth0RecoveryTests as unknown as Record<string, unknown>,
-  },
   {
     name: 'ws/pixel/multimodal-stream',
     file: 'ws/pixel/multimodal-stream.ts',

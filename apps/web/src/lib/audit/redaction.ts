@@ -69,6 +69,7 @@ const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
   ],
   CLINICAL_VALIDITY_RUN_REQUESTED: ['runId', 'scope'],
   BACKUP_RUN_REQUESTED: ['runId', 'kind'],
+  RECOVERY_TEST_REQUESTED: ['runId', 'kind'],
 }
 
 const DEFAULT_ALLOWED_KEYS: readonly string[] = [

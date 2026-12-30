@@ -1144,24 +1144,25 @@
     {
       "i": 38,
       "kind": "api",
-      "route": "/api/security/backup/recovery-tests",
+      "route": "GET/POST /api/security/backup/recovery-tests",
       "path": "apps/web/src/pages/api/security/backup/recovery-tests.ts",
       "auth": "admin",
       "risk": "high",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "SECURITY_RECOVERY_TESTS_API_GONE",
-      "note": "Math.random pass/fail",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real",
+      "note": "Admin workspace-scoped recovery_test_runs read; POST enqueues a database restore or folded auth0_config recovery test processed by scripts/backup/recovery-test.mjs; honest 503 RECOVERY_TEST_ENVIRONMENT_UNAVAILABLE when restore capability is absent and 503 AUTH0_RECOVERY_NOT_CONFIGURED for kind=auth0_config when Auth0 recovery env is unset",
       "probes": [
         {
           "method": "GET",
-          "path": "/api/security/backup/recovery-tests"
+          "path": "/api/security/backup/recovery-tests",
+          "auth": "required"
         },
         {
           "method": "POST",
           "path": "/api/security/backup/recovery-tests",
-          "body": {}
+          "body": {},
+          "auth": "required"
         }
       ]
     },
@@ -1172,11 +1173,10 @@
       "path": "apps/web/src/pages/api/auth/auth0-recovery-tests.ts",
       "auth": "admin",
       "risk": "high",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "AUTH0_RECOVERY_TESTS_API_GONE",
-      "note": "Math.random pass/fail",
+      "treatment": "remove",
+      "disposition": "removed",
+      "state": "removed-404",
+      "note": "Deleted; Auth0 configuration recovery is folded into /api/security/backup/recovery-tests as kind=auth0_config",
       "probes": [
         {
           "method": "GET",

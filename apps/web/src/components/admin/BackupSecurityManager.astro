@@ -6,26 +6,410 @@ interface Props {
 const { title = 'Backup Security Manager' } = Astro.props
 ---
 
-<div class="space-y-6">
+<div class="space-y-6" data-backup-security-root>
   <div
     id="backup-security-unavailable"
+    data-backup-unavailable
     class="rounded-none border border-ring bg-secondary p-5"
   >
     <h2 class="text-lg font-medium text-foreground">
       Backup security data unavailable
     </h2>
     <p class="mt-1 text-sm text-muted-foreground">
-      Backup status, storage configuration, recovery verification tests, and
-      compliance reports are not collected in this deployment. No backup
-      records, storage locations, or recovery results are shown here.
+      Backup status, storage configuration, and recovery verification tests are
+      loaded from the backup APIs. No backup records, storage locations, or
+      recovery results are fabricated in this view.
     </p>
   </div>
 
+  <div
+    id="backup-security-status"
+    role="status"
+    aria-live="polite"
+    class="hidden rounded-none border border-border bg-card px-4 py-3 text-sm text-muted-foreground"
+  ></div>
+
   <div class="rounded-none bg-card p-6">
-    <h3 class="mb-2 text-lg font-semibold text-foreground">{title}</h3>
-    <p class="text-sm text-muted-foreground">
-      Configure a backup provider and recovery-test pipeline to populate this
-      view with real status and configuration data.
-    </p>
+    <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+      <div>
+        <h3 class="mb-2 text-lg font-semibold text-foreground">{title}</h3>
+        <p class="text-sm text-muted-foreground">
+          Encrypted database backups and restore verification tests recorded in
+          Postgres.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button
+          id="backup-enqueue-button"
+          type="button"
+          data-backup-action="enqueue-backup"
+          class="rounded-none border border-input bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:border-ring disabled:opacity-55"
+        >
+          Queue backup
+        </button>
+        <button
+          id="recovery-enqueue-database-button"
+          type="button"
+          data-backup-action="enqueue-database-recovery"
+          class="rounded-none border border-input bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:border-ring disabled:opacity-55"
+        >
+          Run database recovery test
+        </button>
+        <button
+          id="recovery-enqueue-auth0-button"
+          type="button"
+          data-backup-action="enqueue-auth0-recovery"
+          class="rounded-none border border-input bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:border-ring disabled:opacity-55"
+        >
+          Verify Auth0 recovery config
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <section aria-labelledby="backup-runs-heading">
+        <h4
+          id="backup-runs-heading"
+          class="text-base font-semibold text-foreground"
+        >
+          Backup runs
+        </h4>
+        <p id="backup-config-state" class="mt-1 text-sm text-muted-foreground">
+          Loading backup runs...
+        </p>
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="text-xs uppercase tracking-wide text-muted-foreground">
+                <th class="px-2 py-2 font-medium">Kind</th>
+                <th class="px-2 py-2 font-medium">Status</th>
+                <th class="px-2 py-2 font-medium">Verification</th>
+                <th class="px-2 py-2 font-medium">Size</th>
+                <th class="px-2 py-2 font-medium">Created</th>
+              </tr>
+            </thead>
+            <tbody id="backup-runs-body"></tbody>
+          </table>
+        </div>
+        <p
+          id="backup-runs-empty"
+          class="mt-3 hidden text-sm text-muted-foreground"
+        >
+          No backup runs recorded for this workspace.
+        </p>
+      </section>
+
+      <section aria-labelledby="recovery-runs-heading">
+        <h4
+          id="recovery-runs-heading"
+          class="text-base font-semibold text-foreground"
+        >
+          Recovery tests
+        </h4>
+        <p
+          id="recovery-config-state"
+          class="mt-1 text-sm text-muted-foreground"
+        >
+          Loading recovery tests...
+        </p>
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="text-xs uppercase tracking-wide text-muted-foreground">
+                <th class="px-2 py-2 font-medium">Kind</th>
+                <th class="px-2 py-2 font-medium">Status</th>
+                <th class="px-2 py-2 font-medium">Result</th>
+                <th class="px-2 py-2 font-medium">Created</th>
+              </tr>
+            </thead>
+            <tbody id="recovery-runs-body"></tbody>
+          </table>
+        </div>
+        <p
+          id="recovery-runs-empty"
+          class="mt-3 hidden text-sm text-muted-foreground"
+        >
+          No recovery test runs recorded for this workspace.
+        </p>
+      </section>
+    </div>
   </div>
 </div>
+
+<script>
+  interface BackupRunSummary {
+    id: string
+    kind: string
+    status: string
+    verification: string
+    sizeBytes: number | null
+    createdAt: string | null
+  }
+
+  interface RecoveryRunSummary {
+    id: string
+    kind: string
+    status: string
+    errorCode: string | null
+    createdAt: string | null
+  }
+
+  interface BackupResponse {
+    configured: boolean
+    runs: BackupRunSummary[]
+  }
+
+  interface RecoveryResponse {
+    configured: boolean
+    environmentAvailable: boolean
+    backupConfigured: boolean
+    auth0RecoveryConfigured: boolean
+    runs: RecoveryRunSummary[]
+  }
+
+  interface ApiError {
+    error?: string
+    code?: string
+  }
+
+  const byId = (id: string): HTMLElement | null => document.getElementById(id)
+
+  const formatTimestamp = (value: string | null): string => {
+    if (!value) return '-'
+    const parsed = new Date(value)
+    return Number.isNaN(parsed.getTime()) ? '-' : parsed.toLocaleString()
+  }
+
+  const formatSize = (value: number | null): string => {
+    if (value === null || !Number.isFinite(value)) return '-'
+    if (value < 1024) return `${value} B`
+    if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`
+    return `${(value / (1024 * 1024)).toFixed(1)} MB`
+  }
+
+  const setStatus = (message: string, isError = false): void => {
+    const node = byId('backup-security-status')
+    if (!node) return
+    node.textContent = message
+    node.classList.remove('hidden')
+    node.classList.toggle('border-ring', isError)
+    node.classList.toggle('text-foreground', isError)
+    node.classList.toggle('text-muted-foreground', !isError)
+  }
+
+  const renderRows = (body: HTMLElement | null, rows: string[][]): void => {
+    if (!body) return
+    body.replaceChildren()
+    for (const cells of rows) {
+      const row = document.createElement('tr')
+      row.className = 'border-t border-border'
+      for (const value of cells) {
+        const cell = document.createElement('td')
+        cell.className = 'px-2 py-2 text-muted-foreground'
+        cell.textContent = value
+        row.appendChild(cell)
+      }
+      body.appendChild(row)
+    }
+  }
+
+  const fetchJson = async (
+    url: string,
+    init: RequestInit = {},
+  ): Promise<{ ok: boolean; status: number; data: unknown }> => {
+    const headers: Record<string, string> = { accept: 'application/json' }
+    if (init.body) headers['content-type'] = 'application/json'
+    const response = await fetch(url, {
+      credentials: 'same-origin',
+      ...init,
+      headers,
+    })
+    let data: unknown = null
+    try {
+      data = await response.json()
+    } catch {
+      data = null
+    }
+    return {
+      ok: response.ok,
+      status: response.status,
+      data,
+    }
+  }
+
+  const loadBackups = async (): Promise<boolean> => {
+    const configState = byId('backup-config-state')
+    const empty = byId('backup-runs-empty')
+    const body = byId('backup-runs-body')
+    try {
+      const result = await fetchJson('/api/security/backup')
+      if (!result.ok || !result.data) {
+        if (configState) {
+          configState.textContent = 'Backup runs are unavailable right now.'
+        }
+        renderRows(body, [])
+        empty?.classList.add('hidden')
+        return false
+      }
+      const data = result.data as BackupResponse
+      if (!data.configured) {
+        if (configState) {
+          configState.textContent =
+            'Backup storage or encryption key is not configured in this environment.'
+        }
+        renderRows(body, [])
+        empty?.classList.add('hidden')
+        return true
+      }
+      if (configState) configState.textContent = 'Backup storage is configured.'
+      const runs = Array.isArray(data.runs) ? data.runs : []
+      renderRows(
+        body,
+        runs.map((run) => [
+          run.kind,
+          run.status,
+          run.verification,
+          formatSize(run.sizeBytes),
+          formatTimestamp(run.createdAt),
+        ]),
+      )
+      empty?.classList.toggle('hidden', runs.length > 0)
+      return true
+    } catch {
+      if (configState) {
+        configState.textContent = 'Backup runs are unavailable right now.'
+      }
+      renderRows(body, [])
+      empty?.classList.add('hidden')
+      return false
+    }
+  }
+
+  const loadRecovery = async (): Promise<boolean> => {
+    const configState = byId('recovery-config-state')
+    const empty = byId('recovery-runs-empty')
+    const body = byId('recovery-runs-body')
+    try {
+      const result = await fetchJson('/api/security/backup/recovery-tests')
+      if (!result.ok || !result.data) {
+        if (configState) {
+          configState.textContent =
+            'Recovery test results are unavailable right now.'
+        }
+        renderRows(body, [])
+        empty?.classList.add('hidden')
+        return false
+      }
+      const data = result.data as RecoveryResponse
+      const flags = [
+        `Database restore: ${data.environmentAvailable ? 'available' : 'unavailable'}`,
+        `Backup config: ${data.backupConfigured ? 'configured' : 'not configured'}`,
+        `Auth0 recovery config: ${data.auth0RecoveryConfigured ? 'configured' : 'not configured'}`,
+      ]
+      if (configState) {
+        configState.textContent = data.configured
+          ? flags.join(' | ')
+          : `Recovery tests are not configured in this environment. ${flags.join(' | ')}`
+      }
+      const runs = Array.isArray(data.runs) ? data.runs : []
+      renderRows(
+        body,
+        runs.map((run) => [
+          run.kind,
+          run.status,
+          run.errorCode ?? (run.status === 'passed' ? 'ok' : '-'),
+          formatTimestamp(run.createdAt),
+        ]),
+      )
+      empty?.classList.toggle('hidden', runs.length > 0)
+      return true
+    } catch {
+      if (configState) {
+        configState.textContent =
+          'Recovery test results are unavailable right now.'
+      }
+      renderRows(body, [])
+      empty?.classList.add('hidden')
+      return false
+    }
+  }
+
+  const loadAll = async (): Promise<void> => {
+    const results = await Promise.all([loadBackups(), loadRecovery()])
+    if (results.some(Boolean)) {
+      document
+        .querySelector('[data-backup-unavailable]')
+        ?.classList.add('hidden')
+    }
+  }
+
+  const enqueue = async (
+    button: HTMLButtonElement,
+    path: string,
+    payload: Record<string, unknown>,
+  ): Promise<void> => {
+    button.disabled = true
+    try {
+      const result = await fetchJson(path, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      if (result.status === 202) {
+        const runId = (result.data as { runId?: string } | null)?.runId
+        setStatus(`Queued run${runId ? ` ${runId}` : ''}.`)
+        await loadAll()
+        return
+      }
+      const error = (result.data ?? {}) as ApiError
+      setStatus(
+        error.code
+          ? `${error.error ?? 'Request failed'} (${error.code})`
+          : (error.error ?? 'Request failed'),
+        true,
+      )
+    } catch {
+      setStatus('Request failed: network error.', true)
+    } finally {
+      button.disabled = false
+    }
+  }
+
+  const initBackupSecurity = (): void => {
+    const root = document.querySelector('[data-backup-security-root]')
+    if (
+      !(root instanceof HTMLElement) ||
+      root.dataset.backupSecurityWired === 'true'
+    )
+      return
+    root.dataset.backupSecurityWired = 'true'
+
+    const bind = (
+      id: string,
+      path: string,
+      payload: Record<string, unknown>,
+    ): void => {
+      const button = byId(id)
+      if (!(button instanceof HTMLButtonElement)) return
+      button.addEventListener('click', () => {
+        void enqueue(button, path, payload)
+      })
+    }
+
+    bind('backup-enqueue-button', '/api/security/backup', {})
+    bind(
+      'recovery-enqueue-database-button',
+      '/api/security/backup/recovery-tests',
+      { kind: 'database' },
+    )
+    bind(
+      'recovery-enqueue-auth0-button',
+      '/api/security/backup/recovery-tests',
+      { kind: 'auth0_config' },
+    )
+
+    void loadAll()
+  }
+
+  document.addEventListener('DOMContentLoaded', initBackupSecurity)
+  document.addEventListener('astro:page-load', initBackupSecurity)
+</script>

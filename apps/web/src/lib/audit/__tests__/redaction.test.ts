@@ -53,6 +53,19 @@ describe('redactAuditMetadata', () => {
     expect(redacted).toEqual({ runId: 'run-123', kind: 'database' })
   })
 
+  it('keeps recovery test request metadata and drops secrets and scratch names', () => {
+    const redacted = redactAuditMetadata('RECOVERY_TEST_REQUESTED', {
+      runId: 'run-123',
+      kind: 'auth0_config',
+      scratchDatabase: 'pilot_truth_recovery_test',
+      clientSecret: 'secret-value',
+      accessToken: 'tok_123',
+      unexpected: 'not allowed for this action',
+    })
+
+    expect(redacted).toEqual({ runId: 'run-123', kind: 'auth0_config' })
+  })
+
   it('drops sensitive keys and values at top level and in nested objects', () => {
     const redacted = redactAuditMetadata('AUDIT_LOGS_READ', {
       limit: 50,
