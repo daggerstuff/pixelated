@@ -442,11 +442,16 @@ const otherGroups = otherRoles.map((role) => ({
           status.textContent =
             code === 'coaching-transcript-one-sided'
               ? 'Add a trainee response so the transcript has both sides before requesting feedback.'
-              : postResponse.status === 401
-                ? 'Sign in again to request feedback.'
-                : postResponse.status === 403
-                  ? 'Feedback is not available for this account.'
-                  : 'Feedback could not be requested. Try again.'
+              : code === 'LLM_NOT_CONFIGURED' ||
+                  code === 'CLIENT_REPLY_UNAVAILABLE'
+                ? 'Feedback is temporarily unavailable. Try again shortly.'
+                : code === 'RUBRIC_INVALID'
+                  ? 'Feedback could not be generated from the model response. Try again.'
+                  : postResponse.status === 401
+                    ? 'Sign in again to request feedback.'
+                    : postResponse.status === 403
+                      ? 'Feedback is not available for this account.'
+                      : 'Feedback could not be requested. Try again.'
           return
         }
 

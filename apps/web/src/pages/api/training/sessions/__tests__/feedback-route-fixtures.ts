@@ -50,6 +50,18 @@ export type FakeFeedbackEvent = {
   metadata: Record<string, unknown>
 }
 
+export type FakeFeedbackProvenance = {
+  id: string
+  session_id: string
+  workspace_id: string
+  kind: 'client_reply' | 'rubric'
+  message_id: string | null
+  feedback_id: string | null
+  model: string
+  attempts: number
+  created_at: Date
+}
+
 type QueryResult<T> = { rows: T[]; rowCount: number }
 
 export type FakeFeedbackDb = {
@@ -57,6 +69,7 @@ export type FakeFeedbackDb = {
   messages: FakeFeedbackMessage[]
   feedback: FakeFeedbackRow[]
   events: FakeFeedbackEvent[]
+  provenance: FakeFeedbackProvenance[]
   setEventsTableExists: (value: boolean) => void
   seedSession: (
     overrides: Partial<FakeFeedbackSession> & {
@@ -90,6 +103,7 @@ export const createFakeFeedbackDb = (): FakeFeedbackDb => {
   const messages: FakeFeedbackMessage[] = []
   const feedback: FakeFeedbackRow[] = []
   const events: FakeFeedbackEvent[] = []
+  const provenance: FakeFeedbackProvenance[] = []
   let eventsTableExists = false
   let clock = Date.UTC(2026, 11, 29, 10, 0, 0)
 
@@ -301,6 +315,50 @@ export const createFakeFeedbackDb = (): FakeFeedbackDb => {
       return { rows: [row as T], rowCount: 1 }
     }
 
+    if (/INSERT INTO training_generation_provenance/.test(sql)) {
+      const [
+        id,
+        sessionId,
+        workspaceId,
+        kind,
+        messageId,
+        feedbackId,
+        model,
+        attempts,
+      ] = params as [
+        string,
+        string,
+        string,
+        'client_reply' | 'rubric',
+        string | null,
+        string | null,
+        string,
+        number,
+      ]
+      if (
+        provenance.some(
+          (row) =>
+            row.id === id ||
+            (messageId !== null && row.message_id === messageId) ||
+            (feedbackId !== null && row.feedback_id === feedbackId),
+        )
+      ) {
+        return { rows: [], rowCount: 0 }
+      }
+      provenance.push({
+        id,
+        session_id: sessionId,
+        workspace_id: workspaceId,
+        kind,
+        message_id: messageId,
+        feedback_id: feedbackId,
+        model,
+        attempts,
+        created_at: nextTimestamp(),
+      })
+      return { rows: [], rowCount: 1 }
+    }
+
     if (/to_regclass\('public.training_journey_events'\)/.test(sql)) {
       return { rows: [{ present: eventsTableExists } as T], rowCount: 1 }
     }
@@ -327,6 +385,7 @@ export const createFakeFeedbackDb = (): FakeFeedbackDb => {
     messages,
     feedback,
     events,
+    provenance,
     setEventsTableExists: (value) => {
       eventsTableExists = value
     },

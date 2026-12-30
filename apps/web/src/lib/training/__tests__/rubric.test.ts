@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { getScenarioById } from '@/lib/training/catalog'
 import {
+  buildRubricEvaluation,
   deriveFeedbackId,
-  evaluateRubric,
-  OneSidedTranscriptError,
-  TRANSCRIPT_ONE_SIDED_CODE,
+  RUBRIC_INVALID_CODE,
+  RubricInvalidError,
   transcriptRevisionHash,
   validateCitedTurnIds,
+  type ModelRubricDimensionInput,
   type RubricEvaluation,
   type TranscriptTurnLike,
 } from '@/lib/training/rubric'
@@ -51,166 +52,72 @@ const twoSidedTurns = (): TranscriptTurnLike[] => [
   },
 ]
 
-const evaluate = (turns: readonly TranscriptTurnLike[] = twoSidedTurns()) =>
-  evaluateRubric({
+const modelDimensions = (): ModelRubricDimensionInput[] => [
+  {
+    id: 'open_questions',
+    score: 3,
+    matchedIndicators: ['what', 'how', 'tell me'],
+    citedTurnIds: [TRAINEE_TURN_0],
+  },
+  {
+    id: 'reflection',
+    score: 3,
+    matchedIndicators: ['sounds like', 'you feel', 'you notice'],
+    citedTurnIds: [TRAINEE_TURN_0, TRAINEE_TURN_1],
+  },
+  {
+    id: 'collaboration',
+    score: 2,
+    matchedIndicators: ['what would help', 'next step'],
+    citedTurnIds: [TRAINEE_TURN_1],
+  },
+]
+
+const build = (
+  overrides: {
+    readonly turns?: readonly TranscriptTurnLike[]
+    readonly dimensions?: readonly ModelRubricDimensionInput[]
+    readonly comments?: string | null
+  } = {},
+) =>
+  buildRubricEvaluation({
     sessionId: SESSION_ID,
     rubric,
     rubricVersion,
-    turns,
+    turns: overrides.turns ?? twoSidedTurns(),
+    modelDimensions: overrides.dimensions ?? modelDimensions(),
+    modelComments:
+      'comments' in overrides
+        ? overrides.comments
+        : 'Model feedback citing persisted turns.',
   })
 
-const expectOneSided = async (turns: readonly TranscriptTurnLike[]) => {
-  const error = await evaluate(turns).catch((caught: unknown) => caught)
-  expect(error).toBeInstanceOf(OneSidedTranscriptError)
-  expect((error as OneSidedTranscriptError).code).toBe(
-    TRANSCRIPT_ONE_SIDED_CODE,
-  )
-  expect(TRANSCRIPT_ONE_SIDED_CODE).toBe('coaching-transcript-one-sided')
+const expectInvalid = async (promise: Promise<unknown>, message?: string) => {
+  const error = await promise.catch((caught: unknown) => caught)
+  expect(error).toBeInstanceOf(RubricInvalidError)
+  expect((error as RubricInvalidError).code).toBe(RUBRIC_INVALID_CODE)
+  expect(RUBRIC_INVALID_CODE).toBe('RUBRIC_INVALID')
+  if (message) {
+    expect((error as Error).message).toBe(message)
+  }
 }
 
-describe('training rubric engine', () => {
-  it('scores each dimension deterministically from matched indicators', async () => {
-    const evaluation = await evaluate()
-
-    expect(evaluation.rubricVersion).toBe(rubricVersion)
-    expect(evaluation.dimensions.map((dimension) => dimension.id)).toEqual([
-      'open_questions',
-      'reflection',
-      'collaboration',
-    ])
-    expect(evaluation.dimensions.map((dimension) => dimension.score)).toEqual([
-      3, 3, 2,
-    ])
-    expect(
-      evaluation.dimensions.map((dimension) => dimension.matchedIndicators),
-    ).toEqual([
-      ['what', 'how', 'tell me'],
-      ['sounds like', 'you feel', 'you notice'],
-      ['what would help', 'next step'],
-    ])
-    expect(
-      evaluation.dimensions.map((dimension) => dimension.weightedScore),
-    ).toEqual([0.2625, 0.2625, 0.15])
-    expect(evaluation.overallScore).toBe(67.5)
-    expect(evaluation.transcriptRevisionHash).toMatch(/^[0-9a-f]{64}$/)
-    expect(evaluation.feedbackId).toMatch(UUID_V8)
-    expect(evaluation.comments).toContain(rubricVersion)
-    expect(evaluation.comments).toContain('67.5/100')
-    expect(evaluation.comments.toLowerCase()).toContain('not clinical care')
-  })
-
-  it('produces the same evaluation for the same transcript', async () => {
-    const first = await evaluate()
-    const second = await evaluate()
-
-    expect(second).toEqual(first)
-  })
-
-  it('cites only persisted trainee turn ids and always cites at least one', async () => {
-    const evaluation = await evaluate()
-    const traineeIds = [TRAINEE_TURN_0, TRAINEE_TURN_1]
-
-    expect(evaluation.citedTurnIds.length).toBeGreaterThan(0)
-    expect(evaluation.citedTurnIds).toEqual(
-      expect.arrayContaining([TRAINEE_TURN_0, TRAINEE_TURN_1]),
-    )
-    for (const cited of evaluation.citedTurnIds) {
-      expect(traineeIds).toContain(cited)
-    }
-    expect(evaluation.citedTurnIds).not.toContain(CLIENT_TURN_0)
-    expect(evaluation.citedTurnIds).not.toContain(CLIENT_TURN_1)
-    for (const dimension of evaluation.dimensions) {
-      expect(dimension.citedTurnIds.length).toBeGreaterThan(0)
-      for (const cited of dimension.citedTurnIds) {
-        expect(traineeIds).toContain(cited)
-      }
-    }
-  })
-
-  it('falls back to the latest trainee turn when no indicator matches', async () => {
-    const evaluation = await evaluate([
-      {
-        id: CLIENT_TURN_0,
-        authorRole: 'client',
-        content: 'I am not sure what to say.',
-      },
-      {
-        id: TRAINEE_TURN_0,
-        authorRole: 'trainee',
-        content: 'Hello there.',
-      },
-      {
-        id: TRAINEE_TURN_1,
-        authorRole: 'trainee',
-        content: 'Somewhat whatever.',
-      },
-    ])
-
-    expect(evaluation.dimensions.map((dimension) => dimension.score)).toEqual([
-      0, 0, 0,
-    ])
-    expect(evaluation.overallScore).toBe(0)
-    expect(evaluation.citedTurnIds).toEqual([TRAINEE_TURN_1])
-  })
-
-  it('matches indicators on word boundaries rather than substrings', async () => {
-    const evaluation = await evaluate([
-      {
-        id: CLIENT_TURN_0,
-        authorRole: 'client',
-        content: 'I freeze.',
-      },
-      {
-        id: TRAINEE_TURN_0,
-        authorRole: 'trainee',
-        content: 'Somewhat whatever, without the key words.',
-      },
-    ])
-
-    expect(evaluation.dimensions[0]?.matchedIndicators).toEqual([])
-    expect(evaluation.dimensions[0]?.score).toBe(0)
-  })
-
-  it('refuses one-sided and empty transcripts with the stable code', async () => {
-    await expectOneSided([])
-    await expectOneSided([
-      {
-        id: CLIENT_TURN_0,
-        authorRole: 'client',
-        content: 'Only the client spoke.',
-      },
-    ])
-    await expectOneSided([
-      {
-        id: TRAINEE_TURN_0,
-        authorRole: 'trainee',
-        content: 'Only the trainee spoke.',
-      },
-    ])
-  })
-
-  it('changes the revision hash and content-addressed id when content changes', async () => {
-    const base = await evaluate()
-    const changed = await evaluate([
-      ...twoSidedTurns().slice(0, 3),
-      {
-        id: TRAINEE_TURN_1,
-        authorRole: 'trainee',
-        content: 'What would help as a next step?',
-      },
-    ])
-
-    expect(changed.transcriptRevisionHash).not.toBe(base.transcriptRevisionHash)
-    expect(changed.feedbackId).not.toBe(base.feedbackId)
-  })
-
-  it('changes the revision hash when turn order changes', async () => {
+describe('training rubric helpers', () => {
+  it('hashes the transcript revision deterministically and order-sensitively', async () => {
     const turns = twoSidedTurns()
-    const reordered = [turns[1], turns[0], turns[3], turns[2]]
+    const hash = await transcriptRevisionHash(turns)
 
-    expect(await transcriptRevisionHash(reordered)).not.toBe(
-      await transcriptRevisionHash(turns),
-    )
+    expect(hash).toMatch(/^[0-9a-f]{64}$/)
+    expect(await transcriptRevisionHash(turns)).toBe(hash)
+    expect(
+      await transcriptRevisionHash([turns[1], turns[0], turns[3], turns[2]]),
+    ).not.toBe(hash)
+    expect(
+      await transcriptRevisionHash([
+        ...turns.slice(0, 3),
+        { ...turns[3], content: 'What would help as a next step?' },
+      ]),
+    ).not.toBe(hash)
   })
 
   it('validates cited ids against persisted trainee turns only', () => {
@@ -232,7 +139,7 @@ describe('training rubric engine', () => {
   })
 
   it('derives a content-addressed UUIDv8 from the evaluation content', async () => {
-    const base = await evaluate()
+    const base = await build()
     const same = await deriveFeedbackId({
       sessionId: SESSION_ID,
       transcriptRevisionHash: base.transcriptRevisionHash,
@@ -258,9 +165,138 @@ describe('training rubric engine', () => {
     expect(same).not.toBe(differentSession)
     expect(same).not.toBe(changedDimensions)
   })
+})
 
-  it('returns a fully deterministic serializable evaluation', async () => {
-    const evaluation: RubricEvaluation = await evaluate()
+describe('buildRubricEvaluation', () => {
+  it('computes weighted and overall scores server-side from model dimension scores', async () => {
+    const evaluation = await build()
+
+    expect(evaluation.rubricVersion).toBe(rubricVersion)
+    expect(evaluation.dimensions.map((dimension) => dimension.id)).toEqual([
+      'open_questions',
+      'reflection',
+      'collaboration',
+    ])
+    expect(evaluation.dimensions.map((dimension) => dimension.score)).toEqual([
+      3, 3, 2,
+    ])
+    expect(
+      evaluation.dimensions.map((dimension) => dimension.weightedScore),
+    ).toEqual([0.2625, 0.2625, 0.15])
+    expect(evaluation.overallScore).toBe(67.5)
+    expect(evaluation.transcriptRevisionHash).toMatch(/^[0-9a-f]{64}$/)
+    expect(evaluation.feedbackId).toMatch(UUID_V8)
+  })
+
+  it('attaches rubric metadata in rubric order and validates citations', async () => {
+    const evaluation = await build()
+
+    expect(evaluation.dimensions.map((dimension) => dimension.label)).toEqual(
+      rubric.dimensions.map((dimension) => dimension.label),
+    )
+    expect(
+      evaluation.dimensions.map((dimension) => dimension.maxScore),
+    ).toEqual(rubric.dimensions.map((dimension) => dimension.maxScore))
+    expect(evaluation.citedTurnIds).toEqual([TRAINEE_TURN_0, TRAINEE_TURN_1])
+    expect(evaluation.citedTurnIds).not.toContain(CLIENT_TURN_0)
+    expect(evaluation.citedTurnIds).not.toContain(CLIENT_TURN_1)
+    for (const dimension of evaluation.dimensions) {
+      expect(dimension.citedTurnIds.length).toBeGreaterThan(0)
+      for (const cited of dimension.citedTurnIds) {
+        expect([TRAINEE_TURN_0, TRAINEE_TURN_1]).toContain(cited)
+      }
+    }
+  })
+
+  it('rejects citations to client turns, invented ids, and empty citation lists', async () => {
+    await expectInvalid(
+      build({
+        dimensions: modelDimensions().map((dimension, index) =>
+          index === 0
+            ? { ...dimension, citedTurnIds: [CLIENT_TURN_0] }
+            : dimension,
+        ),
+      }),
+      'Rubric output cited a turn that is not a persisted trainee turn',
+    )
+    await expectInvalid(
+      build({
+        dimensions: modelDimensions().map((dimension, index) =>
+          index === 1
+            ? { ...dimension, citedTurnIds: [TRAINEE_TURN_1, 'invented-turn'] }
+            : dimension,
+        ),
+      }),
+      'Rubric output cited a turn that is not a persisted trainee turn',
+    )
+    await expectInvalid(
+      build({
+        dimensions: modelDimensions().map((dimension, index) =>
+          index === 2 ? { ...dimension, citedTurnIds: [] } : dimension,
+        ),
+      }),
+      'Rubric output must cite at least one trainee turn',
+    )
+  })
+
+  it('rejects unknown, repeated, omitted, and out-of-bounds model dimensions', async () => {
+    await expectInvalid(
+      build({
+        dimensions: [
+          ...modelDimensions(),
+          {
+            id: 'not_in_rubric',
+            score: 1,
+            matchedIndicators: [],
+            citedTurnIds: [TRAINEE_TURN_0],
+          },
+        ],
+      }),
+      'Rubric output referenced an unknown dimension',
+    )
+    await expectInvalid(
+      build({ dimensions: [...modelDimensions(), modelDimensions()[0]!] }),
+      'Rubric output repeated a dimension',
+    )
+    await expectInvalid(
+      build({ dimensions: modelDimensions().slice(0, 2) }),
+      'Rubric output omitted a requested dimension',
+    )
+    await expectInvalid(
+      build({
+        dimensions: modelDimensions().map((dimension, index) =>
+          index === 0 ? { ...dimension, score: 99 } : dimension,
+        ),
+      }),
+      'Rubric output score was outside the dimension bounds',
+    )
+  })
+
+  it('keeps the model comments, overall score, and synthetic disclaimer', async () => {
+    const withComments = await build()
+    expect(withComments.comments).toContain(
+      'Model feedback citing persisted turns.',
+    )
+    expect(withComments.comments).toContain('67.5/100')
+    expect(withComments.comments.toLowerCase()).toContain('not clinical care')
+
+    const withoutComments = await build({ comments: null })
+    expect(withoutComments.comments).toContain(rubricVersion)
+    expect(withoutComments.comments).toContain('67.5/100')
+    expect(withoutComments.comments.toLowerCase()).toContain(
+      'not clinical care',
+    )
+  })
+
+  it('produces the same evaluation for the same model output', async () => {
+    const first = await build()
+    const second = await build()
+
+    expect(second).toEqual(first)
+  })
+
+  it('returns a serializable evaluation', async () => {
+    const evaluation: RubricEvaluation = await build()
     const roundTripped = JSON.parse(JSON.stringify(evaluation)) as unknown
 
     expect(roundTripped).toEqual(evaluation)

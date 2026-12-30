@@ -1,16 +1,19 @@
 /**
- * Pure deterministic rubric evaluation for approved synthetic training
- * scenarios. No network, storage, clock, or randomness: the same transcript
- * and rubric always produce the same dimension scores, revision hash,
- * citations, and content-addressed feedback id.
+ * Server-side rubric helpers for model-backed training feedback.
  *
- * Citations are validated against persisted trainee turn ids only, so a
- * feedback row can never point at a client turn or an invented id.
+ * The configured training model supplies dimension scores and citations. This
+ * module validates those citations against persisted trainee turns, computes
+ * the weighted and overall scores, derives the transcript revision hash and
+ * content-addressed feedback id, and wraps the model comments with the
+ * synthetic-practice disclaimer. It never invents dimension scores.
  */
 
 export const TRANSCRIPT_ONE_SIDED_CODE = 'coaching-transcript-one-sided'
+export const RUBRIC_INVALID_CODE = 'RUBRIC_INVALID'
 const FEEDBACK_ID_NAMESPACE = 'training-feedback:v1'
 const TRANSCRIPT_HASH_NAMESPACE = 'training-transcript:v1'
+const SYNTHETIC_DISCLAIMER =
+  'Synthetic educational practice only; not clinical care.'
 
 interface RubricDimensionLike {
   readonly id: string
@@ -53,11 +56,20 @@ export interface RubricEvaluation {
   readonly comments: string
 }
 
+export interface ModelRubricDimensionInput {
+  readonly id: string
+  readonly score: number
+  readonly matchedIndicators?: readonly string[]
+  readonly citedTurnIds: readonly string[]
+}
+
 export interface RubricEvaluationInput {
   readonly sessionId: string
   readonly rubric: RubricLike
   readonly rubricVersion: string
   readonly turns: readonly TranscriptTurnLike[]
+  readonly modelDimensions: readonly ModelRubricDimensionInput[]
+  readonly modelComments?: string | null
 }
 
 export interface FeedbackIdInput {
@@ -67,12 +79,12 @@ export interface FeedbackIdInput {
   readonly dimensions: readonly RubricDimensionScore[]
 }
 
-export class OneSidedTranscriptError extends Error {
-  readonly code = TRANSCRIPT_ONE_SIDED_CODE
+export class RubricInvalidError extends Error {
+  readonly code = RUBRIC_INVALID_CODE
 
-  constructor() {
-    super('Transcript needs both trainee and client turns')
-    this.name = 'OneSidedTranscriptError'
+  constructor(message: string) {
+    super(message)
+    this.name = 'RubricInvalidError'
   }
 }
 
@@ -95,22 +107,10 @@ const uuidV8FromHex = (hex: string): string => {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`
 }
 
-const escapeRegExp = (value: string): string =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-const normalizeText = (value: string): string =>
-  value.toLowerCase().replace(/\s+/g, ' ').trim()
-
-const indicatorPattern = (indicator: string): RegExp =>
-  new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(indicator)}(?:$|[^a-z0-9])`)
-
 const round4 = (value: number): number => Math.round(value * 10000) / 10000
 
 const isTraineeTurn = (turn: TranscriptTurnLike): boolean =>
   (turn.authorRole ?? 'trainee') === 'trainee'
-
-const isClientTurn = (turn: TranscriptTurnLike): boolean =>
-  turn.authorRole === 'client'
 
 export const transcriptRevisionHash = async (
   turns: readonly TranscriptTurnLike[],
@@ -161,72 +161,88 @@ export const deriveFeedbackId = async (
   return uuidV8FromHex(await sha256Hex(canonical))
 }
 
-const scoreDimension = (
-  dimension: RubricDimensionLike,
-  traineeTurns: readonly TranscriptTurnLike[],
-  allTurns: readonly TranscriptTurnLike[],
-  fallbackTurnId: string,
-): RubricDimensionScore => {
-  const matchedIndicatorSet = new Set<string>()
-  const contributingTurnIds: string[] = []
-
-  for (const turn of traineeTurns) {
-    const normalizedContent = normalizeText(turn.content)
-    let turnMatched = false
-    for (const indicator of dimension.indicators) {
-      const normalizedIndicator = normalizeText(indicator)
-      if (normalizedIndicator.length === 0) continue
-      if (!indicatorPattern(normalizedIndicator).test(normalizedContent)) {
-        continue
-      }
-      matchedIndicatorSet.add(indicator)
-      turnMatched = true
-    }
-    if (turnMatched) contributingTurnIds.push(turn.id)
+const validateModelCitations = (
+  citedTurnIds: readonly string[],
+  turns: readonly TranscriptTurnLike[],
+): string[] => {
+  const uniqueCitedTurnIds = [...new Set(citedTurnIds)]
+  if (uniqueCitedTurnIds.length === 0) {
+    throw new RubricInvalidError(
+      'Rubric output must cite at least one trainee turn',
+    )
   }
-
-  const matchedIndicators = dimension.indicators.filter((indicator) =>
-    matchedIndicatorSet.has(indicator),
-  )
-  const score = Math.min(dimension.maxScore, matchedIndicators.length)
-  const weightedScore = round4((score / dimension.maxScore) * dimension.weight)
-  const validatedCitations = validateCitedTurnIds(contributingTurnIds, allTurns)
-
-  return {
-    id: dimension.id,
-    label: dimension.label,
-    description: dimension.description,
-    score,
-    maxScore: dimension.maxScore,
-    weight: dimension.weight,
-    weightedScore,
-    matchedIndicators,
-    citedTurnIds:
-      validatedCitations.length > 0 ? validatedCitations : [fallbackTurnId],
+  const validated = validateCitedTurnIds(uniqueCitedTurnIds, turns)
+  if (validated.length !== uniqueCitedTurnIds.length) {
+    throw new RubricInvalidError(
+      'Rubric output cited a turn that is not a persisted trainee turn',
+    )
   }
+  return validated
 }
 
-export const evaluateRubric = async (
+export const buildRubricEvaluation = async (
   input: RubricEvaluationInput,
 ): Promise<RubricEvaluation> => {
-  const traineeTurns = input.turns.filter(isTraineeTurn)
-  const clientTurns = input.turns.filter(isClientTurn)
-  if (traineeTurns.length === 0 || clientTurns.length === 0) {
-    throw new OneSidedTranscriptError()
+  const modelById = new Map<string, ModelRubricDimensionInput>()
+  for (const dimension of input.modelDimensions) {
+    if (modelById.has(dimension.id)) {
+      throw new RubricInvalidError('Rubric output repeated a dimension')
+    }
+    modelById.set(dimension.id, dimension)
+  }
+  const requestedIds = new Set(
+    input.rubric.dimensions.map((dimension) => dimension.id),
+  )
+  for (const id of modelById.keys()) {
+    if (!requestedIds.has(id)) {
+      throw new RubricInvalidError(
+        'Rubric output referenced an unknown dimension',
+      )
+    }
   }
 
-  const latestTraineeTurnId = traineeTurns[traineeTurns.length - 1].id
-  const dimensions = input.rubric.dimensions.map((dimension) =>
-    scoreDimension(dimension, traineeTurns, input.turns, latestTraineeTurnId),
-  )
+  const dimensions = input.rubric.dimensions.map((dimension) => {
+    const modelDimension = modelById.get(dimension.id)
+    if (!modelDimension) {
+      throw new RubricInvalidError(
+        'Rubric output omitted a requested dimension',
+      )
+    }
+    if (
+      !Number.isFinite(modelDimension.score) ||
+      modelDimension.score < 0 ||
+      modelDimension.score > dimension.maxScore
+    ) {
+      throw new RubricInvalidError(
+        'Rubric output score was outside the dimension bounds',
+      )
+    }
+
+    const citedTurnIds = validateModelCitations(
+      modelDimension.citedTurnIds,
+      input.turns,
+    )
+    const weightedScore = round4(
+      (modelDimension.score / dimension.maxScore) * dimension.weight,
+    )
+
+    return {
+      id: dimension.id,
+      label: dimension.label,
+      description: dimension.description,
+      score: modelDimension.score,
+      maxScore: dimension.maxScore,
+      weight: dimension.weight,
+      weightedScore,
+      matchedIndicators: [...(modelDimension.matchedIndicators ?? [])],
+      citedTurnIds,
+    } satisfies RubricDimensionScore
+  })
 
   const citedTurnIds = validateCitedTurnIds(
     dimensions.flatMap((dimension) => dimension.citedTurnIds),
     input.turns,
   )
-  const resolvedCitedTurnIds =
-    citedTurnIds.length > 0 ? citedTurnIds : [latestTraineeTurnId]
-
   const overallScore =
     Math.round(
       dimensions.reduce((sum, dimension) => sum + dimension.weightedScore, 0) *
@@ -239,12 +255,12 @@ export const evaluateRubric = async (
         `${dimension.label} ${dimension.score}/${dimension.maxScore}`,
     )
     .join('; ')
-  const comments =
-    `Synthetic practice feedback (rubric ${input.rubricVersion}): ` +
-    `${dimensionSummary}. Overall weighted score ${overallScore}/100. ` +
-    `Cited ${resolvedCitedTurnIds.length} persisted trainee turn${
-      resolvedCitedTurnIds.length === 1 ? '' : 's'
-    }. Synthetic educational practice only; not clinical care.`
+  const modelComments = input.modelComments?.trim() ?? ''
+  const summary =
+    modelComments.length > 0
+      ? modelComments
+      : `Synthetic practice feedback (rubric ${input.rubricVersion}): ${dimensionSummary}.`
+  const comments = `${summary} Overall weighted score ${overallScore}/100. ${SYNTHETIC_DISCLAIMER}`
   const feedbackId = await deriveFeedbackId({
     sessionId: input.sessionId,
     transcriptRevisionHash: revisionHash,
@@ -258,7 +274,7 @@ export const evaluateRubric = async (
     feedbackId,
     dimensions,
     overallScore,
-    citedTurnIds: resolvedCitedTurnIds,
+    citedTurnIds,
     comments,
   }
 }

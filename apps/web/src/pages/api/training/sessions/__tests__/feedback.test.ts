@@ -1,9 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   createFakeFeedbackDb,
   type FakeFeedbackDb,
 } from './feedback-route-fixtures'
+import {
+  clearTrainingModelEnv,
+  configureTrainingModelEnv,
+  createTrainingModelFetch,
+  modelCompletionResponse,
+  restoreTrainingModelEnv,
+  TRAINING_MODEL_ENDPOINT,
+} from './model-route-fixtures'
 
 const {
   mockQuery,
@@ -56,6 +64,44 @@ const TRAINEE_TURN_1 = '44444444-4444-4444-8444-444444444444'
 const UUID_V8 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
+type RubricCompletionDimension = {
+  id: string
+  score: number
+  matchedIndicators: string[]
+  citedTurnIds: string[]
+}
+
+type RubricCompletion = {
+  dimensions: RubricCompletionDimension[]
+  comments?: string
+}
+
+const rubricModelOutput = (overrides: Partial<RubricCompletion> = {}): string =>
+  JSON.stringify({
+    dimensions: [
+      {
+        id: 'open_questions',
+        score: 3,
+        matchedIndicators: ['what', 'how', 'tell me'],
+        citedTurnIds: [TRAINEE_TURN_0],
+      },
+      {
+        id: 'reflection',
+        score: 3,
+        matchedIndicators: ['sounds like', 'you feel', 'you notice'],
+        citedTurnIds: [TRAINEE_TURN_0, TRAINEE_TURN_1],
+      },
+      {
+        id: 'collaboration',
+        score: 2,
+        matchedIndicators: ['what would help', 'next step'],
+        citedTurnIds: [TRAINEE_TURN_1],
+      },
+    ],
+    comments: 'Model feedback citing persisted turns.',
+    ...overrides,
+  })
+
 type RouteHandler = (value: object) => Promise<Response>
 
 const invokeGet = (sessionId = SESSION_ID) =>
@@ -79,6 +125,7 @@ const invokePost = (sessionId = SESSION_ID) =>
   })
 
 let db: FakeFeedbackDb
+let modelFetch: ReturnType<typeof createTrainingModelFetch>
 let actorRole = 'trainee'
 let actorWorkspace = WORKSPACE_ID
 let actorUserId = OWNER_ID
@@ -161,10 +208,17 @@ beforeEach(() => {
       callback: (client: { query: typeof mockQuery }) => Promise<unknown>,
     ) => callback({ query: mockQuery }),
   )
+  configureTrainingModelEnv()
+  modelFetch = createTrainingModelFetch(rubricModelOutput())
+  vi.stubGlobal('fetch', modelFetch)
+})
+
+afterEach(() => {
+  restoreTrainingModelEnv()
 })
 
 describe('training feedback routes', () => {
-  it('requires authentication before touching the database', async () => {
+  it('requires authentication before touching the database or the model', async () => {
     mockGetSession.mockResolvedValue(null)
 
     const getResponse = await invokeGet()
@@ -180,6 +234,7 @@ describe('training feedback routes', () => {
     })
     expect(mockQuery).not.toHaveBeenCalled()
     expect(mockTransaction).not.toHaveBeenCalled()
+    expect(modelFetch).not.toHaveBeenCalled()
   })
 
   it('rejects malformed session ids with 400', async () => {
@@ -189,6 +244,7 @@ describe('training feedback routes', () => {
     expect(getResponse.status).toBe(400)
     expect(postResponse.status).toBe(400)
     expect(mockTransaction).not.toHaveBeenCalled()
+    expect(modelFetch).not.toHaveBeenCalled()
   })
 
   it('rejects roles outside the trainee journey and faculty reviewer set', async () => {
@@ -206,10 +262,11 @@ describe('training feedback routes', () => {
       })
     }
     expect(mockTransaction).not.toHaveBeenCalled()
+    expect(modelFetch).not.toHaveBeenCalled()
     expect(db.feedback).toHaveLength(0)
   })
 
-  it('POST stores deterministic feedback citing persisted trainee turns and writes audit + journey event', async () => {
+  it('POST calls the model, validates citations, computes weighted scores server-side, and writes row + provenance + audit + journey event', async () => {
     db.setEventsTableExists(true)
 
     const response = await invokePost()
@@ -228,6 +285,7 @@ describe('training feedback routes', () => {
         weightedScore: number
         citedTurnIds: string[]
       }>
+      overallScore: number
       citedTurnIds: string[]
       comments: string
       createdAt: string
@@ -236,6 +294,8 @@ describe('training feedback routes', () => {
 
     expect(response.status).toBe(201)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(modelFetch).toHaveBeenCalledTimes(1)
+    expect(modelFetch.mock.calls[0]?.[0]).toBe(TRAINING_MODEL_ENDPOINT)
     expect(body.id).toMatch(UUID_V8)
     expect(body.sessionId).toBe(SESSION_ID)
     expect(body.authorRole).toBe('system')
@@ -250,9 +310,15 @@ describe('training feedback routes', () => {
     expect(body.dimensions.map((dimension) => dimension.score)).toEqual([
       3, 3, 2,
     ])
+    expect(body.dimensions.map((dimension) => dimension.weightedScore)).toEqual(
+      [0.2625, 0.2625, 0.15],
+    )
+    expect(body.overallScore).toBe(67.5)
     expect(body.citedTurnIds).toEqual([TRAINEE_TURN_0, TRAINEE_TURN_1])
     expect(body.citedTurnIds).not.toContain(CLIENT_TURN_0)
     expect(body.citedTurnIds).not.toContain(CLIENT_TURN_1)
+    expect(body.comments).toContain('Model feedback citing persisted turns.')
+    expect(body.comments).toContain('67.5/100')
     expect(body.comments).toContain('not clinical care')
     expect(body.idempotentReplay).toBe(false)
     expect(new Date(body.createdAt).toISOString()).toBe(body.createdAt)
@@ -266,6 +332,17 @@ describe('training feedback routes', () => {
       transcript_revision_hash: body.transcriptRevisionHash,
       rubric_version: '2026.12.1',
       cited_turn_ids: [TRAINEE_TURN_0, TRAINEE_TURN_1],
+    })
+
+    expect(db.provenance).toHaveLength(1)
+    expect(db.provenance[0]).toMatchObject({
+      session_id: SESSION_ID,
+      workspace_id: WORKSPACE_ID,
+      kind: 'rubric',
+      message_id: null,
+      feedback_id: body.id,
+      model: 'training-double',
+      attempts: 1,
     })
 
     expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
@@ -317,9 +394,10 @@ describe('training feedback routes', () => {
 
     expect(response.status).toBe(201)
     expect(db.feedback).toHaveLength(1)
+    expect(db.provenance).toHaveLength(1)
   })
 
-  it('repeating POST for the same transcript revision returns the same row without duplicates', async () => {
+  it('repeating POST for the same transcript revision returns the stored row without calling the model', async () => {
     db.setEventsTableExists(true)
 
     const firstResponse = await invokePost()
@@ -329,6 +407,8 @@ describe('training feedback routes', () => {
       dimensions: unknown
       idempotentReplay: boolean
     }
+    expect(modelFetch).toHaveBeenCalledTimes(1)
+
     const secondResponse = await invokePost()
     const second = (await secondResponse.json()) as {
       id: string
@@ -344,7 +424,9 @@ describe('training feedback routes', () => {
     expect(second.dimensions).toEqual(first.dimensions)
     expect(first.idempotentReplay).toBe(false)
     expect(second.idempotentReplay).toBe(true)
+    expect(modelFetch).toHaveBeenCalledTimes(1)
     expect(db.feedback).toHaveLength(1)
+    expect(db.provenance).toHaveLength(1)
     expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
     expect(db.events).toHaveLength(1)
   })
@@ -378,6 +460,7 @@ describe('training feedback routes', () => {
     for (const arrange of cases) {
       db.messages.length = 0
       db.feedback.length = 0
+      db.provenance.length = 0
       db.events.length = 0
       vi.clearAllMocks()
       arrange()
@@ -391,7 +474,9 @@ describe('training feedback routes', () => {
         code: 'coaching-transcript-one-sided',
       })
       expect(db.feedback).toHaveLength(0)
+      expect(db.provenance).toHaveLength(0)
       expect(db.events).toHaveLength(0)
+      expect(modelFetch).not.toHaveBeenCalled()
       expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
     }
   })
@@ -407,11 +492,122 @@ describe('training feedback routes', () => {
       error: 'Scenario not found',
       code: 'scenario-not-found',
     })
+    expect(modelFetch).not.toHaveBeenCalled()
     expect(db.feedback).toHaveLength(0)
     expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
   })
 
-  it('GET returns stored rows without creating or recomputing feedback', async () => {
+  it('rejects model citations to client turns or invented ids with 502 RUBRIC_INVALID and stores nothing', async () => {
+    const invalidCitations: string[][] = [
+      [CLIENT_TURN_0],
+      ['invented-turn-id'],
+      [CLIENT_TURN_1, TRAINEE_TURN_0],
+    ]
+
+    for (const citedTurnIds of invalidCitations) {
+      db.feedback.length = 0
+      db.provenance.length = 0
+      db.events.length = 0
+      vi.clearAllMocks()
+      modelFetch = createTrainingModelFetch(
+        rubricModelOutput({
+          dimensions: [
+            {
+              id: 'open_questions',
+              score: 3,
+              matchedIndicators: ['what'],
+              citedTurnIds,
+            },
+            {
+              id: 'reflection',
+              score: 3,
+              matchedIndicators: ['sounds like'],
+              citedTurnIds: [TRAINEE_TURN_0],
+            },
+            {
+              id: 'collaboration',
+              score: 2,
+              matchedIndicators: ['next step'],
+              citedTurnIds: [TRAINEE_TURN_1],
+            },
+          ],
+        }),
+      )
+      vi.stubGlobal('fetch', modelFetch)
+
+      const response = await invokePost()
+
+      expect(response.status).toBe(502)
+      expect(response.headers.get('Retry-After')).toBeNull()
+      expect(await response.json()).toEqual({
+        error: 'Training model response was invalid',
+        code: 'RUBRIC_INVALID',
+      })
+      expect(modelFetch).toHaveBeenCalledTimes(1)
+      expect(db.feedback).toHaveLength(0)
+      expect(db.provenance).toHaveLength(0)
+      expect(db.events).toHaveLength(0)
+      expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
+    }
+  })
+
+  it('maps malformed model output to 502 RUBRIC_INVALID without persisting a row', async () => {
+    modelFetch = createTrainingModelFetch('not-json')
+    vi.stubGlobal('fetch', modelFetch)
+
+    const response = await invokePost()
+
+    expect(response.status).toBe(502)
+    expect(response.headers.get('Retry-After')).toBeNull()
+    expect(await response.json()).toEqual({
+      error: 'Training model response was invalid',
+      code: 'RUBRIC_INVALID',
+    })
+    expect(modelFetch).toHaveBeenCalledTimes(1)
+    expect(db.feedback).toHaveLength(0)
+    expect(db.provenance).toHaveLength(0)
+    expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
+  })
+
+  it('maps an unconfigured model to 503 LLM_NOT_CONFIGURED without calling the model', async () => {
+    clearTrainingModelEnv()
+
+    const response = await invokePost()
+
+    expect(response.status).toBe(503)
+    expect(response.headers.get('Retry-After')).toBeNull()
+    expect(await response.json()).toEqual({
+      error: 'Training model is not configured',
+      code: 'LLM_NOT_CONFIGURED',
+    })
+    expect(modelFetch).not.toHaveBeenCalled()
+    expect(db.feedback).toHaveLength(0)
+    expect(db.provenance).toHaveLength(0)
+    expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
+  })
+
+  it('maps an upstream model failure to 503 CLIENT_REPLY_UNAVAILABLE with Retry-After and no row', async () => {
+    modelFetch = vi.fn(
+      async () => new Response('upstream down', { status: 503 }),
+    )
+    vi.stubGlobal('fetch', modelFetch)
+
+    const response = await invokePost()
+
+    expect(response.status).toBe(503)
+    expect(response.headers.get('Retry-After')).toBe('1')
+    expect(await response.json()).toEqual({
+      error: 'Training feedback temporarily unavailable',
+      code: 'CLIENT_REPLY_UNAVAILABLE',
+    })
+    expect(modelFetch).toHaveBeenCalledTimes(2)
+    expect(db.feedback).toHaveLength(0)
+    expect(db.provenance).toHaveLength(0)
+    expect(db.events).toHaveLength(0)
+    expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
+  })
+
+  it('GET returns stored rows without creating, recomputing, or calling the model', async () => {
     const systemRow = db.seedFeedback({
       id: 'f1f1f1f1-1111-4111-8111-111111111111',
       session_id: SESSION_ID,
@@ -447,6 +643,7 @@ describe('training feedback routes', () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
+    expect(modelFetch).not.toHaveBeenCalled()
     expect(body.sessionId).toBe(SESSION_ID)
     expect(body.count).toBe(2)
     expect(body.latest.id).toBe(facultyRow.id)
@@ -488,6 +685,7 @@ describe('training feedback routes', () => {
     }
 
     expect(getResponse.status).toBe(200)
+    expect(modelFetch).toHaveBeenCalledTimes(1)
     expect(body.count).toBe(1)
     expect(body.latest.id).toBe(posted.id)
     expect(body.latest.transcriptRevisionHash).toBe(
@@ -507,6 +705,7 @@ describe('training feedback routes', () => {
 
     expect(nonOwnerGet.status).toBe(404)
     expect(nonOwnerPost.status).toBe(404)
+    expect(modelFetch).not.toHaveBeenCalled()
     expect(db.feedback).toHaveLength(0)
 
     actorWorkspace = OTHER_WORKSPACE_ID
@@ -515,6 +714,7 @@ describe('training feedback routes', () => {
 
     expect(foreignGet.status).toBe(404)
     expect(foreignPost.status).toBe(404)
+    expect(modelFetch).not.toHaveBeenCalled()
     expect(db.feedback).toHaveLength(0)
     expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
   })
@@ -534,6 +734,7 @@ describe('training feedback routes', () => {
 
     expect(postResponse.status).toBe(201)
     expect(getResponse.status).toBe(200)
+    expect(modelFetch).toHaveBeenCalledTimes(1)
     expect(body.count).toBe(1)
     expect(body.latest.id).toBe(posted.id)
     expect(mockWriteAuditEventStrict).toHaveBeenCalledWith(
@@ -563,5 +764,6 @@ describe('training feedback routes', () => {
     })
     expect(getResponse.status).toBe(503)
     expect(getResponse.headers.get('Retry-After')).toBe('1')
+    expect(modelFetch).not.toHaveBeenCalled()
   })
 })

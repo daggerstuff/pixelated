@@ -92,6 +92,39 @@ describe.skipIf(!sqlTestEnabled)(
       [foreignSub, foreignFacultyId],
     ])
 
+    const modelOutput = JSON.stringify({
+      dimensions: [
+        {
+          id: 'open_questions',
+          score: 3,
+          matchedIndicators: ['what', 'how', 'tell me'],
+          citedTurnIds: [traineeTurn0],
+        },
+        {
+          id: 'reflection',
+          score: 3,
+          matchedIndicators: ['sounds like', 'you feel', 'you notice'],
+          citedTurnIds: [traineeTurn0, traineeTurn1],
+        },
+        {
+          id: 'collaboration',
+          score: 2,
+          matchedIndicators: ['what would help', 'next step'],
+          citedTurnIds: [traineeTurn1],
+        },
+      ],
+      comments: 'Live fixture feedback cites persisted trainee turns.',
+    })
+    const modelFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: modelOutput } }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    )
+
     const asUser = (sub: string | null) => {
       mockGetSession.mockResolvedValue(
         sub ? { user: { id: sub, role: 'trainee' } } : null,
@@ -184,9 +217,15 @@ describe.skipIf(!sqlTestEnabled)(
           identities.get(principal?.id ?? '') ?? null,
       )
       asUser(ownerSub)
+      vi.stubEnv('TRAINING_LLM_BASE_URL', 'http://127.0.0.1:18736/v1')
+      vi.stubEnv('TRAINING_LLM_API_KEY', 'fixture-key')
+      vi.stubEnv('TRAINING_LLM_MODEL', 'training-double')
+      vi.stubGlobal('fetch', modelFetch)
     })
 
     afterAll(async () => {
+      vi.unstubAllEnvs()
+      vi.unstubAllGlobals()
       await query(`DELETE FROM audit_logs WHERE workspace_id = $1`, [
         workspaceId,
       ]).catch(() => undefined)
@@ -220,6 +259,7 @@ describe.skipIf(!sqlTestEnabled)(
       }
 
       expect(firstResponse.status).toBe(201)
+      expect(modelFetch).toHaveBeenCalledTimes(1)
       expect(first.id).toMatch(UUID_V8)
       expect(first.sessionId).toBe(sessionId)
       expect(first.authorRole).toBe('system')
@@ -233,10 +273,7 @@ describe.skipIf(!sqlTestEnabled)(
       expect(first.dimensions.map((dimension) => dimension.score)).toEqual([
         3, 3, 2,
       ])
-      expect(first.citedTurnIds.length).toBeGreaterThan(0)
-      for (const cited of first.citedTurnIds) {
-        expect([traineeTurn0, traineeTurn1]).toContain(cited)
-      }
+      expect(first.citedTurnIds).toEqual([traineeTurn0, traineeTurn1])
       expect(first.citedTurnIds).not.toContain(clientTurn0)
       expect(first.citedTurnIds).not.toContain(clientTurn1)
       expect(first.idempotentReplay).toBe(false)
@@ -292,6 +329,27 @@ describe.skipIf(!sqlTestEnabled)(
         'What happens when you try to speak',
       )
 
+      const provenance = await query<{
+        kind: string
+        message_id: string | null
+        feedback_id: string | null
+        model: string
+        attempts: number
+      }>(
+        `SELECT kind, message_id, feedback_id, model, attempts
+           FROM training_generation_provenance
+          WHERE feedback_id = $1`,
+        [first.id],
+      )
+      expect(provenance.rows).toHaveLength(1)
+      expect(provenance.rows[0]).toMatchObject({
+        kind: 'rubric',
+        message_id: null,
+        feedback_id: first.id,
+        model: 'training-double',
+        attempts: 1,
+      })
+
       const events = await query<{
         event_type: string
         actor_user_id: string
@@ -321,6 +379,7 @@ describe.skipIf(!sqlTestEnabled)(
       expect(replay.transcriptRevisionHash).toBe(first.transcriptRevisionHash)
       expect(replay.dimensions).toEqual(first.dimensions)
       expect(replay.idempotentReplay).toBe(true)
+      expect(modelFetch).toHaveBeenCalledTimes(1)
 
       const counts = await query<{
         feedback: string

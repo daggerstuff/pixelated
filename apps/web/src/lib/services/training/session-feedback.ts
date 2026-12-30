@@ -1,9 +1,12 @@
 /**
- * Stored deterministic rubric feedback for training sessions.
+ * Stored model-backed rubric feedback for training sessions.
  *
- * POST evaluates a two-sided transcript once and persists one system feedback
- * row per transcript revision. Replays and reloads read the stored row; the
- * rubric engine is never re-run for an already-stored revision.
+ * POST calls the configured training model for dimension scores and citations
+ * outside any database row lock, validates the model output and citations
+ * against persisted trainee turns, computes weighted/overall scores and the
+ * feedback id server-side, and persists one system feedback row per transcript
+ * revision with provenance, audit, and journey event rows. Replays and reloads
+ * read the stored row without calling the model.
  */
 import { writeAuditEventStrict } from '@/lib/audit/postgres'
 import { getSession } from '@/lib/auth/session'
@@ -12,6 +15,7 @@ import {
   isFacultyReviewer,
 } from '@/lib/auth/training-roles'
 import { isDatabaseUnavailableError, query, transaction } from '@/lib/db'
+import { writeGenerationProvenance } from '@/lib/services/training/generation-provenance'
 import {
   journeyEventsTableExists,
   writeJourneyEventStrict,
@@ -29,8 +33,23 @@ import {
   toIsoTimestamp,
   type TrainingActor,
 } from '@/lib/services/training/session-http'
-import { loadScenarioCatalog, selectScenario } from '@/lib/training/catalog'
-import { evaluateRubric } from '@/lib/training/rubric'
+import {
+  loadScenarioCatalog,
+  selectScenario,
+  type ApprovedScenario,
+} from '@/lib/training/catalog'
+import {
+  generateRubricEvaluation,
+  TrainingModelError,
+  type TrainingModelErrorCode,
+} from '@/lib/training/model-client'
+import {
+  buildRubricEvaluation,
+  RubricInvalidError,
+  TRANSCRIPT_ONE_SIDED_CODE,
+  transcriptRevisionHash,
+  type TranscriptTurnLike,
+} from '@/lib/training/rubric'
 
 const FEEDBACK_COLUMNS = `id, session_id, author_role, author_user_id,
        transcript_revision_hash, rubric_version, dimensions, cited_turn_ids,
@@ -78,6 +97,13 @@ VALUES ($1, $2, 'system', NULL, $3, $4, $5::jsonb, $6::uuid[], $7)
 ON CONFLICT DO NOTHING
 RETURNING ${FEEDBACK_COLUMNS}`
 
+const MODEL_ERROR_MESSAGES: Readonly<Record<TrainingModelErrorCode, string>> = {
+  LLM_NOT_CONFIGURED: 'Training model is not configured',
+  CLIENT_REPLY_UNAVAILABLE: 'Training feedback temporarily unavailable',
+  CLIENT_REPLY_INVALID: 'Training model response was invalid',
+  RUBRIC_INVALID: 'Training model response was invalid',
+}
+
 type FeedbackSessionRow = {
   id: string
   therapist_id: string
@@ -108,14 +134,16 @@ type FeedbackRow = {
   created_at: Date
 }
 
-type FeedbackOutcome =
+type FeedbackClaimOutcome =
   | { readonly status: 'not-found' }
   | { readonly status: 'one-sided' }
   | { readonly status: 'scenario-not-found' }
+  | { readonly status: 'replay'; readonly row: FeedbackRow }
   | {
-      readonly status: 'ok'
-      readonly row: FeedbackRow
-      readonly created: boolean
+      readonly status: 'generate'
+      readonly scenario: ApprovedScenario
+      readonly rubricVersion: string
+      readonly turns: readonly TranscriptTurnLike[]
     }
 
 const isUndefinedTableError = (error: unknown): boolean =>
@@ -130,6 +158,32 @@ const canAccessSession = (
 const canUseFeedback = (actor: TrainingActor): boolean =>
   canUseTraineeJourney(actor.role) || isFacultyReviewer(actor.role)
 
+const overallScoreFromDimensions = (dimensions: unknown): number => {
+  if (!Array.isArray(dimensions)) return 0
+  let weightedSum = 0
+  for (const dimension of dimensions) {
+    if (typeof dimension !== 'object' || dimension === null) continue
+    const record = dimension as Record<string, unknown>
+    const weightedScore = record['weightedScore']
+    if (typeof weightedScore === 'number' && Number.isFinite(weightedScore)) {
+      weightedSum += weightedScore
+      continue
+    }
+    const score = record['score']
+    const maxScore = record['maxScore']
+    const weight = record['weight']
+    if (
+      typeof score === 'number' &&
+      typeof maxScore === 'number' &&
+      typeof weight === 'number' &&
+      maxScore > 0
+    ) {
+      weightedSum += (score / maxScore) * weight
+    }
+  }
+  return Math.round(weightedSum * 1000) / 10
+}
+
 const toFeedbackJson = (row: FeedbackRow) => ({
   id: row.id,
   sessionId: row.session_id,
@@ -138,6 +192,7 @@ const toFeedbackJson = (row: FeedbackRow) => ({
   transcriptRevisionHash: row.transcript_revision_hash,
   rubricVersion: row.rubric_version,
   dimensions: row.dimensions,
+  overallScore: overallScoreFromDimensions(row.dimensions),
   citedTurnIds: row.cited_turn_ids ?? [],
   comments: row.comments ?? null,
   createdAt: toIsoTimestamp(row.created_at),
@@ -255,7 +310,10 @@ const generateTrainingFeedback = async (
     }
 
     const catalog = loadScenarioCatalog()
-    const outcome = await transaction<FeedbackOutcome>(async (client) => {
+    // Transaction A locks the session only long enough to claim the revision
+    // and release the lock before any model call. A stored revision returns
+    // here without touching the model.
+    const claim = await transaction<FeedbackClaimOutcome>(async (client) => {
       const owned = await client.query<FeedbackSessionRow>(
         SELECT_OWNED_SESSION_SQL,
         [sessionId, actor.workspaceId],
@@ -273,31 +331,83 @@ const generateTrainingFeedback = async (
         return { status: 'one-sided' }
       }
 
+      const turns = messages.rows.map((row) => ({
+        id: row.id,
+        content: row.content,
+        authorRole: row.author_role,
+      }))
+      const revisionHash = await transcriptRevisionHash(turns)
+      const existing = await client.query<FeedbackRow>(
+        SELECT_SYSTEM_FEEDBACK_BY_REVISION_SQL,
+        [sessionId, revisionHash],
+      )
+      const existingRow = existing.rows[0]
+      if (existingRow) {
+        return { status: 'replay', row: existingRow }
+      }
+
       const scenario = selectScenario(catalog, sessionRow.scenario_id)
       if (catalog.status !== 'approved' || !scenario) {
         return { status: 'scenario-not-found' }
       }
 
-      const evaluation = await evaluateRubric({
-        sessionId,
-        rubric: scenario.rubric,
+      return {
+        status: 'generate',
+        scenario,
         rubricVersion: catalog.approval.rubricVersion,
-        turns: messages.rows.map((row) => ({
-          id: row.id,
-          content: row.content,
-          authorRole: row.author_role,
-        })),
-      })
-
-      const existing = await client.query<FeedbackRow>(
-        SELECT_SYSTEM_FEEDBACK_BY_REVISION_SQL,
-        [sessionId, evaluation.transcriptRevisionHash],
-      )
-      const existingRow = existing.rows[0]
-      if (existingRow) {
-        return { status: 'ok', row: existingRow, created: false }
+        turns,
       }
+    })
 
+    if (claim.status === 'not-found') {
+      return jsonResponse({ error: 'Training session not found' }, 404)
+    }
+    if (claim.status === 'one-sided') {
+      return jsonResponse(
+        {
+          error: 'Transcript needs both trainee and client turns',
+          code: TRANSCRIPT_ONE_SIDED_CODE,
+        },
+        409,
+      )
+    }
+    if (claim.status === 'scenario-not-found') {
+      return jsonResponse(
+        { error: 'Scenario not found', code: 'scenario-not-found' },
+        404,
+      )
+    }
+    if (claim.status === 'replay') {
+      return jsonResponse(
+        { ...toFeedbackJson(claim.row), idempotentReplay: true },
+        200,
+        { 'Cache-Control': 'no-store' },
+      )
+    }
+
+    // The model call runs outside any transaction or row lock.
+    const generation = await generateRubricEvaluation({
+      sessionId,
+      rubricVersion: claim.rubricVersion,
+      turns: claim.turns,
+      rubric: claim.scenario.rubric,
+    })
+    const evaluation = await buildRubricEvaluation({
+      sessionId,
+      rubric: claim.scenario.rubric,
+      rubricVersion: claim.rubricVersion,
+      turns: claim.turns,
+      modelDimensions: generation.dimensions,
+      modelComments: generation.comments,
+    })
+
+    // Transaction B persists the validated row, provenance, audit, and
+    // journey event atomically. On a model or validation failure this never
+    // runs, so no fabricated feedback row is written.
+    const persisted = await transaction<{
+      readonly row: FeedbackRow
+      readonly created: boolean
+    }>(async (client) => {
       const inserted = await client.query<FeedbackRow>(INSERT_FEEDBACK_SQL, [
         evaluation.feedbackId,
         sessionId,
@@ -307,86 +417,104 @@ const generateTrainingFeedback = async (
         evaluation.citedTurnIds,
         evaluation.comments,
       ])
-      const insertedRow = inserted.rows[0]
-      if (!insertedRow) {
+      let row = inserted.rows[0]
+      const created = row !== undefined
+      if (!row) {
         const replay = await client.query<FeedbackRow>(
           SELECT_SYSTEM_FEEDBACK_BY_REVISION_SQL,
           [sessionId, evaluation.transcriptRevisionHash],
         )
-        const replayRow = replay.rows[0]
-        if (!replayRow) {
+        row = replay.rows[0]
+        if (!row) {
           throw new Error('Feedback replay could not be resolved')
         }
-        return { status: 'ok', row: replayRow, created: false }
       }
 
-      await writeAuditEventStrict(
-        {
-          action: 'TRAINING_FEEDBACK_GENERATED',
-          userId: actor.userId,
+      if (created) {
+        await writeGenerationProvenance(client, {
+          kind: 'rubric',
+          sessionId,
           workspaceId: actor.workspaceId,
-          severity: 'LOW',
-          resourceType: 'training_session',
-          resourceId: sessionId,
-          status: 'success',
-          metadata: {
-            sessionId,
-            feedbackId: insertedRow.id,
-            scenarioId: scenario.id,
-            rubricVersion: insertedRow.rubric_version,
-            turnIds: evaluation.citedTurnIds,
-          },
-        },
-        client,
-      )
-      if (await journeyEventsTableExists(client)) {
-        await writeJourneyEventStrict(
+          feedbackId: row.id,
+          model: generation.model,
+          attempts: generation.attempts,
+        })
+        await writeAuditEventStrict(
           {
-            eventType: 'TRAINING_FEEDBACK_GENERATED',
-            sessionId,
+            action: 'TRAINING_FEEDBACK_GENERATED',
+            userId: actor.userId,
             workspaceId: actor.workspaceId,
-            actorUserId: actor.userId,
-            messageId: insertedRow.id,
+            severity: 'LOW',
+            resourceType: 'training_session',
+            resourceId: sessionId,
+            status: 'success',
             metadata: {
-              feedbackId: insertedRow.id,
-              rubricVersion: insertedRow.rubric_version,
+              sessionId,
+              feedbackId: row.id,
+              scenarioId: claim.scenario.id,
+              rubricVersion: row.rubric_version,
+              turnIds: evaluation.citedTurnIds,
             },
           },
           client,
         )
+        if (await journeyEventsTableExists(client)) {
+          await writeJourneyEventStrict(
+            {
+              eventType: 'TRAINING_FEEDBACK_GENERATED',
+              sessionId,
+              workspaceId: actor.workspaceId,
+              actorUserId: actor.userId,
+              messageId: row.id,
+              metadata: {
+                feedbackId: row.id,
+                rubricVersion: row.rubric_version,
+              },
+            },
+            client,
+          )
+        }
       }
 
-      return { status: 'ok', row: insertedRow, created: true }
+      return { row, created }
     })
-
-    if (outcome.status === 'not-found') {
-      return jsonResponse({ error: 'Training session not found' }, 404)
-    }
-    if (outcome.status === 'one-sided') {
-      return jsonResponse(
-        {
-          error: 'Transcript needs both trainee and client turns',
-          code: 'coaching-transcript-one-sided',
-        },
-        409,
-      )
-    }
-    if (outcome.status === 'scenario-not-found') {
-      return jsonResponse(
-        { error: 'Scenario not found', code: 'scenario-not-found' },
-        404,
-      )
-    }
 
     return jsonResponse(
       {
-        ...toFeedbackJson(outcome.row),
-        idempotentReplay: !outcome.created,
+        ...toFeedbackJson(persisted.row),
+        idempotentReplay: !persisted.created,
       },
-      outcome.created ? 201 : 200,
+      persisted.created ? 201 : 200,
       { 'Cache-Control': 'no-store' },
     )
   } catch (error: unknown) {
+    if (error instanceof TrainingModelError) {
+      // The code is safe to log; prompt text, model output, and credentials
+      // never enter the log line.
+      console.error(`Training feedback generation failed (${error.code})`)
+      const headers: Record<string, string> = {}
+      if (error.retryAfterSeconds) {
+        headers['Retry-After'] = error.retryAfterSeconds
+      }
+      return jsonResponse(
+        {
+          error: MODEL_ERROR_MESSAGES[error.code],
+          code: error.code,
+        },
+        error.status,
+        headers,
+      )
+    }
+    if (error instanceof RubricInvalidError) {
+      console.error(`Training feedback validation failed (${error.code})`)
+      return jsonResponse(
+        {
+          error: MODEL_ERROR_MESSAGES.RUBRIC_INVALID,
+          code: error.code,
+        },
+        502,
+      )
+    }
     if (isDatabaseUnavailableError(error)) {
       console.error('Training feedback database unavailable')
       return unavailableResponse()
