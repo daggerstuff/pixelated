@@ -306,7 +306,7 @@ test.describe('API Endpoints Test Suite', () => {
   })
 
   test.describe('Analytics API', () => {
-    test('GET /api/analytics/dashboard - returns 410 Gone after auth', async ({
+    test('GET /api/analytics/dashboard - returns real workspace analytics after auth', async ({
       request,
     }) => {
       const token = await apiUtils.getValidToken()
@@ -316,9 +316,12 @@ test.describe('API Endpoints Test Suite', () => {
         },
       })
 
-      expect(response.status()).toBe(410)
+      expect(response.status()).toBe(200)
       const data = await response.json()
-      expect(data.code).toBe('ANALYTICS_DASHBOARD_API_GONE')
+      expect(data).toHaveProperty('workspaceId')
+      expect(data).toHaveProperty('cohort')
+      expect(data).toHaveProperty('series')
+      expect(data).toHaveProperty('bias')
       expect(data).not.toHaveProperty('metrics')
     })
 

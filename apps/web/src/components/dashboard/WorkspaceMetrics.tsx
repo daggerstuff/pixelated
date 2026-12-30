@@ -35,11 +35,17 @@ const clinicalResponse = z.object({
       aggregate: z
         .object({
           meanValidityScore: z.number().min(0).max(1).nullable(),
-          classificationCounts: z.object({
-            accepted: count,
-            annotation_needed: count,
-            excluded: count,
-          }),
+          classificationCounts: z
+            .object({
+              accepted: count,
+              annotation_needed: count,
+              excluded: count,
+            })
+            .transform((counts) => ({
+              accepted: counts.accepted,
+              annotationNeeded: counts.annotation_needed,
+              excluded: counts.excluded,
+            })),
         })
         .nullable(),
     })
@@ -244,11 +250,11 @@ export function WorkspaceClinicalValidity() {
     if (aggregate.meanValidityScore !== null) {
       metrics.push(['Mean validity score (0–1)', aggregate.meanValidityScore])
     }
-    const { accepted, annotation_needed, excluded } =
+    const { accepted, annotationNeeded, excluded } =
       aggregate.classificationCounts
     metrics.push(
       ['Accepted', accepted],
-      ['Needs annotation', annotation_needed],
+      ['Needs annotation', annotationNeeded],
       ['Excluded', excluded],
     )
   }

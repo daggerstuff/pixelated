@@ -45,6 +45,14 @@ import {
 } from './backup-config.mjs'
 import { decryptBackupPayload, sha256Hex } from './crypto.mjs'
 import { createStorageAdapter } from './storage.mjs'
+import { isAuth0RecoveryConfigured, runAuth0Probe } from './recovery-auth0.mjs'
+import { RecoveryJobError, truncateMessage } from './recovery-common.mjs'
+import {
+  checksumMatches,
+  collectDatabaseChecks,
+  createScratchDatabase,
+  dropScratchDatabase,
+} from './recovery-database.mjs'
 
 const { Client } = pg
 
@@ -59,18 +67,7 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SAFE_IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
 const MAX_IDENTIFIER_LENGTH = 63
-const MAX_ERROR_MESSAGE_LENGTH = 500
 const PG_RESTORE_TIMEOUT_MS = 120_000
-const AUTH0_PROBE_TIMEOUT_MS = 10_000
-const KEY_TABLES = ['workspaces', 'users', 'backup_runs']
-
-class RecoveryJobError extends Error {
-  constructor(code, message) {
-    super(message)
-    this.name = 'RecoveryJobError'
-    this.code = code
-  }
-}
 
 function failClosed(code, missing) {
   process.stderr.write(`${JSON.stringify({ code, missing })}\n`)
@@ -79,13 +76,6 @@ function failClosed(code, missing) {
 
 function emitJson(payload) {
   process.stdout.write(`${JSON.stringify(payload)}\n`)
-}
-
-function truncateMessage(value) {
-  const message = typeof value === 'string' ? value : String(value ?? '')
-  return message.length > MAX_ERROR_MESSAGE_LENGTH
-    ? `${message.slice(0, MAX_ERROR_MESSAGE_LENGTH)}...`
-    : message
 }
 
 function parseArgs(argv) {
@@ -118,14 +108,6 @@ function parseArgs(argv) {
     failClosed('RECOVERY_TEST_INVALID_ARGUMENT', ['--backup-run-id'])
   }
   return { runId, backupRunId }
-}
-
-function isAuth0RecoveryConfigured(env) {
-  return (
-    (env.AUTH0_RECOVERY_DOMAIN ?? '').trim().length > 0 &&
-    (env.AUTH0_RECOVERY_CLIENT_ID ?? '').trim().length > 0 &&
-    (env.AUTH0_RECOVERY_CLIENT_SECRET ?? '').trim().length > 0
-  )
 }
 
 function assertSafeScratchName(name) {
@@ -226,213 +208,6 @@ async function recordRunResult(client, runId, status, checks, errorCode, errorMe
       errorMessage ? truncateMessage(errorMessage) : null,
     ],
   )
-}
-
-function checksumMatches(expected, actual) {
-  if (typeof expected !== 'string') return false
-  const normalized = expected.trim().toLowerCase()
-  if (normalized.length !== actual.length) return false
-  let mismatch = 0
-  for (let index = 0; index < actual.length; index += 1) {
-    mismatch |= normalized.charCodeAt(index) ^ actual.charCodeAt(index)
-  }
-  return mismatch === 0
-}
-
-async function selectBackupRun(client, workspaceId, backupRunId) {
-  if (backupRunId) {
-    const result = await client.query(
-      `SELECT ${BACKUP_COLUMNS}
-         FROM backup_runs
-        WHERE id = $1 AND workspace_id = $2`,
-      [backupRunId, workspaceId],
-    )
-    return result.rows[0] ?? null
-  }
-  const result = await client.query(
-    `SELECT ${BACKUP_COLUMNS}
-       FROM backup_runs
-      WHERE workspace_id = $1
-        AND storage_key IS NOT NULL
-        AND sha256 IS NOT NULL
-        AND status IN ('succeeded', 'verified')
-      ORDER BY created_at DESC, id DESC
-      LIMIT 1`,
-    [workspaceId],
-  )
-  return result.rows[0] ?? null
-}
-
-function runPgRestore(dbConfig, scratchDatabase, dumpPath) {
-  const result = spawnSync(
-    'pg_restore',
-    [
-      '--no-owner',
-      '--no-privileges',
-      '--exit-on-error',
-      '--dbname',
-      scratchDatabase,
-      dumpPath,
-    ],
-    {
-      env: buildPgClientEnv(
-        { ...dbConfig, database: scratchDatabase },
-        sanitizedChildBaseEnv(),
-      ),
-      encoding: 'utf8',
-      timeout: PG_RESTORE_TIMEOUT_MS,
-    },
-  )
-  if (result.error) {
-    return { succeeded: false, detail: 'pg_restore could not be executed' }
-  }
-  if (result.status !== 0) {
-    return {
-      succeeded: false,
-      detail: truncateMessage(
-        result.stderr || `pg_restore exited with status ${result.status}`,
-      ),
-    }
-  }
-  return { succeeded: true, detail: null }
-}
-
-async function countSchemaMigrations(client) {
-  try {
-    const result = await client.query(
-      'SELECT COUNT(*)::int AS count FROM schema_migrations',
-    )
-    const count = Number(result.rows[0]?.count)
-    return Number.isFinite(count) ? count : null
-  } catch {
-    return null
-  }
-}
-
-async function countPublicTables(client) {
-  try {
-    const result = await client.query(
-      `SELECT COUNT(*)::int AS count
-         FROM information_schema.tables
-        WHERE table_schema = 'public'
-          AND table_type = 'BASE TABLE'`,
-    )
-    const count = Number(result.rows[0]?.count)
-    return Number.isFinite(count) ? count : null
-  } catch {
-    return null
-  }
-}
-
-async function tableRowCount(client, table) {
-  try {
-    const exists = await client.query(
-      'SELECT to_regclass($1) AS relation',
-      [`public.${table}`],
-    )
-    if (!exists.rows[0]?.relation) return null
-    const result = await client.query(
-      `SELECT COUNT(*)::int AS count FROM "${table}"`,
-    )
-    const count = Number(result.rows[0]?.count)
-    return Number.isFinite(count) ? count : null
-  } catch {
-    return null
-  }
-}
-
-async function collectDatabaseChecks(sourceClient, scratchConfig) {
-  const scratchClient = new Client(scratchConfig)
-  try {
-    await scratchClient.connect()
-  } catch (error) {
-    throw new RecoveryJobError(
-      'RECOVERY_TEST_SCRATCH_UNAVAILABLE',
-      truncateMessage(error instanceof Error ? error.message : error),
-    )
-  }
-  try {
-    const sourceMigrations = await countSchemaMigrations(sourceClient)
-    const restoredMigrations = await countSchemaMigrations(scratchClient)
-    const sourceTables = await countPublicTables(sourceClient)
-    const restoredTables = await countPublicTables(scratchClient)
-
-    const tableCounts = {}
-    let comparedTables = 0
-    let rowCountsMatch = true
-    for (const table of KEY_TABLES) {
-      const sourceRows = await tableRowCount(sourceClient, table)
-      const restoredRows = await tableRowCount(scratchClient, table)
-      if (sourceRows !== null || restoredRows !== null) {
-        tableCounts[table] = { source: sourceRows, restored: restoredRows }
-        comparedTables += 1
-        if (sourceRows !== restoredRows) rowCountsMatch = false
-      }
-    }
-    if (comparedTables === 0) rowCountsMatch = false
-
-    return {
-      schemaMigrations: {
-        source: sourceMigrations,
-        restored: restoredMigrations,
-        match:
-          sourceMigrations !== null &&
-          restoredMigrations !== null &&
-          sourceMigrations === restoredMigrations,
-      },
-      tableCount: {
-        source: sourceTables,
-        restored: restoredTables,
-        match:
-          sourceTables !== null &&
-          restoredTables !== null &&
-          sourceTables === restoredTables,
-      },
-      rowCounts: {
-        tables: tableCounts,
-        match: rowCountsMatch,
-      },
-    }
-  } finally {
-    await scratchClient.end().catch(() => {})
-  }
-}
-
-async function createScratchDatabase(client, scratchDatabase) {
-  try {
-    await client.query(`CREATE DATABASE "${scratchDatabase}"`)
-  } catch (error) {
-    throw new RecoveryJobError(
-      'RECOVERY_TEST_SCRATCH_CREATE_FAILED',
-      truncateMessage(error instanceof Error ? error.message : error),
-    )
-  }
-}
-
-async function dropScratchDatabase(client, scratchDatabase) {
-  try {
-    await client.query(`DROP DATABASE IF EXISTS "${scratchDatabase}" WITH (FORCE)`)
-  } catch (error) {
-    return {
-      dropped: false,
-      detail: truncateMessage(error instanceof Error ? error.message : error),
-    }
-  }
-  try {
-    const remaining = await client.query(
-      'SELECT 1 FROM pg_database WHERE datname = $1',
-      [scratchDatabase],
-    )
-    if (remaining.rows.length > 0) {
-      return { dropped: false, detail: 'Scratch database still exists' }
-    }
-    return { dropped: true, detail: null }
-  } catch (error) {
-    return {
-      dropped: false,
-      detail: truncateMessage(error instanceof Error ? error.message : error),
-    }
-  }
 }
 
 async function processDatabaseRun({
@@ -603,86 +378,6 @@ async function processDatabaseRun({
     backupRunId: checks.backupRunId,
     checks,
     errorCode: passed ? null : failureCode,
-  }
-}
-
-function resolveAuth0BaseUrl(domain) {
-  const trimmed = domain.trim()
-  const withScheme = /^https?:\/\//i.test(trimmed)
-    ? trimmed
-    : `https://${trimmed}`
-  return withScheme.replace(/\/+$/, '')
-}
-
-async function runAuth0Probe(env) {
-  const checks = {
-    probe: 'auth0_management',
-    ok: false,
-    tokenObtained: false,
-    clientsEndpointOk: false,
-    checkedAt: new Date().toISOString(),
-  }
-  try {
-    const baseUrl = resolveAuth0BaseUrl(env.AUTH0_RECOVERY_DOMAIN)
-    const tokenResponse = await fetch(`${baseUrl}/oauth/token`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        grant_type: 'client_credentials',
-        client_id: env.AUTH0_RECOVERY_CLIENT_ID.trim(),
-        client_secret: env.AUTH0_RECOVERY_CLIENT_SECRET.trim(),
-        audience: `${baseUrl}/api/v2/`,
-      }),
-      signal: AbortSignal.timeout(AUTH0_PROBE_TIMEOUT_MS),
-    })
-    if (!tokenResponse.ok) {
-      return {
-        checks,
-        errorCode: 'AUTH0_RECOVERY_PROBE_FAILED',
-        errorMessage: `Auth0 token endpoint returned HTTP ${tokenResponse.status}`,
-      }
-    }
-    const tokenPayload = await tokenResponse.json().catch(() => null)
-    const accessToken =
-      tokenPayload && typeof tokenPayload.access_token === 'string'
-        ? tokenPayload.access_token
-        : ''
-    if (!accessToken) {
-      return {
-        checks,
-        errorCode: 'AUTH0_RECOVERY_PROBE_FAILED',
-        errorMessage: 'Auth0 token response did not include an access token',
-      }
-    }
-    checks.tokenObtained = true
-
-    const clientsResponse = await fetch(
-      `${baseUrl}/api/v2/clients?per_page=1`,
-      {
-        headers: { authorization: `Bearer ${accessToken}` },
-        signal: AbortSignal.timeout(AUTH0_PROBE_TIMEOUT_MS),
-      },
-    )
-    if (!clientsResponse.ok) {
-      return {
-        checks,
-        errorCode: 'AUTH0_RECOVERY_PROBE_FAILED',
-        errorMessage: `Auth0 management API returned HTTP ${clientsResponse.status}`,
-      }
-    }
-    checks.clientsEndpointOk = true
-    checks.ok = true
-    return { checks, errorCode: null, errorMessage: null }
-  } catch (error) {
-    const message =
-      error instanceof Error && error.name === 'TimeoutError'
-        ? 'Auth0 management probe timed out'
-        : truncateMessage(error instanceof Error ? error.message : error)
-    return {
-      checks,
-      errorCode: 'AUTH0_RECOVERY_PROBE_FAILED',
-      errorMessage: message,
-    }
   }
 }
 
