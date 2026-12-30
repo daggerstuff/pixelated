@@ -1,0 +1,45 @@
+{
+  "stats": {
+    "total": 11,
+    "last24h": 7,
+    "last7d": 11,
+    "bySeverity": {
+      "critical": 0,
+      "high": 1,
+      "medium": 1,
+      "low": 9
+    }
+  },
+  "events": [
+    {
+      "id": "fd18ac9c-5241-47c0-8799-c4934c42acf9",
+      "action": "ANALYTICS_DASHBOARD_READ",
+      "severity": "low",
+      "type": "access"
+    },
+    {
+      "id": "88391aef-0929-4192-999d-ae62c703f439",
+      "action": "ANALYTICS_DASHBOARD_READ",
+      "severity": "low",
+      "type": "access"
+    },
+    {
+      "id": "d04deb3f-2d9d-43ae-a62e-d64a900c5827",
+      "action": "ANALYTICS_DASHBOARD_READ",
+      "severity": "low",
+      "type": "access"
+    },
+    {
+      "id": "4500b7bb-d8bb-4221-ad99-eab3a90516ac",
+      "action": "ANALYTICS_DASHBOARD_READ",
+      "severity": "low",
+      "type": "access"
+    },
+    {
+      "id": "3de07329-10f2-4a97-a06f-72c9990a22d5",
+      "action": "ANALYTICS_DASHBOARD_READ",
+      "severity": "low",
+      "type": "access"
+    }
+  ]
+}

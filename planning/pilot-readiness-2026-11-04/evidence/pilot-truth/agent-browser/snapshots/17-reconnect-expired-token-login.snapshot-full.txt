@@ -1,41 +1,41 @@
-- link "Skip to main content" [ref=e403]
+- link "Skip to main content" [ref=e369]
 - banner
-  - navigation "Primary navigation" [ref=e404]
-    - link "Pixelated Empathy" [ref=e409]
+  - navigation "Primary navigation" [ref=e370]
+    - link "Pixelated Empathy" [ref=e375]
       - StaticText "Pixelated Empathy"
-    - link "Home" [ref=e410]
-    - link "Features" [ref=e411]
-    - link "Trust" [ref=e412]
-    - link "About" [ref=e413]
-    - link "Contact" [ref=e414]
-    - button "Search (Ctrl/K)" [ref=e415]
-    - button "Toggle color theme" [ref=e416]
+    - link "Home" [ref=e376]
+    - link "Features" [ref=e377]
+    - link "Trust" [ref=e378]
+    - link "About" [ref=e379]
+    - link "Contact" [ref=e380]
+    - button "Search (Ctrl/K)" [ref=e381]
+    - button "Toggle color theme" [ref=e382]
 - main
   - sectionheader
     - StaticText "ACCOUNT"
-    - heading "Welcome back" [level=1, ref=e417]
+    - heading "Welcome back" [level=1, ref=e383]
     - paragraph
       - StaticText "Log in to continue to your therapy space."
-  - heading "Sign In" [level=2, ref=e405]
+  - heading "Sign In" [level=2, ref=e371]
   - form
     - LabelText
       - StaticText "EMAIL"
-    - textbox "EMAIL" [ref=e421]
+    - textbox "EMAIL" [ref=e387]
     - LabelText
       - StaticText "PASSWORD"
-    - textbox "PASSWORD" [ref=e422]
-    - LabelText [ref=e418] clickable [cursor:pointer]
-      - checkbox "Remember me" [checked=false, ref=e423]
+    - textbox "PASSWORD" [ref=e388]
+    - LabelText [ref=e384] clickable [cursor:pointer]
+      - checkbox "Remember me" [checked=false, ref=e389]
       - StaticText "Remember me"
-    - button "SIGN IN" [ref=e419]
+    - button "SIGN IN" [ref=e385]
       - StaticText "SIGN IN"
   - separator
-  - button "Sign in with Google" [ref=e406]
+  - button "Sign in with Google" [ref=e372]
     - StaticText "CONTINUE WITH GOOGLE"
-  - button "Forgot your password?" [ref=e407]
+  - button "Forgot your password?" [ref=e373]
   - paragraph
     - StaticText "No account yet?"
-    - link "Create one" [ref=e420]
+    - link "Create one" [ref=e386]
 - contentinfo
   - StaticText "© 2026 Pixelated Empathy · Founder-led · United States ·"
-  - link "info@pixelatedempathy.com" [ref=e408]
+  - link "info@pixelatedempathy.com" [ref=e374]

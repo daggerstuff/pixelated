@@ -1,0 +1,20 @@
+CODEX PARALLEL HANDOFF (ACKED): tracked identity fixture standalone preflight
+source=library/codex-downstream-validation.md (mission library)
+fixture=scripts/testing/coach-browser-fixture.cjs at parent commit fbdc837ff
+status=PASSED standalone HTTP smoke (preflight only at handoff)
+
+Recorded preflight facts:
+- 22 tokens resolved to unique subjects across five expected roles and eight workspaces.
+- Token and coach-bearer files were mode 0600.
+- OAuth password grant succeeded.
+- Invalid-grant rejection passed.
+- Token revocation passed.
+- Latest-trainee-turn citation from the coach double passed.
+- The preflight used fresh ephemeral ports and a disposable TLS certificate, stopped both doubles, and removed its credential files.
+
+Final proof on the merged production-grade pinned commit:
+pinned_commit=6d38f28fe5a167e071ed0ec977f566322ffd8e0e
+playwright=5 passed (1.8m), exit 0 (see playwright-e2e.txt)
+agent_browser=27 screenshots, 54 snapshots, 224 OK checks, 123 smoke checks, 0 unexpected console errors, 0 observed 410 statuses (see agent-browser/)
+db_readback=psql readback in agent-browser/db-readback.txt on the same disposable database
+note=The preflight above is fixture handoff evidence; the full Playwright/browser + DB readback now ran on the merged milestone pinned commit and supersedes the handoff's "pending" status.

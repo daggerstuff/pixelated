@@ -1,37 +1,37 @@
-- link "Skip to main content" [ref=e364]
+- link "Skip to main content" [ref=e330]
 - banner
-  - navigation "Primary navigation" [ref=e365]
-    - link "Pixelated Empathy" [ref=e367]
+  - navigation "Primary navigation" [ref=e331]
+    - link "Pixelated Empathy" [ref=e333]
       - StaticText "Pixelated Empathy"
-    - link "Home" [ref=e368]
-    - link "Features" [ref=e369]
-    - link "Trust" [ref=e370]
-    - link "About" [ref=e371]
-    - link "Contact" [ref=e372]
-    - button "Search (Ctrl/K)" [ref=e373]
-    - button "Toggle color theme" [ref=e374]
+    - link "Home" [ref=e334]
+    - link "Features" [ref=e335]
+    - link "Trust" [ref=e336]
+    - link "About" [ref=e337]
+    - link "Contact" [ref=e338]
+    - button "Search (Ctrl/K)" [ref=e339]
+    - button "Toggle color theme" [ref=e340]
 - main
   - main
     - sectionheader
-      - button "Back to Training" [ref=e378]
+      - button "Back to Training" [ref=e344]
         - image
         - StaticText "Back to Training"
-      - heading "Training Session: Jordan" [level=1, ref=e379]
+      - heading "Training Session: Jordan" [level=1, ref=e345]
       - paragraph
         - StaticText "Reserved and thoughtful, slow to warm up • Level beginner"
       - image
       - StaticText "00:00"
-      - button "Exit Session" [ref=e380]
+      - button "Exit Session" [ref=e346]
       - status
-        - StaticText "Messages save to this synthetic session with scripted client replies. Coaching analysis and supervisor alerts are not active."
+        - StaticText "Messages save to this practice session with model-generated client replies. Coaching analysis and supervisor alerts are not active."
       - StaticText "ATTEMPT 2"
-      - navigation "Attempt history" [ref=e381]
-        - link "Attempt 1" [ref=e394]
-        - link "Attempt 2" [ref=e395]
-      - button "Retry session" [ref=e382]
+      - navigation "Attempt history" [ref=e347]
+        - link "Attempt 1" [ref=e360]
+        - link "Attempt 2" [ref=e361]
+      - button "Retry session" [ref=e348]
       - status
     - complementary
-      - heading "Client Information" [level=2, ref=e383]
+      - heading "Client Information" [level=2, ref=e349]
       - LabelText
         - StaticText "Demographics"
       - paragraph
@@ -48,7 +48,7 @@
         - StaticText "Strengths"
       - StaticText "observant"
       - StaticText "articulate one-to-one"
-      - heading "Client State" [level=3, ref=e384]
+      - heading "Client State" [level=3, ref=e350]
       - StaticText "😐"
       - StaticText "neutral"
       - StaticText "Trust Level"
@@ -57,7 +57,7 @@
       - StaticText "50%"
       - StaticText "Crisis Risk"
       - StaticText "10%"
-      - heading "Nonverbal Cues" [level=3, ref=e385]
+      - heading "Nonverbal Cues" [level=3, ref=e351]
       - generic
         - StaticText "Body Language:"
         - StaticText "Neutral posture"
@@ -71,50 +71,50 @@
       - StaticText "CLIENT"
       - paragraph
         - StaticText "I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze."
-      - StaticText "2026-12-30 00:12 UTC"
+      - StaticText "2026-12-30 16:14 UTC"
       - StaticText "TRAINEE"
       - paragraph
         - StaticText "I want to understand what happened at the meeting."
-      - StaticText "2026-12-30 00:12 UTC"
+      - StaticText "2026-12-30 16:15 UTC"
       - StaticText "CLIENT"
       - paragraph
-        - StaticText "It is the moment everyone turns to look at me. I have the words in my head, but they disappear when I try to speak."
-      - StaticText "2026-12-30 00:12 UTC"
+        - StaticText "I could use a moment to think about what feels hardest."
+      - StaticText "2026-12-30 16:15 UTC"
     - LabelText
       - StaticText "Response Type:"
-    - combobox [expanded=false, ref=e375] hint="id:intervention-type": Reflection
+    - combobox [expanded=false, ref=e341] hint="id:intervention-type": Reflection
       - MenuListPopup
-        - option "Reflection" [selected, ref=e396]
-        - option "Empathy" [ref=e397]
-        - option "Open-ended Question" [ref=e398]
-        - option "Clarification" [ref=e399]
-        - option "Interpretation" [ref=e400]
-        - option "Therapeutic Confrontation" [ref=e401]
-    - textbox "Type your therapeutic response..." [ref=e376]
+        - option "Reflection" [selected, ref=e362]
+        - option "Empathy" [ref=e363]
+        - option "Open-ended Question" [ref=e364]
+        - option "Clarification" [ref=e365]
+        - option "Interpretation" [ref=e366]
+        - option "Therapeutic Confrontation" [ref=e367]
+    - textbox "Type your therapeutic response..." [ref=e342]
     - StaticText "0/1000"
     - status
       - paragraph
-        - StaticText "SYNTHETIC CLIENT REPLIES"
+        - StaticText "CLIENT REPLIES"
       - paragraph
-        - StaticText "Replies are scripted from the approved scenario: Discomfort in a team meeting."
+        - StaticText "Replies are generated by the training model for Discomfort in a team meeting."
       - paragraph
-        - StaticText "Sending a message stores your turn and the scripted client reply together. Reloading keeps both turns."
-    - button [disabled, ref=e377] hint="id:send-message"
+        - StaticText "Sending a message stores your turn and the model-generated client reply together. If the model is unavailable, no reply is saved and you can retry. Reloading keeps both turns. Training practice, not clinical care."
+    - button [disabled, ref=e343] hint="id:send-message"
       - image
     - complementary
-      - heading "Real-time Guidance" [level=2, ref=e386]
+      - heading "Real-time Guidance" [level=2, ref=e352]
       - StaticText "Rapport Building"
       - StaticText "0.0/5"
       - StaticText "Active Listening"
       - StaticText "0.0/5"
       - StaticText "Empathy"
       - StaticText "0.0/5"
-      - heading "Session status" [level=3, ref=e387]
+      - heading "Session status" [level=3, ref=e353]
       - generic
         - StaticText "Session message service is ready"
         - paragraph
           - StaticText "No status updates."
-      - heading "Session coaching" [level=3, ref=e388]
+      - heading "Session coaching" [level=3, ref=e354]
       - paragraph
         - StaticText "Coaching feedback is not yet available"
       - paragraph
@@ -123,11 +123,11 @@
         - StaticText "3messages in this transcript · 1 blockers"
       - paragraph
         - StaticText "Blocker coaching-feedback-unavailable"
-      - link "Open coaching" [ref=e389]
-      - heading "Feedback" [level=3, ref=e390]
-      - button "Request feedback" [ref=e391]
+      - link "Open coaching" [ref=e355]
+      - heading "Feedback" [level=3, ref=e356]
+      - button "Request feedback" [ref=e357]
       - generic
-        - heading "FACULTY FEEDBACK" [level=4, ref=e402]
+        - heading "FACULTY FEEDBACK" [level=4, ref=e368]
         - article
           - sectionheader
             - StaticText "Faculty feedback"
@@ -138,12 +138,12 @@
             - StaticText "CITED TURNS"
           - list
             - listitem [level=1]
-              - StaticText "d70d12dd-e835-8ebb-a8a1-7f347c427706"
+              - StaticText "8d8aab08-dadb-8636-a6e1-0e21d0654409"
           - paragraph
-            - StaticText "2026-12-30 00:12 UTC"
+            - StaticText "2026-12-30 16:15 UTC"
       - status
-      - heading "Session Notes" [level=3, ref=e392]
-      - textbox "Add your reflections and observations..." [ref=e393]
+      - heading "Session Notes" [level=3, ref=e358]
+      - textbox "Add your reflections and observations..." [ref=e359]
 - contentinfo
   - StaticText "© 2026 Pixelated Empathy · Founder-led · United States ·"
-  - link "info@pixelatedempathy.com" [ref=e366]
+  - link "info@pixelatedempathy.com" [ref=e332]

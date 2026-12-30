@@ -15,9 +15,9 @@
     - generic
       - paragraph
         - StaticText "TRAINING JOURNEY"
-      - heading "Synthetic conversation practice" [level=1, ref=e37]
+      - heading "Conversation practice" [level=1, ref=e37]
       - paragraph
-        - StaticText "Practice with three approved synthetic training scenarios. Each session stores your messages and the scenario's scripted client replies; faculty feedback appears when it is recorded."
+        - StaticText "Practice with three approved training scenarios. Each session stores your messages and the scenario's model-generated client replies; faculty feedback appears when it is recorded."
       - generic
         - heading "Training scenarios" [level=2, ref=e38]
         - paragraph
@@ -28,20 +28,20 @@
             - Legend
               - StaticText "Approved synthetic training scenarios"
             - generic
-              - LabelText [ref=e90] clickable [cursor:pointer]
-                - radio "Discomfort in a team meeting BEGINNER Practice opening a conversation with a client who finds it hard to speak up in team meetings. Jordan, age 29 · Feels uncomfortable speaking up in team meetings and worries about being judged" [checked=false, ref=e150]
+              - LabelText [ref=e76] clickable [cursor:pointer]
+                - radio "Discomfort in a team meeting BEGINNER Practice opening a conversation with a client who finds it hard to speak up in team meetings. Jordan, age 29 · Feels uncomfortable speaking up in team meetings and worries about being judged" [checked=false, ref=e112]
                 - StaticText "Discomfort in a team meeting"
                 - StaticText "BEGINNER"
                 - StaticText "Practice opening a conversation with a client who finds it hard to speak up in team meetings."
                 - StaticText "Jordan, age 29 · Feels uncomfortable speaking up in team meetings and worries about being judged"
-              - LabelText [ref=e91] clickable [cursor:pointer]
-                - radio "When a goal was missed INTERMEDIATE Practice exploring a missed goal with a client who is self-critical and worried about disappointing others. Sam, age 41 · Feels frustrated and stuck after missing a personal deadline and worries about letting others down" [checked=false, ref=e151]
+              - LabelText [ref=e77] clickable [cursor:pointer]
+                - radio "When a goal was missed INTERMEDIATE Practice exploring a missed goal with a client who is self-critical and worried about disappointing others. Sam, age 41 · Feels frustrated and stuck after missing a personal deadline and worries about letting others down" [checked=false, ref=e113]
                 - StaticText "When a goal was missed"
                 - StaticText "INTERMEDIATE"
                 - StaticText "Practice exploring a missed goal with a client who is self-critical and worried about disappointing others."
                 - StaticText "Sam, age 41 · Feels frustrated and stuck after missing a personal deadline and worries about letting others down"
-              - LabelText [ref=e92] clickable [cursor:pointer]
-                - radio "Asking for help ADVANCED Practice responding to a client who wants support but fears being a burden. Riley, age 26 · Wants to ask for help but fears being too much for other people" [checked=false, ref=e152]
+              - LabelText [ref=e78] clickable [cursor:pointer]
+                - radio "Asking for help ADVANCED Practice responding to a client who wants support but fears being a burden. Riley, age 26 · Wants to ask for help but fears being too much for other people" [checked=false, ref=e114]
                 - StaticText "Asking for help"
                 - StaticText "ADVANCED"
                 - StaticText "Practice responding to a client who wants support but fears being a burden."
@@ -53,367 +53,229 @@
       - generic
         - heading "Session history" [level=2, ref=e40]
         - paragraph
-          - StaticText "Your stored synthetic training sessions, grouped by scenario and attempt."
+          - StaticText "Your stored practice training sessions, grouped by scenario and attempt."
         - link "New session" [ref=e41]
         - generic
           - heading "Discomfort in a team meeting" [level=3, ref=e48]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:11 UTC" [ref=e93]
+              - link "Attempt 1 active · 2026-12-30 16:13 UTC" [ref=e79]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:11 UTC"
+                - StaticText "active · 2026-12-30 16:13 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e49]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:10 UTC" [ref=e94]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:10 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-30 00:10 UTC" [ref=e95]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-30 00:10 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e50]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:05 UTC" [ref=e96]
+              - link "Attempt 1 active · 2026-12-30 16:13 UTC" [ref=e80]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:05 UTC"
+                - StaticText "active · 2026-12-30 16:13 UTC"
+          - heading "Discomfort in a team meeting" [level=3, ref=e50]
+          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 16:12 UTC" [ref=e81]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 16:12 UTC"
+            - listitem [level=1]
+              - link "Attempt 2 active · 2026-12-30 16:12 UTC" [ref=e82]
+                - StaticText "Attempt 2"
+                - StaticText "active · 2026-12-30 16:12 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e51]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:05 UTC" [ref=e97]
+              - link "Attempt 1 active · 2026-12-30 16:11 UTC" [ref=e83]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:05 UTC"
+                - StaticText "active · 2026-12-30 16:11 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e52]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:05 UTC" [ref=e98]
+              - link "Attempt 1 active · 2026-12-30 16:11 UTC" [ref=e84]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:05 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-30 00:05 UTC" [ref=e99]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-30 00:05 UTC"
+                - StaticText "active · 2026-12-30 16:11 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e53]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:04 UTC" [ref=e100]
+              - link "Attempt 1 active · 2026-12-30 16:11 UTC" [ref=e85]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:04 UTC"
+                - StaticText "active · 2026-12-30 16:11 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e54]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:04 UTC" [ref=e101]
+              - link "Attempt 1 active · 2026-12-30 16:10 UTC" [ref=e86]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:04 UTC"
+                - StaticText "active · 2026-12-30 16:10 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e55]
           - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:03 UTC" [ref=e102]
+              - link "Attempt 1 active · 2026-12-30 16:10 UTC" [ref=e87]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:03 UTC"
+                - StaticText "active · 2026-12-30 16:10 UTC"
             - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-30 00:03 UTC" [ref=e103]
+              - link "Attempt 2 active · 2026-12-30 16:10 UTC" [ref=e88]
                 - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-30 00:03 UTC"
+                - StaticText "active · 2026-12-30 16:10 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e56]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:02 UTC" [ref=e104]
+              - link "Attempt 1 active · 2026-12-30 15:59 UTC" [ref=e89]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:02 UTC"
+                - StaticText "active · 2026-12-30 15:59 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e57]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:01 UTC" [ref=e105]
+              - link "Attempt 1 active · 2026-12-30 15:59 UTC" [ref=e90]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:01 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-30 00:01 UTC" [ref=e106]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-30 00:01 UTC"
+                - StaticText "active · 2026-12-30 15:59 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e58]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:00 UTC" [ref=e107]
+              - link "Attempt 1 active · 2026-12-30 15:59 UTC" [ref=e91]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:00 UTC"
+                - StaticText "active · 2026-12-30 15:59 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e59]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-30 00:00 UTC" [ref=e108]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-30 00:00 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-30 00:00 UTC" [ref=e109]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-30 00:00 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e60]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:58 UTC" [ref=e110]
+              - link "Attempt 1 active · 2026-12-30 15:58 UTC" [ref=e92]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:58 UTC"
+                - StaticText "active · 2026-12-30 15:58 UTC"
+          - heading "Discomfort in a team meeting" [level=3, ref=e60]
+          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 15:58 UTC" [ref=e93]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 15:58 UTC"
+            - listitem [level=1]
+              - link "Attempt 2 active · 2026-12-30 15:58 UTC" [ref=e94]
+                - StaticText "Attempt 2"
+                - StaticText "active · 2026-12-30 15:58 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e61]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:57 UTC" [ref=e111]
+              - link "Attempt 1 active · 2026-12-30 15:58 UTC" [ref=e95]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:57 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-29 23:58 UTC" [ref=e112]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-29 23:58 UTC"
+                - StaticText "active · 2026-12-30 15:58 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e62]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:52 UTC" [ref=e113]
+              - link "Attempt 1 active · 2026-12-30 15:57 UTC" [ref=e96]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:52 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-29 23:52 UTC" [ref=e114]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-29 23:52 UTC"
+                - StaticText "active · 2026-12-30 15:57 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e63]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:48 UTC" [ref=e115]
+              - link "Attempt 1 active · 2026-12-30 15:56 UTC" [ref=e97]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:48 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-29 23:48 UTC" [ref=e116]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-29 23:48 UTC"
+                - StaticText "active · 2026-12-30 15:56 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e64]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:42 UTC" [ref=e117]
+              - link "Attempt 1 active · 2026-12-30 15:56 UTC" [ref=e98]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:42 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-29 23:42 UTC" [ref=e118]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-29 23:42 UTC"
+                - StaticText "active · 2026-12-30 15:56 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e65]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:40 UTC" [ref=e119]
+              - link "Attempt 1 active · 2026-12-30 15:55 UTC" [ref=e99]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:40 UTC"
+                - StaticText "active · 2026-12-30 15:55 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e66]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:39 UTC" [ref=e120]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:39 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e67]
           - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:39 UTC" [ref=e121]
+              - link "Attempt 1 active · 2026-12-30 15:55 UTC" [ref=e100]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:39 UTC"
+                - StaticText "active · 2026-12-30 15:55 UTC"
             - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-29 23:39 UTC" [ref=e122]
+              - link "Attempt 2 active · 2026-12-30 15:55 UTC" [ref=e101]
                 - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-29 23:39 UTC"
+                - StaticText "active · 2026-12-30 15:55 UTC"
+          - heading "Discomfort in a team meeting" [level=3, ref=e67]
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 15:49 UTC" [ref=e102]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 15:49 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e68]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:37 UTC" [ref=e123]
+              - link "Attempt 1 active · 2026-12-30 15:49 UTC" [ref=e103]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:37 UTC"
+                - StaticText "active · 2026-12-30 15:49 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e69]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:37 UTC" [ref=e124]
+              - link "Attempt 1 active · 2026-12-30 15:46 UTC" [ref=e104]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:37 UTC"
+                - StaticText "active · 2026-12-30 15:46 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e70]
+          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
+          - list
+            - listitem [level=1]
+              - link "Attempt 1 active · 2026-12-30 15:45 UTC" [ref=e105]
+                - StaticText "Attempt 1"
+                - StaticText "active · 2026-12-30 15:45 UTC"
+          - heading "Discomfort in a team meeting" [level=3, ref=e71]
           - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:36 UTC" [ref=e125]
+              - link "Attempt 1 active · 2026-12-30 15:45 UTC" [ref=e106]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:36 UTC"
+                - StaticText "active · 2026-12-30 15:45 UTC"
             - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-29 23:37 UTC" [ref=e126]
+              - link "Attempt 2 active · 2026-12-30 15:45 UTC" [ref=e107]
                 - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-29 23:37 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e71]
+                - StaticText "active · 2026-12-30 15:45 UTC"
+          - heading "Asking for help" [level=3, ref=e72]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:32 UTC" [ref=e127]
+              - link "Attempt 1 active · 2026-12-30 15:44 UTC" [ref=e108]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:32 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e72]
+                - StaticText "active · 2026-12-30 15:44 UTC"
+          - heading "When a goal was missed" [level=3, ref=e73]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:31 UTC" [ref=e128]
+              - link "Attempt 1 active · 2026-12-30 15:44 UTC" [ref=e109]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:31 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e73]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:31 UTC" [ref=e129]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:31 UTC"
+                - StaticText "active · 2026-12-30 15:44 UTC"
           - heading "Discomfort in a team meeting" [level=3, ref=e74]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:30 UTC" [ref=e130]
+              - link "Attempt 1 active · 2026-12-30 15:44 UTC" [ref=e110]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:30 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e75]
+                - StaticText "active · 2026-12-30 15:44 UTC"
+          - heading "Training session" [level=3, ref=e75]
           - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
           - list
             - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:29 UTC" [ref=e131]
+              - link "Attempt 1 active · 2026-12-30 15:44 UTC" [ref=e111]
                 - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:29 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e76]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:28 UTC" [ref=e132]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:28 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e77]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:27 UTC" [ref=e133]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:27 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-29 23:27 UTC" [ref=e134]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-29 23:27 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e78]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:26 UTC" [ref=e135]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:26 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e79]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:24 UTC" [ref=e136]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:24 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e80]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:24 UTC" [ref=e137]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:24 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-29 23:24 UTC" [ref=e138]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-29 23:24 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e81]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:21 UTC" [ref=e139]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:21 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e82]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:18 UTC" [ref=e140]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:18 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e83]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:17 UTC" [ref=e141]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:17 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e84]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:16 UTC" [ref=e142]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:16 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-29 23:17 UTC" [ref=e143]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-29 23:17 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e85]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:15 UTC" [ref=e144]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:15 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e86]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:14 UTC" [ref=e145]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:14 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e87]
-          - StaticText "2 ATTEMPTS · LATEST ATTEMPT 2"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:14 UTC" [ref=e146]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:14 UTC"
-            - listitem [level=1]
-              - link "Attempt 2 active · 2026-12-29 23:14 UTC" [ref=e147]
-                - StaticText "Attempt 2"
-                - StaticText "active · 2026-12-29 23:14 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e88]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:12 UTC" [ref=e148]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:12 UTC"
-          - heading "Discomfort in a team meeting" [level=3, ref=e89]
-          - StaticText "1 ATTEMPT · LATEST ATTEMPT 1"
-          - list
-            - listitem [level=1]
-              - link "Attempt 1 active · 2026-12-29 23:12 UTC" [ref=e149]
-                - StaticText "Attempt 1"
-                - StaticText "active · 2026-12-29 23:12 UTC"
+                - StaticText "active · 2026-12-30 15:44 UTC"
       - generic
         - heading "Client replies and session coaching" [level=2, ref=e42]
         - paragraph
-          - StaticText "Client replies are scripted from the approved scenario catalog. A session page shows the stored conversation and the scripted reply disclosure; transcript-grounded coaching feedback is not yet available and names the decision it is waiting on."
+          - StaticText "Client replies are generated by the configured training model for the approved scenario. A session page shows the stored conversation and the model-backed reply disclosure; transcript-grounded coaching feedback is not yet available and names the decision it is waiting on."
         - link "Open session coaching" [ref=e43]
       - generic
         - heading "Faculty review" [level=2, ref=e44]

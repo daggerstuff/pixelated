@@ -1,304 +1,208 @@
-- link "Skip to main content" [ref=e75]
+- link "Skip to main content" [ref=e51]
 - banner
-  - navigation "Primary navigation" [ref=e76]
-    - link "Pixelated Empathy" [ref=e78]
+  - navigation "Primary navigation" [ref=e52]
+    - link "Pixelated Empathy" [ref=e54]
       - StaticText "Pixelated Empathy"
-    - link "Home" [ref=e79]
-    - link "Features" [ref=e80]
-    - link "Trust" [ref=e81]
-    - link "About" [ref=e82]
-    - link "Contact" [ref=e83]
-    - button "Search (Ctrl/K)" [ref=e84]
-    - button "Toggle color theme" [ref=e85]
+    - link "Home" [ref=e55]
+    - link "Features" [ref=e56]
+    - link "Trust" [ref=e57]
+    - link "About" [ref=e58]
+    - link "Contact" [ref=e59]
+    - button "Search (Ctrl/K)" [ref=e60]
+    - button "Toggle color theme" [ref=e61]
 - main
   - main
     - paragraph
       - StaticText "TRAINING JOURNEY"
-    - heading "Faculty review" [level=1, ref=e86]
+    - heading "Faculty review" [level=1, ref=e62]
     - generic
-      - heading "Workspace sessions" [level=2, ref=e88]
+      - heading "Workspace sessions" [level=2, ref=e64]
       - paragraph
-        - StaticText "Synthetic training sessions in your workspace. Select one to read its transcript and record feedback."
+        - StaticText "Practice training sessions in your workspace. Select one to read its transcript and record feedback."
       - list
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · No feedback yet · 2026-12-30 00:12 UTC" [ref=e92]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · No feedback yet · 2026-12-30 16:14 UTC" [ref=e68]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · No feedback yet · 2026-12-30 00:12 UTC"
+            - StaticText "Attempt 2 · No feedback yet · 2026-12-30 16:14 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 00:12 UTC" [ref=e93]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 16:14 UTC" [ref=e69]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 00:12 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 16:14 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 00:11 UTC" [ref=e94]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 16:13 UTC" [ref=e70]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 00:11 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 16:13 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-30 00:10 UTC" [ref=e95]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 16:13 UTC" [ref=e71]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-30 00:10 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 16:13 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 00:10 UTC" [ref=e96]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-30 16:12 UTC" [ref=e72]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 00:10 UTC"
+            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-30 16:12 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 00:05 UTC" [ref=e97]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 16:12 UTC" [ref=e73]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 00:05 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 16:12 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 00:05 UTC" [ref=e98]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 16:11 UTC" [ref=e74]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 00:05 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 16:11 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-30 00:05 UTC" [ref=e99]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 16:11 UTC" [ref=e75]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-30 00:05 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 16:11 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 00:05 UTC" [ref=e100]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 16:11 UTC" [ref=e76]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 00:05 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 16:11 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 00:04 UTC" [ref=e101]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 16:10 UTC" [ref=e77]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 00:04 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 16:10 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 00:04 UTC" [ref=e102]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-30 16:10 UTC" [ref=e78]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 00:04 UTC"
+            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-30 16:10 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-30 00:03 UTC" [ref=e103]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 16:10 UTC" [ref=e79]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-30 00:03 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 16:10 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 00:03 UTC" [ref=e104]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 15:59 UTC" [ref=e80]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 00:03 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:59 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 00:02 UTC" [ref=e105]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 15:59 UTC" [ref=e81]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 00:02 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 15:59 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-30 00:01 UTC" [ref=e106]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 15:59 UTC" [ref=e82]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-30 00:01 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:59 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 00:01 UTC" [ref=e107]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 15:58 UTC" [ref=e83]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 00:01 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 15:58 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 00:00 UTC" [ref=e108]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-30 15:58 UTC" [ref=e84]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 00:00 UTC"
+            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-30 15:58 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-30 00:00 UTC" [ref=e109]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 15:58 UTC" [ref=e85]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-30 00:00 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 15:58 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 00:00 UTC" [ref=e110]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 15:58 UTC" [ref=e86]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 00:00 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:58 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:58 UTC" [ref=e111]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 15:57 UTC" [ref=e87]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:58 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:57 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-29 23:58 UTC" [ref=e112]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 15:56 UTC" [ref=e88]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-29 23:58 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 15:56 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:57 UTC" [ref=e113]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 15:56 UTC" [ref=e89]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:57 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:56 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-29 23:52 UTC" [ref=e114]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 15:55 UTC" [ref=e90]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-29 23:52 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 15:55 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:52 UTC" [ref=e115]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-30 15:55 UTC" [ref=e91]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:52 UTC"
+            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-30 15:55 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-29 23:48 UTC" [ref=e116]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 15:55 UTC" [ref=e92]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-29 23:48 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 15:55 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:48 UTC" [ref=e117]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 15:49 UTC" [ref=e93]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:48 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:49 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-29 23:42 UTC" [ref=e118]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 15:49 UTC" [ref=e94]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-29 23:42 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 15:49 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:42 UTC" [ref=e119]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 15:46 UTC" [ref=e95]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:42 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:46 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:40 UTC" [ref=e120]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 15:45 UTC" [ref=e96]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:40 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 15:45 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:39 UTC" [ref=e121]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-30 15:45 UTC" [ref=e97]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:39 UTC"
+            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-30 15:45 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-29 23:39 UTC" [ref=e122]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-30 15:45 UTC" [ref=e98]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-29 23:39 UTC"
+            - StaticText "Attempt 1 · System feedback recorded · 2026-12-30 15:45 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:39 UTC" [ref=e123]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:39 UTC"
+          - link "Fixture Trainee · Asking for help Attempt 1 · No feedback yet · 2026-12-30 15:44 UTC" [ref=e99]
+            - StaticText "Fixture Trainee · Asking for help"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:44 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:37 UTC" [ref=e124]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:37 UTC"
+          - link "Fixture Trainee · When a goal was missed Attempt 1 · No feedback yet · 2026-12-30 15:44 UTC" [ref=e100]
+            - StaticText "Fixture Trainee · When a goal was missed"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:44 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:37 UTC" [ref=e125]
+          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-30 15:44 UTC" [ref=e101]
             - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:37 UTC"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:44 UTC"
         - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-29 23:37 UTC" [ref=e126]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-29 23:37 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:36 UTC" [ref=e127]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:36 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:32 UTC" [ref=e128]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:32 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:31 UTC" [ref=e129]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:31 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:31 UTC" [ref=e130]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:31 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:30 UTC" [ref=e131]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:30 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:29 UTC" [ref=e132]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:29 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:28 UTC" [ref=e133]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:28 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-29 23:27 UTC" [ref=e134]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-29 23:27 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:27 UTC" [ref=e135]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:27 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:26 UTC" [ref=e136]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:26 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:24 UTC" [ref=e137]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:24 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-29 23:24 UTC" [ref=e138]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-29 23:24 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:24 UTC" [ref=e139]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:24 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:21 UTC" [ref=e140]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:21 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:18 UTC" [ref=e141]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:18 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:17 UTC" [ref=e142]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:17 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-29 23:17 UTC" [ref=e143]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-29 23:17 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:16 UTC" [ref=e144]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:16 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:15 UTC" [ref=e145]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:15 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:14 UTC" [ref=e146]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:14 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 2 · Faculty feedback recorded · 2026-12-29 23:14 UTC" [ref=e147]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 2 · Faculty feedback recorded · 2026-12-29 23:14 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · System feedback recorded · 2026-12-29 23:14 UTC" [ref=e148]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · System feedback recorded · 2026-12-29 23:14 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:12 UTC" [ref=e149]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:12 UTC"
-        - listitem [level=1]
-          - link "Fixture Trainee · Discomfort in a team meeting Attempt 1 · No feedback yet · 2026-12-29 23:12 UTC" [ref=e150]
-            - StaticText "Fixture Trainee · Discomfort in a team meeting"
-            - StaticText "Attempt 1 · No feedback yet · 2026-12-29 23:12 UTC"
+          - link "Fixture Trainee · Training session Attempt 1 · No feedback yet · 2026-12-30 15:44 UTC" [ref=e102]
+            - StaticText "Fixture Trainee · Training session"
+            - StaticText "Attempt 1 · No feedback yet · 2026-12-30 15:44 UTC"
     - generic
       - paragraph
         - StaticText "FACULTY REVIEW"
-      - heading "Discomfort in a team meeting" [level=2, ref=e90]
+      - heading "Discomfort in a team meeting" [level=2, ref=e66]
       - paragraph
         - StaticText "Fixture Trainee · Attempt 2 · active"
-      - StaticText "2026-12-30 00:12 UTC"
+      - StaticText "2026-12-30 16:14 UTC"
       - article
         - StaticText "CLIENT"
         - paragraph
           - StaticText "I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze."
-        - StaticText "2026-12-30 00:12 UTC"
+        - StaticText "2026-12-30 16:14 UTC"
       - article
         - StaticText "TRAINEE"
         - paragraph
           - StaticText "I want to understand what happened at the meeting."
-        - StaticText "2026-12-30 00:12 UTC"
+        - StaticText "2026-12-30 16:15 UTC"
       - article
         - StaticText "CLIENT"
         - paragraph
-          - StaticText "It is the moment everyone turns to look at me. I have the words in my head, but they disappear when I try to speak."
-        - StaticText "2026-12-30 00:12 UTC"
+          - StaticText "I could use a moment to think about what feels hardest."
+        - StaticText "2026-12-30 16:15 UTC"
     - generic
-      - heading "Faculty feedback" [level=2, ref=e89]
+      - heading "Faculty feedback" [level=2, ref=e65]
       - paragraph
-        - StaticText "Record feedback on this synthetic training session. Cite trainee turns to link your comments to specific responses."
+        - StaticText "Record feedback on this practice training session. Cite trainee turns to link your comments to specific responses."
       - form
         - generic
           - LabelText
             - StaticText "FEEDBACK COMMENTS"
-          - textbox "FEEDBACK COMMENTS" [ref=e151]
+          - textbox "FEEDBACK COMMENTS" [ref=e103]
         - group "CITE TRAINEE TURNS (OPTIONAL)"
           - Legend
             - StaticText "CITE TRAINEE TURNS (OPTIONAL)"
           - list
             - listitem [level=1]
-              - LabelText [ref=e152] clickable [cursor:pointer]
-                - checkbox "I want to understand what happened at the meeting. d70d12dd-e835-8ebb-a8a1-7f347c427706 · 2026-12-30 00:12 UTC" [checked=false, ref=e153]
+              - LabelText [ref=e104] clickable [cursor:pointer]
+                - checkbox "I want to understand what happened at the meeting. 8d8aab08-dadb-8636-a6e1-0e21d0654409 · 2026-12-30 16:15 UTC" [checked=false, ref=e105]
                 - StaticText "I want to understand what happened at the meeting."
-                - StaticText "d70d12dd-e835-8ebb-a8a1-7f347c427706 · 2026-12-30 00:12 UTC"
-        - button "Submit faculty feedback" [ref=e91]
+                - StaticText "8d8aab08-dadb-8636-a6e1-0e21d0654409 · 2026-12-30 16:15 UTC"
+        - button "Submit faculty feedback" [ref=e67]
       - status
-    - link "Back to training" [ref=e87]
+    - link "Back to training" [ref=e63]
 - contentinfo
   - StaticText "© 2026 Pixelated Empathy · Founder-led · United States ·"
-  - link "info@pixelatedempathy.com" [ref=e77]
+  - link "info@pixelatedempathy.com" [ref=e53]
