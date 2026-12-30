@@ -1,0 +1,19 @@
+Sweep regression checks (pinned_commit=1aa14693604c23f251c48593df7e407003ac96e4)
+
+== unregistered surface under swept path ==
+exit_code=1
+Sweep target: http://127.0.0.1:18735 (66 inventory surfaces)
+Sweep failed: 1 unregistered surface(s)
+  unregistered file under swept path: apps/web/src/pages/api/session/__sweep_probe_unregistered.ts
+
+== stub returning HTTP 410 for every surface ==
+exit_code=1
+[66] FAIL gated        HTTP 410     POST /api/pixel/multimodal/recordings/sweep-recording/fuse (expected=real)
+      POST /api/pixel/multimodal/recordings/sweep-recording/fuse -> HTTP 410 code=LEGACY_GONE
+Summary: real=0 gated=66 removed=0 honest-empty=0 failed=66
+
+== stub returning fabricated HTTP 200 for every surface ==
+exit_code=1
+[66] FAIL fabricated   HTTP 200     POST /api/pixel/multimodal/recordings/sweep-recording/fuse (expected=real)
+      POST /api/pixel/multimodal/recordings/sweep-recording/fuse -> HTTP 200
+Summary: real=0 gated=0 removed=0 honest-empty=0 failed=66
