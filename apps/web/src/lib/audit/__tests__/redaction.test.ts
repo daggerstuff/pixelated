@@ -112,6 +112,73 @@ describe('redactAuditMetadata', () => {
     })
   })
 
+  it('keeps analytics audit metadata allowlists and drops sensitive fields', () => {
+    const dashboard = redactAuditMetadata('ANALYTICS_DASHBOARD_READ', {
+      timeRange: '30d',
+      userSegment: 'returning',
+      skillCategory: 'therapeutic',
+      sessionCount: 4,
+      biasAnalysisCount: 2,
+      email: 'alice@example.test',
+      transcript: 'client said...',
+      clientProfile: { name: 'Fictional Client' },
+      unexpected: 'not allowed for this action',
+    })
+    expect(dashboard).toEqual({
+      timeRange: '30d',
+      userSegment: 'returning',
+      skillCategory: 'therapeutic',
+      sessionCount: 4,
+      biasAnalysisCount: 2,
+    })
+
+    const componentCharts = redactAuditMetadata(
+      'ANALYTICS_COMPONENTS_CHARTS_READ',
+      {
+        category: 'sessions',
+        chartType: 'bar',
+        timeRangeDays: 30,
+        totalDataPoints: 12,
+        token: 'tok_123',
+        unexpected: 'not allowed for this action',
+      },
+    )
+    expect(componentCharts).toEqual({
+      category: 'sessions',
+      chartType: 'bar',
+      timeRangeDays: 30,
+      totalDataPoints: 12,
+    })
+
+    const auth0Charts = redactAuditMetadata('AUTH0_ANALYTICS_CHARTS_READ', {
+      category: 'progress',
+      chartType: 'line',
+      timeRangeDays: 30,
+      totalDataPoints: 8,
+      sessionId: 'token-shaped-value',
+      unexpected: 'not allowed for this action',
+    })
+    expect(auth0Charts).toEqual({
+      category: 'progress',
+      chartType: 'line',
+      timeRangeDays: 30,
+      totalDataPoints: 8,
+    })
+
+    const engagement = redactAuditMetadata('AUTH0_ENGAGEMENT_ANALYTICS_READ', {
+      timeRangeDays: 30,
+      totalSessions: 5,
+      activeUsers: 3,
+      email: 'alice@example.test',
+      unexpected: 'not allowed for this action',
+    })
+    expect(engagement).toEqual({
+      timeRangeDays: 30,
+      totalSessions: 5,
+      activeUsers: 3,
+    })
+  })
+
   it('drops sensitive keys and values at top level and in nested objects', () => {
     const redacted = redactAuditMetadata('AUDIT_LOGS_READ', {
       limit: 50,
