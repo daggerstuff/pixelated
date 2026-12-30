@@ -307,7 +307,7 @@ test -s "$FIXDIR/tokens" || exit 1
 # Writes "$FIXDIR/tokens" and "$FIXDIR/bearer" with mode 0600; never print or commit them.
 
 # 3. Astro dev server for validation (127.0.0.1:18735)
-env DATABASE_URL='' \
+env ASTRO_DEV_BACKGROUND=0 DATABASE_URL='' \
   DB_HOST=/var/run/postgresql DB_PORT=5432 DB_NAME="$DB" DB_USER="$USER" DB_PASSWORD='' DB_SSL_MODE=disable \
   REDIS_URL=redis://127.0.0.1:6379/15 \
   AUTH0_DOMAIN=127.0.0.1:18734 AUTH0_AUDIENCE=coach-rehearsal \

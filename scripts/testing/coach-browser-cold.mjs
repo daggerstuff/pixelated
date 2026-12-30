@@ -101,7 +101,7 @@ const preload = `data:text/javascript,${encodeURIComponent(`console.log('${contr
 const start = performance.now()
 const app = spawn(process.execPath, [...(telemetry ? ['--import', preload] : []), 'node_modules/astro/bin/astro.mjs', 'dev', '--silent', '--host', host, '--port', String(port)], {
   stdio: telemetry ? ['ignore', 'pipe', 'pipe'] : 'ignore', detached: true,
-  env: { ...process.env, ...(dsn ? { PUBLIC_SENTRY_DSN: dsn, SENTRY_DSN: dsn, PUBLIC_SENTRY_TRACES_SAMPLE_RATE: '1', PUBLIC_SENTRY_ALLOW_LOCALHOST: sdkProbe ? '1' : '0', PUBLIC_COACH_REPLAY_PROBE: replayProbe ? '1' : '0' } : {}), DATABASE_URL: '', DB_HOST: dbSocket, DB_PORT: dbPort, DB_NAME: db, DB_USER: user, DB_PASSWORD: '', DB_SSL_MODE: 'disable', AUTH0_DOMAIN: `${host}:${identityPort}`, AUTH0_AUDIENCE: 'coach-rehearsal', NODE_EXTRA_CA_CERTS: `${dir}/cert`, E2E_TEST_AUTH: '0', COACH_RELEASE: '0'.repeat(64), COACH_LOCAL_KEY: read('bearer') },
+  env: { ...process.env, ASTRO_DEV_BACKGROUND: '0', ...(dsn ? { PUBLIC_SENTRY_DSN: dsn, SENTRY_DSN: dsn, PUBLIC_SENTRY_TRACES_SAMPLE_RATE: '1', PUBLIC_SENTRY_ALLOW_LOCALHOST: sdkProbe ? '1' : '0', PUBLIC_COACH_REPLAY_PROBE: replayProbe ? '1' : '0' } : {}), DATABASE_URL: '', DB_HOST: dbSocket, DB_PORT: dbPort, DB_NAME: db, DB_USER: user, DB_PASSWORD: '', DB_SSL_MODE: 'disable', AUTH0_DOMAIN: `${host}:${identityPort}`, AUTH0_AUDIENCE: 'coach-rehearsal', NODE_EXTRA_CA_CERTS: `${dir}/cert`, E2E_TEST_AUTH: '0', COACH_RELEASE: '0'.repeat(64), COACH_LOCAL_KEY: read('bearer') },
 })
 app.stdout?.on('data', (chunk) => capture('astro-stdout', String(chunk)))
 app.stderr?.on('data', (chunk) => capture('astro-stderr', String(chunk)))
@@ -116,21 +116,29 @@ try {
     const { rehearseLoad } = await import('./coach-load.mjs')
     await rehearseLoad({ origin, sql, tokens: JSON.parse(read('tokens')) })
   } else {
-    browser = await chromium.launch({ timeout: 30000 })
-    const context = await browser.newContext()
     const legacyPath = `${origin}/training-session`
-    const anonymous = await context.request.get(legacyPath, { maxRedirects: 0 })
-    expect(anonymous.status()).toBe(302)
-    expect(anonymous.headers()['location']).toBe('/login')
-    await context.addCookies([{ name: 'auth_token', value: JSON.parse(read('tokens'))[0], url: origin }])
-    const authenticated = await context.request.get(legacyPath, { maxRedirects: 0 })
-    expect(authenticated.status()).toBe(302)
-    expect(authenticated.headers()['location']).toBe('/training')
+    const options = { redirect: 'manual', signal: AbortSignal.timeout(120000) }
+    const token = JSON.parse(read('tokens'))[0]
+    const headers = { Cookie: `auth_token=${token}` }
+    const anonymous = await fetch(legacyPath, options)
+    expect(anonymous.status).toBe(302)
+    expect(anonymous.headers.get('location')).toBe('/login')
+    const authenticated = await fetch(legacyPath, { ...options, headers })
+    expect(authenticated.status).toBe(302)
+    expect(authenticated.headers.get('location')).toBe('/training')
     for (const method of ['GET', 'POST']) {
-      const retired = await context.request.fetch(`${origin}/api/test-bias`, { method })
-      expect(retired.status()).toBe(404)
+      const retired = await fetch(`${origin}/api/test-bias`, {
+        ...options,
+        headers: { ...headers, Origin: origin },
+        method,
+      })
+      expect(retired.status).toBe(404)
+      await retired.body?.cancel()
     }
     console.log('Legacy training redirects and retired bias endpoint passed')
+    browser = await chromium.launch({ timeout: 60000 })
+    const context = await browser.newContext()
+    await context.addCookies([{ name: 'auth_token', value: token, url: origin }])
     const page = await context.newPage()
     if (telemetry) {
       page.on('console', (msg) => capture('browser-console', msg.text()))
