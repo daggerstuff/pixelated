@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest'
 
 import * as auth0RecoveryTests from '../auth/auth0-recovery-tests'
 import * as clinicalValidity from '../dashboard/clinical-validity'
-import * as exportConversation from '../export/conversation'
 import * as backupIndex from '../security/backup/index'
 import * as backupRecoveryTests from '../security/backup/recovery-tests'
 import * as productionReadiness from '../v1/production-readiness'
@@ -33,14 +32,6 @@ const gatedRoutes: GatedRoute[] = [
     code: 'CLINICAL_VALIDITY_API_GONE',
     error: 'Clinical validity benchmark API is not available',
     module: clinicalValidity as unknown as Record<string, unknown>,
-  },
-  {
-    name: 'export/conversation',
-    file: 'export/conversation.ts',
-    path: '/api/export/conversation',
-    code: 'EXPORT_CONVERSATION_API_GONE',
-    error: 'Conversation export API is not available',
-    module: exportConversation as unknown as Record<string, unknown>,
   },
   {
     name: 'security/backup',

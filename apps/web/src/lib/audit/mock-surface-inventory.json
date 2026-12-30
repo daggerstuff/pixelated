@@ -829,11 +829,10 @@
       "path": "apps/web/src/pages/api/export/conversation.ts",
       "auth": "authenticated",
       "risk": "high",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "EXPORT_CONVERSATION_API_GONE",
-      "note": "checkSessionAccess always true, 4 sample messages",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real",
+      "note": "Postgres conversation transcript export into data_exports with hashed token and 24h expiry",
       "probes": [
         {
           "method": "POST",
@@ -849,10 +848,10 @@
       "path": "apps/web/src/pages/api/export/download/[id].ts",
       "auth": "authenticated",
       "risk": "medium",
-      "treatment": "remove",
-      "disposition": "removed",
-      "state": "removed-404",
-      "note": "in-memory Map, always empty",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real",
+      "note": "Serves persisted data_exports conversation artifact with token/expiry/ownership rules",
       "probes": [
         {
           "method": "GET",

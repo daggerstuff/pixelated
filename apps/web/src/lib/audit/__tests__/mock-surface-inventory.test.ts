@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 
 import * as auth0RecoveryTests from '../../../pages/api/auth/auth0-recovery-tests'
 import * as clinicalValidity from '../../../pages/api/dashboard/clinical-validity'
-import * as exportConversation from '../../../pages/api/export/conversation'
 import * as backupIndex from '../../../pages/api/security/backup/index'
 import * as backupRecoveryTests from '../../../pages/api/security/backup/recovery-tests'
 import * as productionReadiness from '../../../pages/api/v1/production-readiness'
@@ -105,7 +104,6 @@ const SOURCE_EXTENSION = /\.(astro|ts|tsx)$/
 const unconditionalGatedModules: Record<string, Record<string, unknown>> = {
   'apps/web/src/pages/api/auth/auth0-recovery-tests.ts': auth0RecoveryTests,
   'apps/web/src/pages/api/dashboard/clinical-validity.ts': clinicalValidity,
-  'apps/web/src/pages/api/export/conversation.ts': exportConversation,
   'apps/web/src/pages/api/security/backup/index.ts': backupIndex,
   'apps/web/src/pages/api/security/backup/recovery-tests.ts':
     backupRecoveryTests,

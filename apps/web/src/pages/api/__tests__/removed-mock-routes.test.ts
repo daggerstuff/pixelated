@@ -7,11 +7,7 @@ import { describe, expect, it } from 'vitest'
 const apiDir = dirname(dirname(fileURLToPath(import.meta.url)))
 const webSrc = join(apiDir, '..', '..')
 
-const removedRoutes = [
-  'export/download/[id].ts',
-  'mock-client-response.ts',
-  'analytics/index.ts',
-] as const
+const removedRoutes = ['mock-client-response.ts', 'analytics/index.ts'] as const
 
 const removedConsumerFiles = [
   '../components/TrainingSession.tsx',
@@ -25,11 +21,6 @@ const forbiddenPatterns = [
       /pages\/api\/mock-client-response|from ['"][^'"]*mock-client-response['"]/,
   },
   {
-    name: 'imports the deleted export download module',
-    pattern:
-      /pages\/api\/export\/download|from ['"][^'"]*export\/download\/\[id\]['"]/,
-  },
-  {
     name: 'imports the deleted analytics index module',
     pattern:
       /pages\/api\/analytics\/index|from ['"][^'"]*api\/analytics\/index['"]/,
@@ -37,10 +28,6 @@ const forbiddenPatterns = [
   {
     name: 'calls the deleted mock-client-response endpoint',
     pattern: /\/api\/mock-client-response/,
-  },
-  {
-    name: 'calls the deleted export download endpoint',
-    pattern: /\/api\/export\/download\//,
   },
   {
     name: 'calls the deleted analytics index endpoint',
@@ -79,7 +66,7 @@ function listSourceFiles(dir: string): string[] {
 }
 
 describe('removed dead/mock API routes and consumer', () => {
-  it('deletes the three dead/mock API route files', () => {
+  it('deletes the dead/mock API route files', () => {
     const remaining = removedRoutes.filter((file) =>
       existsSync(join(apiDir, file)),
     )
