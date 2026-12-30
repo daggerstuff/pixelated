@@ -102,6 +102,8 @@ describe('EnhancedBiasDetectionInterface', () => {
 
     expect(await screen.findByText('Analysis Results')).toBeTruthy()
     expect(screen.getAllByText('42.0%').length).toBeGreaterThan(0)
+    expect(screen.getByText(/Confidence:\s*80\.0%/)).toBeTruthy()
+    expect(screen.getByTestId('analysis-confidence').textContent).toBe('80.0%')
     expect(
       screen.getByText('Review phrasing for cultural assumptions'),
     ).toBeTruthy()
@@ -125,6 +127,118 @@ describe('EnhancedBiasDetectionInterface', () => {
     expect(sent['scenario']).toBe(preset.scenario)
     expect(sent['therapistId']).toBe('demo-therapist')
     expect(typeof sent['sessionId']).toBe('string')
+  })
+
+  it('renders a not-reported confidence state when the service omits confidence', async () => {
+    const preset = PRESET_SCENARIOS[0]
+    expect(preset).toBeDefined()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({
+          ...realAnalysisResponse,
+          analysis: { ...realAnalysisResponse.analysis, confidence: null },
+        }),
+      ),
+    )
+
+    render(<EnhancedBiasDetectionInterface />)
+    fireEvent.click(screen.getByText(preset.name))
+
+    expect(await screen.findByText('Analysis Results')).toBeTruthy()
+    expect(screen.getByText(/Confidence:\s*Not reported/)).toBeTruthy()
+    expect(screen.getByTestId('analysis-confidence').textContent).toBe(
+      'Not reported',
+    )
+    expect(screen.queryByText(/Confidence:\s*\d+\.\d%/)).toBeNull()
+  })
+
+  it('renders not-reported states for missing layers instead of fabricated zero tiles', async () => {
+    const preset = PRESET_SCENARIOS[0]
+    expect(preset).toBeDefined()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({
+          ...realAnalysisResponse,
+          analysis: {
+            ...realAnalysisResponse.analysis,
+            confidence: null,
+            layerResults: {
+              preprocessing: null,
+              modelLevel: null,
+              interactive: null,
+              evaluation: null,
+            },
+          },
+        }),
+      ),
+    )
+
+    render(<EnhancedBiasDetectionInterface />)
+    fireEvent.click(screen.getByText(preset.name))
+
+    expect(await screen.findByText('Analysis Results')).toBeTruthy()
+    for (const testId of [
+      'layer-preprocessing-not-reported',
+      'layer-modelLevel-not-reported',
+      'layer-interactive-not-reported',
+      'layer-evaluation-not-reported',
+    ]) {
+      expect(screen.getByTestId(testId)).toBeTruthy()
+    }
+    expect(screen.getByText(/Confidence:\s*Not reported/)).toBeTruthy()
+    expect(screen.getByTestId('analysis-confidence').textContent).toBe(
+      'Not reported',
+    )
+    expect(screen.queryByText('0.0%')).toBeNull()
+    expect(screen.queryByText('Gender Bias')).toBeNull()
+  })
+
+  it('renders reported layer metrics and not-reported for unreported fields', async () => {
+    const preset = PRESET_SCENARIOS[0]
+    expect(preset).toBeDefined()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({
+          ...realAnalysisResponse,
+          analysis: {
+            ...realAnalysisResponse.analysis,
+            confidence: null,
+            layerResults: {
+              preprocessing: {
+                biasScore: null,
+                linguisticBias: {
+                  genderBiasScore: 0.5,
+                  racialBiasScore: null,
+                  ageBiasScore: null,
+                  culturalBiasScore: null,
+                },
+                representationAnalysis: {
+                  diversityIndex: null,
+                  underrepresentedGroups: [],
+                },
+              },
+              modelLevel: null,
+              interactive: null,
+              evaluation: null,
+            },
+          },
+        }),
+      ),
+    )
+
+    render(<EnhancedBiasDetectionInterface />)
+    fireEvent.click(screen.getByText(preset.name))
+
+    expect(await screen.findByText('Analysis Results')).toBeTruthy()
+    expect(screen.getByText('50.0%')).toBeTruthy()
+    expect(screen.queryByText('0.0%')).toBeNull()
+    expect(screen.getByTestId('layer-modelLevel-not-reported')).toBeTruthy()
+    expect(screen.getByTestId('layer-interactive-not-reported')).toBeTruthy()
+    expect(screen.getByTestId('layer-evaluation-not-reported')).toBeTruthy()
+    expect(screen.getAllByText('Not reported').length).toBeGreaterThanOrEqual(4)
   })
 
   it('shows an honest unavailable state when the bias service returns 503', async () => {

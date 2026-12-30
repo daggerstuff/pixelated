@@ -184,11 +184,7 @@ describe('POST /api/demos/bias-detection/analyze', () => {
     expect(body.analysis['sessionId']).toBe('demo-session-1')
     expect(body.analysis['overallBiasScore']).toBe(0.42)
     expect(body.analysis['alertLevel']).toBe('medium')
-    expect(typeof body.analysis['confidence']).toBe('number')
-    expect(
-      (body.analysis['confidence'] as number) >= 0 &&
-        (body.analysis['confidence'] as number) <= 1,
-    ).toBe(true)
+    expect(body.analysis['confidence']).toBeNull()
     expect(typeof body.analysis['timestamp']).toBe('string')
     expect(Number.isNaN(Date.parse(body.analysis['timestamp'] as string))).toBe(
       false,
@@ -218,6 +214,104 @@ describe('POST /api/demos/bias-detection/analyze', () => {
     expect(sent['content']).toBe(validBody.content)
     expect(sent['session_id']).toBe('demo-session-1')
     expect(sent['therapist_id']).toBe('demo-therapist')
+  })
+
+  it('returns null confidence and null missing layers when the Flask response omits them', async () => {
+    vi.stubEnv('BIAS_DETECTION_SERVICE_URL', 'http://127.0.0.1:18738')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({
+          overall_bias_score: 0.3,
+          alert_level: 'warning',
+          layer_results: [
+            {
+              layer: 'fairness',
+              bias_score: 0.3,
+              metrics: {
+                demographic_analysis: { representation_score: 0.7 },
+              },
+            },
+          ],
+          recommendations: [],
+        }),
+      ),
+    )
+
+    const response = await invoke('POST', validBody)
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as {
+      analysis: {
+        confidence: number | null
+        layerResults: Record<string, unknown>
+      }
+    }
+
+    expect(body.analysis.confidence).toBeNull()
+    expect(body.analysis.layerResults['modelLevel']).toBeNull()
+    expect(body.analysis.layerResults['interactive']).toBeNull()
+    expect(body.analysis.layerResults['evaluation']).toBeNull()
+    expect(body.analysis.layerResults['preprocessing']).toEqual({
+      biasScore: 0.3,
+      linguisticBias: {
+        genderBiasScore: null,
+        racialBiasScore: null,
+        ageBiasScore: null,
+        culturalBiasScore: null,
+      },
+      representationAnalysis: {
+        diversityIndex: 0.7,
+        underrepresentedGroups: [],
+      },
+    })
+  })
+
+  it('maps FastAPI bias_scores onto the layer shape and uses their real confidence', async () => {
+    vi.stubEnv('BIAS_DETECTION_SERVICE_URL', 'http://127.0.0.1:18738')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({
+          status: 'completed',
+          overall_bias_score: 0.33,
+          bias_scores: [
+            { bias_type: 'gender', score: 0.5, confidence: 0.8 },
+            { bias_type: 'age', score: 0.2, confidence: 0.6 },
+          ],
+          dominant_bias_types: ['gender'],
+          recommendations: [],
+          processing_time_ms: 4,
+          model_version: '1.0.0-ensemble',
+        }),
+      ),
+    )
+
+    const response = await invoke('POST', validBody)
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as {
+      analysis: {
+        confidence: number | null
+        layerResults: Record<string, unknown>
+      }
+    }
+
+    expect(body.analysis.confidence).toBeCloseTo(0.7, 10)
+    expect(body.analysis.layerResults['preprocessing']).toEqual({
+      biasScore: null,
+      linguisticBias: {
+        genderBiasScore: 0.5,
+        racialBiasScore: null,
+        ageBiasScore: 0.2,
+        culturalBiasScore: null,
+      },
+      representationAnalysis: {
+        diversityIndex: null,
+        underrepresentedGroups: [],
+      },
+    })
+    expect(body.analysis.layerResults['modelLevel']).toBeNull()
+    expect(body.analysis.layerResults['interactive']).toBeNull()
+    expect(body.analysis.layerResults['evaluation']).toBeNull()
   })
 
   it('generates a cryptographic session id when the request omits one', async () => {

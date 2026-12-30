@@ -57,7 +57,7 @@ const remoteResponseSchema = z
   .object({
     overall_bias_score: z.number().min(0).max(1),
     alert_level: z.string().optional(),
-    confidence: z.number().min(0).max(1).optional(),
+    confidence: z.number().min(0).max(1).nullable().optional(),
     detected_biases: z.array(z.unknown()).optional(),
     recommendations: z.array(z.unknown()).optional(),
     layer_results: z.unknown().optional(),
@@ -275,11 +275,253 @@ const readRemoteLayers = (value: unknown) => {
   return { find, findByPredicate }
 }
 
+interface BiasScoreEntry {
+  readonly biasType: string
+  readonly score: number | undefined
+  readonly confidence: number | undefined
+}
+
+interface LinguisticScoreMap {
+  readonly gender: number | undefined
+  readonly racial: number | undefined
+  readonly age: number | undefined
+  readonly cultural: number | undefined
+}
+
+const readBiasScoreEntries = (value: unknown): BiasScoreEntry[] => {
+  if (!Array.isArray(value)) return []
+  const entries: BiasScoreEntry[] = []
+  for (const item of value) {
+    const record = asRecord(item)
+    if (!record) continue
+    const rawType =
+      record['bias_type'] ??
+      record['biasType'] ??
+      record['type'] ??
+      record['name']
+    const biasType = layerName(rawType)
+    if (biasType.length === 0) continue
+    entries.push({
+      biasType,
+      score:
+        finiteScore(record['score']) ??
+        finiteScore(record['bias_score']) ??
+        finiteScore(record['biasScore']),
+      confidence: finiteScore(record['confidence']),
+    })
+  }
+  return entries
+}
+
+const averageConfidence = (
+  entries: readonly BiasScoreEntry[],
+): number | undefined => {
+  const confidences = entries
+    .map((entry) => entry.confidence)
+    .filter((value): value is number => value !== undefined)
+  if (confidences.length === 0) return undefined
+  return confidences.reduce((sum, value) => sum + value, 0) / confidences.length
+}
+
+const biasTypeScore = (
+  entries: readonly BiasScoreEntry[],
+  ...types: string[]
+): number | undefined => {
+  for (const type of types) {
+    const match = entries.find((entry) => entry.biasType === type)
+    if (match?.score !== undefined) return match.score
+  }
+  return undefined
+}
+
+const linguisticScoresFromBiasScores = (
+  entries: readonly BiasScoreEntry[],
+): LinguisticScoreMap => ({
+  gender: biasTypeScore(entries, 'gender', 'gender_bias'),
+  racial: biasTypeScore(entries, 'racial', 'ethnicity', 'racial_bias'),
+  age: biasTypeScore(entries, 'age', 'age_bias'),
+  cultural: biasTypeScore(entries, 'cultural', 'culture', 'cultural_bias'),
+})
+
+const mapPreprocessingLayer = (
+  preprocessingLayer: RemoteLayer | undefined,
+  linguisticLayer: RemoteLayer | undefined,
+  mappedLinguistic: LinguisticScoreMap,
+) => {
+  const hasMappedLinguistic =
+    mappedLinguistic.gender !== undefined ||
+    mappedLinguistic.racial !== undefined ||
+    mappedLinguistic.age !== undefined ||
+    mappedLinguistic.cultural !== undefined
+  if (!preprocessingLayer && !hasMappedLinguistic) return null
+
+  const linguisticBiasSource =
+    asRecord(preprocessingLayer?.raw['linguisticBias']) ??
+    asRecord(preprocessingLayer?.raw['linguistic_bias'])
+  const linguisticRaw = linguisticLayer?.raw ?? {}
+  const representationSource =
+    asRecord(preprocessingLayer?.raw['representationAnalysis']) ??
+    asRecord(preprocessingLayer?.raw['representation_analysis'])
+  const demographicAnalysis = asRecord(
+    asRecord(preprocessingLayer?.raw['metrics'])?.['demographic_analysis'],
+  )
+
+  return {
+    biasScore: preprocessingLayer?.score ?? null,
+    linguisticBias: {
+      genderBiasScore:
+        finiteScore(linguisticBiasSource?.['genderBiasScore']) ??
+        finiteScore(linguisticRaw['gender_bias']) ??
+        finiteScore(linguisticRaw['genderBiasScore']) ??
+        mappedLinguistic.gender ??
+        null,
+      racialBiasScore:
+        finiteScore(linguisticBiasSource?.['racialBiasScore']) ??
+        finiteScore(linguisticRaw['racial_bias']) ??
+        finiteScore(linguisticRaw['racialBiasScore']) ??
+        mappedLinguistic.racial ??
+        null,
+      ageBiasScore:
+        finiteScore(linguisticBiasSource?.['ageBiasScore']) ??
+        finiteScore(linguisticRaw['age_bias']) ??
+        finiteScore(linguisticRaw['ageBiasScore']) ??
+        mappedLinguistic.age ??
+        null,
+      culturalBiasScore:
+        finiteScore(linguisticBiasSource?.['culturalBiasScore']) ??
+        finiteScore(linguisticRaw['cultural_bias']) ??
+        finiteScore(linguisticRaw['culturalBiasScore']) ??
+        mappedLinguistic.cultural ??
+        null,
+    },
+    representationAnalysis: {
+      diversityIndex:
+        finiteScore(representationSource?.['diversityIndex']) ??
+        finiteScore(demographicAnalysis?.['representation_score']) ??
+        null,
+      underrepresentedGroups:
+        toStringArray(representationSource?.['underrepresentedGroups']) ??
+        toStringArray(demographicAnalysis?.['underrepresented_groups']) ??
+        [],
+    },
+  }
+}
+
+const mapModelLevel = (modelLayer: RemoteLayer | undefined) => {
+  if (!modelLayer) return null
+  const fairnessSource =
+    asRecord(modelLayer.raw['fairnessMetrics']) ??
+    asRecord(modelLayer.raw['fairness_metrics'])
+  const fairlearn = asRecord(asRecord(modelLayer.raw['metrics'])?.['fairlearn'])
+  const demographicParityDiff = finiteScore(
+    fairlearn?.['demographic_parity_diff'],
+  )
+  const equalizedOddsDiff = finiteScore(fairlearn?.['equalized_odds_diff'])
+
+  return {
+    biasScore: modelLayer.score ?? null,
+    fairnessMetrics: {
+      demographicParity:
+        finiteScore(fairnessSource?.['demographicParity']) ??
+        finiteScore(fairnessSource?.['demographic_parity']) ??
+        (demographicParityDiff !== undefined
+          ? clamp01(1 - demographicParityDiff)
+          : null),
+      equalizedOdds:
+        finiteScore(fairnessSource?.['equalizedOdds']) ??
+        finiteScore(fairnessSource?.['equalized_odds']) ??
+        (equalizedOddsDiff !== undefined
+          ? clamp01(1 - equalizedOddsDiff)
+          : null),
+      calibration:
+        finiteScore(fairnessSource?.['calibration']) ??
+        finiteScore(fairlearn?.['calibration']) ??
+        null,
+    },
+  }
+}
+
+const mapInteractiveLayer = (
+  interactiveLayer: RemoteLayer | undefined,
+  counterfactualScenarios: readonly CounterfactualScenario[],
+) => {
+  if (!interactiveLayer) return null
+  const interactiveMetrics = asRecord(interactiveLayer.raw['metrics'])
+  const interactionPatterns =
+    asRecord(interactiveMetrics?.['interaction_patterns']) ??
+    asRecord(interactiveMetrics?.['interactionPatterns'])
+  const consistencyMetrics = asRecord(interactiveMetrics?.['consistency'])
+  const counterfactualSource =
+    asRecord(interactiveLayer.raw['counterfactualAnalysis']) ??
+    asRecord(interactiveLayer.raw['counterfactual_analysis'])
+  const scenariosAnalyzedRaw = counterfactualSource?.['scenariosAnalyzed']
+  const biasDetectedRaw = counterfactualSource?.['biasDetected']
+  const scenariosAnalyzed =
+    typeof scenariosAnalyzedRaw === 'number' &&
+    Number.isFinite(scenariosAnalyzedRaw)
+      ? Math.max(0, Math.trunc(scenariosAnalyzedRaw))
+      : counterfactualScenarios.length
+  const interactiveScore = interactiveLayer.score
+  const biasDetected =
+    typeof biasDetectedRaw === 'boolean'
+      ? biasDetectedRaw
+      : interactiveScore !== undefined
+        ? interactiveScore >= 0.3
+        : null
+  const consistencyScore =
+    finiteScore(counterfactualSource?.['consistencyScore']) ??
+    finiteScore(interactionPatterns?.['pattern_consistency']) ??
+    finiteScore(consistencyMetrics?.['pattern_consistency']) ??
+    null
+
+  return {
+    biasScore: interactiveScore ?? null,
+    counterfactualAnalysis: {
+      scenariosAnalyzed,
+      biasDetected,
+      consistencyScore,
+    },
+  }
+}
+
+const mapEvaluationLayer = (evaluationLayer: RemoteLayer | undefined) => {
+  if (!evaluationLayer) return null
+  const hfSource =
+    asRecord(evaluationLayer.raw['huggingFaceMetrics']) ??
+    asRecord(evaluationLayer.raw['hugging_face_metrics'])
+  const hfEvaluate = asRecord(
+    asRecord(evaluationLayer.raw['metrics'])?.['hf_evaluate'],
+  )
+  const hfFairness = asRecord(hfEvaluate?.['fairness_metrics'])
+  const regardSource = asRecord(hfSource?.['regard'])
+
+  return {
+    biasScore: evaluationLayer.score ?? null,
+    huggingFaceMetrics: {
+      bias:
+        finiteScore(hfSource?.['bias']) ??
+        finiteScore(hfEvaluate?.['bias_score']) ??
+        null,
+      stereotype:
+        finiteScore(hfSource?.['stereotype']) ??
+        finiteScore(hfEvaluate?.['stereotype']) ??
+        finiteScore(hfEvaluate?.['stereotype_score']) ??
+        null,
+      regard: {
+        positive:
+          finiteScore(regardSource?.['positive']) ??
+          finiteScore(hfFairness?.['regard']) ??
+          null,
+        negative: finiteScore(regardSource?.['negative']) ?? null,
+      },
+    },
+  }
+}
+
 const mapLayerResults = (params: {
   rawLayerResults: unknown
   rawBiasScores?: unknown
   counterfactualScenarios: readonly CounterfactualScenario[]
-  overallBiasScore: number
 }) => {
   const { find, findByPredicate } = readRemoteLayers(params.rawLayerResults)
   const preprocessingLayer = find('preprocessing', 'fairness')
@@ -299,192 +541,30 @@ const mapLayerResults = (params: {
         (key) => finiteScore(record[key]) !== undefined,
       ),
     )
-  const evaluationSource = evaluationLayer ?? linguisticLayer
 
-  const preprocessingScore = preprocessingLayer?.score ?? 0
-  const modelScore = modelLayer?.score ?? 0
-  const interactiveScore = interactiveLayer?.score ?? 0
-  const evaluationScore = evaluationSource?.score ?? 0
-
-  const linguisticBiasSource =
-    asRecord(preprocessingLayer?.raw['linguisticBias']) ??
-    asRecord(preprocessingLayer?.raw['linguistic_bias'])
-  const linguisticRaw = linguisticLayer?.raw ?? {}
-  const genderBiasScore =
-    finiteScore(linguisticBiasSource?.['genderBiasScore']) ??
-    finiteScore(linguisticRaw['gender_bias']) ??
-    finiteScore(linguisticRaw['genderBiasScore']) ??
-    0
-  const racialBiasScore =
-    finiteScore(linguisticBiasSource?.['racialBiasScore']) ??
-    finiteScore(linguisticRaw['racial_bias']) ??
-    finiteScore(linguisticRaw['racialBiasScore']) ??
-    0
-  const ageBiasScore =
-    finiteScore(linguisticBiasSource?.['ageBiasScore']) ??
-    finiteScore(linguisticRaw['age_bias']) ??
-    finiteScore(linguisticRaw['ageBiasScore']) ??
-    0
-  const culturalBiasScore =
-    finiteScore(linguisticBiasSource?.['culturalBiasScore']) ??
-    finiteScore(linguisticRaw['cultural_bias']) ??
-    finiteScore(linguisticRaw['culturalBiasScore']) ??
-    0
-
-  const representationSource =
-    asRecord(preprocessingLayer?.raw['representationAnalysis']) ??
-    asRecord(preprocessingLayer?.raw['representation_analysis'])
-  const demographicAnalysis = asRecord(
-    asRecord(preprocessingLayer?.raw['metrics'])?.['demographic_analysis'],
-  )
-  const diversityIndex =
-    finiteScore(representationSource?.['diversityIndex']) ??
-    finiteScore(demographicAnalysis?.['representation_score']) ??
-    clamp01(1 - preprocessingScore)
-  const underrepresentedGroups =
-    toStringArray(representationSource?.['underrepresentedGroups']) ??
-    toStringArray(demographicAnalysis?.['underrepresented_groups']) ??
-    []
-
-  const fairnessSource =
-    asRecord(modelLayer?.raw['fairnessMetrics']) ??
-    asRecord(modelLayer?.raw['fairness_metrics'])
-  const fairlearn = asRecord(
-    asRecord(modelLayer?.raw['metrics'])?.['fairlearn'],
-  )
-  const demographicParityDiff = finiteScore(
-    fairlearn?.['demographic_parity_diff'],
-  )
-  const equalizedOddsDiff = finiteScore(fairlearn?.['equalized_odds_diff'])
-  const demographicParity =
-    finiteScore(fairnessSource?.['demographicParity']) ??
-    (demographicParityDiff !== undefined
-      ? clamp01(1 - demographicParityDiff)
-      : clamp01(1 - modelScore))
-  const equalizedOdds =
-    finiteScore(fairnessSource?.['equalizedOdds']) ??
-    (equalizedOddsDiff !== undefined
-      ? clamp01(1 - equalizedOddsDiff)
-      : clamp01(1 - modelScore))
-  const calibration =
-    finiteScore(fairnessSource?.['calibration']) ?? clamp01(1 - modelScore)
-
-  const interactiveMetrics = asRecord(interactiveLayer?.raw['metrics'])
-  const interactionPatterns =
-    asRecord(interactiveMetrics?.['interaction_patterns']) ??
-    asRecord(interactiveMetrics?.['interactionPatterns'])
-  const consistencyMetrics = asRecord(interactiveMetrics?.['consistency'])
-  const counterfactualSource =
-    asRecord(interactiveLayer?.raw['counterfactualAnalysis']) ??
-    asRecord(interactiveLayer?.raw['counterfactual_analysis'])
-  const scenariosAnalyzedRaw = counterfactualSource?.['scenariosAnalyzed']
-  const biasDetectedRaw = counterfactualSource?.['biasDetected']
-  const scenariosAnalyzed =
-    typeof scenariosAnalyzedRaw === 'number' &&
-    Number.isFinite(scenariosAnalyzedRaw)
-      ? Math.max(0, Math.trunc(scenariosAnalyzedRaw))
-      : params.counterfactualScenarios.length
-  const biasDetected =
-    typeof biasDetectedRaw === 'boolean'
-      ? biasDetectedRaw
-      : interactiveScore >= 0.3
-  const consistencyScore =
-    finiteScore(counterfactualSource?.['consistencyScore']) ??
-    finiteScore(interactionPatterns?.['pattern_consistency']) ??
-    finiteScore(consistencyMetrics?.['pattern_consistency']) ??
-    clamp01(1 - interactiveScore)
-
-  const hfSource =
-    asRecord(evaluationSource?.raw['huggingFaceMetrics']) ??
-    asRecord(evaluationSource?.raw['hugging_face_metrics'])
-  const hfEvaluate = asRecord(
-    asRecord(evaluationSource?.raw['metrics'])?.['hf_evaluate'],
-  )
-  const hfFairness = asRecord(hfEvaluate?.['fairness_metrics'])
-  const regardSource = asRecord(hfSource?.['regard'])
-  const regardPositive =
-    finiteScore(regardSource?.['positive']) ??
-    finiteScore(hfFairness?.['regard']) ??
-    clamp01(1 - evaluationScore)
-  const regardNegative =
-    finiteScore(regardSource?.['negative']) ?? clamp01(1 - regardPositive)
-  const hfBias =
-    finiteScore(hfSource?.['bias']) ??
-    finiteScore(hfEvaluate?.['bias_score']) ??
-    evaluationScore
-  const hfStereotype =
-    finiteScore(hfSource?.['stereotype']) ??
-    finiteScore(hfEvaluate?.['stereotype']) ??
-    finiteScore(hfEvaluate?.['stereotype_score']) ??
-    finiteScore(linguisticRaw['cultural_bias']) ??
-    evaluationScore
+  const topBiasScores = readBiasScoreEntries(params.rawBiasScores)
+  const modelBiasScores = readBiasScoreEntries(modelLayer?.raw['bias_scores'])
+  const mappedBiasScores =
+    topBiasScores.length > 0 ? topBiasScores : modelBiasScores
 
   const layerResults: LayerResults = {
-    preprocessing: {
-      biasScore: preprocessingScore,
-      linguisticBias: {
-        genderBiasScore,
-        racialBiasScore,
-        ageBiasScore,
-        culturalBiasScore,
-      },
-      representationAnalysis: {
-        diversityIndex,
-        underrepresentedGroups,
-      },
-    },
-    modelLevel: {
-      biasScore: modelScore,
-      fairnessMetrics: {
-        demographicParity,
-        equalizedOdds,
-        calibration,
-      },
-    },
-    interactive: {
-      biasScore: interactiveScore,
-      counterfactualAnalysis: {
-        scenariosAnalyzed,
-        biasDetected,
-        consistencyScore,
-      },
-    },
-    evaluation: {
-      biasScore: evaluationScore,
-      huggingFaceMetrics: {
-        bias: hfBias,
-        stereotype: hfStereotype,
-        regard: {
-          positive: regardPositive,
-          negative: regardNegative,
-        },
-      },
-    },
+    preprocessing: mapPreprocessingLayer(
+      preprocessingLayer,
+      linguisticLayer,
+      linguisticScoresFromBiasScores(mappedBiasScores),
+    ),
+    modelLevel: mapModelLevel(modelLayer),
+    interactive: mapInteractiveLayer(
+      interactiveLayer,
+      params.counterfactualScenarios,
+    ),
+    evaluation: mapEvaluationLayer(evaluationLayer),
   }
-
-  // Confidence is only derived deterministically from how many real layers
-  // responded; the upstream value wins whenever the service reports one.
-  const missingLayerCount = [
-    preprocessingLayer?.score,
-    modelLayer?.score,
-    interactiveLayer?.score,
-    evaluationSource?.score,
-  ].filter((score) => score === undefined).length
-  const averageBiasScoreConfidence = (() => {
-    if (!Array.isArray(params.rawBiasScores)) return undefined
-    const confidences = params.rawBiasScores
-      .map((item) => finiteScore(asRecord(item)?.['confidence']))
-      .filter((value): value is number => value !== undefined)
-    if (confidences.length === 0) return undefined
-    return (
-      confidences.reduce((sum, value) => sum + value, 0) / confidences.length
-    )
-  })()
 
   return {
     layerResults,
-    missingLayerCount,
-    averageBiasScoreConfidence,
+    averageBiasScoreConfidence:
+      averageConfidence(topBiasScores) ?? averageConfidence(modelBiasScores),
   }
 }
 
@@ -505,7 +585,7 @@ interface AnalyzeDemoBiasResult {
   readonly analyzedAt: string
   readonly overallBiasScore: number
   readonly alertLevel: 'low' | 'medium' | 'high' | 'critical'
-  readonly confidence: number
+  readonly confidence: number | null
   readonly layerResults: LayerResults
   readonly detectedBiases: string[]
   readonly recommendations: string[]
@@ -622,18 +702,14 @@ export const analyzeDemoBias = async (
   const counterfactualScenarios = normalizeCounterfactuals(
     parsed.data.counterfactual_scenarios,
   )
-  const { layerResults, missingLayerCount, averageBiasScoreConfidence } =
-    mapLayerResults({
-      rawLayerResults: parsed.data.layer_results,
-      rawBiasScores: parsed.data.bias_scores,
-      counterfactualScenarios,
-      overallBiasScore: parsed.data.overall_bias_score,
-    })
+  const { layerResults, averageBiasScoreConfidence } = mapLayerResults({
+    rawLayerResults: parsed.data.layer_results,
+    rawBiasScores: parsed.data.bias_scores,
+    counterfactualScenarios,
+  })
 
   const confidence =
-    finiteScore(parsed.data.confidence) ??
-    averageBiasScoreConfidence ??
-    Math.max(0.1, 0.8 - 0.15 * missingLayerCount)
+    finiteScore(parsed.data.confidence) ?? averageBiasScoreConfidence ?? null
 
   return {
     sessionId: input.sessionId,

@@ -144,6 +144,7 @@ export const EnhancedBiasDetectionInterface: React.FC<
 
       const results: BiasAnalysisResults = {
         ...payload.analysis,
+        confidence: payload.analysis.confidence ?? null,
         timestamp: new Date(payload.analysis.timestamp),
       }
 
@@ -526,7 +527,9 @@ export const EnhancedBiasDetectionInterface: React.FC<
                   </h2>
                   <p className="text-muted-foreground">
                     Session ID: {analysisResults.sessionId} • Confidence:{' '}
-                    {(analysisResults.confidence * 100).toFixed(1)}%
+                    {analysisResults.confidence === null
+                      ? 'Not reported'
+                      : `${(analysisResults.confidence * 100).toFixed(1)}%`}
                   </p>
                 </div>
                 <div className="flex gap-2">
