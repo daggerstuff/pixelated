@@ -150,6 +150,13 @@ export const POST = async ({
       'Set-Cookie',
       `auth-token=${token}; Path=/; HttpOnly; Secure=${isProd}; SameSite=Lax; Max-Age=3600`,
     )
+    // A stale/expired legacy auth_token cookie would otherwise shadow the new
+    // session cookie because token extraction accepts both names and takes the
+    // first match.
+    headers.append(
+      'Set-Cookie',
+      `auth_token=; Path=/; HttpOnly; Secure=${isProd}; SameSite=Lax; Max-Age=0`,
+    )
 
     // Set refresh token cookie if available
     if (refreshToken) {
