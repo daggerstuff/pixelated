@@ -53,11 +53,33 @@ files under `tests/`.
 ### Pilot-truth journey spec
 
 `tests/e2e/pilot-truth/journey.spec.ts` runs against an already-running Astro dev
-server on the disposable validation stack. It covers sign-in → scenario picker →
-session creation → messages with scripted client replies → reload persistence →
-deterministic feedback → retry attempt 2 → faculty review and feedback → trainee
-reload, plus cleared-cookie re-authentication and a failed-send retry with no
-duplicate trainee row.
+server on the disposable validation stack. Its five tests cover:
+
+1. sign-in → scenario picker → session creation → messages with model-backed
+   client replies → reload persistence → model-backed feedback with cited
+   trainee turns → retry attempt 2 → faculty review and feedback → trainee
+   reload;
+2. reload keeping transcript and feedback while expired or cleared auth
+   redirects to `/login` and re-authentication restores the session;
+3. a failed send surfacing a retryable error where retry creates exactly one
+   trainee row;
+4. model-stop `503 CLIENT_REPLY_UNAVAILABLE` retries, retry persisting one
+   trainee row and one model reply, and idempotent replay without another model
+   call;
+5. the rebuilt production surfaces (analytics, security events, bias metrics,
+   conversation export, readiness, clinical validity, backup, recovery,
+   multimodal upload/transcribe/fuse) returning real, empty, or typed `503`
+   contracts with auth and workspace scoping.
+
+Tests 4 and 5 stop and restart the local validation doubles through pid files
+under `PILOT_TRUTH_FIXTURE_DIR` (default `/tmp/pilot-truth-fixture`). Start the
+doubles from this repository on their ports before the run: model `18736`, STT
+`18737`, text-emotion `18738` (`scripts/testing/training-model-double.mjs`,
+`stt-double.mjs`, `text-emotion-double.mjs`), and write their PIDs to
+`model-double.pid`, `stt-double.pid`, and `text-emotion-double.pid` in that
+directory. The full spec expects the seeded rows from
+`scripts/testing/pilot-truth-seed.sql` and fixture admin tokens at indices 2 and
+5 (plus indices 0/1 for the journey).
 
 Inputs (names only; never hardcode tokens):
 
@@ -65,10 +87,15 @@ Inputs (names only; never hardcode tokens):
   `DISABLE_PLAYWRIGHT_WEBSERVER=1`
 - `DB_NAME` for `psql` readback (optional `PILOT_TRUTH_PGHOST`,
   `PILOT_TRUTH_PGPORT`, `PILOT_TRUTH_PGUSER`)
-- fixture tokens from `PILOT_TRUTH_TRAINEE_TOKEN` / `PILOT_TRUTH_FACULTY_TOKEN`
-  or `PILOT_TRUTH_FIXTURE_DIR/tokens`
+- fixture tokens from `PILOT_TRUTH_TRAINEE_TOKEN`, `PILOT_TRUTH_FACULTY_TOKEN`,
+  `PILOT_TRUTH_ADMIN_TOKEN`, and `PILOT_TRUTH_SECOND_ADMIN_TOKEN`, or
+  `PILOT_TRUTH_FIXTURE_DIR/tokens`
 - optional `PILOT_TRUTH_TRAINEE_EMAIL` / `PILOT_TRUTH_TRAINEE_PASSWORD` to sign
   in through the real `/login` form
+- optional `PILOT_TRUTH_REPO_ROOT`, `PILOT_TRUTH_MODEL_DOUBLE_PORT`,
+  `PILOT_TRUTH_STT_DOUBLE_PORT`, and
+  `PILOT_TRUTH_TEXT_EMOTION_DOUBLE_PORT` when overriding the repository root or
+  double ports
 
 ```bash
 DISABLE_PLAYWRIGHT_WEBSERVER=1 BASE_URL=http://127.0.0.1:18735 DB_NAME="<disposable>" \

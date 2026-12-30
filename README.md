@@ -198,11 +198,36 @@ pnpm submodules:sync                      # Re-sync after pull
 
 ---
 
-## Pilot-truth: trainee journey and truth surfaces
+## Pilot-truth: production-grade trainee journey and truth surfaces
 
 The `feat/pilot-truth` branch adds a local, Postgres-backed pilot build
-(migrations `027`–`034`). All content is synthetic-only: no PHI, no clinical or
-efficacy claims, and no model or external network calls in the journey path.
+(migrations `029`–`040`, plus staging's `027`–`028`). All content is
+synthetic-only: no PHI, no clinical or efficacy claims. Training generation is
+model-backed through a configured OpenAI-compatible endpoint (the tracked local
+model double for validation); there is no scripted fallback. Unconfigured
+external dependencies fail closed with typed `503` responses and `Retry-After`
+where documented.
+
+### Migrations 029–040
+
+Each new migration ships a matching `.rollback.sql`.
+
+- `027`–`028` (staging): `sessions.context.practice` compatibility flag and
+  `coach_result.feedback`.
+- `029`: audit workspace scoping, `severity`, and append-only `audit_logs`.
+- `030`: patient-rights `data_exports`.
+- `031`: training-session workspace scoping, scenario metadata, and attempt
+  chains.
+- `032`: training message authors (`trainee` / `client`).
+- `033`: persisted system and faculty feedback.
+- `034`: persisted journey events and practice cohort views.
+- `035`: legacy session progress tables and `sessions` progress columns
+  (`evaluations`, `session_analytics`, `skill_development`,
+  `session_milestones`, `session_comparisons`).
+- `036`: clinical validity runs and run items.
+- `037`: encrypted backup runs; `038`: recovery test runs.
+- `039`: multimodal HTTP upload/transcribe/fuse columns and workspace scope.
+- `040`: append-only training generation provenance.
 
 ### Trainee journey
 
@@ -215,15 +240,32 @@ efficacy claims, and no model or external network calls in the journey path.
   `synthetic-asking-help`) from `apps/web/src/data/scenarios/catalog.v2.json`,
   shows session history, and creates sessions at `/training/sessions/new` via
   `POST /api/training/sessions`. The loader fails closed on malformed or
-  unapproved artifacts.
+  unapproved artifacts. `/training-session` redirects to `/training` (or
+  `/login` when signed out).
 - **Session page:** `/training/session/[sessionId]` renders persisted trainee and
-  client messages. `POST /api/training/sessions/[sessionId]/messages` writes the
-  trainee message and a deterministic scripted client reply in one transaction
-  and preserves the 8 s deadline/`503` behavior.
-- **Feedback:** `GET/POST /api/training/sessions/[sessionId]/feedback` produces
-  deterministic rubric scores citing persisted trainee turn IDs, stores one row
-  per transcript revision, and returns `409 coaching-transcript-one-sided` for a
-  one-sided transcript.
+  client messages. `POST /api/training/sessions/[sessionId]/messages` persists
+  the trainee message and generates a model-backed client reply in one
+  transaction. The model client
+  (`apps/web/src/lib/training/model-client.ts`) calls
+  `POST {base}/v1/chat/completions` using `TRAINING_LLM_*` with `LLM_*`
+  fallbacks, a 5 s per-attempt timeout, at most one retry, and zod validation.
+  Failures map to typed responses: `503 LLM_NOT_CONFIGURED` when no model is
+  configured, `503 CLIENT_REPLY_UNAVAILABLE` with `Retry-After: 1` for
+  upstream/timeout failures, and `502 CLIENT_REPLY_INVALID` for malformed
+  output. There is no scripted fallback, and the route preserves the 8 s
+  deadline. Each generated reply writes one append-only
+  `training_generation_provenance` row (`kind=client_reply`, model, attempts);
+  an idempotent replay after a persisted failure returns `idempotentReplay:
+  true` without calling the model again.
+- **Feedback:** `GET/POST /api/training/sessions/[sessionId]/feedback` asks the
+  configured model for rubric dimension scores and cited trainee turn IDs.
+  `apps/web/src/lib/training/rubric.ts` validates citations against persisted
+  trainee turns, computes weighted and overall scores server-side, derives the
+  transcript revision hash and content-addressed UUIDv8 feedback ID, and wraps
+  the model comments with the synthetic-practice disclaimer. One system row is
+  stored per transcript revision; a one-sided transcript returns
+  `409 coaching-transcript-one-sided`, malformed model output returns
+  `502 RUBRIC_INVALID`, and generation writes a `kind=rubric` provenance row.
 - **Retry:** `POST /api/training/sessions/[sessionId]/retry` creates a linked
   attempt (same root, trainee, workspace, scenario, and opening; capped at 5);
   `GET /api/training/sessions/[sessionId]/attempts` lists the chain.
@@ -233,7 +275,8 @@ efficacy claims, and no model or external network calls in the journey path.
 - **Events and cohort measures:** journey mutations write
   `training_journey_events` in the same transaction; `/api/training/cohort-metrics`
   and the `training_cohort_session_facts` / `training_cohort_daily` views expose
-  persisted counts without transcript text or PII.
+  persisted counts for practice-or-synthetic sessions without transcript text or
+  PII.
 - **Coach panel:** `_LocalCoachPanel` stays behind the canary and
   assigned-coach gate (`COACH_CANARY`, `COACH_RELEASE`, `COACH_LOCAL_KEY`).
 
@@ -260,38 +303,118 @@ efficacy claims, and no model or external network calls in the journey path.
 - `/admin/patient-rights` reads real export and audit rows and shows an honest
   unavailable state for deletion requests.
 
+### Rebuilt production surfaces
+
+All rebuilt surfaces authenticate the caller and scope reads and writes to the
+caller's workspace; they return honest empty states, `400`/`401`/`403`/`404`
+contracts, or `503` with `Retry-After` when a declared dependency is
+unconfigured or unavailable. None returns `410`.
+
+- **Analytics:** `/analytics` and `GET/POST /api/analytics/dashboard` query
+  persisted sessions, messages, feedback, and bias analyses with bounded time
+  ranges and filters (`apps/web/src/lib/services/analytics/analytics-query.ts`).
+- **Security events:** `GET /api/security/events` serves admin-only,
+  workspace-scoped audit-derived events with severity/type filters and counts.
+- **Bias metrics:** `GET /api/dashboard/bias-detection/summary` and
+  `/dashboard/bias-detection`; `GET /api/bias-detection/metrics` serves JSON or
+  Prometheus aggregates. Demo bias analysis
+  (`POST /api/demos/bias-detection/analyze`) uses the real adapter configured by
+  `BIAS_DETECTION_SERVICE_URL` and fails closed when unconfigured; the legacy
+  `api/test-bias.ts` route is removed.
+- **Conversation export:** `POST /api/export/conversation` creates a
+  workspace-scoped JSON export of an owned session, and
+  `GET /api/export/download/[id]` downloads it with the header token.
+- **Production readiness:** `GET /api/v1/production-readiness` is admin-only and
+  reports database, migration, and environment-variable presence probes without
+  exposing values.
+- **Clinical validity:** `GET /api/dashboard/clinical-validity` and
+  `/dashboard/clinical-validity` read real runs;
+  `POST /api/dashboard/clinical-validity/runs` enqueues a run (`202`) only when
+  `CLINICAL_VALIDITY_RUNNER=local`, returns `409` while a run is active, and
+  `503 CLINICAL_VALIDITY_RUNNER_NOT_CONFIGURED` otherwise.
+- **Backup and recovery:** `GET/POST /api/security/backup` and
+  `GET/POST /api/security/backup/recovery-tests` are admin-only and back onto
+  `backup_runs` / `recovery_test_runs`; unconfigured or unavailable storage
+  returns typed `503`s.
+- **Multimodal HTTP:** `/api/pixel/multimodal/uploads`,
+  `/api/pixel/multimodal/recordings`, `recordings/[id]/transcribe`, and
+  `recordings/[id]/fuse` implement the workspace-scoped upload → transcribe →
+  fuse flow with `STT_*` and `TEXT_EMOTION_*` endpoints and typed `503`s when
+  those dependencies are unconfigured or down.
+- **Legacy session progress:** `/api/session/progress`, `analytics`, `skills`,
+  `snapshots`, and `comparison` persist to the migration `035` tables with
+  ownership checks and bounded retryable failures.
+
 ### Dashboard and mock-surface sweep
 
 - `GET /api/dashboard` and `/dashboard` require a session and render real
   workspace-scoped counts or honest empty states.
-- Every surface in `apps/web/src/lib/audit/mock-surface-inventory.json` (57
-  surfaces) has one disposition. `real` covers live data and session-aware
-  redirects, `gated` returns a stable `410`, `removed` returns `404`, and
-  `honest-empty` covers explicit empty
-  or unavailable states, including demo-only labels (`simulated: true`). No surface
-  returns `200` with fabricated data. The inventory registry test and
+- Every surface in `apps/web/src/lib/audit/mock-surface-inventory.json` (66
+  surfaces) has one disposition: `real` (40), `removed` (10), or `honest-empty`
+  (16); `gated` is 0. Removed surfaces return `404`, honest-empty surfaces
+  render explicit empty/unavailable states, and no surface returns `410` or
+  `200` with fabricated data. HTTP `503` is accepted only for declared
+  unconfigured external-dependency codes. The inventory registry test and
   `scripts/testing/sweep-mock-surfaces.mjs` enforce this.
+
+### Job scripts
+
+All jobs run against the same Postgres env (`DATABASE_URL` or `DB_*`), fail
+closed with exit `2` and one JSON line `{"code":"...","missing":[...]}` on
+stderr when configuration is absent, and never log secrets or dump/transcript
+contents.
+
+- `scripts/backup/db-backup.mjs [--run-id <uuid>]` claims a queued
+  `backup_runs` row, runs `pg_dump --format=custom`, encrypts with AES-256-GCM
+  using `BACKUP_ENCRYPTION_KEY` / `BACKUP_ENCRYPTION_KEY_ID`, stores through
+  `BACKUP_STORAGE_PROVIDER` (`local`, `s3`, `gcs`, `azure`), and records
+  checksum, size, and key metadata. The database role needs `BYPASSRLS` (or
+  superuser) to read the `FORCE ROW LEVEL SECURITY` EHR tables; the local
+  validation path grants that on the disposable cluster.
+- `scripts/backup/verify-backup.mjs [--run-id <uuid>]` downloads and decrypts
+  the stored backup, verifies SHA-256 and size, confirms `pg_restore --list`,
+  and marks the run verified or records an honest failure.
+- `scripts/backup/recovery-test.mjs [--run-id <uuid>] [--backup-run-id <uuid>]`
+  restores a backup into a scratch database (`RECOVERY_TEST_DB_NAME` or
+  `CREATEDB`), compares migrations, table counts, and key-table row counts, and
+  drops the scratch database. `kind=auth0_config` probes the Auth0 management
+  API with `AUTH0_RECOVERY_DOMAIN`, `AUTH0_RECOVERY_CLIENT_ID`, and
+  `AUTH0_RECOVERY_CLIENT_SECRET`.
+- `scripts/clinical-validity/run-scorer.mjs [--run-id <uuid>]` claims a queued
+  `clinical_validity_runs` row, builds trainee-only practice-or-synthetic
+  transcripts, runs the stdlib scorer with `CLINICAL_VALIDITY_PYTHON` and
+  `CLINICAL_VALIDITY_AI_DIR`, and persists per-session items plus the run
+  aggregate. See `scripts/clinical-validity/README.md`.
 
 ### Local validation path
 
-Validation runs on a disposable local Postgres database, the HTTPS identity
-fixture, and Astro dev inside the `18700`–`18799` port range. Never point
-validation at remote Neon and never commit `.env` files, tokens, cookies, or
-credentials.
+Validation runs on a disposable local Postgres database, the tracked HTTPS
+identity fixture, the tracked model/STT/text-emotion doubles, and Astro dev
+inside the `18700`–`18799` port range. Never point validation at remote Neon and
+never commit `.env` files, tokens, cookies, or credentials.
 
 ```bash
 # 1. Disposable Postgres database (local cluster on /var/run/postgresql:5432)
 DB="pilot_truth_$(date +%s)_$$"
 sudo -n -u postgres createdb -h /var/run/postgresql -p 5432 -O "$USER" -- "$DB"
-# If the role does not exist yet (migration 021 requires it), create it once:
+# Migration 021 creates the non-owner role when the migration user can create
+# roles; pre-create it once as a superuser if not:
 sudo -n -u postgres psql -h /var/run/postgresql -p 5432 -d postgres \
   -c "CREATE ROLE pixelated_ehr_app NOLOGIN"
+# The backup job dumps every table; EHR tables use FORCE ROW LEVEL SECURITY, so
+# the local validation role needs BYPASSRLS (local disposable cluster only):
+sudo -n -u postgres psql -h /var/run/postgresql -p 5432 -d postgres \
+  -c "ALTER ROLE \"$USER\" BYPASSRLS"
 export DATABASE_URL='' DB_HOST=/var/run/postgresql DB_PORT=5432 DB_NAME="$DB" \
   DB_USER="$USER" DB_PASSWORD='' NODE_ENV=development
-pnpm db:migrate    # applies migrations 001-034; each new migration ships a .rollback.sql
+pnpm db:migrate    # applies migrations 001-040; each new migration ships a .rollback.sql
 pnpm db:status
+psql -X -v ON_ERROR_STOP=1 -h /var/run/postgresql -p 5432 -U "$USER" -d "$DB" \
+  -f docs/production-ready/rehearsal.sql
+psql -X -v ON_ERROR_STOP=1 -h /var/run/postgresql -p 5432 -U "$USER" -d "$DB" \
+  -f scripts/testing/pilot-truth-seed.sql
 
-# 2. Local HTTPS identity fixture (127.0.0.1:18734) + coach stub (127.0.0.1:18732)
+# 2. Tracked HTTPS identity fixture (18734/18732) and local doubles
 FIXDIR=$(mktemp -d)
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
   -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1' \
@@ -304,44 +427,85 @@ for attempt in {1..100}; do
   sleep 0.1
 done
 test -s "$FIXDIR/tokens" || exit 1
-# Writes "$FIXDIR/tokens" and "$FIXDIR/bearer" with mode 0600; never print or commit them.
+node scripts/testing/training-model-double.mjs --port 18736 &
+echo $! > "$FIXDIR/model-double.pid"
+node scripts/testing/stt-double.mjs --port 18737 &
+echo $! > "$FIXDIR/stt-double.pid"
+node scripts/testing/text-emotion-double.mjs --port 18738 &
+echo $! > "$FIXDIR/text-emotion-double.pid"
+for port in 18736 18737 18738; do
+  for attempt in {1..100}; do
+    curl -fsS "http://127.0.0.1:$port/health" >/dev/null && break
+    sleep 0.1
+  done
+done
+# Fixture writes "$FIXDIR/tokens" and "$FIXDIR/bearer" with mode 0600; never
+# print or commit them.
 
 # 3. Astro dev server for validation (127.0.0.1:18735)
 env ASTRO_DEV_BACKGROUND=0 DATABASE_URL='' \
   DB_HOST=/var/run/postgresql DB_PORT=5432 DB_NAME="$DB" DB_USER="$USER" DB_PASSWORD='' DB_SSL_MODE=disable \
   REDIS_URL=redis://127.0.0.1:6379/15 \
   AUTH0_DOMAIN=127.0.0.1:18734 AUTH0_AUDIENCE=coach-rehearsal \
-  AUTH0_CLIENT_ID="<dummy-client-id>" AUTH0_CLIENT_SECRET="<dummy-client-secret>" \
-  AUTH0_MANAGEMENT_CLIENT_ID="<dummy-management-client-id>" \
-  AUTH0_MANAGEMENT_CLIENT_SECRET="<dummy-management-client-secret>" \
+  AUTH0_CLIENT_ID="fixture" AUTH0_CLIENT_SECRET="fixture" \
+  AUTH0_MANAGEMENT_CLIENT_ID="fixture" \
+  AUTH0_MANAGEMENT_CLIENT_SECRET="fixture" \
   NODE_EXTRA_CA_CERTS="$FIXDIR/cert" E2E_TEST_AUTH=0 \
-  COACH_CANARY=1 COACH_RELEASE="<64-hex>" COACH_LOCAL_KEY="$(cat "$FIXDIR/bearer")" \
+  COACH_CANARY=1 COACH_RELEASE="0000000000000000000000000000000000000000000000000000000000000000" \
+  COACH_LOCAL_KEY="$(cat "$FIXDIR/bearer")" \
+  TRAINING_LLM_BASE_URL=http://127.0.0.1:18736/v1 \
+  TRAINING_LLM_API_KEY=fixture TRAINING_LLM_MODEL=training-double \
+  STT_ENDPOINT=http://127.0.0.1:18737/v1/transcribe \
+  TEXT_EMOTION_ENDPOINT=http://127.0.0.1:18738/emotions \
+  AUDIO_LOCAL_DIR="$FIXDIR/audio" \
+  BACKUP_STORAGE_PROVIDER=local BACKUP_LOCAL_DIR="$FIXDIR/backups" \
+  BACKUP_ENCRYPTION_KEY="$(openssl rand -hex 32)" \
   node node_modules/astro/bin/astro.mjs dev --host 127.0.0.1 --port 18735
 ```
 
 Cold Astro listen takes 18–35 s and first route compile 3–14 s. `REDIS_URL` is
 required for browser sign-in (CSRF state; DB 15 isolates validation keys).
 Dummy `AUTH0_*` values are required even against the local fixture.
-`COACH_RELEASE` must be 64 hex characters and `COACH_LOCAL_KEY` at least 32
-characters for the coach panel gate. The tracked fixture mints 22 synthetic
-identities across the eight workspaces in the mission seed. It serves HTTPS
-user info, password sign-in with the fixture email and `FIXTURE_PASSWORD`
-(default `fixture-password`), and token revocation. Set `FIXTURE_TTL_SECONDS`
-to extend the default 600-second token lifetime. The standalone fixture accepts
+`COACH_RELEASE` must be 64 lowercase hex characters and `COACH_LOCAL_KEY` at
+least 32 characters for the coach panel gate. The tracked fixture mints 22
+synthetic identities across the eight workspaces in
+`scripts/testing/pilot-truth-seed.sql` after the migrations and
+`docs/production-ready/rehearsal.sql`. `rehearsal.sql` mirrors migrations
+026–040 (including staging 027/028, `coach_result.feedback`, and the
+practice-or-synthetic changes) and supplies the coach assignment table the seed
+populates. The fixture serves HTTPS user info, password
+sign-in with the fixture email and `FIXTURE_PASSWORD` (default
+`fixture-password`), and token revocation. Set `FIXTURE_TTL_SECONDS` to extend
+the default 600-second token lifetime. The standalone fixture accepts
 `FIXTURE_IDENTITY_PORT` and `FIXTURE_COACH_PORT` overrides. When changing the
 identity port, set `AUTH0_DOMAIN` to match. Keep the coach on port 18732 for
 Astro’s local coach route.
 
+Leave `CLINICAL_VALIDITY_RUNNER`, `RECOVERY_TEST_DB_NAME`, and `AUTH0_RECOVERY_*`
+unset for the Playwright spec: it asserts the honest `503` contracts for the
+clinical-validity enqueue and recovery-test routes. The job scripts above use
+those variables when you run a queued job directly. The model double answers
+`GET /health` and `POST /v1/chat/completions` with a deterministic client reply
+(`I could use a moment to think about what feels hardest.`) and rubric output
+citing the latest persisted trainee turn. The STT double answers
+`POST /v1/transcribe` with a deterministic transcript; the text-emotion double
+answers `POST /emotions` with deterministic scores.
+
 ### Environment variables (names only)
 
-| Area             | Variables                                                                                                                                                                                                                                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database         | `DATABASE_URL`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_MODE`                                                                                                                                                                                                                                     |
-| Identity / auth  | `AUTH0_DOMAIN`, `AUTH0_AUDIENCE`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `AUTH0_MANAGEMENT_CLIENT_ID`, `AUTH0_MANAGEMENT_CLIENT_SECRET`, `NODE_EXTRA_CA_CERTS`, `E2E_TEST_AUTH`                                                                                                                                           |
-| Runtime / cache  | `NODE_ENV`, `REDIS_URL`                                                                                                                                                                                                                                                                                                      |
-| Coach panel      | `COACH_CANARY`, `COACH_RELEASE`, `COACH_LOCAL_KEY`                                                                                                                                                                                                                                                                           |
-| Identity fixture | `FIXTURE_IDENTITY_PORT`, `FIXTURE_COACH_PORT`, `FIXTURE_TTL_SECONDS`, `FIXTURE_PASSWORD`                                                                                                                                                                                                                                     |
-| Validation / E2E | `BASE_URL`, `DISABLE_PLAYWRIGHT_WEBSERVER`, `PILOT_TRUTH_FIXTURE_DIR`, `PILOT_TRUTH_TRAINEE_TOKEN`, `PILOT_TRUTH_FACULTY_TOKEN`, `PILOT_TRUTH_TRAINEE_EMAIL`, `PILOT_TRUTH_TRAINEE_PASSWORD`, `PILOT_TRUTH_PGHOST`, `PILOT_TRUTH_PGPORT`, `PILOT_TRUTH_PGUSER`, `GITHUB_EVENT_NAME`, `GITHUB_BASE_REF`, `EVIDENCE_IP_PREFIX` |
+| Area               | Variables                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database           | `DATABASE_URL`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_MODE`                                                                                                                                                                                                                                                                                                                                                                                    |
+| Identity / auth    | `AUTH0_DOMAIN`, `AUTH0_AUDIENCE`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `AUTH0_MANAGEMENT_CLIENT_ID`, `AUTH0_MANAGEMENT_CLIENT_SECRET`, `AUTH0_RECOVERY_DOMAIN`, `AUTH0_RECOVERY_CLIENT_ID`, `AUTH0_RECOVERY_CLIENT_SECRET`, `NODE_EXTRA_CA_CERTS`, `E2E_TEST_AUTH`                                                                                                                                                                                                  |
+| Runtime / cache    | `NODE_ENV`, `REDIS_URL`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Coach panel        | `COACH_CANARY`, `COACH_RELEASE`, `COACH_LOCAL_KEY`                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Training model     | `TRAINING_LLM_BASE_URL`, `TRAINING_LLM_API_KEY`, `TRAINING_LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_DEFAULT_MODEL`, `TRAINING_MODEL_DOUBLE_PORT`                                                                                                                                                                                                                                                                                                                     |
+| Multimodal         | `STT_ENDPOINT`, `STT_API_KEY`, `STT_PROVIDER`, `STT_MODEL`, `STT_TIMEOUT_MS`, `TEXT_EMOTION_ENDPOINT`, `TEXT_EMOTION_API_KEY`, `TEXT_EMOTION_TIMEOUT_MS`, `TEXT_EMOTION_DOUBLE_PORT`, `AUDIO_LOCAL_DIR`, `AUDIO_S3_BUCKET`, `AUDIO_S3_PREFIX`, `AUDIO_GCS_BUCKET`, `AUDIO_GCS_PROJECT_ID`, `AUDIO_GCS_PREFIX`, `AUDIO_AZURE_CONTAINER`, `AUDIO_AZURE_CONNECTION_STRING`, `AUDIO_AZURE_PREFIX`                                                                             |
+| Bias / analytics   | `BIAS_DETECTION_SERVICE_URL`                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Backup / recovery  | `BACKUP_STORAGE_PROVIDER`, `BACKUP_LOCAL_DIR`, `BACKUP_ALLOW_LOCAL`, `BACKUP_ENCRYPTION_KEY`, `BACKUP_ENCRYPTION_KEY_ID`, `BACKUP_S3_BUCKET`, `BACKUP_S3_PREFIX`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_FORCE_PATH_STYLE`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`, `BACKUP_S3_SESSION_TOKEN`, `BACKUP_GCS_BUCKET`, `BACKUP_GCS_PREFIX`, `BACKUP_GCS_PROJECT_ID`, `BACKUP_GCS_CREDENTIALS_JSON`, `BACKUP_GCS_KEY_FILENAME`, `BACKUP_AZURE_CONTAINER`, `BACKUP_AZURE_ACCOUNT_NAME`, `BACKUP_AZURE_ACCOUNT_KEY`, `BACKUP_AZURE_CONNECTION_STRING`, `BACKUP_AZURE_ENDPOINT`, `BACKUP_AZURE_PREFIX`, `RECOVERY_TEST_DB_NAME` |
+| Clinical validity  | `CLINICAL_VALIDITY_RUNNER`, `CLINICAL_VALIDITY_PYTHON`, `CLINICAL_VALIDITY_AI_DIR`                                                                                                                                                                                                                                                                                                                                                                                            |
+| Identity fixture   | `FIXTURE_IDENTITY_PORT`, `FIXTURE_COACH_PORT`, `FIXTURE_TTL_SECONDS`, `FIXTURE_PASSWORD`                                                                                                                                                                                                                                                                                                                                                                                    |
+| Validation / E2E   | `BASE_URL`, `DISABLE_PLAYWRIGHT_WEBSERVER`, `PILOT_TRUTH_FIXTURE_DIR`, `PILOT_TRUTH_REPO_ROOT`, `PILOT_TRUTH_TRAINEE_TOKEN`, `PILOT_TRUTH_FACULTY_TOKEN`, `PILOT_TRUTH_ADMIN_TOKEN`, `PILOT_TRUTH_SECOND_ADMIN_TOKEN`, `PILOT_TRUTH_TRAINEE_EMAIL`, `PILOT_TRUTH_TRAINEE_PASSWORD`, `PILOT_TRUTH_PGHOST`, `PILOT_TRUTH_PGPORT`, `PILOT_TRUTH_PGUSER`, `PILOT_TRUTH_MODEL_DOUBLE_PORT`, `PILOT_TRUTH_STT_DOUBLE_PORT`, `PILOT_TRUTH_TEXT_EMOTION_DOUBLE_PORT`, `GITHUB_EVENT_NAME`, `GITHUB_BASE_REF`, `EVIDENCE_IP_PREFIX` |
 
 ### Test and validation commands
 
@@ -349,10 +513,15 @@ Astro’s local coach route.
 # Focused vitest (stop Astro dev first; the middleware timing test flakes under load)
 NODE_ENV=test pnpm vitest run -c config/vitest.config.ts --coverage.enabled=false --reporter=dot --maxWorkers=2 \
   apps/web/src/pages/api/training apps/web/src/pages/api/audit apps/web/src/pages/api/patient-rights \
-  apps/web/src/pages/api/dashboard apps/web/src/lib/auth apps/web/src/lib/audit apps/web/src/lib/training \
-  apps/web/src/lib/services/patient-rights apps/web/src/lib/services/training apps/web/src/pages/training \
+  apps/web/src/pages/api/dashboard apps/web/src/pages/api/session apps/web/src/pages/api/security \
+  apps/web/src/pages/api/export apps/web/src/pages/api/v1 apps/web/src/pages/api/bias-detection \
+  apps/web/src/pages/api/demos apps/web/src/pages/api/analytics apps/web/src/pages/api/ai/pixel \
+  apps/web/src/lib/auth apps/web/src/lib/audit apps/web/src/lib/training \
+  apps/web/src/lib/services apps/web/src/lib/security \
+  apps/web/src/pages/training apps/web/src/pages/analytics apps/web/src/pages/admin \
+  apps/web/src/pages/dashboard apps/web/src/pages/demo \
   apps/web/src/components/training apps/web/src/components/audit apps/web/src/components/security \
-  apps/web/src/pages/admin/__tests__ apps/web/src/pages/dashboard apps/web/src/components/layout
+  apps/web/src/components/analytics apps/web/src/components/layout
 
 # Changed-file lint + suppression scan (diff against origin/staging)
 GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging pnpm lint:ci && pnpm lint:no-suppressions
@@ -360,7 +529,7 @@ GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging pnpm lint:ci && pnpm lint
 # Type-aware oxlint on changed files (replaces tsc/astro check, which are banned)
 GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging pnpm lint:ci:type-aware
 
-# Playwright trainee journey spec against the running stack (pass an explicit spec path)
+# Playwright pilot-truth spec (5 tests; pass an explicit spec path)
 DISABLE_PLAYWRIGHT_WEBSERVER=1 BASE_URL=http://127.0.0.1:18735 DB_NAME="$DB" \
   PILOT_TRUTH_FIXTURE_DIR="$FIXDIR" ./node_modules/.bin/playwright test \
   --config=config/playwright.config.ts --project=chromium tests/e2e/pilot-truth/journey.spec.ts
@@ -370,20 +539,43 @@ EVIDENCE_IP_PREFIX=198.18.44 BASE_URL=http://127.0.0.1:18735 DB_NAME="$DB" \
   PILOT_TRUTH_FIXTURE_DIR="$FIXDIR" \
   bash planning/pilot-readiness-2026-11-04/evidence/pilot-truth/run-agent-browser-evidence.sh
 
-# L05 truth reconciliation (audit buckets, cohort counts, export metadata, 57-surface sweep)
+# L05 truth reconciliation (audit buckets, cohort counts, export metadata, 66-surface sweep)
 # Add --prepare once on a fresh seeded DB to drive the journey and request an export first.
 node scripts/testing/reconcile-l05-truth.mjs --base-url http://127.0.0.1:18735 \
-  --fixture-tokens "$FIXDIR/tokens" --db-name "$DB"
+  --fixture-tokens "$FIXDIR/tokens" --db-name "$DB" --pinned-commit "$(git rev-parse HEAD)"
 
 # Mock-surface sweep alone (expects seeded identities in the fixture token file)
 node scripts/testing/sweep-mock-surfaces.mjs --base-url http://127.0.0.1:18735 \
-  --fixture-tokens "$FIXDIR/tokens" --client-id "<seeded-client-uuid>"
+  --fixture-tokens "$FIXDIR/tokens" --client-id 00000000-0000-4000-8000-0000000000a6
+
+# Job scripts (examples against the disposable DB; print {"status":"idle"} when
+# no run is queued, and fail closed with exit 2 when unconfigured)
+DB_NAME="$DB" DB_HOST=/var/run/postgresql DB_PORT=5432 DB_USER="$USER" DB_PASSWORD='' \
+  CLINICAL_VALIDITY_PYTHON=python3 CLINICAL_VALIDITY_AI_DIR="$PWD/ai" \
+  node scripts/clinical-validity/run-scorer.mjs
+DB_NAME="$DB" DB_HOST=/var/run/postgresql DB_PORT=5432 DB_USER="$USER" DB_PASSWORD='' \
+  BACKUP_ENCRYPTION_KEY="$(openssl rand -hex 32)" BACKUP_STORAGE_PROVIDER=local \
+  BACKUP_LOCAL_DIR="$FIXDIR/backups" node scripts/backup/db-backup.mjs
 ```
 
-The reconciliation and sweep scripts expect the seeded workspaces, users, and
-fixture token indices; `docs/production-ready/rehearsal.sql` mirrors the
-rehearsal schema. Clean up afterwards: stop Astro and the fixture by PID, drop
-the disposable database, and remove Playwright report directories.
+The Playwright spec exercises five flows: sign-in → scenario → session →
+model-backed replies → reload → cited feedback → retry attempt 2 → faculty
+review/feedback; reload and cleared/expired-auth re-authentication; a failed
+send retry that creates exactly one trainee row; model-stop `503` retry and
+idempotent replay without another model call; and the new production surfaces
+with auth/workspace scoping and typed `503` contracts. Tests 4 and 5 stop and
+restart the doubles through pid files under `PILOT_TRUTH_FIXTURE_DIR` (default
+`/tmp/pilot-truth-fixture`), so start the doubles from this repository on
+18736/18737/18738 as above. The full five-test spec and the reconciliation and
+sweep scripts expect the seeded workspaces, users, auth_accounts, audit/export
+rows, and fixture token indices (0/1/2/5/7/8/17/21) from
+`scripts/testing/pilot-truth-seed.sql`. The reconciliation and sweep scripts
+also expect the seeded workspaces, users, and fixture token indices; run the
+Playwright and agent-browser commands before the reconciliation `--prepare`
+step so W2 starts with an empty cohort. Clean up afterwards: stop Astro, the
+fixture, and the doubles by PID, drop the disposable database, optionally
+revert the local role grant (`ALTER ROLE "$USER" NOBYPASSRLS`), and remove
+Playwright report directories.
 
 ---
 
@@ -404,11 +596,14 @@ gate register is
 and the current decision is
 [`planning/pilot-readiness-2026-11-04/evidence/mission-decision-2026-11-12.md`](planning/pilot-readiness-2026-11-04/evidence/mission-decision-2026-11-12.md).
 That decision is **NO-GO**. A local `feat/pilot-truth` build now implements the
-trainee → scripted client reply → deterministic feedback → retry → faculty
-review journey with three authored synthetic scenarios and persisted cohort
-events, alongside the real audit, patient-rights export, dashboard, and
-mock-surface sweep work described in
-[Pilot-truth](#pilot-truth-trainee-journey-and-truth-surfaces). That evidence is
+trainee → model-backed client reply → model-backed cited feedback → retry →
+faculty review journey with three authored synthetic scenarios and persisted
+cohort events, alongside the rebuilt production surfaces (analytics, security
+events, bias metrics, conversation export, readiness, clinical validity,
+backup/recovery, multimodal HTTP), the backup/recovery/clinical-validity job
+scripts, the real audit and patient-rights export, dashboard, and 66-surface
+sweep work described in
+[Pilot-truth](#pilot-truth-production-grade-trainee-journey-and-truth-surfaces). That evidence is
 local only: the branch is not pushed or deployed, the release/deploy/rollback
 gate and evaluation bundle remain open, and owner decisions (buyer/program and
 named owners, scenario and rubric approval, support and offer terms, public
