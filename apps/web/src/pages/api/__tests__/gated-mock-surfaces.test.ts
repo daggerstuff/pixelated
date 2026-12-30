@@ -5,12 +5,10 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import * as auth0RecoveryTests from '../auth/auth0-recovery-tests'
-import * as biasDetectionMetrics from '../bias-detection/metrics'
 import * as clinicalValidity from '../dashboard/clinical-validity'
 import * as exportConversation from '../export/conversation'
 import * as backupIndex from '../security/backup/index'
 import * as backupRecoveryTests from '../security/backup/recovery-tests'
-import * as securityEvents from '../security/events'
 import * as productionReadiness from '../v1/production-readiness'
 import * as multimodalStream from '../ws/pixel/multimodal-stream'
 
@@ -67,22 +65,6 @@ const gatedRoutes: GatedRoute[] = [
     code: 'AUTH0_RECOVERY_TESTS_API_GONE',
     error: 'Auth0 recovery test API is not available',
     module: auth0RecoveryTests as unknown as Record<string, unknown>,
-  },
-  {
-    name: 'security/events',
-    file: 'security/events.ts',
-    path: '/api/security/events',
-    code: 'SECURITY_EVENTS_API_GONE',
-    error: 'Security events API is not available',
-    module: securityEvents as unknown as Record<string, unknown>,
-  },
-  {
-    name: 'bias-detection/metrics',
-    file: 'bias-detection/metrics.ts',
-    path: '/api/bias-detection/metrics',
-    code: 'BIAS_DETECTION_METRICS_API_GONE',
-    error: 'Bias detection metrics API is not available',
-    module: biasDetectionMetrics as unknown as Record<string, unknown>,
   },
   {
     name: 'v1/production-readiness',

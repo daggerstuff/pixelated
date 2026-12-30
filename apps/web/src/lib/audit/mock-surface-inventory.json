@@ -1186,17 +1186,17 @@
       "kind": "api",
       "route": "GET /api/security/events",
       "path": "apps/web/src/pages/api/security/events.ts",
-      "auth": "public",
+      "auth": "admin",
       "risk": "high",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "SECURITY_EVENTS_API_GONE",
-      "note": "no auth, mockEvents/mockStats",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real",
+      "note": "admin workspace-scoped audit_logs events/stats",
       "probes": [
         {
           "method": "GET",
-          "path": "/api/security/events"
+          "path": "/api/security/events",
+          "auth": "required"
         }
       ]
     },
@@ -1302,15 +1302,15 @@
       "path": "apps/web/src/pages/api/bias-detection/metrics.ts",
       "auth": "authenticated",
       "risk": "medium",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "BIAS_DETECTION_METRICS_API_GONE",
-      "note": "mockMetrics JSON+Prometheus",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real",
+      "note": "workspace bias_analyses aggregates plus labeled per-isolate latency JSON/Prometheus",
       "probes": [
         {
           "method": "GET",
-          "path": "/api/bias-detection/metrics"
+          "path": "/api/bias-detection/metrics",
+          "auth": "required"
         }
       ]
     },

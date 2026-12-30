@@ -158,18 +158,14 @@ const routeAuthConfig: RouteConfig[] = [
   { pattern: /^\/journal-research(.*)/, strategy: 'jwtOnly' },
 ]
 
-// Gated mock surfaces own their unconditional 410 response. Route auth must not
-// intercept them with 401/403 for anonymous or cookie-only callers.
-const GONE_API_PATHS = new Set([
-  '/api/v1/production-readiness',
-  '/api/bias-detection/metrics',
-])
-
-// Routes that resolve their own session in the handler. The legacy jwtOnly
-// prefix must not intercept them before the handler can return its 401/403.
+// Routes that resolve their own session in the handler. The legacy jwtOnly or
+// API-key prefixes must not intercept them before the handler can return its
+// 401/403.
 const HANDLER_AUTH_API_PATHS = new Set([
   '/api/bias-detection/export',
+  '/api/bias-detection/metrics',
   '/api/emotions/dimensional',
+  '/api/v1/production-readiness',
 ])
 
 function getRouteConfig(request: Request): RouteConfig | null {
@@ -182,7 +178,7 @@ function getRouteConfig(request: Request): RouteConfig | null {
       return null
     }
 
-    if (GONE_API_PATHS.has(pathname) || HANDLER_AUTH_API_PATHS.has(pathname)) {
+    if (HANDLER_AUTH_API_PATHS.has(pathname)) {
       return null
     }
 
