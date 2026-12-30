@@ -7,8 +7,7 @@
 
 import type { AuthConfig, AuthRole } from './auth.config'
 // Authentication configuration
-import { authConfig, hasRolePrivilege } from './auth.config'
-import type { Env } from './env.config'
+import { authConfig } from './auth.config'
 // Environment variables configuration
 import { config as envConfig } from './env.config'
 import type { RateLimitOptions } from './rate-limit.config'
@@ -72,9 +71,9 @@ export const FEATURES = {
   mediumZoom: true,
 }
 
-export { type Env, envConfig }
+export { envConfig }
 export { rateLimitConfig, type RateLimitOptions }
-export { authConfig, type AuthConfig, type AuthRole, hasRolePrivilege }
+export { authConfig, type AuthConfig, type AuthRole }
 
 // Default export for all configurations
 export default {

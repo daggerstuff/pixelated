@@ -11,8 +11,8 @@ import { query } from '@/lib/db'
 
 const EXPORT_TTL_MS = 24 * 60 * 60 * 1000
 
-export const PATIENT_RIGHTS_EXPORT_LIMIT = 50
-export const PATIENT_RIGHTS_AUDIT_LIMIT = 25
+const PATIENT_RIGHTS_EXPORT_LIMIT = 50
+const PATIENT_RIGHTS_AUDIT_LIMIT = 25
 
 export interface PatientRightsExportRow {
   exportId: string

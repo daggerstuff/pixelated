@@ -615,7 +615,3 @@ export class OptimizedBiasDetectionService {
 export function getOptimizedBiasDetectionService(): OptimizedBiasDetectionService {
   return OptimizedBiasDetectionService.getInstance()
 }
-
-export function createOptimizedBiasDetectionService(): OptimizedBiasDetectionService {
-  return OptimizedBiasDetectionService.getInstance()
-}

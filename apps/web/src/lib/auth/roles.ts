@@ -32,7 +32,7 @@ export interface Permission {
   auditRequired: boolean
 }
 
-export type PermissionCategory =
+type PermissionCategory =
   | 'user_management'
   | 'patient_data'
   | 'therapy_sessions'
@@ -428,7 +428,7 @@ export const PERMISSION_DEFINITIONS: Record<string, Permission> = {
 /**
  * Role hierarchy for permission inheritance
  */
-export const ROLE_HIERARCHY: UserRole[] = [
+const ROLE_HIERARCHY: UserRole[] = [
   'guest',
   'patient',
   'support',
@@ -468,46 +468,11 @@ export function hasRequiredRole(
 }
 
 /**
- * Get all permissions for a role
- */
-export function getRolePermissions(role: UserRole): string[] {
-  const roleDef = ROLE_DEFINITIONS[role]
-  if (!roleDef) return []
-
-  if (roleDef.permissions.includes('*')) {
-    // Return all available permissions for admin
-    return Object.keys(PERMISSION_DEFINITIONS)
-  }
-
-  return [...roleDef.permissions]
-}
-
-/**
  * Check if permission requires MFA
  */
-export function requiresMFA(permission: string): boolean {
+function requiresMFA(permission: string): boolean {
   const permDef = PERMISSION_DEFINITIONS[permission]
   return permDef?.requiresMFA ?? false
-}
-
-/**
- * Check if permission requires audit logging
- */
-export function requiresAudit(permission: string): boolean {
-  const permDef = PERMISSION_DEFINITIONS[permission]
-  return permDef?.auditRequired ?? false
-}
-
-/**
- * Get role by hierarchy level
- */
-export function getRoleByHierarchy(level: number): UserRole | null {
-  for (const [role, def] of Object.entries(ROLE_DEFINITIONS)) {
-    if (def.hierarchyLevel === level) {
-      return role as UserRole
-    }
-  }
-  return null
 }
 
 /**
@@ -529,16 +494,6 @@ export function canAssignRole(
   if (!targetDef.isAssignable) return false
 
   return true
-}
-
-/**
- * Get assignable roles for a given role
- */
-export function getAssignableRoles(role: UserRole): UserRole[] {
-  const roleDef = ROLE_DEFINITIONS[role]
-  if (!roleDef) return []
-
-  return ROLE_HIERARCHY.filter((targetRole) => canAssignRole(role, targetRole))
 }
 
 /**

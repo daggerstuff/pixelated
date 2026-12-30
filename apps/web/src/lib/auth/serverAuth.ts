@@ -125,27 +125,3 @@ function normalizeUserRole(value: unknown): UserRole {
     ? value
     : 'guest'
 }
-
-/**
- * Middleware for requiring authentication on Astro pages (SSR).
- */
-export async function requirePageAuth(
-  context: { request: Request },
-  role?: string,
-) {
-  const authResult = await authenticateRequest(context.request)
-  if (!authResult.success) {
-    // Redirection should ideally happen in the caller or via a specific Response
-    return new Response(null, {
-      status: 302,
-      headers: { Location: '/login' },
-    })
-  }
-  if (role && authResult.request?.user?.role !== role) {
-    return new Response(null, {
-      status: 302,
-      headers: { Location: '/forbidden' },
-    })
-  }
-  return null
-}

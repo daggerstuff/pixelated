@@ -135,7 +135,7 @@ export interface CohortSourceCounts {
   readonly facultyFeedback: number
 }
 
-export interface CohortDailyMetric {
+interface CohortDailyMetric {
   readonly cohortDay: string
   readonly sessionCount: number
   readonly retryCount: number
@@ -148,7 +148,7 @@ export interface CohortDailyMetric {
   readonly facultyFeedbackCount: number
 }
 
-export interface CohortAggregate {
+interface CohortAggregate {
   readonly sessionCount: number
   readonly retryCount: number
   readonly completedSessionCount: number

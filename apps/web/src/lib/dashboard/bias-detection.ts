@@ -1,13 +1,13 @@
 import { query } from '@/lib/db'
 
-export interface BiasDetectionSummaryMetrics {
+interface BiasDetectionSummaryMetrics {
   'total-sessions': number
   'avg-bias-score': string
   'active-alerts': number
   'data-window-hours': number
 }
 
-export interface BiasDetectionRecentAnalysis {
+interface BiasDetectionRecentAnalysis {
   sessionId: string | null
   biasScore: number
   alertLevel: string | null
@@ -15,7 +15,7 @@ export interface BiasDetectionRecentAnalysis {
   sessionType: string
 }
 
-export interface BiasDetectionActiveAlert {
+interface BiasDetectionActiveAlert {
   id: string
   title: string
   description: string

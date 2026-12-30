@@ -17,9 +17,9 @@ import { redactAuditMetadata } from './redaction'
 
 const logger = createBuildSafeLogger('audit-postgres')
 
-export type AuditSeverityLevel = 'LOW' | 'MEDIUM' | 'HIGH'
+type AuditSeverityLevel = 'LOW' | 'MEDIUM' | 'HIGH'
 
-export interface AuditResourceInput {
+interface AuditResourceInput {
   type?: string | null
   id?: string | null
 }

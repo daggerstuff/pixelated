@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 import type { UserRole } from '../../types/auth'
 
-export interface NavigationItem {
+interface NavigationItem {
   label: string
   href: string
   icon?: React.ReactNode
@@ -111,5 +111,3 @@ export function Navigation({
     </nav>
   )
 }
-
-export default Navigation
