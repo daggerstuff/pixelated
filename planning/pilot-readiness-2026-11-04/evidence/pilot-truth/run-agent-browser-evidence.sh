@@ -275,7 +275,14 @@ smoke_expect() {
 }
 
 LAST_HEADERS="$TMP_DIR/last.headers"
-API_IP_COUNTER=70
+
+next_api_ip_octet() {
+  local counter_file="$TMP_DIR/api-ip-counter" value
+  value="$(cat "$counter_file" 2>/dev/null || printf '70')"
+  value=$((value + 1))
+  printf '%s' "$value" > "$counter_file"
+  printf '%s' "$value"
+}
 
 header_value() {
   local name="$1"
@@ -283,10 +290,10 @@ header_value() {
 }
 
 api_curl() {
-  local token="$1" method="$2" path="$3" body="${4:-}" out="$5"
+  local token="$1" method="$2" path="$3" body="${4:-}" out="$5" ip_octet
   shift 5
-  API_IP_COUNTER=$((API_IP_COUNTER + 1))
-  local -a args=(-sS -A "$UA" -X "$method" -D "$LAST_HEADERS" -H "X-Forwarded-For: ${IP_PREFIX}.${API_IP_COUNTER}" -o "$out" -w '%{http_code}')
+  ip_octet="$(next_api_ip_octet)"
+  local -a args=(-sS -A "$UA" -X "$method" -D "$LAST_HEADERS" -H "X-Forwarded-For: ${IP_PREFIX}.${ip_octet}" -o "$out" -w '%{http_code}')
   if [ -n "$token" ]; then args+=(-H "Cookie: auth_token=$token"); fi
   if [ "$method" != "GET" ] && [ "$method" != "HEAD" ]; then
     args+=(-H "Origin: $BASE_URL")
@@ -299,9 +306,9 @@ api_curl() {
 }
 
 upload_curl() {
-  local token="$1" session_id="$2" file="$3" out="$4" filename="${5:-validation.wav}"
-  API_IP_COUNTER=$((API_IP_COUNTER + 1))
-  local -a args=(-sS -A "$UA" -D "$LAST_HEADERS" -H "X-Forwarded-For: ${IP_PREFIX}.${API_IP_COUNTER}" -o "$out" -w '%{http_code}')
+  local token="$1" session_id="$2" file="$3" out="$4" filename="${5:-validation.wav}" ip_octet
+  ip_octet="$(next_api_ip_octet)"
+  local -a args=(-sS -A "$UA" -D "$LAST_HEADERS" -H "X-Forwarded-For: ${IP_PREFIX}.${ip_octet}" -o "$out" -w '%{http_code}')
   if [ -n "$token" ]; then args+=(-H "Cookie: auth_token=$token"); fi
   args+=(-H "Origin: $BASE_URL")
   args+=(-F "file=@${file};type=audio/wav;filename=${filename}")
