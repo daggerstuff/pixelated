@@ -196,6 +196,15 @@ export default defineConfig({
   },
   test: {
     pool: 'forks',
+    // Astro pages inject @unocss/reset/tailwind.css and layouts import
+    // @fontsource CSS; Vitest externalizes node_modules CSS to native Node,
+    // which rejects .css with ERR_UNKNOWN_FILE_EXTENSION when a render test
+    // loads a page or layout. Inline CSS so Vite's CSS stub handles it.
+    server: {
+      deps: {
+        inline: [/\.(?:css|less|sass|scss|styl|stylus|pcss|postcss)(?:$|\?)/],
+      },
+    },
     // Vitest 4 removed `poolOptions.forks.memoryLimit`. The forks pool ignores
     // memory limits entirely; for vm pools it's `vmMemoryLimit` instead. To keep
     // the PIX-223 OOM guard, cap each worker's V8 heap directly via execArgv.
