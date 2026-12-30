@@ -1,0 +1,22 @@
+L05 truth reconciliation (VAL-CROSS-003)
+pinned_commit=50992dc53dc992e182343eab45cca026531e0537
+base_url=http://127.0.0.1:18735
+workspace_id=00000000-0000-4000-8000-000000000002
+generated_at=2026-12-30T00:37:56.067Z
+mode=prepare
+
+== Prepare: drive W2 journey + request W3 export ==
+PASS prepare.session.create (HTTP 201)
+  session_1=2da161b2-8667-4217-8ab6-97715ebf7af5 attempt=1
+PASS prepare.session.message1 (HTTP 201 clientReply=true)
+PASS prepare.session.system-feedback (HTTP 201)
+PASS prepare.session.retry (HTTP 201)
+  session_2=2b079e71-6f72-846f-afbb-0232d7fafcf9 attempt=2 parent=2da161b2-8667-4217-8ab6-97715ebf7af5
+PASS prepare.session.message2 (HTTP 201 clientReply=true)
+PASS prepare.faculty.feedback (HTTP 201)
+PASS prepare.export.request (HTTP 201)
+  export_id=bca6cec9-0ac4-46cf-84fe-345449eeb21c counts={"auditLogs":2,"coachAssignments":0,"coachResults":0,"consents":0,"sessions":2,"training_session_messages":2}
+
+Result: PASS (passed=7 failed=0)
+
+exit_code=0

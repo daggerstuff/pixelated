@@ -1,0 +1,121 @@
+L05 truth reconciliation (VAL-CROSS-003)
+pinned_commit=50992dc53dc992e182343eab45cca026531e0537
+base_url=http://127.0.0.1:18735
+workspace_id=00000000-0000-4000-8000-000000000002
+database=pilot_truth_l05_evidence_1798591028_379979 host=/var/run/postgresql port=5432
+generated_at=2026-12-30T00:37:41.099Z
+
+== Audit metrics vs audit_logs source counts ==
+  workspace=00000000-0000-4000-8000-000000000002 window=2026-12-26T00:00:00.000Z..2026-12-28T23:59:59.000Z psql_total=4
+PASS audit.source.non-vacuous (psql audit_logs count=4)
+PASS audit.metrics.day.status (HTTP 200)
+PASS audit.metrics.day.no-store (cache-control=no-store)
+PASS audit.metrics.day.array (body_is_array=true)
+PASS audit.metrics.day.no-hardcoded-literals (no user1 or 192.168.1.1 in body)
+PASS audit.metrics.day.buckets (api=2026-12-26T00:00:00.000Z,2026-12-27T00:00:00.000Z,2026-12-28T00:00:00.000Z psql=2026-12-26T00:00:00.000Z,2026-12-27T00:00:00.000Z,2026-12-28T00:00:00.000Z)
+  bucket 2026-12-26T00:00:00.000Z: api count=1 LOW=1 MEDIUM=0 HIGH=0 | psql count=1 LOW=1 MEDIUM=0 HIGH=0
+  bucket 2026-12-27T00:00:00.000Z: api count=1 LOW=0 MEDIUM=0 HIGH=1 | psql count=1 LOW=0 MEDIUM=0 HIGH=1
+  bucket 2026-12-28T00:00:00.000Z: api count=2 LOW=1 MEDIUM=1 HIGH=0 | psql count=2 LOW=1 MEDIUM=1 HIGH=0
+PASS audit.metrics.day.counts (per-bucket event counts equal psql)
+PASS audit.metrics.day.severity (per-bucket LOW/MEDIUM/HIGH equal psql)
+PASS audit.metrics.day.total (api_total=4 psql_total=4)
+PASS audit.metrics.day.severity-total (api=2/1/1 psql=2/1/1)
+PASS audit.metrics.hour.status (HTTP 200)
+PASS audit.metrics.hour.no-store (cache-control=no-store)
+PASS audit.metrics.hour.array (body_is_array=true)
+PASS audit.metrics.hour.no-hardcoded-literals (no user1 or 192.168.1.1 in body)
+PASS audit.metrics.hour.buckets (api=2026-12-26T08:00:00.000Z,2026-12-27T09:00:00.000Z,2026-12-28T10:00:00.000Z psql=2026-12-26T08:00:00.000Z,2026-12-27T09:00:00.000Z,2026-12-28T10:00:00.000Z)
+  bucket 2026-12-26T08:00:00.000Z: api count=1 LOW=1 MEDIUM=0 HIGH=0 | psql count=1 LOW=1 MEDIUM=0 HIGH=0
+  bucket 2026-12-27T09:00:00.000Z: api count=1 LOW=0 MEDIUM=0 HIGH=1 | psql count=1 LOW=0 MEDIUM=0 HIGH=1
+  bucket 2026-12-28T10:00:00.000Z: api count=2 LOW=1 MEDIUM=1 HIGH=0 | psql count=2 LOW=1 MEDIUM=1 HIGH=0
+PASS audit.metrics.hour.counts (per-bucket event counts equal psql)
+PASS audit.metrics.hour.severity (per-bucket LOW/MEDIUM/HIGH equal psql)
+PASS audit.metrics.hour.total (api_total=4 psql_total=4)
+PASS audit.metrics.hour.severity-total (api=2/1/1 psql=2/1/1)
+
+== Cohort metrics vs training_journey_events/source counts ==
+PASS cohort.metrics.status (HTTP 200)
+PASS cohort.metrics.no-store (cache-control=no-store)
+PASS cohort.metrics.workspace (workspaceId=00000000-0000-4000-8000-000000000002)
+  events (psql): total=0 sessions=0 messages=0 feedback=0 retries=0
+  events (api): total=0 sessions=0 messages=0 feedback=0 retries=0
+  source (psql): {"clientMessages":0,"facultyFeedback":0,"feedback":0,"messages":0,"retries":0,"sessions":0,"systemFeedback":0,"traineeMessages":0}
+  source (api): {"clientMessages":0,"facultyFeedback":0,"feedback":0,"messages":0,"retries":0,"sessions":0,"systemFeedback":0,"traineeMessages":0}
+  cohort (psql facts): {"clientMessageCount":0,"completedSessionCount":0,"facultyFeedbackCount":0,"feedbackCount":0,"messageCount":0,"retryCount":0,"sessionCount":0,"systemFeedbackCount":0,"traineeMessageCount":0}
+  cohort (api): {"clientMessageCount":0,"completedSessionCount":0,"facultyFeedbackCount":0,"feedbackCount":0,"messageCount":0,"retryCount":0,"sessionCount":0,"systemFeedbackCount":0,"traineeMessageCount":0}
+  daily rows: psql=0 api=0
+FAIL cohort.source.non-vacuous (source sessions=0 messages=0 feedback=0 retries=0; run --prepare to drive the journey)
+
+== Export metadata counts vs data_exports content counts ==
+PASS export.list.status (HTTP 200)
+FAIL export.present (no completed JSON export for subject 00000000-0000-4000-8000-0000000000c1; run --prepare to create one)
+
+== Inventory sweep (56 surfaces) ==
+Sweep target: http://127.0.0.1:18735 (56 inventory surfaces)
+[01] PASS removed      HTTP 404     GET  /api/patient-rights/export-status (expected=removed)
+[02] PASS removed      HTTP 404     POST /api/patient-rights/initiate-export (expected=removed)
+[03] PASS removed      HTTP 404     POST /api/patient-rights/create-export (expected=removed)
+[04] PASS removed      HTTP 404     PUT  /api/patient-rights/update-export (expected=removed)
+[05] PASS real         HTTP 400     GET  /api/patient-rights/download-export (expected=real)
+[06] PASS real         HTTP 400     GET  /api/patient-rights/get-export-status (expected=real)
+[07] PASS removed      HTTP 404     POST /api/patient-rights/export-request (expected=removed)
+[08] PASS real         HTTP 400     POST /api/patient-rights/cancel-export (expected=real)
+[09] PASS real         HTTP 200     GET  /admin/patient-rights (expected=real)
+[10] PASS gated        HTTP 410     GET  /api/analytics/dashboard code=ANALYTICS_DASHBOARD_API_GONE (expected=gated)
+[11] PASS honest-empty HTTP 200     POST /api/analytics/demo-tracking marker=simulated (expected=honest-empty)
+[12] PASS honest-empty HTTP 200     GET  /analytics marker=analytics-unavailable (expected=honest-empty)
+[13] PASS removed      HTTP 404     GET  /api/analytics (expected=removed)
+[14] PASS gated        HTTP 410     GET  /api/dashboard/clinical-validity code=CLINICAL_VALIDITY_API_GONE (expected=gated)
+[15] PASS honest-empty HTTP 200     GET  /dashboard/clinical-validity marker=clinical-validity-unavailable (expected=honest-empty)
+[16] PASS real         HTTP 200     GET  /api/dashboard/bias-detection/summary (expected=real)
+[17] PASS real         HTTP 200     GET  /dashboard/bias-detection (expected=real)
+[18] PASS real         HTTP 200     GET  /dashboard (expected=real)
+[19] PASS real         HTTP 200     GET  /api/dashboard (expected=real)
+[20] PASS honest-empty HTTP 503     GET  /api/ai/pixel/stats marker=none (expected=honest-empty)
+[21] PASS honest-empty HTTP 200     GET  /dashboard/agent-monitor marker=agent-monitor-unavailable (expected=honest-empty)
+[22] PASS real         HTTP 200     GET  /dashboard/emotions/dimensional-analysis (expected=real)
+[23] PASS gated        HTTP 410     POST /api/export/conversation code=EXPORT_CONVERSATION_API_GONE (expected=gated)
+[24] PASS removed      HTTP 404     GET  /api/export/download/example-id (expected=removed)
+[25] PASS removed      HTTP 404     POST /api/mock-client-response (expected=removed)
+[26] PASS gated        HTTP 410     GET  /training-session (expected=gated)
+[27] PASS honest-empty HTTP 200     GET  /admin/data-retention marker=data-retention-summary-unavailable (expected=honest-empty)
+[28] PASS honest-empty HTTP 200     GET  /admin/security marker=security-metrics-unavailable (expected=honest-empty)
+[29] PASS honest-empty HTTP 200     GET  /admin/security/disaster-recovery marker=disaster-recovery-unavailable (expected=honest-empty)
+[30] PASS honest-empty HTTP 200     GET  /admin/security/risk-assessment marker=risk-assessment-unavailable (expected=honest-empty)
+[31] PASS honest-empty HTTP 200     GET  /admin/security/baa/management marker=baa-vendor-data-unavailable (expected=honest-empty)
+[32] PASS honest-empty HTTP 200     GET  /admin/security/baa/vendors marker=vendor-directory-unavailable (expected=honest-empty)
+[33] PASS honest-empty HTTP 200     GET  /admin/security/baa/vendors/sweep-vendor/verify marker=vendor-verification-unavailable (expected=honest-empty)
+[34] PASS honest-empty HTTP 200     GET  /admin/compatibility-dashboard marker=compatibility-data-unavailable (expected=honest-empty)
+[35] PASS honest-empty HTTP 200     GET  /admin/oversight marker=oversight-data-unavailable (expected=honest-empty)
+[36] PASS honest-empty HTTP 200     GET  /admin/backup-security marker=backup-security-unavailable (expected=honest-empty)
+[37] PASS gated        HTTP 410     GET  /api/security/backup code=SECURITY_BACKUP_API_GONE (expected=gated)
+[38] PASS gated        HTTP 410     GET  /api/security/backup/recovery-tests code=SECURITY_RECOVERY_TESTS_API_GONE (expected=gated)
+[39] PASS gated        HTTP 410     GET  /api/auth/auth0-recovery-tests code=AUTH0_RECOVERY_TESTS_API_GONE (expected=gated)
+[40] PASS gated        HTTP 410     GET  /api/security/events code=SECURITY_EVENTS_API_GONE (expected=gated)
+[41] PASS real         HTTP 200     GET  /api/audit/metrics?startTime=2026-01-01T00:00:00.000Z&endTime=2026-12-31T23:59:59.000Z&interval=day (expected=real)
+[42] PASS real         HTTP 200     GET  /admin/audit-logs (expected=real)
+[43] PASS gated        HTTP 410     GET  /api/auth/auth0-analytics-charts code=AUTH0_ANALYTICS_CHARTS_API_GONE (expected=gated)
+[44] PASS gated        HTTP 410     GET  /api/auth/auth0-engagement-analytics code=AUTH0_ENGAGEMENT_ANALYTICS_API_GONE (expected=gated)
+[45] PASS real         HTTP 200     GET  /api/bias-detection/export (expected=real)
+[46] PASS gated        HTTP 410     GET  /api/bias-detection/metrics code=BIAS_DETECTION_METRICS_API_GONE (expected=gated)
+[47] PASS gated        HTTP 410     GET  /api/components/analytics/charts code=COMPONENTS_ANALYTICS_CHARTS_API_GONE (expected=gated)
+[48] PASS honest-empty HTTP 503     POST /api/ai/embeddings/embed marker=UNAVAILABLE (expected=honest-empty)
+[49] PASS honest-empty HTTP 503     GET  /api/ai/embeddings/status marker=unavailable (expected=honest-empty)
+[50] PASS gated        HTTP 410     GET  /api/v1/production-readiness code=PRODUCTION_READINESS_API_GONE (expected=gated)
+[51] PASS real         HTTP 503     POST /api/documentation/generate (expected=real)
+[52] PASS real         HTTP 200     POST /api/psychology/analyze (expected=real)
+[53] PASS gated        HTTP 410     GET  /api/ws/pixel/multimodal-stream code=PIXEL_MULTIMODAL_STREAM_API_GONE (expected=gated)
+[54] PASS honest-empty HTTP 200,426 GET  /api/demos/bias-detection/analyze marker=simulated (expected=honest-empty)
+[55] PASS real         HTTP 200     GET  /client/00000000-0000-4000-8000-0000000000a6/temporal-analysis (expected=real)
+[56] PASS honest-empty HTTP 200     GET  /admin/performance-dashboard marker=performance-metrics-unavailable (expected=honest-empty)
+Summary: real=15 gated=14 removed=8 honest-empty=19 failed=0
+PASS sweep.exit-code (exit=0)
+PASS sweep.surface-count (56 classified lines)
+PASS sweep.all-pass (PASS=56 FAIL=0)
+PASS sweep.dispositions (real=15 gated=14 removed=8 honest-empty=19)
+PASS sweep.summary (Summary: real=15 gated=14 removed=8 honest-empty=19 failed=0)
+PASS sweep.no-fabricated (no surface classified as fabricated)
+
+Result: FAIL (passed=29 failed=2)
+
+exit_code=1
