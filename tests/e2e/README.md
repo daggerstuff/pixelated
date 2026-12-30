@@ -22,6 +22,7 @@ The tests are organized into the following files:
   navigation
 - **user-experience.spec.ts**: Tests for UX features like page transitions and
   form interactions
+- **pilot-truth/journey.spec.ts**: Trainee journey proof (see below)
 
 ## Running the Tests
 
@@ -44,8 +45,39 @@ pnpm test:e2e:report
 ## Configuration
 
 E2E tests use the shared Playwright configuration at `config/playwright.config.ts`
-(`testDir: tests/`). Use the `pnpm test:e2e*` scripts above rather than ad-hoc
-config files under `tests/`.
+(`testDir: tests/`). That directory also contains Vitest `.test.ts` files, so
+unqualified `pnpm test:e2e` can fail during `--list`; pass explicit spec paths
+(or a narrowed temporary config) for targeted runs. Do not add ad-hoc config
+files under `tests/`.
+
+### Pilot-truth journey spec
+
+`tests/e2e/pilot-truth/journey.spec.ts` runs against an already-running Astro dev
+server on the disposable validation stack. It covers sign-in → scenario picker →
+session creation → messages with scripted client replies → reload persistence →
+deterministic feedback → retry attempt 2 → faculty review and feedback → trainee
+reload, plus cleared-cookie re-authentication and a failed-send retry with no
+duplicate trainee row.
+
+Inputs (names only; never hardcode tokens):
+
+- `BASE_URL` (for example `http://127.0.0.1:18735`) and
+  `DISABLE_PLAYWRIGHT_WEBSERVER=1`
+- `DB_NAME` for `psql` readback (optional `PILOT_TRUTH_PGHOST`,
+  `PILOT_TRUTH_PGPORT`, `PILOT_TRUTH_PGUSER`)
+- fixture tokens from `PILOT_TRUTH_TRAINEE_TOKEN` / `PILOT_TRUTH_FACULTY_TOKEN`
+  or `PILOT_TRUTH_FIXTURE_DIR/tokens`
+- optional `PILOT_TRUTH_TRAINEE_EMAIL` / `PILOT_TRUTH_TRAINEE_PASSWORD` to sign
+  in through the real `/login` form
+
+```bash
+DISABLE_PLAYWRIGHT_WEBSERVER=1 BASE_URL=http://127.0.0.1:18735 DB_NAME="<disposable>" \
+  PILOT_TRUTH_FIXTURE_DIR=/tmp/pilot-truth-fixture ./node_modules/.bin/playwright test \
+  --config=config/playwright.config.ts --project=chromium tests/e2e/pilot-truth/journey.spec.ts
+```
+
+Remove `config/playwright-report/`, `config/test-results/`, and root
+`test-results/` after runs; they are not evidence.
 
 ## Test Coverage
 
