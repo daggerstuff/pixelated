@@ -1,4 +1,4 @@
--- Migration 031: Persist system and faculty feedback for training sessions.
+-- Migration 033: Persist system and faculty feedback for training sessions.
 -- Depends on the sessions table.
 
 CREATE TABLE IF NOT EXISTS training_session_feedback (

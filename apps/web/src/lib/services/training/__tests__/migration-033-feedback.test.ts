@@ -8,17 +8,17 @@ import { describe, expect, it } from 'vitest'
 const REPO_ROOT = path.resolve(process.cwd())
 const MIGRATION_PATH = path.join(
   REPO_ROOT,
-  'db/migrations/031_training_feedback.sql',
+  'db/migrations/033_training_feedback.sql',
 )
 const ROLLBACK_PATH = path.join(
   REPO_ROOT,
-  'db/migrations/031_training_feedback.rollback.sql',
+  'db/migrations/033_training_feedback.rollback.sql',
 )
 
 const readMigration = (): string => readFileSync(MIGRATION_PATH, 'utf8')
 const readRollback = (): string => readFileSync(ROLLBACK_PATH, 'utf8')
 
-describe('migration 031 training feedback artifacts', () => {
+describe('migration 033 training feedback artifacts', () => {
   it('creates the feedback table, indexes, and guarded grant', () => {
     const sql = readMigration()
 
@@ -58,10 +58,10 @@ describe('migration 031 training feedback artifacts', () => {
   })
 })
 
-const sqlTestEnabled = process.env['MIGRATION_031_SQL_TEST'] === '1'
+const sqlTestEnabled = process.env['MIGRATION_033_SQL_TEST'] === '1'
 
 describe.skipIf(!sqlTestEnabled)(
-  'migration 031 on a live PostgreSQL schema',
+  'migration 033 on a live PostgreSQL schema',
   () => {
     it('enforces one system row per revision, allows faculty rows, and round-trips rollback', async () => {
       const { Client } = await import('pg')
@@ -74,7 +74,7 @@ describe.skipIf(!sqlTestEnabled)(
           ? { password: process.env['DB_PASSWORD'] }
           : {}),
       })
-      const schema = `mig031_${randomUUID().replaceAll('-', '')}`
+      const schema = `mig033_${randomUUID().replaceAll('-', '')}`
       await client.connect()
       try {
         await client.query(`CREATE SCHEMA ${schema}`)

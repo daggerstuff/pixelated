@@ -148,7 +148,7 @@ describe.skipIf(!sqlTestEnabled)(
            (id, therapist_id, workspace_id, session_type, context, state,
             scenario_id, scenario_version, attempt_number)
          VALUES
-           ($1, $2, $3, 'training', '{"synthetic":true,"difficultyLevel":1}'::jsonb,
+           ($1, $2, $3, 'training', '{"practice":true,"difficultyLevel":1}'::jsonb,
             'active', 'synthetic-meeting-discomfort', '2.0.0', 1),
            ($4, $2, $3, 'training', '{"synthetic":true,"difficultyLevel":1}'::jsonb,
             'active', 'synthetic-meeting-discomfort', '2.0.0', 1)`,

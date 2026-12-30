@@ -105,18 +105,18 @@ describe('db/migrations duplicate-prefix guard', () => {
       '010_create_workspaces_table.rollback.sql',
       '011_add_workspace_id_to_users.sql',
       '011_create_audit_logs_table.sql',
-      '027_audit_logs_workspace.sql',
-      '027_duplicate_injected.sql',
+      '029_audit_logs_workspace.sql',
+      '029_duplicate_injected.sql',
     ])
 
     expect(findDuplicateMigrationPrefixes(dir)).toEqual([
       {
-        prefix: '027',
-        files: ['027_audit_logs_workspace.sql', '027_duplicate_injected.sql'],
+        prefix: '029',
+        files: ['029_audit_logs_workspace.sql', '029_duplicate_injected.sql'],
       },
     ])
     expect(() => assertUniqueMigrationPrefixes(dir)).toThrow(
-      /Duplicate migration prefix.*027/,
+      /Duplicate migration prefix.*029/,
     )
   })
 

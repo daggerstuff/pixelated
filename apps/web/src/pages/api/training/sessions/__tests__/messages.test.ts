@@ -261,7 +261,7 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
     expect(String(sessionLookup?.[0])).toContain('therapist_id = $2')
     expect(String(sessionLookup?.[0])).toContain('workspace_id = $3')
     expect(String(sessionLookup?.[0])).toContain(
-      'context @> \'{"synthetic": true}\'::jsonb',
+      "(context->>'practice' = 'true' OR context->>'synthetic' = 'true')",
     )
     expect(String(sessionLookup?.[0])).toContain('FOR UPDATE')
     expect(sessionLookup?.[1]).toEqual([SESSION_ID, USER_ID, WORKSPACE_ID])
@@ -452,10 +452,24 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
     expect(db.messages).toHaveLength(0)
   })
 
-  it('answers 404 for non-training or non-synthetic sessions', async () => {
+  it('accepts a practice-only session without the legacy synthetic flag', async () => {
+    db = createFakeMessageDb()
+    seedOwnedSession({ context: { practice: true } })
+    mockClientQuery.mockImplementation((sql: string, params?: unknown[]) =>
+      db.query(sql, params),
+    )
+
+    const response = await post('Practice response')
+
+    expect(response.status).toBe(201)
+    expect(db.messages).toHaveLength(2)
+  })
+
+  it('answers 404 for non-training or non-practice sessions', async () => {
     for (const overrides of [
       { session_type: 'therapy' },
       { context: { synthetic: false } },
+      { context: { practice: false } },
       { context: {} },
     ] as const) {
       db = createFakeMessageDb()

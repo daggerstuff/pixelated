@@ -7,9 +7,11 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
-EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
+EXPECTED_RELEASE = "d63dd0a1ad716382eafba3be01a965c0a366ab18cba9208f5aa31266b0435b2b"
+EXPECTED_CANDIDATE = "interactive-v34-feedback"
 STAGES = ("isolated_staff_rehearsal", "faculty_only_preview", "allowlisted_pilot_cohort", "expansion")
+PILOT_WINDOW_START = date(2026, 12, 28)
+PILOT_WINDOW_END = date(2027, 1, 25)
 DECISIONS = ("approve", "reject", "defer")
 FIELDS = (
     "schema",
@@ -76,7 +78,8 @@ def _complete(decision: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]
 def _identity(decision: dict[str, Any]) -> None:
     if decision["schema"] != "pixelated-coach-authorization-v1":
         raise ValueError("unexpected authorization schema")
-    if decision["decider_role"].strip().lower() != "founder":
+    role = decision["decider_role"]
+    if not isinstance(role, str) or role.strip().lower() != "founder":
         raise ValueError("decision must be recorded by the founder")
     if decision["release"] != EXPECTED_RELEASE:
         raise ValueError("decision is for a different release")
@@ -84,8 +87,31 @@ def _identity(decision: dict[str, Any]) -> None:
         raise ValueError("decision is for a different candidate")
 
 
+def _names_decision(reference: Any, decision_id: str) -> bool:
+    """Whether the ledger reference names this exact decision id.
+
+    The reference is prose that names the id (`<id>: approve, ...`), so a plain
+    substring test lets `auth-2026-12-27-0` match `auth-2026-12-27-01`; the id
+    must appear as a whole token.
+    """
+    if not isinstance(reference, str):
+        return False
+    return re.search(rf"(?<![A-Za-z0-9._-]){re.escape(decision_id)}(?![A-Za-z0-9._-])", reference) is not None
+
+
 def _stage(decision: dict[str, Any], ledger: dict[str, Any]) -> None:
-    if ledger.get("external_interactive") != "NO-GO":
+    # The NO-GO latch prevents recording a NEW decision after activation.
+    # A decision already transcribed into the ledger (decision_reference names
+    # its decision_id) may be re-validated while the ledger is GO: the gate
+    # aggregator must be able to confirm the closed state.
+    gates = ledger.get("gates")
+    authorization = gates.get("authorization") if isinstance(gates, dict) else None
+    if not isinstance(authorization, dict):
+        raise ValueError("ledger gates.authorization must be a JSON object")
+    recorded = authorization.get("decision_reference", "")
+    transcribed = _names_decision(recorded, decision["decision_id"])
+    state = ledger.get("external_interactive")
+    if state != "NO-GO" and not (state == "GO" and transcribed):
         raise ValueError("external interactive use must remain NO-GO until gates close")
     if decision["decision"] not in DECISIONS:
         raise ValueError("expected approve, reject, or defer")
@@ -103,6 +129,10 @@ def _dates(decision: dict[str, Any], window: dict[str, Any]) -> None:
     end = date.fromisoformat(window["end"])
     if start.isoformat() != window["start"] or end.isoformat() != window["end"] or end < start:
         raise ValueError("expected an ordered YYYY-MM-DD exposure window")
+    if (start, end) != (PILOT_WINDOW_START, PILOT_WINDOW_END):
+        raise ValueError(
+            f"exposure window must be the authorized pilot window {PILOT_WINDOW_START} to {PILOT_WINDOW_END}"
+        )
 
 
 def _lists(decision: dict[str, Any], authority: dict[str, Any]) -> None:

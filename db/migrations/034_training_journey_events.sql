@@ -1,5 +1,5 @@
--- Migration 032: Persist journey events and expose synthetic cohort metrics.
--- Depends on training session, message author, and feedback migrations 029-031.
+-- Migration 034: Persist journey events and expose practice cohort metrics.
+-- Depends on training session, message author, and feedback migrations 031-033.
 
 -- Keep the stored workspace key consistent with the referenced session.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_training_journey_sessions_id_workspace
@@ -73,7 +73,8 @@ CROSS JOIN LATERAL (
     FROM training_session_feedback
     WHERE session_id = s.id
 ) AS f
-WHERE s.session_type = 'training' AND s.context @> '{"synthetic": true}'::jsonb;
+WHERE s.session_type = 'training'
+  AND (s.context->>'practice' = 'true' OR s.context->>'synthetic' = 'true');
 
 CREATE OR REPLACE VIEW training_cohort_daily AS
 SELECT

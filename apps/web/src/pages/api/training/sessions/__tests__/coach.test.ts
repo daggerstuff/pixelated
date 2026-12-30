@@ -101,13 +101,28 @@ it.each([
     }
   },
 )
-it('serves production canary requests through the pinned https upstream', async () => {
+it('admits a production canary request to the pinned https upstream before the row lookup', async () => {
   vi.stubEnv('DEV', false)
   vi.stubEnv('COACH_CANARY', '1')
   vi.stubEnv('COACH_UPSTREAM_URL', 'https://coach.example.test/')
   m.db.mockResolvedValue(rows())
   try {
     expect((await GET(ctx('GET'))).status).toBe(404)
+    expect(m.auth).toHaveBeenCalledTimes(1)
+    expect(m.send).not.toHaveBeenCalled()
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+it('serves the saved answer once a row exists', async () => {
+  vi.stubEnv('DEV', false)
+  vi.stubEnv('COACH_CANARY', '1')
+  vi.stubEnv('COACH_UPSTREAM_URL', 'https://coach.example.test/')
+  m.db.mockResolvedValue(rows({ turn_id: 't0', skill: 'reflect' }))
+  try {
+    const response = await GET(ctx('GET'))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ turn_id: 't0', skill: 'reflect' })
     expect(m.auth).toHaveBeenCalledTimes(1)
     expect(m.send).not.toHaveBeenCalled()
   } finally {
@@ -280,6 +295,8 @@ it.skipIf(process.env['COACH_SQL_TEST'] !== '1')(
       for (const file of [
         'db/migrations/017_training_session_messages.sql',
         'docs/production-ready/rehearsal.sql',
+        'db/migrations/028_coach_feedback_sentence.sql',
+        'db/migrations/032_training_message_authors.sql',
       ])
         await writer.query(readFileSync(file, 'utf8'))
       await writer.query('INSERT INTO users VALUES ($1),($2),($3)', [
@@ -288,7 +305,7 @@ it.skipIf(process.env['COACH_SQL_TEST'] !== '1')(
         other,
       ])
       await writer.query(
-        `INSERT INTO sessions VALUES ($1,$2,'training','{"synthetic":true}')`,
+        `INSERT INTO sessions VALUES ($1,$2,'training','{"practice":true}')`,
         [id, trainee],
       )
       await writer.query(
@@ -362,13 +379,15 @@ it.skipIf(process.env['COACH_SQL_TEST'] !== '1')(
           await writer.query('UPDATE coach_assignment SET revoked=false')
         m.send.mockClear()
       }
+      const feedback = 'Reflect what the client said.'
       m.send.mockImplementation(async () =>
-        Response.json({ turn: 't0', skill: 'reflect' }),
+        Response.json({ turn: 't0', skill: 'reflect', feedback }),
       )
       for (let i = 0; i < 2; i++)
         expect(await (await POST(ctx())).json()).toEqual({
           turn_id: turn,
           skill: 'reflect',
+          feedback,
         })
       expect(m.send).toHaveBeenCalledTimes(1)
       vi.stubEnv('COACH_RELEASE', '')
@@ -400,6 +419,7 @@ it.skipIf(process.env['COACH_SQL_TEST'] !== '1')(
       expect(await (await GET(ctx('GET'))).json()).toEqual({
         turn_id: turn,
         skill: 'reflect',
+        feedback,
       })
       expect(m.send).toHaveBeenCalledTimes(1)
       login(faculty)

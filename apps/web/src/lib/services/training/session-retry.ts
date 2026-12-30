@@ -107,7 +107,7 @@ WHERE id = $1
   AND therapist_id = $2
   AND workspace_id = $3
   AND session_type = 'training'
-  AND context @> '{"synthetic": true}'::jsonb
+  AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
 FOR UPDATE`
 
 const SELECT_VISIBLE_SESSION_SQL = `SELECT id, therapist_id, workspace_id, scenario_id, scenario_version,
@@ -117,7 +117,7 @@ WHERE id = $1
   AND therapist_id = $2
   AND workspace_id = $3
   AND session_type = 'training'
-  AND context @> '{"synthetic": true}'::jsonb
+  AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
 LIMIT 1`
 
 const SELECT_ATTEMPT_CHAIN_SQL = `WITH RECURSIVE ancestors AS (

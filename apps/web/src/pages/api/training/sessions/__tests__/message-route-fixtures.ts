@@ -1,7 +1,7 @@
 /**
  * In-memory stand-in for the training-session/message tables used by the
  * message POST route tests. It honours the SQL predicates the route relies on:
- * workspace and owner scoping, synthetic training sessions, deterministic
+ * workspace and owner scoping, practice-or-synthetic training sessions, deterministic
  * primary-key conflicts, and author-role turn counting.
  */
 
@@ -117,7 +117,8 @@ export const createFakeMessageDb = (): FakeMessageDb => {
         session.therapist_id === therapistId &&
         session.workspace_id === workspaceId &&
         session.session_type === 'training' &&
-        session.context['synthetic'] === true
+        (session.context['practice'] === true ||
+          session.context['synthetic'] === true)
       return visible
         ? {
             rows: [

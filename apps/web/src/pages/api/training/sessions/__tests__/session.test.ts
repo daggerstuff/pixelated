@@ -57,9 +57,9 @@ const sessionRow = (overrides: Record<string, unknown> = {}) => ({
   created_at: new Date('2026-12-29T10:05:00.000Z'),
   context: {
     internalMetadata: 'not exposed',
-    synthetic: true,
+    practice: true,
     clientProfile: {
-      name: 'Synthetic Client',
+      name: 'Dana Whitfield',
       age: 31,
       gender: 'unspecified',
       personalityType: 'reflective',
@@ -176,7 +176,7 @@ describe('GET /api/training/sessions/:sessionId', () => {
         difficulty: 'beginner',
       },
       clientProfile: {
-        name: 'Synthetic Client',
+        name: 'Dana Whitfield',
         age: 31,
         gender: 'unspecified',
         personalityType: 'reflective',
@@ -384,7 +384,7 @@ describe('GET /api/training/sessions/:sessionId', () => {
       rows: [
         sessionRow({
           context: {
-            synthetic: true,
+            practice: true,
             clientProfile: { name: 'Incomplete' },
           },
         }),
@@ -399,13 +399,47 @@ describe('GET /api/training/sessions/:sessionId', () => {
     expect(response.status).toBe(404)
   })
 
-  it('does not expose ordinary sessions as synthetic training sessions', async () => {
+  it('returns a legacy synthetic session while the rename is in transition', async () => {
+    mockQuery
+      .mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [
+          sessionRow({
+            context: {
+              synthetic: true,
+              clientProfile: {
+                name: 'Dana Whitfield',
+                age: 31,
+                gender: 'unspecified',
+                personalityType: 'reflective',
+                presentingProblem: 'Work stress',
+              },
+              difficultyLevel: 'intermediate',
+            },
+          }),
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 })
+
+    const response = await invoke({
+      request: request(),
+      params: { sessionId: SESSION_ID },
+    })
+
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { clientProfile: { name: string } }
+    expect(body.clientProfile.name).toBe('Dana Whitfield')
+  })
+
+  it('does not expose ordinary sessions as practice training sessions', async () => {
     mockQuery.mockResolvedValueOnce({
       rowCount: 1,
       rows: [
         sessionRow({
           context: {
-            synthetic: false,
+            practice: false,
             clientProfile: {
               name: 'Private Session',
               age: 41,

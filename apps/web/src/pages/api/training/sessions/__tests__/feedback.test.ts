@@ -309,6 +309,16 @@ describe('training feedback routes', () => {
     )
   })
 
+  it('POST accepts a practice-only session without the legacy synthetic flag', async () => {
+    db.sessions.clear()
+    seedOwnedSession({ context: { practice: true } })
+
+    const response = await invokePost()
+
+    expect(response.status).toBe(201)
+    expect(db.feedback).toHaveLength(1)
+  })
+
   it('repeating POST for the same transcript revision returns the same row without duplicates', async () => {
     db.setEventsTableExists(true)
 

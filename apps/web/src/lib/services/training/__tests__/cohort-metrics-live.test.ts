@@ -2,7 +2,7 @@
 /// <reference types="node" />
 /**
  * Live-database proof for journey events and cohort metrics on migrated
- * PostgreSQL (migrations 001-032 applied):
+ * PostgreSQL (migrations 001-034 applied):
  *
  * - a seeded journey (session create, messages with scripted client replies,
  *   system feedback, retry, faculty feedback) writes journey events in the
@@ -340,7 +340,7 @@ describe.skipIf(!sqlTestEnabled)(
            SELECT id FROM sessions
             WHERE workspace_id = $1
               AND session_type = 'training'
-              AND context @> '{"synthetic": true}'::jsonb
+              AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
          )
          SELECT
            (SELECT COUNT(*) FROM scoped_sessions) AS sessions,

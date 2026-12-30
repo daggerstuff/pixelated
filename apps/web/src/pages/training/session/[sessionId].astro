@@ -174,7 +174,7 @@ const transcript = sessionData?.messages ?? []
 const scenarioTitle =
   sessionData?.scenario?.title ??
   sessionData?.scenarioId ??
-  'approved synthetic scenario'
+  'approved training scenario'
 const attemptChain = sessionData
   ? normalizeAttemptChain(sessionData.attemptChain, {
       sessionId: sessionData.sessionId,
@@ -263,7 +263,7 @@ const showCoachPanel = shouldRenderCoachPanel({
   }
   description={
     sessionData
-      ? 'Synthetic educational conversation practice; not clinical care'
+      ? 'Educational conversation practice; not clinical care'
       : 'The training session could not be loaded in time. Retry shortly.'
   }
 >
@@ -364,7 +364,7 @@ const showCoachPanel = shouldRenderCoachPanel({
               </div>
             </div>
             <p class="mt-3 text-sm text-muted-foreground" role="status">
-              Messages save to this synthetic session with scripted client
+              Messages save to this practice session with scripted client
               replies. Coaching analysis and supervisor alerts are not active.
             </p>
           </div>

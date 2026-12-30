@@ -1,6 +1,6 @@
 /**
  * In-memory stand-in for the training feedback route tests. Honours the
- * workspace/owner scoping, synthetic-session predicate, deterministic primary
+ * workspace/owner scoping, practice-or-synthetic session predicate, deterministic primary
  * keys, and the partial unique index on system feedback per transcript
  * revision.
  */
@@ -159,7 +159,8 @@ export const createFakeFeedbackDb = (): FakeFeedbackDb => {
       const visible =
         session.workspace_id === workspaceId &&
         session.session_type === 'training' &&
-        session.context['synthetic'] === true
+        (session.context['practice'] === true ||
+          session.context['synthetic'] === true)
       return visible
         ? {
             rows: [
@@ -187,7 +188,8 @@ export const createFakeFeedbackDb = (): FakeFeedbackDb => {
       const visible =
         session.workspace_id === workspaceId &&
         session.session_type === 'training' &&
-        session.context['synthetic'] === true
+        (session.context['practice'] === true ||
+          session.context['synthetic'] === true)
       return visible
         ? {
             rows: [

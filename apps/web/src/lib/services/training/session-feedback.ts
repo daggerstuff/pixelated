@@ -41,7 +41,7 @@ FROM sessions
 WHERE id = $1
   AND workspace_id = $2
   AND session_type = 'training'
-  AND context @> '{"synthetic": true}'::jsonb
+  AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
 FOR UPDATE`
 
 const SELECT_VISIBLE_SESSION_SQL = `SELECT id, therapist_id, workspace_id
@@ -49,7 +49,7 @@ FROM sessions
 WHERE id = $1
   AND workspace_id = $2
   AND session_type = 'training'
-  AND context @> '{"synthetic": true}'::jsonb
+  AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
 LIMIT 1`
 
 const SELECT_SESSION_MESSAGES_SQL = `SELECT id, content, author_role, scenario_turn_index, reply_rule_id, created_at
@@ -161,7 +161,7 @@ const loadFeedbackRows = async (sessionId: string): Promise<FeedbackRow[]> => {
     ])
     return result.rows
   } catch (error: unknown) {
-    // Migration 031 lands after the foundation routes; until the feedback
+    // Migration 033 lands after the foundation routes; until the feedback
     // table exists there are no stored rows to return.
     if (isUndefinedTableError(error)) return []
     throw error

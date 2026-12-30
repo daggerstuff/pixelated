@@ -122,7 +122,7 @@ WHERE id = $1
   AND therapist_id = $2
   AND workspace_id = $3
   AND session_type = 'training'
-  AND context @> '{"synthetic": true}'::jsonb
+  AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
 FOR UPDATE`
 
 // Trainee rows carry the 0-based scripted trainee turn index (the count of

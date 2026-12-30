@@ -1,10 +1,10 @@
 /** @vitest-environment node */
 
 /**
- * Migration 029 makes `sessions.workspace_id` NOT NULL with no default, so
+ * Migration 031 makes `sessions.workspace_id` NOT NULL with no default, so
  * every non-journey session writer must resolve it from `users.workspace_id`
  * via the therapist. These tests observe the statements issued by the two
- * application writers that predate migration 029.
+ * application writers that predate migration 031.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -128,7 +128,7 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-describe('session INSERT writers after migration 029', () => {
+describe('session INSERT writers after migration 031', () => {
   it('SessionManager.createSession resolves workspace_id from the therapist', async () => {
     initializeDatabase({ livenessProbeTimeoutMillis: 40 })
     hooks.handlers = [async () => ({ rows: [{ id: SESSION_ID }], rowCount: 1 })]

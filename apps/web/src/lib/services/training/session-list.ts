@@ -40,7 +40,7 @@ FROM sessions
 WHERE therapist_id = $1
   AND workspace_id = $2
   AND session_type = 'training'
-  AND context->>'synthetic' = 'true'
+  AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
 ORDER BY created_at DESC, id DESC
 LIMIT 200`
 

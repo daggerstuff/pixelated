@@ -145,14 +145,17 @@ const flush = async () => {
 let db: FakeMessageDb
 
 const seedOwnedSessions = () => {
-  for (const id of [SESSION_ID, OTHER_SESSION_ID]) {
+  for (const [id, context] of [
+    [SESSION_ID, { practice: true }],
+    [OTHER_SESSION_ID, { synthetic: true }],
+  ] as const) {
     db.seedSession({
       id,
       therapist_id: USER_ID,
       workspace_id: WORKSPACE_ID,
       scenario_id: SCENARIO_ID,
       scenario_version: '2.0.0',
-      context: { synthetic: true },
+      context,
     })
   }
 }

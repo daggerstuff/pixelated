@@ -190,8 +190,12 @@ describe.skipIf(!sqlTestEnabled)(
           `foreign-trainee-${foreignTraineeId}@example.invalid`,
         ],
       )
-      const sessionContext =
+      const practiceContext =
+        '{"practice":true,"difficultyLevel":1,"clientProfile":{"name":"Fictional trainee exercise","age":30,"gender":"unspecified","personalityType":"reserved","presentingProblem":"Practice reflective listening"}}'
+      const legacyContext =
         '{"synthetic":true,"difficultyLevel":1,"clientProfile":{"name":"Fictional trainee exercise","age":30,"gender":"unspecified","personalityType":"reserved","presentingProblem":"Practice reflective listening"}}'
+      const bothContext =
+        '{"practice":true,"synthetic":true,"difficultyLevel":1,"clientProfile":{"name":"Fictional trainee exercise","age":30,"gender":"unspecified","personalityType":"reserved","presentingProblem":"Practice reflective listening"}}'
       await query(
         `INSERT INTO sessions
            (id, therapist_id, workspace_id, session_type, context, state,
@@ -199,19 +203,21 @@ describe.skipIf(!sqlTestEnabled)(
          VALUES
            ($1, $2, $3, 'training', $4::jsonb, 'active',
             'synthetic-meeting-discomfort', '2.0.0', 1),
-           ($5, $6, $7, 'training', $4::jsonb, 'active',
+           ($5, $6, $7, 'training', $9::jsonb, 'active',
             'synthetic-missed-goal', '2.0.0', 1),
-           ($8, $2, $3, 'training', $4::jsonb, 'active',
+           ($8, $2, $3, 'training', $10::jsonb, 'active',
             'synthetic-asking-help', '2.0.0', 1)`,
         [
           sessionId,
           traineeId,
           workspaceId,
-          sessionContext,
+          practiceContext,
           foreignSessionId,
           foreignTraineeId,
           foreignWorkspaceId,
           foreignAssignedSessionId,
+          legacyContext,
+          bothContext,
         ],
       )
       await query(

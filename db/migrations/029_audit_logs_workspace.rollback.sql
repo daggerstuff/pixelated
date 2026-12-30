@@ -1,5 +1,5 @@
 -- ============================================================================
--- Rollback for Migration 027: audit_logs workspace scoping and severity
+-- Rollback for Migration 029: audit_logs workspace scoping and severity
 -- ============================================================================
 
 -- Restore the UPDATE/DELETE privileges 021_ehr_app_role.sql granted the

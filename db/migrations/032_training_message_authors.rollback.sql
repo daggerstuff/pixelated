@@ -1,6 +1,6 @@
 -- ============================================================================
--- Rollback for Migration 030: Training message authors and scripted turn metadata
--- Restores the migration 026 coach_current view before dropping the columns it
+-- Rollback for Migration 032: Training message authors and scripted turn metadata
+-- Restores the migration 027 coach_current view before dropping the columns it
 -- no longer depends on, then removes the indexes and author_role constraint.
 -- ============================================================================
 
@@ -20,7 +20,7 @@ BEGIN
                      ORDER BY created_at,id LIMIT 32) bounded
                ) m
               WHERE NOT a.revoked AND a.expires>clock_timestamp() AND s.session_type='training'
-                AND s.context->>'synthetic'='true'
+                AND (s.context->>'practice'='true' OR s.context->>'synthetic'='true')
                 AND jsonb_array_length(m.turns) BETWEEN 1 AND 31
         $view$;
     END IF;

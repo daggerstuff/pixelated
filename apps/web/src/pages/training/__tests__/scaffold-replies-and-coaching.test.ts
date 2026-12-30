@@ -384,6 +384,7 @@ describe('the reply and coaching components render the real states', () => {
   it('renders the scripted reply disclosure rather than an approval blocker', () => {
     expect(replyStateComponent).toContain('id="client-reply-state"')
     expect(replyStateComponent).toMatch(/scripted/i)
+    expect(replyStateComponent).toMatch(/Training practice, not clinical care/)
     expect(replyStateComponent).toMatch(/\{scenarioTitle\}/)
     expect(replyStateComponent).not.toMatch(
       /not approved|awaiting the approved/i,
@@ -413,7 +414,7 @@ describe('the coaching route', () => {
   it('renders both seams from their real outcomes', () => {
     expect(coachingPage).toMatch(/await requestClientReply\(/)
     expect(coachingPage).toMatch(/await buildCoachingReport\(/)
-    expect(coachingPage).toMatch(/Synthetic client replies/)
+    expect(coachingPage).toMatch(/Client replies/)
     expect(coachingPage).not.toMatch(/replyOutcome\.blocker/)
     expect(coachingPage).toMatch(
       /\{coachingOutcome\.blockers\[0\]\?\.headline\}/,

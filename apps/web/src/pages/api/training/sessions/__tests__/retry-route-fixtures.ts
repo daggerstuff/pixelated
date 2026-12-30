@@ -1,6 +1,6 @@
 /**
  * In-memory stand-in for the training retry/attempts route tests. Honours the
- * owner/workspace scoping, synthetic-session predicate, attempt-chain trigger
+ * owner/workspace scoping, practice-or-synthetic session predicate, attempt-chain trigger
  * rules (sequential attempt numbers, root parity, single child per attempt),
  * deterministic primary keys, and journey event writes.
  */
@@ -90,7 +90,8 @@ export const createFakeRetryDb = (): FakeRetryDb => {
     session.therapist_id === therapistId &&
     session.workspace_id === workspaceId &&
     session.session_type === 'training' &&
-    session.context['synthetic'] === true
+    (session.context['practice'] === true ||
+      session.context['synthetic'] === true)
 
   const findRoot = (session: FakeRetrySession): FakeRetrySession => {
     let current = session

@@ -31,7 +31,7 @@ describe('cohort metric SQL', () => {
     expect(COHORT_EVENT_COUNTS_SQL).toMatch(/UPPER\(/)
     expect(COHORT_EVENT_COUNTS_SQL).toMatch(/FROM training_journey_events/)
     expect(COHORT_EVENT_COUNTS_SQL).toMatch(
-      /s\.context @> '\{"synthetic": true\}'::jsonb/,
+      /s\.context->>'practice' = 'true' OR s\.context->>'synthetic' = 'true'/,
     )
     for (const sql of [
       COHORT_EVENT_COUNTS_SQL,
@@ -48,7 +48,7 @@ describe('cohort metric SQL', () => {
     }
   })
 
-  it('reads persisted measurements from the 032 cohort views', () => {
+  it('reads persisted measurements from the 034 cohort views', () => {
     expect(COHORT_FACTS_SQL).toMatch(/FROM training_cohort_session_facts/)
     expect(COHORT_DAILY_SQL).toMatch(/FROM training_cohort_daily/)
     expect(COHORT_SOURCE_COUNTS_SQL).toMatch(/FROM training_session_messages/)

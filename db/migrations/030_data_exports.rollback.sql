@@ -1,5 +1,5 @@
 -- ============================================================================
--- Rollback for Migration 028: data_exports
+-- Rollback for Migration 030: data_exports
 -- ============================================================================
 
 DROP TABLE IF EXISTS data_exports;

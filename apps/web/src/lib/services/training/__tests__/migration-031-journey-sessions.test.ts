@@ -8,11 +8,11 @@ import { describe, expect, it } from 'vitest'
 const REPO_ROOT = path.resolve(process.cwd())
 const MIGRATION_PATH = path.join(
   REPO_ROOT,
-  'db/migrations/029_training_journey_sessions.sql',
+  'db/migrations/031_training_journey_sessions.sql',
 )
 const ROLLBACK_PATH = path.join(
   REPO_ROOT,
-  'db/migrations/029_training_journey_sessions.rollback.sql',
+  'db/migrations/031_training_journey_sessions.rollback.sql',
 )
 const SESSION_SCHEMA_PATH = path.join(REPO_ROOT, 'db/session.sql')
 
@@ -21,7 +21,7 @@ const readRollback = (): string => readFileSync(ROLLBACK_PATH, 'utf8')
 const readSessionSchema = (): string =>
   readFileSync(SESSION_SCHEMA_PATH, 'utf8')
 
-describe('migration 029 journey session artifacts', () => {
+describe('migration 031 journey session artifacts', () => {
   it('adds the journey session columns, attempt-chain trigger, and indexes', () => {
     const sql = readMigration()
 
@@ -44,7 +44,8 @@ describe('migration 029 journey session artifacts', () => {
     expect(sql).toMatch(/idx_sessions_therapist_id/)
     expect(sql).toMatch(/idx_sessions_scenario_id/)
     expect(sql).toMatch(/idx_sessions_parent_session_id/)
-    expect(sql).toMatch(/jsonb_typeof\(context->'synthetic'\)/)
+    expect(sql).toMatch(/ARRAY\['practice', 'synthetic'\]/)
+    expect(sql).toMatch(/jsonb_typeof\(context->flag\.key\)/)
     expect(sql).not.toMatch(/^\s*(BEGIN|COMMIT);/m)
   })
 
@@ -55,7 +56,7 @@ describe('migration 029 journey session artifacts', () => {
     expect(sql).toMatch(/DROP INDEX IF EXISTS idx_sessions_parent_session_id/)
   })
 
-  it('rolls back every object added by migration 029', () => {
+  it('rolls back every object added by migration 031', () => {
     const rollback = readRollback()
 
     for (const object of [
@@ -114,12 +115,12 @@ describe('migration 029 journey session artifacts', () => {
   })
 })
 
-const sqlTestEnabled = process.env['MIGRATION_029_SQL_TEST'] === '1'
+const sqlTestEnabled = process.env['MIGRATION_031_SQL_TEST'] === '1'
 
 describe.skipIf(!sqlTestEnabled)(
-  'migration 029 on a live PostgreSQL schema',
+  'migration 031 on a live PostgreSQL schema',
   () => {
-    it('backfills, enforces attempt chains, normalizes synthetic context, and round-trips rollback', async () => {
+    it('backfills, enforces attempt chains, normalizes practice and legacy synthetic context, and round-trips rollback', async () => {
       const { Client } = await import('pg')
       const client = new Client({
         host: process.env['DB_HOST'] ?? '/var/run/postgresql',
@@ -130,7 +131,7 @@ describe.skipIf(!sqlTestEnabled)(
           ? { password: process.env['DB_PASSWORD'] }
           : {}),
       })
-      const schema = `mig029_${randomUUID().replaceAll('-', '')}`
+      const schema = `mig031_${randomUUID().replaceAll('-', '')}`
       await client.connect()
       try {
         await client.query(`CREATE SCHEMA ${schema}`)
@@ -159,7 +160,7 @@ describe.skipIf(!sqlTestEnabled)(
               updated_at TIMESTAMPTZ DEFAULT NOW()
             );
             -- Legacy db/session.sql created a non-unique index with this name;
-            -- migration 029 must replace it, not skip on the name collision.
+            -- migration 031 must replace it, not skip on the name collision.
             CREATE INDEX idx_sessions_parent_session_id
               ON sessions (parent_session_id);
           `)
@@ -182,7 +183,7 @@ describe.skipIf(!sqlTestEnabled)(
         await client.query(
           `INSERT INTO sessions (id, therapist_id, context)
              VALUES ($1, $2, '{"synthetic":true,"note":"boolean"}'::jsonb),
-                    ($3, $4, '{"synthetic":"true","note":"string"}'::jsonb)`,
+                    ($3, $4, '{"practice":"true","note":"string"}'::jsonb)`,
           [s1, u1, s2, u2],
         )
 
@@ -194,12 +195,16 @@ describe.skipIf(!sqlTestEnabled)(
           workspace_id: string
           attempt_number: number
           parent_session_id: string | null
-          synthetic_type: string
-          synthetic_value: boolean
+          synthetic_type: string | null
+          synthetic_value: boolean | null
+          practice_type: string | null
+          practice_value: boolean | null
         }>(
           `SELECT id, workspace_id, attempt_number, parent_session_id,
                     jsonb_typeof(context->'synthetic') AS synthetic_type,
-                    (context->>'synthetic')::boolean AS synthetic_value
+                    (context->>'synthetic')::boolean AS synthetic_value,
+                    jsonb_typeof(context->'practice') AS practice_type,
+                    (context->>'practice')::boolean AS practice_value
              FROM sessions
              ORDER BY id`,
         )
@@ -210,13 +215,17 @@ describe.skipIf(!sqlTestEnabled)(
           parent_session_id: null,
           synthetic_type: 'boolean',
           synthetic_value: true,
+          practice_type: null,
+          practice_value: null,
         })
         expect(byId.get(s2)).toMatchObject({
           workspace_id: w2,
           attempt_number: 1,
           parent_session_id: null,
-          synthetic_type: 'boolean',
-          synthetic_value: true,
+          synthetic_type: null,
+          synthetic_value: null,
+          practice_type: 'boolean',
+          practice_value: true,
         })
 
         const nullable = await client.query<{
@@ -290,20 +299,20 @@ describe.skipIf(!sqlTestEnabled)(
         const root3 = randomUUID()
         await client.query(
           `INSERT INTO sessions (id, therapist_id, workspace_id, scenario_id, scenario_version, context)
-             VALUES ($1, $2, $3, 'synthetic-meeting-discomfort', 'v1', '{"synthetic":"true"}'::jsonb)`,
+             VALUES ($1, $2, $3, 'synthetic-meeting-discomfort', 'v1', '{"practice":"true"}'::jsonb)`,
           [root3, u1, w1],
         )
         const normalizedNew = await client.query<{
-          synthetic_type: string
+          practice_type: string
           attempt_number: number
         }>(
-          `SELECT jsonb_typeof(context->'synthetic') AS synthetic_type,
+          `SELECT jsonb_typeof(context->'practice') AS practice_type,
                     attempt_number
              FROM sessions WHERE id = $1`,
           [root3],
         )
         expect(normalizedNew.rows[0]).toEqual({
-          synthetic_type: 'boolean',
+          practice_type: 'boolean',
           attempt_number: 1,
         })
 
@@ -472,16 +481,19 @@ describe.skipIf(!sqlTestEnabled)(
           null_workspaces: string
           min_attempt: number
           synthetic_types: string
+          practice_types: string
         }>(
           `SELECT count(*) FILTER (WHERE workspace_id IS NULL) AS null_workspaces,
                     min(attempt_number) AS min_attempt,
-                    string_agg(DISTINCT jsonb_typeof(context->'synthetic'), ',') AS synthetic_types
+                    string_agg(DISTINCT jsonb_typeof(context->'synthetic'), ',') AS synthetic_types,
+                    string_agg(DISTINCT jsonb_typeof(context->'practice'), ',') AS practice_types
              FROM sessions`,
         )
         expect(reapplied.rows[0]).toEqual({
           null_workspaces: '0',
           min_attempt: 1,
           synthetic_types: 'boolean',
+          practice_types: 'boolean',
         })
       } finally {
         await client.query('SET search_path TO public').catch(() => undefined)
@@ -503,7 +515,7 @@ describe.skipIf(!sqlTestEnabled)(
           ? { password: process.env['DB_PASSWORD'] }
           : {}),
       })
-      const schema = `mig029boot_${randomUUID().replaceAll('-', '')}`
+      const schema = `mig031boot_${randomUUID().replaceAll('-', '')}`
       await client.connect()
       try {
         await client.query(`CREATE SCHEMA ${schema}`)

@@ -179,11 +179,11 @@ node scripts/testing/reconcile-l05-truth.mjs --base-url http://127.0.0.1:18735 -
   `evidence/pilot-truth/reconcile-l05-*.txt`, and
   `library/l05-truth-verification.md`.
 - **Rehearsal schema and docs reconciliation.**
-  `docs/production-ready/rehearsal.sql` now mirrors migrations 026–032 (coach
+  `docs/production-ready/rehearsal.sql` now mirrors migrations 026–034 (coach
   pilot schema, training message authors, feedback, audit_logs
   workspace/severity, data_exports, session workspace/attempt chains, journey
   events and cohort views) with idempotent guards for partial rehearsal
-  schemas. Validated: applied twice to a fresh 001–032 disposable DB with exit
+  schemas. Validated: applied twice to a fresh 001–034 disposable DB with exit
   0; applied to the minimal 017 coach schema with sessions still 4 columns and
   `coach_current` returning trainee turns only (client turn excluded);
   `COACH_SQL_TEST=1` coach route SQL test passed 21/21;

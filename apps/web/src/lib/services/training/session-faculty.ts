@@ -61,7 +61,7 @@ LEFT JOIN LATERAL (
 ) f ON true
 WHERE s.workspace_id = $1
   AND s.session_type = 'training'
-  AND s.context @> '{"synthetic": true}'::jsonb
+  AND (s.context->>'practice' = 'true' OR s.context->>'synthetic' = 'true')
 ORDER BY s.created_at DESC, s.id DESC
 LIMIT 200`
 
@@ -75,7 +75,7 @@ LEFT JOIN users u
 WHERE s.id = $1
   AND s.workspace_id = $2
   AND s.session_type = 'training'
-  AND s.context @> '{"synthetic": true}'::jsonb
+  AND (s.context->>'practice' = 'true' OR s.context->>'synthetic' = 'true')
 LIMIT 1`
 
 const SELECT_SESSION_MESSAGES_SQL = `SELECT id, content, author_role, scenario_turn_index, reply_rule_id, created_at

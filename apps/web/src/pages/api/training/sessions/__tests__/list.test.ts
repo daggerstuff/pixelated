@@ -148,7 +148,9 @@ describe('GET /api/training/sessions', () => {
     expect(String(listQuery?.[0])).toContain('therapist_id = $1')
     expect(String(listQuery?.[0])).toContain('workspace_id = $2')
     expect(String(listQuery?.[0])).toContain("session_type = 'training'")
-    expect(String(listQuery?.[0])).toContain("context->>'synthetic' = 'true'")
+    expect(String(listQuery?.[0])).toContain(
+      "(context->>'practice' = 'true' OR context->>'synthetic' = 'true')",
+    )
     expect(String(listQuery?.[0])).toContain('ORDER BY created_at DESC')
     expect(listQuery?.[1]).toEqual([USER_ID, WORKSPACE_ID])
   })

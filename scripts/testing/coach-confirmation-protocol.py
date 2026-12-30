@@ -7,8 +7,8 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
-EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
+EXPECTED_RELEASE = "d63dd0a1ad716382eafba3be01a965c0a366ab18cba9208f5aa31266b0435b2b"
+EXPECTED_CANDIDATE = "interactive-v34-feedback"
 SIGNERS = ("clinical_lead", "methodologist")
 SIGNER_FIELDS = ("name", "role", "signature")
 LIST_FIELDS = ("primary_endpoints", "serious_error_definitions", "quality_floors")
@@ -71,6 +71,7 @@ def _texts(record: dict[str, Any]) -> None:
 
 def _signers(record: dict[str, Any]) -> None:
     names: list[str] = []
+    roles: list[tuple[str, str]] = []
     for label in SIGNERS:
         signer = record.get(label)
         if not isinstance(signer, dict) or signer.keys() != set(SIGNER_FIELDS):
@@ -80,8 +81,13 @@ def _signers(record: dict[str, Any]) -> None:
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{label}.{name} must be a non-empty string")
         names.append(signer["name"].strip().lower())
+        roles.append((label, signer["role"].strip().lower()))
     if names[0] == names[1]:
         raise ValueError("clinical lead and methodologist must be different people")
+    for label, role in roles:
+        expected = label.replace("_", " ")
+        if role != expected:
+            raise ValueError(f"{label}.role must read exactly: {expected}")
 
 
 def _lists(record: dict[str, Any]) -> None:
@@ -95,6 +101,18 @@ def _lists(record: dict[str, Any]) -> None:
             raise ValueError(f"{label} must be a non-empty list of non-empty strings")
 
 
+def _names_protocol(reference: Any, protocol_id: str) -> bool:
+    """Whether the ledger reference names this exact protocol id.
+
+    The reference is prose that names the id (`<ref>: <id> signed ...`), so a
+    plain substring test lets a prefix of a different id unlock the latch; the
+    id must appear as a whole token.
+    """
+    if not isinstance(reference, str):
+        return False
+    return re.search(rf"(?<![A-Za-z0-9._-]){re.escape(protocol_id)}(?![A-Za-z0-9._-])", reference) is not None
+
+
 def _identity(record: dict[str, Any], ledger: dict[str, Any]) -> None:
     if record["schema"] != "pixelated-coach-confirmation-protocol-v1":
         raise ValueError("unexpected confirmation protocol schema")
@@ -102,7 +120,18 @@ def _identity(record: dict[str, Any], ledger: dict[str, Any]) -> None:
         raise ValueError("protocol is for a different release")
     if record["candidate"] != EXPECTED_CANDIDATE:
         raise ValueError("protocol is for a different candidate")
-    if ledger.get("external_interactive") != "NO-GO":
+    # The NO-GO latch prevents recording a NEW protocol after activation.
+    # A protocol already transcribed into the ledger (protocol_reference names
+    # its protocol_id) may be re-validated while the ledger is GO: the gate
+    # aggregator must be able to confirm the closed state.
+    gates = ledger.get("gates")
+    confirmation = gates.get("confirmation") if isinstance(gates, dict) else None
+    if not isinstance(confirmation, dict):
+        raise ValueError("ledger gates.confirmation must be a JSON object")
+    recorded = confirmation.get("protocol_reference", "")
+    transcribed = _names_protocol(recorded, record["protocol_id"])
+    state = ledger.get("external_interactive")
+    if state != "NO-GO" and not (state == "GO" and transcribed):
         raise ValueError("external interactive use must remain NO-GO until gates close")
 
 
@@ -115,6 +144,8 @@ def _dates(record: dict[str, Any]) -> None:
 
 
 def validate(raw: bytes, ledger: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(ledger, dict):
+        raise ValueError("release ledger must be a JSON object")
     record = json.loads(raw, object_pairs_hook=unique)
     if not isinstance(record, dict) or record.keys() != set(FIELDS):
         raise ValueError("missing or invalid protocol fields")

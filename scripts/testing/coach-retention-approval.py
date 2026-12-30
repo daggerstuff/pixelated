@@ -7,8 +7,12 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
-EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
+EXPECTED_RELEASE = "d63dd0a1ad716382eafba3be01a965c0a366ab18cba9208f5aa31266b0435b2b"
+EXPECTED_CANDIDATE = "interactive-v34-feedback"
+RETENTION_SCOPE = (
+    "allowlisted pilot cohort: training transcripts only, 5-10 trainees, "
+    "3-5 practice scenarios over 2-4 weeks; no patient records"
+)
 DECISIONS = ("approve", "conditional", "reject")
 POSTURES = ("accept_6h_pitr_no_scheduled_backups", "require_plan_upgrade", "other")
 EVIDENCE = (
@@ -90,9 +94,8 @@ def _identity(record: dict[str, Any]) -> None:
         raise ValueError("unexpected retention posture")
     if record["decision"] == "approve" and record["retention_posture"] != "accept_6h_pitr_no_scheduled_backups":
         raise ValueError("approval must accept the measured 6-hour PITR posture or be conditional on an upgrade")
-    scope = record["scope"].lower()
-    if "pilot" not in scope or "synthetic" not in scope:
-        raise ValueError("scope must be limited to the pilot and synthetic transcripts only")
+    if record["scope"].strip().lower() != RETENTION_SCOPE:
+        raise ValueError(f"scope must read exactly: {RETENTION_SCOPE}")
 
 
 def _dates(record: dict[str, Any]) -> None:

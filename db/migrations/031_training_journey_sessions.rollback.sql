@@ -1,5 +1,5 @@
 -- ============================================================================
--- Rollback for Migration 029: Training journey session scoping and attempt chains
+-- Rollback for Migration 031: Training journey session scoping and attempt chains
 -- ============================================================================
 
 DROP TRIGGER IF EXISTS enforce_sessions_attempt_chain ON sessions;

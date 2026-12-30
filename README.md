@@ -201,7 +201,7 @@ pnpm submodules:sync                      # Re-sync after pull
 ## Pilot-truth: trainee journey and truth surfaces
 
 The `feat/pilot-truth` branch adds a local, Postgres-backed pilot build
-(migrations `027`–`032`). All content is synthetic-only: no PHI, no clinical or
+(migrations `027`–`034`). All content is synthetic-only: no PHI, no clinical or
 efficacy claims, and no model or external network calls in the journey path.
 
 ### Trainee journey
@@ -239,7 +239,7 @@ efficacy claims, and no model or external network calls in the journey path.
 
 ### Audit subsystem
 
-- Migration `027` adds `audit_logs.workspace_id` and `severity`. Astro-route
+- Migration `029` adds `audit_logs.workspace_id` and `severity`. Astro-route
   audit writes go through the allowlist redaction module
   (`apps/web/src/lib/audit/redaction.ts`) and the Postgres writer
   (`apps/web/src/lib/audit/postgres.ts`); `audit_logs.changes` never carries
@@ -250,7 +250,7 @@ efficacy claims, and no model or external network calls in the journey path.
 
 ### Patient-rights export
 
-- Migration `028` creates `data_exports`; the Postgres-only
+- Migration `030` creates `data_exports`; the Postgres-only
   `patientExportService` generates bounded JSON or sectioned CSV exports with a
   24 h expiry and a SHA-256-hashed one-time download token.
 - Routes: `POST /api/patient-rights/request-export`,
@@ -288,7 +288,7 @@ sudo -n -u postgres psql -h /var/run/postgresql -p 5432 -d postgres \
   -c "CREATE ROLE pixelated_ehr_app NOLOGIN"
 export DATABASE_URL='' DB_HOST=/var/run/postgresql DB_PORT=5432 DB_NAME="$DB" \
   DB_USER="$USER" DB_PASSWORD='' NODE_ENV=development
-pnpm db:migrate    # applies migrations 001-032; each new migration ships a .rollback.sql
+pnpm db:migrate    # applies migrations 001-034; each new migration ships a .rollback.sql
 pnpm db:status
 
 # 2. Local HTTPS identity fixture (127.0.0.1:18734) + coach stub (127.0.0.1:18732)

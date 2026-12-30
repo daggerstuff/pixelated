@@ -83,13 +83,16 @@ const actorRow = (userId: string, workspaceId: string) => ({
   rowCount: 1,
 })
 
-const sessionRow = (id: string) => ({
+const sessionRow = (
+  id: string,
+  flag: 'practice' | 'synthetic' = 'practice',
+) => ({
   rowCount: 1,
   rows: [
     {
       id,
       context: {
-        synthetic: true,
+        ...(flag === 'practice' ? { practice: true } : { synthetic: true }),
         clientProfile: {
           name: 'Synthetic Client',
           age: 31,
@@ -170,6 +173,18 @@ describe('identity bridge — training session read', () => {
         metadata: { sessionId: SESSION_A },
       }),
     )
+  })
+
+  it('accepts a legacy synthetic row while the rename is in transition', async () => {
+    mockQuery
+      .mockResolvedValueOnce(sessionRow(SESSION_A, 'synthetic'))
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+
+    const response = await invokeGet(SESSION_A)
+
+    expect(response.status).toBe(200)
   })
 
   it('answers a retryable 503 when identity resolution stalls on the database', async () => {

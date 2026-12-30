@@ -1,4 +1,4 @@
--- Rollback migration 032. Apply before rolling back the feedback table.
+-- Rollback migration 034. Apply before rolling back the feedback table.
 
 DROP VIEW IF EXISTS training_cohort_daily;
 DROP VIEW IF EXISTS training_cohort_session_facts;

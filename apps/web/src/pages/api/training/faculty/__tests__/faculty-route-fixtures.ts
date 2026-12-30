@@ -1,6 +1,6 @@
 /**
  * In-memory stand-in for the faculty review route tests. Honours the
- * workspace scoping, synthetic-session predicate, deterministic feedback
+ * workspace scoping, practice-or-synthetic session predicate, deterministic feedback
  * primary key, and journey-event table guard.
  */
 
@@ -161,7 +161,9 @@ export const createFakeFacultyDb = (): FakeFacultyDb => {
   }
 
   const isSynthetic = (session: FakeFacultySession): boolean =>
-    session.session_type === 'training' && session.context['synthetic'] === true
+    session.session_type === 'training' &&
+    (session.context['practice'] === true ||
+      session.context['synthetic'] === true)
 
   const query: FakeFacultyDb['query'] = async <T = Record<string, unknown>>(
     rawSql: string,

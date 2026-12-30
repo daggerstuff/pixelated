@@ -10,12 +10,14 @@ HERE = Path(__file__).resolve().parent
 RECORDS = {
     "authorization": ("coach-authorization.py", True),
     "protocol": ("coach-confirmation-protocol.py", True),
+    "attestation": ("coach-confirmation-self-attestation.py", False),
     "retention": ("coach-retention-approval.py", False),
     "owners": ("coach-operations-owners.py", False),
 }
 SUMMARIES = {
     "authorization": ("decision_id", "decision", "stage"),
     "protocol": ("protocol_id", "date"),
+    "attestation": ("attestation_id", "date", "candidate"),
     "retention": ("decision_id", "decision", "retention_posture"),
     "owners": ("assignment_id", "date"),
 }
@@ -45,9 +47,10 @@ def privacy_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> d
     flags = gates.get("rights_privacy", {})
     retention = records["retention"]
     owners = records["owners"]
-    valid = retention["state"] == "valid" and owners["state"] == "valid"
+    approved = retention["state"] == "valid" and retention.get("decision") == "approve"
+    valid = approved and owners["state"] == "valid"
     ledger_state = flags.get("state", "unknown")
-    closed = ledger_state == "pass"
+    closed = ledger_state == "pass" and valid
     steps = []
     if retention["state"] == "missing":
         steps.append("institutional privacy/security reviewer signs retention-approval.template.json")
@@ -77,23 +80,35 @@ def privacy_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> d
 
 
 def confirmation_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Confirmation gate report.
+
+    The gate is self-attested by the founder since the 2026-12-27 governance
+    change: the self-attestation record is the closing evidence. The
+    independent-protocol record remains accepted for releases that use the
+    independent flow.
+    """
     protocol = records["protocol"]
+    attestation = records["attestation"]
+    evidence = attestation if attestation["state"] != "missing" else protocol
     ledger_state = gates.get("confirmation", {}).get("state", "unknown")
-    closed = ledger_state == "pass"
+    closed = ledger_state == "pass" and evidence["state"] == "valid"
     steps = []
     if closed:
         steps.append("gate closed by the recorded founder self-attestation")
-    elif protocol["state"] == "missing":
+    elif evidence["state"] == "missing":
         steps.append("founder records the written self-attestation from confirmation-self-attestation.template.json")
-    elif protocol["state"] == "rejected":
-        steps.append("fix and revalidate the signed confirmation protocol record")
-    elif protocol["state"] == "valid":
+    elif evidence["state"] == "rejected":
+        steps.append("fix and revalidate the signed confirmation self-attestation record")
+    elif evidence["state"] == "valid" and evidence is attestation:
+        steps.append("record aggregate references in release.json confirmation flags and rerun")
+    elif evidence["state"] == "valid":
         steps.append(
             "custodian freezes fresh unseen families and runs two blinded reviewers plus a distinct adjudicator per CONFIRMATION.md"
         )
     return {
         "ledger_state": ledger_state,
         "protocol": protocol,
+        "attestation": attestation,
         "packet_builder": "ai/inference/api/coach_confirmation_packet.py",
         "closed": closed,
         "next": steps,
@@ -103,7 +118,7 @@ def confirmation_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]])
 def authorization_gate(gates: dict[str, Any], records: dict[str, dict[str, Any]]) -> dict[str, Any]:
     record = records["authorization"]
     ledger_state = gates.get("authorization", {}).get("state", "unknown")
-    closed = ledger_state == "pass"
+    closed = ledger_state == "pass" and record["state"] == "valid" and record.get("decision") == "approve"
     steps = []
     if record["state"] == "missing":
         steps.append("founder records written stage-specific decision from authorization-decision.template.json")
@@ -126,6 +141,7 @@ def main() -> None:
     parser.add_argument("--ledger", type=Path, default=Path("docs/production-ready/release.json"))
     parser.add_argument("--authorization", type=Path)
     parser.add_argument("--protocol", type=Path)
+    parser.add_argument("--attestation", type=Path)
     parser.add_argument("--retention", type=Path)
     parser.add_argument("--owners", type=Path)
     args = parser.parse_args()
@@ -133,24 +149,31 @@ def main() -> None:
         ledger = json.loads(args.ledger.read_bytes(), object_pairs_hook=unique)
     except (OSError, ValueError) as error:
         raise SystemExit(f"release ledger rejected: {error}") from error
+    if not isinstance(ledger, dict):
+        raise SystemExit("release ledger rejected: expected a JSON object")
     records = {
         "authorization": check("authorization", args.authorization, ledger),
         "protocol": check("protocol", args.protocol, ledger),
+        "attestation": check("attestation", args.attestation, ledger),
         "retention": check("retention", args.retention, ledger),
         "owners": check("owners", args.owners, ledger),
     }
-    gates = ledger.get("gates", {})
-    report = {
+    gate_flags = ledger.get("gates")
+    if not isinstance(gate_flags, dict):
+        raise SystemExit("release ledger rejected: gates must be a JSON object")
+    gates: dict[str, Any] = gate_flags
+    gate_reports: dict[str, dict[str, Any]] = {
+        "privacy": privacy_gate(gates, records),
+        "confirmation": confirmation_gate(gates, records),
+        "authorization": authorization_gate(gates, records),
+    }
+    report: dict[str, Any] = {
         "as_of": ledger.get("as_of"),
         "external_interactive": ledger.get("external_interactive"),
-        "gates": {
-            "privacy": privacy_gate(gates, records),
-            "confirmation": confirmation_gate(gates, records),
-            "authorization": authorization_gate(gates, records),
-        },
+        "gates": gate_reports,
     }
-    report["closed"] = [name for name, gate in report["gates"].items() if gate["closed"]]
-    report["open"] = [name for name, gate in report["gates"].items() if not gate["closed"]]
+    report["closed"] = [name for name, gate in gate_reports.items() if gate["closed"]]
+    report["open"] = [name for name, gate in gate_reports.items() if not gate["closed"]]
     print(json.dumps(report, indent=2, sort_keys=True))
 
 

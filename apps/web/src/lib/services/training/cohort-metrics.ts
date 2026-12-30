@@ -2,7 +2,7 @@
  * Persisted cohort metrics for the synthetic training journey.
  *
  * Reads the append-only `training_journey_events` log alongside the source
- * tables and the 032 cohort views, all scoped to the caller's workspace. Event
+ * tables and the 034 cohort views, all scoped to the caller's workspace. Event
  * types are stored with mixed casing (uppercase for session/feedback/retry
  * events, lowercase for message events), so both the SQL aggregate and
  * `normalizeJourneyEventType` alias them onto canonical uppercase names before
@@ -23,7 +23,7 @@ JOIN sessions s
  AND s.workspace_id = e.workspace_id
 WHERE e.workspace_id = $1
   AND s.session_type = 'training'
-  AND s.context @> '{"synthetic": true}'::jsonb
+  AND (s.context->>'practice' = 'true' OR s.context->>'synthetic' = 'true')
 GROUP BY 1
 ORDER BY 1`
 
@@ -32,7 +32,7 @@ export const COHORT_SOURCE_COUNTS_SQL = `WITH scoped_sessions AS (
   FROM sessions
   WHERE workspace_id = $1
     AND session_type = 'training'
-    AND context @> '{"synthetic": true}'::jsonb
+    AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
 )
 SELECT
   (SELECT COUNT(*)::int FROM scoped_sessions) AS session_count,

@@ -197,6 +197,7 @@ export const buildSessionContext = (
   catalog: Extract<ScenarioCatalogSnapshot, { status: 'approved' }>,
   scenarioVersionOverride?: string,
 ): Record<string, unknown> => ({
+  practice: true,
   synthetic: true,
   scenarioId: scenario.id,
   scenarioVersion: scenarioVersionOverride ?? catalog.approval.version,

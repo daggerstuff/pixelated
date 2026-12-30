@@ -121,6 +121,28 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+ACTIVATION_FIELDS = (
+    "date",
+    "stage",
+    "window_start_utc",
+    "window_end_utc",
+    "basis",
+    "scope",
+    "serving_release",
+    "serving_candidate",
+)
+
+
+def validate_activation(activation: Any) -> None:
+    """A GO ledger must carry a complete activation record, not any truthy value."""
+    if not isinstance(activation, dict):
+        raise ValueError("GO requires a recorded external_interactive_activation")
+    for name in ACTIVATION_FIELDS:
+        value = activation.get(name)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"external_interactive_activation.{name} must be a non-empty string")
+
+
 def check_revision(args: argparse.Namespace, demo: dict[str, Any], expected: dict[str, str]) -> None:
     if args.replace_undelivered:
         if demo["state"] != "not_approved" or "review" in demo or demo.get("delivery") != "unsent":
@@ -136,8 +158,10 @@ def main() -> None:
     data = packet(args.packet)
     expected = pins(data)
     ledger = json.loads(args.ledger.read_bytes(), object_pairs_hook=unique)
-    if ledger["external_interactive"] != "NO-GO":
-        raise ValueError("interactive use must remain NO-GO")
+    if ledger["external_interactive"] not in ("NO-GO", "GO"):
+        raise ValueError("unexpected external_interactive state")
+    if ledger["external_interactive"] == "GO":
+        validate_activation(ledger.get("external_interactive_activation"))
     demo = ledger["recorded_demo"]
     if args.activate_revision or args.replace_undelivered:
         check_revision(args, demo, expected)

@@ -36,12 +36,12 @@ second_turn=00000000-0000-4000-8000-000000000003
 sql "$source_db" \
   -f db/migrations/001_create_initial_tables.sql -f db/migrations/010_create_workspaces_table.sql \
   -f db/migrations/011_add_workspace_id_to_users.sql \
-  -f db/migrations/017_training_session_messages.sql -f db/migrations/029_training_journey_sessions.sql \
+  -f db/migrations/017_training_session_messages.sql -f db/migrations/031_training_journey_sessions.sql \
   -f db/migrations/025_training_deletion_ledger.sql -f docs/production-ready/rehearsal.sql -v turn="$turn" -v second_turn="$second_turn" -f - <<'SQL'
 INSERT INTO users(email,password_hash,role,is_active,workspace_id)
 SELECT 'trainee@example.invalid','not-used','therapist',true,id FROM workspaces WHERE slug='personal';
 INSERT INTO sessions(id,therapist_id,workspace_id,session_type,context,state)
-SELECT gen_random_uuid(), id, workspace_id,'training','{"synthetic":true}','active' FROM users WHERE email='trainee@example.invalid';
+SELECT gen_random_uuid(), id, workspace_id,'training','{"practice":true,"synthetic":true}','active' FROM users WHERE email='trainee@example.invalid';
 INSERT INTO training_session_messages(id,session_id,therapist_id,content)
 SELECT :'turn',id,therapist_id,'Fictional deletion exercise' FROM sessions;
 INSERT INTO coach_assignment(session_id,tenant,trainee,faculty,opening,release,expires,revoked)
@@ -466,7 +466,7 @@ BEGIN
       (new_faculty,'replacement@example.invalid','not-used','therapist',true)
     ) AS seed(id,email,password_hash,role,is_active);
   INSERT INTO sessions(id,therapist_id,workspace_id,session_type,context)
-    SELECT other_session,other_trainee,u.workspace_id,'training','{"synthetic":true}' FROM users u WHERE u.id=other_trainee;
+    SELECT other_session,other_trainee,u.workspace_id,'training','{"practice":true,"synthetic":true}' FROM users u WHERE u.id=other_trainee;
   UPDATE coach_assignment SET faculty=faculty_user WHERE session_id=target_session;
   INSERT INTO coach_assignment(session_id,tenant,trainee,faculty,opening,release,expires,revoked)
     VALUES(other_session,gen_random_uuid(),other_trainee,faculty_user,'Fictional opening',repeat('0',64),now()+interval '1 hour',false);
@@ -485,7 +485,7 @@ BEGIN
   EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;
   DELETE FROM coach_assignment WHERE session_id=target_session;
-  DELETE FROM sessions WHERE therapist_id=target AND session_type='training' AND context->>'synthetic'='true';
+  DELETE FROM sessions WHERE therapist_id=target AND session_type='training' AND (context->>'practice'='true' OR context->>'synthetic'='true');
   IF NOT EXISTS (SELECT FROM training_deletion_ledger l JOIN training_deletion_scope s USING(session_id,tenant)
     WHERE l.session_id=target_session AND l.target=target_turn) THEN
     RAISE EXCEPTION 'session cascade lost tenant after assignment deletion';

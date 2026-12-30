@@ -9,7 +9,7 @@
  *   1. GET /api/audit/metrics bucket counts vs audit_logs aggregates for the
  *      seeded workspace and fixed window (day and hour intervals).
  *   2. GET /api/training/cohort-metrics vs training_journey_events, source
- *      tables, and the 032 cohort views for the seeded workspace, plus the
+ *      tables, and the 034 cohort views for the seeded workspace, plus the
  *      empty-workspace honest-zero response.
  *   3. Patient-rights export metadata counts vs stored data_exports content
  *      counts, payload section lengths, and source-table counts.
@@ -85,7 +85,7 @@ JOIN sessions s
  AND s.workspace_id = e.workspace_id
 WHERE e.workspace_id = $1
   AND s.session_type = 'training'
-  AND s.context @> '{"synthetic": true}'::jsonb
+  AND (s.context->>'practice' = 'true' OR s.context->>'synthetic' = 'true')
 GROUP BY 1
 ORDER BY 1`
 
@@ -94,7 +94,7 @@ const COHORT_SOURCE_COUNTS_SQL = `WITH scoped_sessions AS (
   FROM sessions
   WHERE workspace_id = $1
     AND session_type = 'training'
-    AND context @> '{"synthetic": true}'::jsonb
+    AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
 )
 SELECT
   (SELECT COUNT(*)::int FROM scoped_sessions) AS session_count,
@@ -911,7 +911,7 @@ async function reconcileCohort(ctx) {
          (SELECT count(*)::int FROM sessions
            WHERE workspace_id = $1
              AND session_type = 'training'
-             AND context @> '{"synthetic": true}'::jsonb) AS session_count,
+             AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')) AS session_count,
          (SELECT count(*)::int FROM training_journey_events
            WHERE workspace_id = $1) AS event_count`,
       [options.foreignWorkspaceId],

@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 027: Workspace scoping, severity, and append-only enforcement for
+-- Migration 029: Workspace scoping, severity, and append-only enforcement for
 -- audit_logs.
 -- Description: Adds workspace_id (FK to workspaces) and severity to audit_logs,
 --              backfills workspace_id for legacy rows whose user_id is a user

@@ -237,13 +237,14 @@ overrides:
   'lighthouse@13.9.0': 13.9.1
   # Drift consolidation: the production-patches group moves @mastra/core's
   # schema-compat to 1.4.4 while @mastra/mcp 2.13.0 still pins 1.4.3 exactly,
-  # and @radix-ui/react-slot 1.5.4 leaves an orphaned 1.5.3 snapshot (with its
-  # own @radix-ui/utils 0.0.5) in the lock. Pin the newest of each; every
-  # declared range above accepts it.
+  # and @radix-ui/react-slot 1.5.5 leaves an orphaned 1.5.3 snapshot (with its
+  # own @radix-ui/utils 0.0.5) in the lock. React-slot 1.5.5 and react-tooltip
+  # 1.5.2 both require @radix-ui/utils 0.0.7 exactly, so the utils pin moves
+  # with them. Pin the newest of each; every declared range above accepts it.
   '@mastra/core>@mastra/schema-compat': 1.4.4
   '@mastra/mcp>@mastra/schema-compat': 1.4.4
-  '@radix-ui/react-slot': 1.5.4
-  '@radix-ui/utils': 0.0.6
+  '@radix-ui/react-slot': 1.5.5
+  '@radix-ui/utils': 0.0.7
   # jose consolidation: the group bumps one consumer to 6.3.1 while
   # @a2a-js/sdk and @modelcontextprotocol/* still resolve 6.2.12 and
   # @vercel/sandbox 6.2.3, so the lock carries three 6.x copies. Pin every 6.x

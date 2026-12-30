@@ -7,8 +7,8 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-EXPECTED_RELEASE = "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3"
-EXPECTED_CANDIDATE = "interactive-thunder-cuda-v2"
+EXPECTED_RELEASE = "d63dd0a1ad716382eafba3be01a965c0a366ab18cba9208f5aa31266b0435b2b"
+EXPECTED_CANDIDATE = "interactive-v34-feedback"
 PEOPLE = ("alert_recipient", "incident_owner", "backup")
 PERSON_FIELDS = ("name", "role", "contact_route")
 FIELDS = (
@@ -37,6 +37,10 @@ TEXT_FIELDS = (
     "written_decision",
     "signature",
 )
+
+
+OWNERS_SCOPE = "allowlisted pilot cohort: training transcripts only; no patient records"
+ASSIGNING_ROLES = ("founder", "operations", "platform operator")
 
 
 def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -74,9 +78,10 @@ def _identity(record: dict[str, Any]) -> None:
         raise ValueError("operations record is for a different release")
     if record["candidate"] != EXPECTED_CANDIDATE:
         raise ValueError("operations record is for a different candidate")
-    scope = record["scope"].lower()
-    if "pilot" not in scope or "synthetic" not in scope:
-        raise ValueError("scope must be limited to the pilot and synthetic transcripts only")
+    if record["scope"].strip().lower() != OWNERS_SCOPE:
+        raise ValueError(f"scope must read exactly: {OWNERS_SCOPE}")
+    if record["assigned_by_role"].strip().lower() not in ASSIGNING_ROLES:
+        raise ValueError(f"assigned_by_role must be one of: {', '.join(ASSIGNING_ROLES)}")
 
 
 def _dates(record: dict[str, Any]) -> None:

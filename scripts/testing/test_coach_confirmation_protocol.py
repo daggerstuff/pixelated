@@ -115,6 +115,13 @@ def test_invalid_field(tmp_path: Path, field: str, value: str) -> None:
     assert result.returncode == 1
 
 
+def test_signer_role_must_match_its_label(tmp_path: Path) -> None:
+    protocol = {**valid(), "methodologist": {**valid()["methodologist"], "role": "intern"}}
+    result = record(protocol, tmp_path)
+    assert result.returncode == 1
+    assert "methodologist.role must read exactly: methodologist" in result.stderr
+
+
 def test_same_signer_rejected(tmp_path: Path) -> None:
     protocol = {**valid(), "methodologist": valid()["clinical_lead"]}
     result = record(protocol, tmp_path)
@@ -131,6 +138,55 @@ def test_empty_endpoint_list_rejected(tmp_path: Path) -> None:
 def test_non_no_go_ledger_rejected(tmp_path: Path) -> None:
     ledger: dict[str, Any] = json.loads(LEDGER.read_text())
     result = record(valid(), tmp_path, {**ledger, "external_interactive": "GO"})
+    assert result.returncode == 1
+    assert "NO-GO" in result.stderr
+
+
+def test_transcribed_protocol_allowed_on_go_ledger(tmp_path: Path) -> None:
+    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
+    ledger["external_interactive"] = "GO"
+    ledger["gates"]["confirmation"]["protocol_reference"] = (
+        f"confirmation-protocol-2026-12-29: {valid()['protocol_id']} signed and transcribed"
+    )
+    result = record(valid(), tmp_path, ledger)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["state"] == "confirmation_protocol_valid"
+
+
+def test_untranscribed_protocol_rejected_on_go_ledger(tmp_path: Path) -> None:
+    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
+    ledger["external_interactive"] = "GO"
+    ledger["gates"]["confirmation"]["protocol_reference"] = "confirmation-protocol-2026-12-29: some-other-protocol-id"
+    result = record(valid(), tmp_path, ledger)
+    assert result.returncode == 1
+    assert "NO-GO" in result.stderr
+
+
+def test_truncated_protocol_id_does_not_unlock_the_latch(tmp_path: Path) -> None:
+    """`confirm-proto-2026-12-27-0` must not match the recorded `confirm-proto-2026-12-27-01`."""
+    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
+    ledger["external_interactive"] = "GO"
+    ledger["gates"]["confirmation"]["protocol_reference"] = (
+        "confirmation-protocol-2026-12-29: confirm-proto-2026-12-27-01 signed and transcribed"
+    )
+    result = record({**valid(), "protocol_id": "confirm-proto-2026-12-27-0"}, tmp_path, ledger)
+    assert result.returncode == 1
+    assert "NO-GO" in result.stderr
+
+
+def test_malformed_gates_rejected(tmp_path: Path) -> None:
+    result = record(valid(), tmp_path, {"external_interactive": "NO-GO", "gates": None})
+    assert result.returncode == 1
+    assert "gates.confirmation must be a JSON object" in result.stderr
+
+
+def test_unknown_interactive_state_rejected(tmp_path: Path) -> None:
+    ledger: dict[str, Any] = json.loads(LEDGER.read_text())
+    ledger["external_interactive"] = "MAYBE"
+    ledger["gates"]["confirmation"]["protocol_reference"] = (
+        f"confirmation-protocol-2026-12-29: {valid()['protocol_id']} signed and transcribed"
+    )
+    result = record(valid(), tmp_path, ledger)
     assert result.returncode == 1
     assert "NO-GO" in result.stderr
 

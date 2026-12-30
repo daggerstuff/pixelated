@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 030: Training message authors and scripted client turn metadata
+-- Migration 032: Training message authors and scripted client turn metadata
 -- Description: Adds author_role (trainee|client, existing rows backfilled as
 --              trainee), scenario_turn_index, and reply_rule_id to
 --              training_session_messages, plus session/author ordering indexes.
@@ -65,7 +65,7 @@ BEGIN
                      ORDER BY created_at,id LIMIT 32) bounded
                ) m
               WHERE NOT a.revoked AND a.expires>clock_timestamp() AND s.session_type='training'
-                AND s.context->>'synthetic'='true'
+                AND (s.context->>'practice'='true' OR s.context->>'synthetic'='true')
                 AND jsonb_array_length(m.turns) BETWEEN 1 AND 31
         $view$;
     END IF;

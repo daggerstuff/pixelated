@@ -1,11 +1,11 @@
 -- ============================================================================
--- Migration 029: Training journey session scoping and attempt chains
+-- Migration 031: Training journey session scoping and attempt chains
 -- Description: Adds workspace scoping and attempt-chain metadata to sessions.
 --              Existing sessions are backfilled from users.workspace_id via
 --              therapist_id before workspace_id becomes NOT NULL. The attempt
 --              chain trigger keeps attempt_number consistent and requires each
 --              attempt to share the root's trainee, workspace, scenario, and
---              scenario version. Existing context.synthetic string values are
+--              scenario version. Existing practice/synthetic flag string values are
 --              normalized to JSON boolean true (and new writes are normalized)
 --              so JS strict checks and SQL text checks agree.
 --
@@ -127,33 +127,47 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_parent_session_id
     ON sessions (parent_session_id)
     WHERE parent_session_id IS NOT NULL;
 
--- JS previously wrote synthetic as either a JSON boolean or the string
--- "true". Normalize existing string values to a JSON boolean so JS strict
--- equality and SQL text comparisons both see true.
+-- JS wrote the practice flag as either a JSON boolean or the string "true"
+-- (and legacy rows use `synthetic`). Normalize both keys on existing rows so
+-- JS strict equality and SQL text comparisons agree.
 UPDATE sessions
-   SET context = jsonb_set(context, '{synthetic}', 'true'::jsonb, false)
+   SET context = jsonb_set(
+       context,
+       ARRAY[flag.key],
+       to_jsonb(lower(btrim(context->>flag.key)) = 'true'),
+       false
+   )
+  FROM (VALUES ('practice'), ('synthetic')) AS flag(key)
  WHERE context IS NOT NULL
    AND jsonb_typeof(context) = 'object'
-   AND context ? 'synthetic'
-   AND jsonb_typeof(context->'synthetic') <> 'boolean'
-   AND lower(btrim(context->>'synthetic')) = 'true';
+   AND context ? flag.key
+   AND jsonb_typeof(context->flag.key) = 'string'
+   AND lower(btrim(context->>flag.key)) IN ('true', 'false');
 
 -- Keep new writes in the canonical JSON boolean form as well.
 CREATE OR REPLACE FUNCTION normalize_sessions_synthetic()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    flag_key TEXT;
 BEGIN
     IF NEW.context IS NOT NULL
        AND jsonb_typeof(NEW.context) = 'object'
-       AND NEW.context ? 'synthetic'
-       AND jsonb_typeof(NEW.context->'synthetic') = 'string'
     THEN
-        IF lower(btrim(NEW.context->>'synthetic')) = 'true' THEN
-            NEW.context := jsonb_set(NEW.context, '{synthetic}', 'true'::jsonb, false);
-        ELSIF lower(btrim(NEW.context->>'synthetic')) = 'false' THEN
-            NEW.context := jsonb_set(NEW.context, '{synthetic}', 'false'::jsonb, false);
-        END IF;
+        FOREACH flag_key IN ARRAY ARRAY['practice', 'synthetic'] LOOP
+            IF NEW.context ? flag_key
+               AND jsonb_typeof(NEW.context->flag_key) = 'string'
+               AND lower(btrim(NEW.context->>flag_key)) IN ('true', 'false')
+            THEN
+                NEW.context := jsonb_set(
+                    NEW.context,
+                    ARRAY[flag_key],
+                    to_jsonb(lower(btrim(NEW.context->>flag_key)) = 'true'),
+                    false
+                );
+            END IF;
+        END LOOP;
     END IF;
     RETURN NEW;
 END;

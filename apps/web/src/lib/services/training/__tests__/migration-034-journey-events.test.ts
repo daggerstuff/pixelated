@@ -8,11 +8,11 @@ import { describe, expect, it } from 'vitest'
 const REPO_ROOT = path.resolve(process.cwd())
 const MIGRATION_PATH = path.join(
   REPO_ROOT,
-  'db/migrations/032_training_journey_events.sql',
+  'db/migrations/034_training_journey_events.sql',
 )
 const ROLLBACK_PATH = path.join(
   REPO_ROOT,
-  'db/migrations/032_training_journey_events.rollback.sql',
+  'db/migrations/034_training_journey_events.rollback.sql',
 )
 const SESSION_SCHEMA_PATH = path.join(REPO_ROOT, 'db/session.sql')
 
@@ -48,7 +48,7 @@ const DAILY_COLUMNS = [
   'faculty_feedback_count',
 ]
 
-describe('migration 032 journey events artifacts', () => {
+describe('migration 034 journey events artifacts', () => {
   it('creates the append-only events table, workspace integrity, indexes, and guarded grants', () => {
     const sql = readMigration()
 
@@ -117,7 +117,7 @@ describe('migration 032 journey events artifacts', () => {
     expect(sql).toMatch(/CREATE OR REPLACE VIEW training_cohort_daily AS/)
   })
 
-  it('defines cohort views over stored synthetic facts without transcript or PII columns', () => {
+  it('defines cohort views over stored practice facts without transcript or PII columns', () => {
     const sql = readMigration()
     const viewStart = sql.indexOf(
       'CREATE OR REPLACE VIEW training_cohort_session_facts',
@@ -138,7 +138,9 @@ describe('migration 032 journey events artifacts', () => {
       expect(viewSql).toMatch(new RegExp(`\\b${column}\\b`))
     }
     expect(viewSql).toMatch(/s\.session_type = 'training'/)
-    expect(viewSql).toMatch(/s\.context @> '\{"synthetic": true\}'::jsonb/)
+    expect(viewSql).toMatch(
+      /s\.context->>'practice' = 'true' OR s\.context->>'synthetic' = 'true'/,
+    )
     expect(viewSql).toMatch(/AT TIME ZONE 'UTC'/)
     expect(viewSql).not.toMatch(
       /\b(content|transcript|email|comments|summary|client_profile|metadata)\b/i,
@@ -166,10 +168,10 @@ describe('migration 032 journey events artifacts', () => {
   })
 })
 
-const sqlTestEnabled = process.env['MIGRATION_032_SQL_TEST'] === '1'
+const sqlTestEnabled = process.env['MIGRATION_034_SQL_TEST'] === '1'
 
 describe.skipIf(!sqlTestEnabled)(
-  'migration 032 on a live PostgreSQL schema',
+  'migration 034 on a live PostgreSQL schema',
   () => {
     it('applies idempotently, aggregates UTC cohort facts, rejects disallowed metadata, enforces grants, and round-trips rollback', async () => {
       const { Client } = await import('pg')
@@ -182,7 +184,7 @@ describe.skipIf(!sqlTestEnabled)(
           ? { password: process.env['DB_PASSWORD'] }
           : {}),
       })
-      const schema = `mig032_${randomUUID().replaceAll('-', '')}`
+      const schema = `mig034_${randomUUID().replaceAll('-', '')}`
       await client.connect()
       try {
         await client.query(`CREATE SCHEMA ${schema}`)
@@ -375,8 +377,8 @@ describe.skipIf(!sqlTestEnabled)(
         const sessionB1 = randomUUID()
         await client.query(
           `INSERT INTO sessions (id, workspace_id, session_type, context, state, created_at)
-           VALUES ($1, $2, 'training', '{"synthetic": true}'::jsonb, 'completed', '2026-12-29 00:30:00+00'),
-                  ($3, $2, 'training', '{"synthetic": false}'::jsonb, 'active', '2026-12-29 00:45:00+00'),
+           VALUES ($1, $2, 'training', '{"practice": true}'::jsonb, 'completed', '2026-12-29 00:30:00+00'),
+                  ($3, $2, 'training', '{"practice": false}'::jsonb, 'active', '2026-12-29 00:45:00+00'),
                   ($4, $5, 'training', '{"synthetic": true}'::jsonb, 'active', '2026-12-29 00:45:00+00')`,
           [sessionA1, workspaceA, sessionANonSynthetic, sessionB1, workspaceB],
         )

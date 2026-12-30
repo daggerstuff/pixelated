@@ -17,6 +17,7 @@ type TrainingClientProfile = {
 }
 
 type TrainingSessionContext = {
+  practice?: boolean
   synthetic?: boolean
   clientProfile?: Partial<TrainingClientProfile>
   difficultyLevel?: string | number
@@ -101,7 +102,7 @@ export const toTrainingResponse = (
   const context = value as TrainingSessionContext
   const profile = context.clientProfile
   if (
-    context.synthetic !== true ||
+    (context.practice !== true && context.synthetic !== true) ||
     !profile ||
     typeof profile.name !== 'string' ||
     typeof profile.age !== 'number' ||
@@ -238,7 +239,7 @@ const loadFeedbackSummary = async (sessionId: string) => {
       },
     }
   } catch (error: unknown) {
-    // Migration 031 lands after the foundation routes; until the feedback
+    // Migration 033 lands after the foundation routes; until the feedback
     // table exists there is no feedback to summarize.
     if (isUndefinedTableError(error)) return { count: 0, latest: null }
     throw error

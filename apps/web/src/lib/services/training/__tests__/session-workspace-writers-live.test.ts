@@ -1,7 +1,7 @@
 /** @vitest-environment node */
 /// <reference types="node" />
 /**
- * Live-database proof that the pre-029 application session writers satisfy
+ * Live-database proof that the pre-031 application session writers satisfy
  * `sessions.workspace_id NOT NULL` by resolving the therapist's workspace.
  *
  * Run against a disposable database with all migrations applied:

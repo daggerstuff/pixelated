@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 028: Patient-rights data export requests
+-- Migration 030: Patient-rights data export requests
 -- Description: Creates data_exports to store export request metadata, the
 --              generated payload, its integrity hash, and the hashed one-time
 --              download token used by the Postgres-only export service.

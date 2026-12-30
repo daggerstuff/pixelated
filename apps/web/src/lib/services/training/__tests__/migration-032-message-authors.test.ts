@@ -8,11 +8,11 @@ import { describe, expect, it } from 'vitest'
 const REPO_ROOT = path.resolve(process.cwd())
 const MIGRATION_PATH = path.join(
   REPO_ROOT,
-  'db/migrations/030_training_message_authors.sql',
+  'db/migrations/032_training_message_authors.sql',
 )
 const ROLLBACK_PATH = path.join(
   REPO_ROOT,
-  'db/migrations/030_training_message_authors.rollback.sql',
+  'db/migrations/032_training_message_authors.rollback.sql',
 )
 const SESSION_SCHEMA_PATH = path.join(REPO_ROOT, 'db/session.sql')
 
@@ -34,11 +34,11 @@ CREATE VIEW coach_current AS
          ORDER BY created_at,id LIMIT 32) bounded
    ) m
   WHERE NOT a.revoked AND a.expires>clock_timestamp() AND s.session_type='training'
-    AND s.context->>'synthetic'='true'
+    AND (s.context->>'practice'='true' OR s.context->>'synthetic'='true')
     AND jsonb_array_length(m.turns) BETWEEN 1 AND 31;
 `
 
-describe('migration 030 message author artifacts', () => {
+describe('migration 032 message author artifacts', () => {
   it('adds author role, scripted turn metadata, indexes, and replaces coach_current', () => {
     const sql = readMigration()
 
@@ -55,7 +55,7 @@ describe('migration 030 message author artifacts', () => {
     expect(sql).not.toMatch(/^\s*(BEGIN|COMMIT);/m)
   })
 
-  it('rolls back every object added by migration 030 and restores the prior view', () => {
+  it('rolls back every object added by migration 032 and restores the prior view', () => {
     const rollback = readRollback()
 
     for (const object of [
@@ -79,14 +79,14 @@ describe('migration 030 message author artifacts', () => {
     expect(schema).toContain("CHECK (author_role IN ('trainee', 'client'))")
     expect(schema).toContain('scenario_turn_index INTEGER')
     expect(schema).toContain('reply_rule_id TEXT')
-    expect(schema).toMatch(/migration 030/i)
+    expect(schema).toMatch(/migration 032/i)
   })
 })
 
-const sqlTestEnabled = process.env['MIGRATION_030_SQL_TEST'] === '1'
+const sqlTestEnabled = process.env['MIGRATION_032_SQL_TEST'] === '1'
 
 describe.skipIf(!sqlTestEnabled)(
-  'migration 030 on a live PostgreSQL schema',
+  'migration 032 on a live PostgreSQL schema',
   () => {
     it('backfills trainee authors, enforces the check, filters client turns from coach_current, and round-trips rollback', async () => {
       const { Client } = await import('pg')
@@ -99,7 +99,7 @@ describe.skipIf(!sqlTestEnabled)(
           ? { password: process.env['DB_PASSWORD'] }
           : {}),
       })
-      const schema = `mig030_${randomUUID().replaceAll('-', '')}`
+      const schema = `mig032_${randomUUID().replaceAll('-', '')}`
       await client.connect()
       try {
         await client.query(`CREATE SCHEMA ${schema}`)
@@ -149,7 +149,7 @@ describe.skipIf(!sqlTestEnabled)(
         ])
         await client.query(
           `INSERT INTO sessions (id, therapist_id, session_type, context)
-             VALUES ($1, $2, 'training', '{"synthetic":true}'::jsonb)`,
+             VALUES ($1, $2, 'training', '{"practice":true}'::jsonb)`,
           [sessionId, trainee],
         )
         await client.query(
@@ -276,6 +276,36 @@ describe.skipIf(!sqlTestEnabled)(
           expect.any(String),
         ])
         expect(turnIds).not.toContain(clientMessage)
+
+        // Legacy rows still carrying `synthetic: true` stay visible to the
+        // coach serving view alongside rows written with `practice: true`.
+        const legacySessionId = randomUUID()
+        const legacySyntheticTurn = randomUUID()
+        await client.query(
+          `INSERT INTO sessions (id, therapist_id, session_type, context)
+             VALUES ($1, $2, 'training', '{"synthetic":true}'::jsonb)`,
+          [legacySessionId, trainee],
+        )
+        await client.query(
+          `INSERT INTO training_session_messages
+             (id, session_id, therapist_id, content, author_role, created_at)
+             VALUES ($1, $2, $3, 'Legacy synthetic turn', 'trainee', now())`,
+          [legacySyntheticTurn, legacySessionId, trainee],
+        )
+        await client.query(
+          `INSERT INTO coach_assignment (session_id, tenant, trainee, faculty, opening, release, expires, revoked)
+             VALUES ($1, gen_random_uuid(), $2, $3, 'Opening', repeat('a', 64), now() + interval '1 hour', false)`,
+          [legacySessionId, trainee, faculty],
+        )
+        const legacyCurrent = await client.query<{
+          turns: { id: string; text: string }[]
+        }>(`SELECT turns FROM coach_current WHERE session_id = $1`, [
+          legacySessionId,
+        ])
+        expect(legacyCurrent.rows).toHaveLength(1)
+        expect(legacyCurrent.rows[0]?.turns.map((turn) => turn.id)).toEqual([
+          legacySyntheticTurn,
+        ])
 
         const rollbackSql = readRollback()
         await client.query(rollbackSql)

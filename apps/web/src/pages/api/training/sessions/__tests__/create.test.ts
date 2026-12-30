@@ -145,7 +145,7 @@ describe('POST /api/training/sessions', () => {
     expect(mockQuery).not.toHaveBeenCalled()
   })
 
-  it('creates the session, opening turn, and audit event before migration 032', async () => {
+  it('creates the session, opening turn, and audit event before migration 034', async () => {
     const sessionId = await deriveDeterministicUuidV8('training-session:v1', [
       WORKSPACE_ID,
       USER_ID,
@@ -202,10 +202,12 @@ describe('POST /api/training/sessions', () => {
       WORKSPACE_ID,
     ])
     const context = JSON.parse(sessionParams[3] as string) as {
+      practice: boolean
       synthetic: boolean
       clientProfile: { name: string; age: number }
       difficultyLevel: string
     }
+    expect(context.practice).toBe(true)
     expect(context.synthetic).toBe(true)
     expect(context.clientProfile.name).toBe('Sam')
     expect(context.difficultyLevel).toBe('intermediate')

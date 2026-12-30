@@ -55,8 +55,8 @@ def valid() -> dict[str, Any]:
         "stage": "allowlisted_pilot_cohort",
         "exposure_window": {
             "proposed": "2-4 weeks from authorized activation",
-            "start": "2027-01-04",
-            "end": "2027-01-29",
+            "start": "2026-12-28",
+            "end": "2027-01-25",
             "timezone": "UTC",
         },
         "disable_authority": {
@@ -139,6 +139,39 @@ def test_duplicate_authority_rejected(tmp_path: Path) -> None:
 def test_non_no_go_ledger_rejected(tmp_path: Path) -> None:
     ledger: dict[str, Any] = json.loads(LEDGER.read_text())
     result = record(valid(), tmp_path, {**ledger, "external_interactive": "GO"})
+    assert result.returncode == 1
+    assert "NO-GO" in result.stderr
+
+
+def test_transcribed_decision_revalidates_while_go(tmp_path: Path) -> None:
+    ledger = no_go_ledger()
+    ledger["external_interactive"] = "GO"
+    ledger["gates"]["authorization"]["decision_reference"] = "auth-2026-12-27-01: approve, allowlisted_pilot_cohort"
+    result = record(valid(), tmp_path, ledger)
+    assert result.returncode == 0, result.stderr
+
+
+def test_longer_transcribed_id_does_not_unlock_the_latch(tmp_path: Path) -> None:
+    """`auth-2026-12-27-0` must not match the recorded `auth-2026-12-27-01`."""
+    ledger = no_go_ledger()
+    ledger["external_interactive"] = "GO"
+    ledger["gates"]["authorization"]["decision_reference"] = "auth-2026-12-27-01: approve, allowlisted_pilot_cohort"
+    result = record({**valid(), "decision_id": "auth-2026-12-27-0"}, tmp_path, ledger)
+    assert result.returncode == 1
+    assert "NO-GO" in result.stderr
+
+
+def test_malformed_gates_rejected(tmp_path: Path) -> None:
+    result = record(valid(), tmp_path, {"external_interactive": "NO-GO", "gates": None})
+    assert result.returncode == 1
+    assert "gates.authorization must be a JSON object" in result.stderr
+
+
+def test_unknown_interactive_state_rejected(tmp_path: Path) -> None:
+    ledger = no_go_ledger()
+    ledger["external_interactive"] = "MAYBE"
+    ledger["gates"]["authorization"]["decision_reference"] = "auth-2026-12-27-01: approve, allowlisted_pilot_cohort"
+    result = record(valid(), tmp_path, ledger)
     assert result.returncode == 1
     assert "NO-GO" in result.stderr
 

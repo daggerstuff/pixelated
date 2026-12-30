@@ -220,6 +220,10 @@ jobs:
       # Worker serves the coach route gated on the named tunnel upstream.
       - name: Add coach pilot vars to Worker config
         run: |
+          if [[ "$(date -u +%Y-%m-%d)" < "2026-12-28" || "$(date -u +%Y-%m-%d)" > "2027-01-25" ]]; then
+            echo "coach authorization window closed (2026-12-28..2027-01-25 UTC); leaving the coach vars out"
+            exit 0
+          fi
           node --input-type=module -e '
           import { readFileSync, writeFileSync } from "node:fs";
           const p = ".cloudflare/output/v1/workers/default/worker.config.json";
@@ -227,7 +231,7 @@ jobs:
           cfg.env ??= {};
           cfg.env.COACH_CANARY = { type: "text", value: "1" };
           cfg.env.COACH_UPSTREAM_URL = { type: "text", value: "https://coach-pilot.pixelatedempathy.com" };
-          cfg.env.COACH_RELEASE = { type: "text", value: "63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3" };
+          cfg.env.COACH_RELEASE = { type: "text", value: "d63dd0a1ad716382eafba3be01a965c0a366ab18cba9208f5aa31266b0435b2b" };
           writeFileSync(p, JSON.stringify(cfg, null, 2));
           console.log("coach pilot vars added:", Object.keys(cfg.env).filter((k) => k.startsWith("COACH")).join(","));
           '
@@ -279,7 +283,7 @@ jobs:
           CF_WORKER_SLACK_WEBHOOK_URL: ${{ secrets.CF_WORKER_SLACK_WEBHOOK_URL }}
           CF_WORKER_UPSTASH_REDIS_REST_TOKEN: ${{ secrets.CF_WORKER_UPSTASH_REDIS_REST_TOKEN }}
           CF_WORKER_UPSTASH_REDIS_REST_URL: ${{ secrets.CF_WORKER_UPSTASH_REDIS_REST_URL }}
-          # Coach pilot (release 63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3):
+          # Coach pilot (release d63dd0a1ad716382eafba3be01a965c0a366ab18cba9208f5aa31266b0435b2b):
           # the listener bearer key (COACH_LOCAL_KEY) is the only coach secret;
           # CANARY, UPSTREAM_URL and RELEASE are non-secret vars set in the
           # Build Output below. UPSTREAM_URL targets the named tunnel

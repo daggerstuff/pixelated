@@ -4,12 +4,13 @@
 -- Schema notes: db/migrations/ is the authoritative migration-managed schema.
 -- This bootstrap file mirrors the session-related tables for disposable local
 -- setups; reconcile any change here with the matching migration. In particular
--- migration 029 adds sessions.workspace_id (NOT NULL), scenario_id,
+-- migration 027 renames sessions.context.synthetic to practice (both accepted);
+-- migration 031 adds sessions.workspace_id (NOT NULL), scenario_id,
 -- scenario_version, attempt_number, and parent_session_id plus the
 -- attempt-number check, unique parent index, and both session triggers below.
--- Migration 017 adds training_session_messages and migration 030 adds message
--- authors. Migration 031 adds training_session_feedback; migration 032 adds
--- training_journey_events plus the synthetic cohort views.
+-- Migration 017 adds training_session_messages and migration 032 adds message
+-- authors. Migration 033 adds training_session_feedback; migration 034 adds
+-- training_journey_events plus the cohort views.
 
 -- Workspaces table (multi-tenant scoping; mirrors migration 010)
 CREATE TABLE IF NOT EXISTS workspaces (
@@ -60,12 +61,12 @@ CREATE TABLE IF NOT EXISTS sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   therapist_id UUID REFERENCES users(id) ON DELETE CASCADE,
   client_id UUID, -- Anonymous client identifier
-  workspace_id UUID NOT NULL REFERENCES workspaces(id), -- Added by migration 029
-  scenario_id TEXT, -- Added by migration 029
-  scenario_version TEXT, -- Added by migration 029
-  attempt_number INTEGER NOT NULL DEFAULT 1, -- Added by migration 029
-  parent_session_id UUID REFERENCES sessions(id), -- Added by migration 029
-  CONSTRAINT sessions_attempt_number_check CHECK (attempt_number >= 1), -- Added by migration 029
+  workspace_id UUID NOT NULL REFERENCES workspaces(id), -- Added by migration 031
+  scenario_id TEXT, -- Added by migration 031
+  scenario_version TEXT, -- Added by migration 031
+  attempt_number INTEGER NOT NULL DEFAULT 1, -- Added by migration 031
+  parent_session_id UUID REFERENCES sessions(id), -- Added by migration 031
+  CONSTRAINT sessions_attempt_number_check CHECK (attempt_number >= 1), -- Added by migration 031
   started_at TIMESTAMP NOT NULL,
   ended_at TIMESTAMP,
   duration_minutes INTEGER,
@@ -78,7 +79,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   updated_at TIMESTAMP DEFAULT NOW()
 );
 
--- Training session messages (mirrors migrations 017 and 030)
+-- Training session messages (mirrors migrations 017 and 032)
 CREATE TABLE IF NOT EXISTS training_session_messages (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -87,12 +88,12 @@ CREATE TABLE IF NOT EXISTS training_session_messages (
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
   author_role VARCHAR NOT NULL DEFAULT 'trainee'
     CONSTRAINT training_session_messages_author_role_check
-    CHECK (author_role IN ('trainee', 'client')), -- Added by migration 030
-  scenario_turn_index INTEGER, -- Added by migration 030
-  reply_rule_id TEXT -- Added by migration 030
+    CHECK (author_role IN ('trainee', 'client')), -- Added by migration 032
+  scenario_turn_index INTEGER, -- Added by migration 032
+  reply_rule_id TEXT -- Added by migration 032
 );
 
--- Training session feedback (mirrors migration 031)
+-- Training session feedback (mirrors migration 033)
 CREATE TABLE IF NOT EXISTS training_session_feedback (
   id UUID PRIMARY KEY,
   session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -108,7 +109,7 @@ CREATE TABLE IF NOT EXISTS training_session_feedback (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Training journey events (mirrors migration 032). The unique session key must
+-- Training journey events (mirrors migration 034). The unique session key must
 -- exist before the composite foreign key that references it.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_training_journey_sessions_id_workspace
   ON sessions (id, workspace_id);
@@ -303,7 +304,7 @@ CREATE INDEX IF NOT EXISTS idx_training_session_messages_session_turn
   ON training_session_messages (session_id, scenario_turn_index)
   WHERE scenario_turn_index IS NOT NULL;
 
--- Training session feedback indexes (migration 031)
+-- Training session feedback indexes (migration 033)
 CREATE UNIQUE INDEX IF NOT EXISTS idx_training_session_feedback_system_revision
   ON training_session_feedback (session_id, transcript_revision_hash)
   WHERE author_role = 'system';
@@ -312,7 +313,7 @@ CREATE INDEX IF NOT EXISTS idx_training_session_feedback_session_created
 CREATE INDEX IF NOT EXISTS idx_training_session_feedback_author
   ON training_session_feedback (author_user_id);
 
--- Training journey event indexes (migration 032)
+-- Training journey event indexes (migration 034)
 CREATE INDEX IF NOT EXISTS idx_training_journey_events_workspace_created
   ON training_journey_events (workspace_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_training_journey_events_workspace_type_created
@@ -373,7 +374,7 @@ WHERE s.created_at >= NOW() - INTERVAL '30 days'
 GROUP BY s.therapist_id, u.first_name, u.last_name
 ORDER BY total_sessions DESC;
 
--- Synthetic training cohort session facts (mirrors migration 032)
+-- Synthetic training cohort session facts (mirrors migration 034)
 CREATE OR REPLACE VIEW training_cohort_session_facts AS
 SELECT
   s.workspace_id,
@@ -405,9 +406,10 @@ CROSS JOIN LATERAL (
   FROM training_session_feedback
   WHERE session_id = s.id
 ) AS f
-WHERE s.session_type = 'training' AND s.context @> '{"synthetic": true}'::jsonb;
+WHERE s.session_type = 'training'
+  AND (s.context->>'practice' = 'true' OR s.context->>'synthetic' = 'true');
 
--- Synthetic training cohort daily rollup (mirrors migration 032)
+-- Synthetic training cohort daily rollup (mirrors migration 034)
 CREATE OR REPLACE VIEW training_cohort_daily AS
 SELECT
   workspace_id,
@@ -495,22 +497,30 @@ CREATE TRIGGER audit_sessions_trigger
     FOR EACH ROW
     EXECUTE FUNCTION audit_session_changes();
 
--- Migration 029: normalize context.synthetic strings to JSON booleans.
+-- Migration 031: normalize practice/synthetic flag strings to JSON booleans.
 CREATE OR REPLACE FUNCTION normalize_sessions_synthetic()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    flag_key TEXT;
 BEGIN
     IF NEW.context IS NOT NULL
        AND jsonb_typeof(NEW.context) = 'object'
-       AND NEW.context ? 'synthetic'
-       AND jsonb_typeof(NEW.context->'synthetic') = 'string'
     THEN
-        IF lower(btrim(NEW.context->>'synthetic')) = 'true' THEN
-            NEW.context := jsonb_set(NEW.context, '{synthetic}', 'true'::jsonb, false);
-        ELSIF lower(btrim(NEW.context->>'synthetic')) = 'false' THEN
-            NEW.context := jsonb_set(NEW.context, '{synthetic}', 'false'::jsonb, false);
-        END IF;
+        FOREACH flag_key IN ARRAY ARRAY['practice', 'synthetic'] LOOP
+            IF NEW.context ? flag_key
+               AND jsonb_typeof(NEW.context->flag_key) = 'string'
+               AND lower(btrim(NEW.context->>flag_key)) IN ('true', 'false')
+            THEN
+                NEW.context := jsonb_set(
+                    NEW.context,
+                    ARRAY[flag_key],
+                    to_jsonb(lower(btrim(NEW.context->>flag_key)) = 'true'),
+                    false
+                );
+            END IF;
+        END LOOP;
     END IF;
     RETURN NEW;
 END;
@@ -522,7 +532,7 @@ CREATE TRIGGER normalize_sessions_synthetic
     FOR EACH ROW
     EXECUTE FUNCTION normalize_sessions_synthetic();
 
--- Migration 029: keep attempt chains consistent across parent and root.
+-- Migration 031: keep attempt chains consistent across parent and root.
 CREATE OR REPLACE FUNCTION enforce_sessions_attempt_chain()
 RETURNS TRIGGER
 LANGUAGE plpgsql

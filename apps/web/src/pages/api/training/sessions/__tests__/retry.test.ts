@@ -253,6 +253,7 @@ describe('training retry and attempts routes', () => {
       attempt_number: 2,
       parent_session_id: ROOT_SESSION_ID,
     })
+    expect(stored?.context['practice']).toBe(true)
     expect(stored?.context['synthetic']).toBe(true)
     expect(stored?.context['clientProfile']).toMatchObject({
       name: expect.any(String),
@@ -315,6 +316,34 @@ describe('training retry and attempts routes', () => {
         scenarioTurnIndex: 0,
       },
     })
+  })
+
+  it('retries a practice-only session without the legacy synthetic flag', async () => {
+    db.sessions.clear()
+    db.messages.length = 0
+    db.seedSession({
+      id: ROOT_SESSION_ID,
+      therapist_id: OWNER_ID,
+      workspace_id: WORKSPACE_ID,
+      scenario_id: SCENARIO_ID,
+      scenario_version: '2.0.0',
+      attempt_number: 1,
+      context: { practice: true },
+    })
+    db.seedMessage({
+      id: '11111111-1111-4111-8111-111111111111',
+      session_id: ROOT_SESSION_ID,
+      therapist_id: OWNER_ID,
+      content: OPENING_CONTENT,
+      author_role: 'client',
+      scenario_turn_index: 0,
+    })
+
+    const response = await invokeRetry()
+
+    expect(response.status).toBe(201)
+    const body = (await response.json()) as { sessionId: string }
+    expect(db.sessions.get(body.sessionId)?.context['practice']).toBe(true)
   })
 
   it('chains attempts and lists the chain in order from any attempt', async () => {

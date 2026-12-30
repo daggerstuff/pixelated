@@ -101,14 +101,15 @@ describe.skipIf(!sqlTestEnabled)(
       openingId: string,
       scenarioId: string | null = 'synthetic-meeting-discomfort',
       scenarioVersion: string | null = '2.0.0',
+      contextJson = '{"synthetic":true}',
     ) => {
       await query(
         `INSERT INTO sessions
            (id, therapist_id, workspace_id, session_type, context, state,
             scenario_id, scenario_version, attempt_number)
-         VALUES ($1, $2, $3, 'training', '{"synthetic":true}'::jsonb,
+         VALUES ($1, $2, $3, 'training', $6::jsonb,
                  'active', $4, $5, 1)`,
-        [id, ownerId, workspaceId, scenarioId, scenarioVersion],
+        [id, ownerId, workspaceId, scenarioId, scenarioVersion, contextJson],
       )
       if (scenarioId) {
         await query(
@@ -166,7 +167,13 @@ describe.skipIf(!sqlTestEnabled)(
           foreignWorkspaceId,
         ],
       )
-      await seedRootSession(rootSessionId, rootOpeningId)
+      await seedRootSession(
+        rootSessionId,
+        rootOpeningId,
+        'synthetic-meeting-discomfort',
+        '2.0.0',
+        '{"practice":true}',
+      )
       await seedRootSession(secondRootId, secondRootOpeningId)
       await seedRootSession(legacySessionId, randomUUID(), null, null)
     })
@@ -243,10 +250,12 @@ describe.skipIf(!sqlTestEnabled)(
         scenario_version: string
         attempt_number: number
         parent_session_id: string
+        practice: boolean
         synthetic: boolean
       }>(
         `SELECT id, therapist_id, workspace_id, scenario_id, scenario_version,
                 attempt_number, parent_session_id,
+                (context->>'practice')::boolean AS practice,
                 (context->>'synthetic')::boolean AS synthetic
            FROM sessions
           WHERE id = $1`,
@@ -260,6 +269,7 @@ describe.skipIf(!sqlTestEnabled)(
         scenario_version: '2.0.0',
         attempt_number: 5,
         parent_session_id: attemptIds[3],
+        practice: true,
         synthetic: true,
       })
 
