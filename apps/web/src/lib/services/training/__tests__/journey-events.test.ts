@@ -5,6 +5,7 @@ import type { AuditQueryExecutor } from '@/lib/audit/postgres'
 import {
   JOURNEY_EVENTS_TABLE_SQL,
   normalizeJourneyEventType,
+  writeClientReplyJourneyEvent,
   writeJourneyEventStrict,
   writeMessageJourneyEvents,
   writeOpeningClientTurnJourneyEvent,
@@ -218,5 +219,81 @@ describe('writeMessageJourneyEvents', () => {
     )
     expect(inserts).toHaveLength(1)
     expect(inserts[0]?.params[3]).toBe('trainee_message_sent')
+  })
+})
+
+describe('writeClientReplyJourneyEvent', () => {
+  it('skips the client event when the events table does not exist', async () => {
+    const recorded: RecordedQuery[] = []
+    const executor = createExecutor(false, recorded)
+
+    await writeClientReplyJourneyEvent(executor, {
+      sessionId: SESSION_ID,
+      workspaceId: WORKSPACE_ID,
+      actorUserId: ACTOR_ID,
+      traineeMessageId: MESSAGE_ID,
+      traineeTurnIndex: 0,
+      clientReplyId: '22222222-2222-4222-8222-222222222222',
+      replyRuleId: null,
+    })
+
+    expect(recorded.map((entry) => entry.sql)).toEqual([
+      JOURNEY_EVENTS_TABLE_SQL,
+    ])
+  })
+
+  it('writes only the client event with null reply rule provenance', async () => {
+    const recorded: RecordedQuery[] = []
+    const executor = createExecutor(true, recorded)
+    const clientReplyId = '22222222-2222-4222-8222-222222222222'
+
+    await writeClientReplyJourneyEvent(executor, {
+      sessionId: SESSION_ID,
+      workspaceId: WORKSPACE_ID,
+      actorUserId: ACTOR_ID,
+      traineeMessageId: MESSAGE_ID,
+      traineeTurnIndex: 1,
+      clientReplyId,
+      replyRuleId: null,
+    })
+
+    const inserts = recorded.filter((entry) =>
+      entry.sql.includes('INSERT INTO training_journey_events'),
+    )
+    expect(inserts).toHaveLength(1)
+    expect(inserts[0]?.params.slice(1, 5)).toEqual([
+      SESSION_ID,
+      WORKSPACE_ID,
+      'client_reply_sent',
+      ACTOR_ID,
+    ])
+    expect(JSON.parse(String(inserts[0]?.params[5]))).toEqual({
+      messageId: clientReplyId,
+      replyToMessageId: MESSAGE_ID,
+      authorRole: 'client',
+      scenarioTurnIndex: 2,
+      replyRuleId: null,
+    })
+  })
+
+  it('writes nothing when the client reply id is null', async () => {
+    const recorded: RecordedQuery[] = []
+    const executor = createExecutor(true, recorded)
+
+    await writeClientReplyJourneyEvent(executor, {
+      sessionId: SESSION_ID,
+      workspaceId: WORKSPACE_ID,
+      actorUserId: ACTOR_ID,
+      traineeMessageId: MESSAGE_ID,
+      traineeTurnIndex: 0,
+      clientReplyId: null,
+      replyRuleId: null,
+    })
+
+    expect(
+      recorded.filter((entry) =>
+        entry.sql.includes('INSERT INTO training_journey_events'),
+      ),
+    ).toHaveLength(0)
   })
 })

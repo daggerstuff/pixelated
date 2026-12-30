@@ -37,12 +37,25 @@ export type FakeJourneyEvent = {
   metadata: Record<string, unknown>
 }
 
+export type FakeProvenance = {
+  id: string
+  session_id: string
+  workspace_id: string
+  kind: 'client_reply' | 'rubric'
+  message_id: string | null
+  feedback_id: string | null
+  model: string
+  attempts: number
+  created_at: Date
+}
+
 type QueryResult<T> = { rows: T[]; rowCount: number }
 
 export type FakeMessageDb = {
   sessions: Map<string, FakeSession>
   messages: FakeMessage[]
   events: FakeJourneyEvent[]
+  provenance: FakeProvenance[]
   setEventsTableExists: (value: boolean) => void
   seedSession: (
     overrides: Partial<FakeSession> & {
@@ -69,6 +82,7 @@ export const createFakeMessageDb = (): FakeMessageDb => {
   const sessions = new Map<string, FakeSession>()
   const messages: FakeMessage[] = []
   const events: FakeJourneyEvent[] = []
+  const provenance: FakeProvenance[] = []
   let eventsTableExists = false
   let clock = Date.UTC(2026, 11, 29, 10, 0, 0)
 
@@ -138,8 +152,13 @@ export const createFakeMessageDb = (): FakeMessageDb => {
     if (/INSERT INTO training_session_messages/.test(sql)) {
       const isClientInsert = /'client'/.test(sql)
       if (isClientInsert) {
-        const [id, sessionId, therapistId, content, turnIndex, ruleId] =
-          params as [string, string, string, string, number, string | null]
+        const [id, sessionId, therapistId, content, turnIndex] = params as [
+          string,
+          string,
+          string,
+          string,
+          number,
+        ]
         if (messages.some((row) => row.id === id)) {
           return { rows: [], rowCount: 0 }
         }
@@ -150,7 +169,7 @@ export const createFakeMessageDb = (): FakeMessageDb => {
           content,
           author_role: 'client',
           scenario_turn_index: turnIndex,
-          reply_rule_id: ruleId,
+          reply_rule_id: null,
           created_at: nextTimestamp(),
         }
         messages.push(row)
@@ -184,6 +203,30 @@ export const createFakeMessageDb = (): FakeMessageDb => {
     }
 
     if (
+      /SELECT id, content, author_role\s+FROM training_session_messages\s+WHERE session_id = \$1 AND therapist_id = \$2\s+ORDER BY created_at ASC, id ASC/.test(
+        sql,
+      )
+    ) {
+      const [sessionId, therapistId] = params as [string, string]
+      const rows = messages
+        .filter(
+          (row) =>
+            row.session_id === sessionId && row.therapist_id === therapistId,
+        )
+        .sort((left, right) => {
+          const byTime = left.created_at.getTime() - right.created_at.getTime()
+          if (byTime !== 0) return byTime
+          return left.id.localeCompare(right.id)
+        })
+        .map((row) => ({
+          id: row.id,
+          content: row.content,
+          author_role: row.author_role,
+        }))
+      return { rows: rows as T[], rowCount: rows.length }
+    }
+
+    if (
       /SELECT id, content, author_role, scenario_turn_index, reply_rule_id, created_at\s+FROM training_session_messages/.test(
         sql,
       )
@@ -196,6 +239,50 @@ export const createFakeMessageDb = (): FakeMessageDb => {
           candidate.therapist_id === therapistId,
       )
       return row ? { rows: [row as T], rowCount: 1 } : { rows: [], rowCount: 0 }
+    }
+
+    if (/INSERT INTO training_generation_provenance/.test(sql)) {
+      const [
+        id,
+        sessionId,
+        workspaceId,
+        kind,
+        messageId,
+        feedbackId,
+        model,
+        attempts,
+      ] = params as [
+        string,
+        string,
+        string,
+        'client_reply' | 'rubric',
+        string | null,
+        string | null,
+        string,
+        number,
+      ]
+      if (
+        provenance.some(
+          (row) =>
+            row.id === id ||
+            (messageId !== null && row.message_id === messageId) ||
+            (feedbackId !== null && row.feedback_id === feedbackId),
+        )
+      ) {
+        return { rows: [], rowCount: 0 }
+      }
+      provenance.push({
+        id,
+        session_id: sessionId,
+        workspace_id: workspaceId,
+        kind,
+        message_id: messageId,
+        feedback_id: feedbackId,
+        model,
+        attempts,
+        created_at: nextTimestamp(),
+      })
+      return { rows: [], rowCount: 1 }
     }
 
     if (/to_regclass\('public.training_journey_events'\)/.test(sql)) {
@@ -226,6 +313,7 @@ export const createFakeMessageDb = (): FakeMessageDb => {
     sessions,
     messages,
     events,
+    provenance,
     setEventsTableExists: (value) => {
       eventsTableExists = value
     },

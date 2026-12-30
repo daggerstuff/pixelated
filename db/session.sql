@@ -11,7 +11,8 @@
 -- Migration 017 adds training_session_messages and migration 032 adds message
 -- authors. Migration 033 adds training_session_feedback; migration 034 adds
 -- training_journey_events plus the cohort views; migration 035 adds the
--- sessions progress columns and the legacy session-progress tables below.
+-- sessions progress columns and the legacy session-progress tables below;
+-- migration 040 adds training_generation_provenance for model-backed output.
 
 -- Workspaces table (multi-tenant scoping; mirrors migration 010)
 CREATE TABLE IF NOT EXISTS workspaces (
@@ -142,6 +143,38 @@ CREATE TABLE IF NOT EXISTS training_journey_events (
       'strict $.* ? (@.type() == "object" || @.type() == "array" ||
         (@.type() == "string" && !(@ like_regex "^[A-Za-z0-9_.+-]{1,120}$")))'
     )
+  )
+);
+
+-- Model generation provenance (mirrors migration 040)
+CREATE TABLE IF NOT EXISTS training_generation_provenance (
+  id UUID PRIMARY KEY,
+  session_id UUID NOT NULL,
+  workspace_id UUID NOT NULL,
+  kind TEXT NOT NULL
+    CONSTRAINT training_generation_provenance_kind_check
+    CHECK (kind IN ('client_reply', 'rubric')),
+  message_id UUID,
+  feedback_id UUID,
+  model TEXT NOT NULL
+    CONSTRAINT training_generation_provenance_model_check
+    CHECK (char_length(model) BETWEEN 1 AND 200),
+  attempts INTEGER NOT NULL DEFAULT 1
+    CONSTRAINT training_generation_provenance_attempts_check
+    CHECK (attempts >= 1),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT training_generation_provenance_session_workspace_fkey
+    FOREIGN KEY (session_id, workspace_id)
+    REFERENCES sessions (id, workspace_id) ON DELETE CASCADE,
+  CONSTRAINT training_generation_provenance_message_fkey
+    FOREIGN KEY (message_id)
+    REFERENCES training_session_messages (id) ON DELETE CASCADE,
+  CONSTRAINT training_generation_provenance_feedback_fkey
+    FOREIGN KEY (feedback_id)
+    REFERENCES training_session_feedback (id) ON DELETE CASCADE,
+  CONSTRAINT training_generation_provenance_target_check CHECK (
+    (kind = 'client_reply' AND message_id IS NOT NULL AND feedback_id IS NULL)
+    OR (kind = 'rubric' AND feedback_id IS NOT NULL AND message_id IS NULL)
   )
 );
 
@@ -382,6 +415,18 @@ CREATE INDEX IF NOT EXISTS idx_training_journey_events_workspace_type_created
   ON training_journey_events (workspace_id, event_type, created_at);
 CREATE INDEX IF NOT EXISTS idx_training_journey_events_session_created
   ON training_journey_events (session_id, created_at);
+
+-- Model generation provenance indexes (migration 040)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_training_generation_provenance_message
+  ON training_generation_provenance (message_id)
+  WHERE message_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_training_generation_provenance_feedback
+  ON training_generation_provenance (feedback_id)
+  WHERE feedback_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_training_generation_provenance_session_created
+  ON training_generation_provenance (session_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_training_generation_provenance_workspace_kind_created
+  ON training_generation_provenance (workspace_id, kind, created_at);
 
 -- Bias analyses indexes
 CREATE INDEX IF NOT EXISTS idx_bias_analyses_session_id ON bias_analyses(session_id);

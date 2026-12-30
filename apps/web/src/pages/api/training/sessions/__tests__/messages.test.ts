@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { deriveDeterministicUuidV8 } from '@/lib/services/training/session-http'
 
@@ -6,6 +6,16 @@ import {
   createFakeMessageDb,
   type FakeMessageDb,
 } from './message-route-fixtures'
+import {
+  clearTrainingModelEnv,
+  configureTrainingModelEnv,
+  createTrainingModelFetch,
+  modelCompletionResponse,
+  restoreTrainingModelEnv,
+  TRAINING_MODEL_ENDPOINT,
+  TRAINING_MODEL_NAME,
+  TRAINING_MODEL_REPLY,
+} from './model-route-fixtures'
 
 const {
   mockQuery,
@@ -95,6 +105,7 @@ const actorRow = (role = 'trainee', workspaceId = WORKSPACE_ID) => ({
 })
 
 let db: FakeMessageDb
+let modelFetch: ReturnType<typeof createTrainingModelFetch>
 
 const seedOwnedSession = (
   overrides: Partial<Parameters<FakeMessageDb['seedSession']>[0]> = {},
@@ -129,6 +140,13 @@ beforeEach(() => {
       callback: (client: { query: typeof mockClientQuery }) => Promise<unknown>,
     ) => callback({ query: mockClientQuery }),
   )
+  configureTrainingModelEnv()
+  modelFetch = createTrainingModelFetch()
+  vi.stubGlobal('fetch', modelFetch)
+})
+
+afterEach(() => {
+  restoreTrainingModelEnv()
 })
 
 describe('POST /api/training/sessions/:sessionId/messages', () => {
@@ -187,7 +205,7 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
     expect(mockTransaction).not.toHaveBeenCalled()
   })
 
-  it('writes the trainee message and keyword-matched client reply atomically', async () => {
+  it('writes the trainee message and model-generated client reply with provenance', async () => {
     const content = 'I feel so nervous about speaking in the meeting.'
     const response = await post(`  ${content}  `)
     const body = (await response.json()) as {
@@ -215,8 +233,7 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
       'training-message:v2',
       ['', SESSION_ID, USER_ID, content],
     )
-    const expectedReplyContent =
-      'Honestly, my heart races. I worry that if I say the wrong thing, everyone will think I do not know what I am doing.'
+    const expectedReplyContent = TRAINING_MODEL_REPLY
     const expectedReplyId = await deriveDeterministicUuidV8(
       'training-client-reply:v1',
       [SESSION_ID, '0', expectedTraineeId],
@@ -235,7 +252,7 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
         content: expectedReplyContent,
         authorRole: 'client',
         scenarioTurnIndex: 1,
-        replyRuleId: 'meeting-discomfort-t0-feelings',
+        replyRuleId: null,
       },
     })
     expect(body.id).toMatch(UUID_V8)
@@ -253,7 +270,19 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
       content,
       expectedReplyContent,
     ])
-    expect(db.messages[1]?.reply_rule_id).toBe('meeting-discomfort-t0-feelings')
+    expect(db.messages[1]?.reply_rule_id).toBeNull()
+
+    expect(db.provenance).toHaveLength(1)
+    expect(db.provenance[0]).toMatchObject({
+      session_id: SESSION_ID,
+      workspace_id: WORKSPACE_ID,
+      kind: 'client_reply',
+      message_id: expectedReplyId,
+      feedback_id: null,
+      model: TRAINING_MODEL_NAME,
+      attempts: 1,
+    })
+    expect(db.provenance[0]?.id).toMatch(UUID_V8)
 
     const sessionLookup = mockClientQuery.mock.calls.find(([sql]) =>
       String(sql).includes('FROM sessions'),
@@ -294,8 +323,22 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
       USER_ID,
       expectedReplyContent,
       1,
-      'meeting-discomfort-t0-feelings',
     ])
+
+    expect(modelFetch).toHaveBeenCalledTimes(1)
+    const [endpoint, init] = modelFetch.mock.calls[0] as [
+      string,
+      { body: string; headers: Record<string, string> },
+    ]
+    expect(endpoint).toBe(TRAINING_MODEL_ENDPOINT)
+    expect(init.headers['Authorization']).toBe('Bearer fixture-key')
+    const modelRequest = JSON.parse(init.body) as {
+      model: string
+      messages: Array<{ role: string; content: string }>
+    }
+    expect(modelRequest.model).toBe(TRAINING_MODEL_NAME)
+    expect(modelRequest.messages[1]?.content).toContain(content)
+    expect(modelRequest.messages[1]?.content).toContain(SCENARIO_ID)
 
     expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
     const [event, auditClient] = mockWriteAuditEventStrict.mock.calls[0] as [
@@ -323,7 +366,7 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
     expect(db.events).toHaveLength(0)
   })
 
-  it('returns the scripted turn default reply when no keyword matches', async () => {
+  it('sends prior turns and the new trainee message to the model', async () => {
     db.seedMessage({
       session_id: SESSION_ID,
       therapist_id: USER_ID,
@@ -333,7 +376,7 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
       reply_rule_id: null,
     })
 
-    const response = await post('zzzz qqqq')
+    const response = await post('I want to practice one small comment.')
     const body = (await response.json()) as {
       id: string
       scenarioTurnIndex: number
@@ -350,8 +393,7 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
     expect(body.replyStatus).toBe('generated')
     expect(body.clientReply).toEqual({
       id: expect.stringMatching(UUID_V8),
-      content:
-        'That makes sense. I want to feel less caught off guard next time.',
+      content: TRAINING_MODEL_REPLY,
       createdAt: expect.any(String),
       authorRole: 'client',
       scenarioTurnIndex: 2,
@@ -360,9 +402,30 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
     expect(db.messages).toHaveLength(3)
     expect(db.messages[2]?.reply_rule_id).toBeNull()
     expect(db.messages[2]?.scenario_turn_index).toBe(2)
+
+    expect(modelFetch).toHaveBeenCalledTimes(1)
+    const init = modelFetch.mock.calls[0]?.[1] as { body: string }
+    const modelRequest = JSON.parse(init.body) as {
+      messages: Array<{ role: string; content: string }>
+    }
+    const prompt = JSON.parse(modelRequest.messages[1]?.content ?? '{}') as {
+      turns: Array<{ content: string; authorRole: string }>
+      traineeMessage: string
+      scenario: { id: string }
+    }
+    expect(prompt.scenario.id).toBe(SCENARIO_ID)
+    expect(prompt.traineeMessage).toBe('I want to practice one small comment.')
+    expect(prompt.turns.map((turn) => turn.content)).toEqual([
+      'I feel nervous.',
+      'I want to practice one small comment.',
+    ])
+    expect(prompt.turns.map((turn) => turn.authorRole)).toEqual([
+      'trainee',
+      'trainee',
+    ])
   })
 
-  it('returns the scenario fallback reply when the trainee turns are exhausted', async () => {
+  it('generates a model reply past the scenario authored turns', async () => {
     for (const turnIndex of [0, 1, 2]) {
       db.seedMessage({
         session_id: SESSION_ID,
@@ -388,17 +451,25 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
     expect(body.scenarioTurnIndex).toBe(3)
     expect(body.clientReply).toEqual({
       id: expect.stringMatching(UUID_V8),
-      content:
-        'I am still thinking that through. Could you ask me a little more about what you mean?',
+      content: TRAINING_MODEL_REPLY,
       createdAt: expect.any(String),
       authorRole: 'client',
       scenarioTurnIndex: 4,
       replyRuleId: null,
     })
     expect(db.messages).toHaveLength(5)
+    expect(db.provenance).toHaveLength(1)
+    const init = modelFetch.mock.calls[0]?.[1] as { body: string }
+    const modelRequest = JSON.parse(init.body) as {
+      messages: Array<{ role: string; content: string }>
+    }
+    const prompt = JSON.parse(modelRequest.messages[1]?.content ?? '{}') as {
+      turns: unknown[]
+    }
+    expect(prompt.turns).toHaveLength(4)
   })
 
-  it('keeps legacy sessions without a scenario sendable with a null client reply', async () => {
+  it('sends legacy sessions without a scenario to the model without a scenario prompt', async () => {
     db = createFakeMessageDb()
     seedOwnedSession({ scenario_id: null, scenario_version: null })
     mockClientQuery.mockImplementation((sql: string, params?: unknown[]) =>
@@ -410,16 +481,211 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
       id: string
       authorRole: string
       replyStatus: string
-      clientReply: unknown
+      clientReply: { content: string; replyRuleId: string | null } | null
     }
 
     expect(response.status).toBe(201)
     expect(body.authorRole).toBe('trainee')
-    expect(body.replyStatus).toBe('scenario-unavailable')
-    expect(body.clientReply).toBeNull()
+    expect(body.replyStatus).toBe('generated')
+    expect(body.clientReply).toMatchObject({
+      content: TRAINING_MODEL_REPLY,
+      replyRuleId: null,
+    })
+    expect(db.messages).toHaveLength(2)
+    expect(db.messages.map((row) => row.author_role)).toEqual([
+      'trainee',
+      'client',
+    ])
+    expect(db.provenance).toHaveLength(1)
+    expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
+
+    const init = modelFetch.mock.calls[0]?.[1] as { body: string }
+    const modelRequest = JSON.parse(init.body) as {
+      messages: Array<{ role: string; content: string }>
+    }
+    const prompt = JSON.parse(modelRequest.messages[1]?.content ?? '{}') as {
+      scenario?: unknown
+      traineeMessage: string
+    }
+    expect(prompt).not.toHaveProperty('scenario')
+    expect(prompt.traineeMessage).toBe('Practice response')
+  })
+
+  it('calls the model outside the claim and persistence transactions', async () => {
+    const order: string[] = []
+    mockTransaction.mockImplementation(
+      async (
+        callback: (client: {
+          query: typeof mockClientQuery
+        }) => Promise<unknown>,
+      ) => {
+        order.push('transaction-start')
+        const result = await callback({ query: mockClientQuery })
+        order.push('transaction-end')
+        return result
+      },
+    )
+    modelFetch.mockImplementation(async () => {
+      order.push('model')
+      return modelCompletionResponse()
+    })
+
+    const response = await post('Practice response')
+
+    expect(response.status).toBe(201)
+    expect(order).toEqual([
+      'transaction-start',
+      'transaction-end',
+      'model',
+      'transaction-start',
+      'transaction-end',
+    ])
+  })
+
+  it('returns 503 LLM_NOT_CONFIGURED without calling the model or fabricating a reply', async () => {
+    clearTrainingModelEnv()
+
+    const response = await post('Practice response')
+
+    expect(response.status).toBe(503)
+    expect(response.headers.get('retry-after')).toBeNull()
+    expect(await response.json()).toEqual({
+      error: 'Training model is not configured',
+      code: 'LLM_NOT_CONFIGURED',
+    })
+    expect(modelFetch).not.toHaveBeenCalled()
     expect(db.messages).toHaveLength(1)
     expect(db.messages[0]?.author_role).toBe('trainee')
+    expect(db.provenance).toHaveLength(0)
+  })
+
+  it('reuses the claimed trainee row when a retry succeeds after a model failure', async () => {
+    clearTrainingModelEnv()
+    const failed = await post('Practice response')
+    expect(failed.status).toBe(503)
+    expect(db.messages).toHaveLength(1)
     expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
+
+    configureTrainingModelEnv()
+    const retry = await post('Practice response')
+    const body = (await retry.json()) as {
+      id: string
+      idempotentReplay: boolean
+      clientReply: { content: string }
+    }
+
+    expect(retry.status).toBe(201)
+    expect(body.idempotentReplay).toBe(false)
+    expect(body.clientReply.content).toBe(TRAINING_MODEL_REPLY)
+    expect(db.messages).toHaveLength(2)
+    expect(db.messages.map((row) => row.author_role)).toEqual([
+      'trainee',
+      'client',
+    ])
+    expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
+    expect(db.provenance).toHaveLength(1)
+    expect(modelFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('maps an upstream model failure to 503 CLIENT_REPLY_UNAVAILABLE with Retry-After', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    modelFetch.mockRejectedValue(new Error('upstream unavailable'))
+    vi.stubGlobal('fetch', modelFetch)
+
+    try {
+      const response = await post('Practice response')
+
+      expect(response.status).toBe(503)
+      expect(response.headers.get('retry-after')).toBe('1')
+      expect(await response.json()).toEqual({
+        error: 'Client reply temporarily unavailable',
+        code: 'CLIENT_REPLY_UNAVAILABLE',
+      })
+      expect(modelFetch).toHaveBeenCalledTimes(2)
+      expect(db.messages).toHaveLength(1)
+      expect(db.messages[0]?.author_role).toBe('trainee')
+      expect(db.provenance).toHaveLength(0)
+      expect(log.mock.calls).toEqual([
+        ['Training client reply generation failed (CLIENT_REPLY_UNAVAILABLE)'],
+      ])
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  it('maps an upstream HTTP 500 to 503 CLIENT_REPLY_UNAVAILABLE with Retry-After', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    modelFetch.mockImplementation(
+      async () => new Response('{}', { status: 500 }),
+    )
+    vi.stubGlobal('fetch', modelFetch)
+
+    try {
+      const response = await post('Practice response')
+
+      expect(response.status).toBe(503)
+      expect(response.headers.get('retry-after')).toBe('1')
+      expect(await response.json()).toEqual({
+        error: 'Client reply temporarily unavailable',
+        code: 'CLIENT_REPLY_UNAVAILABLE',
+      })
+      expect(modelFetch).toHaveBeenCalledTimes(2)
+      expect(db.messages).toHaveLength(1)
+      expect(db.messages[0]?.author_role).toBe('trainee')
+      expect(db.provenance).toHaveLength(0)
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  it('maps malformed model output to 502 CLIENT_REPLY_INVALID without a scripted fallback', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    modelFetch = createTrainingModelFetch('not-json')
+    vi.stubGlobal('fetch', modelFetch)
+
+    try {
+      const response = await post('Practice response')
+
+      expect(response.status).toBe(502)
+      expect(response.headers.get('retry-after')).toBeNull()
+      expect(await response.json()).toEqual({
+        error: 'Client reply was invalid',
+        code: 'CLIENT_REPLY_INVALID',
+      })
+      expect(modelFetch).toHaveBeenCalledTimes(1)
+      expect(db.messages).toHaveLength(1)
+      expect(db.messages[0]?.author_role).toBe('trainee')
+      expect(db.provenance).toHaveLength(0)
+      expect(log.mock.calls).toEqual([
+        ['Training client reply generation failed (CLIENT_REPLY_INVALID)'],
+      ])
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  it('rejects a model reply longer than a stored message with 502 CLIENT_REPLY_INVALID', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    modelFetch = createTrainingModelFetch(
+      JSON.stringify({ content: 'x'.repeat(1001) }),
+    )
+    vi.stubGlobal('fetch', modelFetch)
+
+    try {
+      const response = await post('Practice response')
+
+      expect(response.status).toBe(502)
+      expect(await response.json()).toEqual({
+        error: 'Client reply was invalid',
+        code: 'CLIENT_REPLY_INVALID',
+      })
+      expect(modelFetch).toHaveBeenCalledTimes(1)
+      expect(db.messages).toHaveLength(1)
+      expect(db.messages[0]?.author_role).toBe('trainee')
+      expect(db.provenance).toHaveLength(0)
+    } finally {
+      log.mockRestore()
+    }
   })
 
   it('answers 404 when the session belongs to another trainee', async () => {
@@ -495,7 +761,7 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
     }
 
     expect(response.status).toBe(201)
-    expect(body.clientReply.replyRuleId).toBe('meeting-discomfort-t0-feelings')
+    expect(body.clientReply.replyRuleId).toBeNull()
     expect(db.events).toHaveLength(2)
     expect(db.events.map((event) => event.event_type)).toEqual([
       'trainee_message_sent',
@@ -520,10 +786,12 @@ describe('POST /api/training/sessions/:sessionId/messages', () => {
         replyToMessageId: body.id,
         authorRole: 'client',
         scenarioTurnIndex: 1,
-        replyRuleId: body.clientReply.replyRuleId,
+        replyRuleId: null,
       },
     })
     expect(JSON.stringify(db.events)).not.toContain(content)
+    expect(JSON.stringify(db.events)).not.toContain(TRAINING_MODEL_NAME)
+    expect(db.provenance).toHaveLength(1)
   })
 
   it('rejects invalid inputs before identity resolution or database access', async () => {

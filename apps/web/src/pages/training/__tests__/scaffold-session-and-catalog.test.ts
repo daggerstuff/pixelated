@@ -126,16 +126,7 @@ describe('the catalog loader fails closed', () => {
     expect(loadApprovedScenarioCatalog(missing).status).toBe('not-approved')
   })
 
-  it('refuses malformed reply rules or rubric', () => {
-    const malformedRules = cloneFixture()
-    const scenarios = malformedRules['scenarios'] as Record<string, unknown>[]
-    const firstScenario = scenarios[0]
-    const replyScript = firstScenario['replyScript'] as Record<string, unknown>
-    replyScript['turns'] = []
-    expect(loadApprovedScenarioCatalog(malformedRules).status).toBe(
-      'not-approved',
-    )
-
+  it('refuses a malformed rubric', () => {
     const malformedRubric = cloneFixture()
     const rubricScenarios = malformedRubric['scenarios'] as Record<
       string,

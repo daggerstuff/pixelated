@@ -5,9 +5,9 @@
  *
  * The loader reads the authored synthetic catalog and fails closed: a missing
  * approval field, a clinical claim that is not explicitly `false`, or a
- * malformed rule/rubric entry yields `not-approved` with no partial scenario
- * list. The shipped artifact loads as approved, and selection by id returns
- * only an approved scenario.
+ * malformed rubric or scenario entry yields `not-approved` with no partial
+ * scenario list. The shipped artifact loads as approved, and selection by id
+ * returns only an approved scenario.
  */
 
 import { readFileSync } from 'node:fs'
@@ -38,26 +38,9 @@ const scenarioAt = (source: MutableRecord, index: number): MutableRecord => {
   return scenarios[index] as MutableRecord
 }
 
-const replyScriptAt = (source: MutableRecord, index = 0): MutableRecord => {
-  const scenario = scenarioAt(source, index)
-  return scenario['replyScript'] as MutableRecord
-}
-
 const rubricAt = (source: MutableRecord, index = 0): MutableRecord => {
   const scenario = scenarioAt(source, index)
   return scenario['rubric'] as MutableRecord
-}
-
-const firstTurn = (source: MutableRecord): MutableRecord => {
-  const turns = replyScriptAt(source)['turns']
-  if (!Array.isArray(turns)) throw new Error('expected turns array')
-  return turns[0] as MutableRecord
-}
-
-const firstRule = (source: MutableRecord): MutableRecord => {
-  const rules = firstTurn(source)['rules']
-  if (!Array.isArray(rules)) throw new Error('expected rules array')
-  return rules[0] as MutableRecord
 }
 
 const firstDimension = (source: MutableRecord): MutableRecord => {
@@ -91,7 +74,7 @@ describe('the shipped catalog loads as approved', () => {
     expect(Number.isNaN(Date.parse(snapshot.approval.approvedAt))).toBe(false)
   })
 
-  it('returns exactly the three authored scenarios with metadata, opening, rules, rubric, and disclaimer', () => {
+  it('returns exactly the three authored scenarios with metadata, opening, rubric, and disclaimer', () => {
     const snapshot = loadScenarioCatalog()
 
     expect(snapshot.status).toBe('approved')
@@ -113,9 +96,8 @@ describe('the shipped catalog loads as approved', () => {
       expect(scenario.profile.personalityType.trim()).not.toBe('')
       expect(scenario.profile.presentingProblem.trim()).not.toBe('')
       expect(scenario.openingClientTurn.content.trim()).not.toBe('')
-      expect(scenario.replyScript.turns.length).toBeGreaterThan(0)
-      expect(scenario.replyScript.fallbackReply.trim()).not.toBe('')
       expect(scenario.rubric.dimensions.length).toBeGreaterThan(0)
+      expect(scenario).not.toHaveProperty('replyScript')
     }
   })
 
@@ -285,65 +267,6 @@ describe('the catalog loader fails closed', () => {
     }
   })
 
-  it('refuses malformed turn-keyed reply rules and fallback', () => {
-    const cases: Array<(source: MutableRecord) => void> = [
-      (source) => {
-        delete scenarioAt(source, 0)['replyScript']
-      },
-      (source) => {
-        replyScriptAt(source)['turns'] = []
-      },
-      (source) => {
-        delete replyScriptAt(source)['fallbackReply']
-      },
-      (source) => {
-        replyScriptAt(source)['fallbackReply'] = '  '
-      },
-      (source) => {
-        firstTurn(source)['turnIndex'] = -1
-      },
-      (source) => {
-        firstTurn(source)['turnIndex'] = 0.5
-      },
-      (source) => {
-        const turns = replyScriptAt(source)['turns']
-        if (!Array.isArray(turns)) throw new Error('expected turns')
-        const second = turns[1] as MutableRecord
-        second['turnIndex'] = (turns[0] as MutableRecord)['turnIndex']
-      },
-      (source) => {
-        firstTurn(source)['rules'] = []
-      },
-      (source) => {
-        delete firstRule(source)['id']
-      },
-      (source) => {
-        const rules = firstTurn(source)['rules']
-        if (!Array.isArray(rules)) throw new Error('expected rules')
-        const second = rules[1] as MutableRecord
-        second['id'] = (rules[0] as MutableRecord)['id']
-      },
-      (source) => {
-        firstRule(source)['keywords'] = []
-      },
-      (source) => {
-        firstRule(source)['keywords'] = ['nervous', '']
-      },
-      (source) => {
-        firstRule(source)['reply'] = ''
-      },
-      (source) => {
-        firstTurn(source)['defaultReply'] = ''
-      },
-    ]
-
-    for (const mutate of cases) {
-      const source = clone()
-      mutate(source)
-      expectRefused(source)
-    }
-  })
-
   it('refuses malformed deterministic rubric dimensions', () => {
     const cases: Array<(source: MutableRecord) => void> = [
       (source) => {
@@ -427,7 +350,6 @@ describe('selection by scenario id', () => {
     expect(scenario?.id).toBe('synthetic-missed-goal')
     expect(scenario?.difficulty).toBe('intermediate')
     expect(scenario?.openingClientTurn.content.trim()).not.toBe('')
-    expect(scenario?.replyScript.fallbackReply.trim()).not.toBe('')
     expect(scenario?.rubric.dimensions.length).toBeGreaterThan(0)
     expect(scenario?.disclaimer).toMatch(/synthetic/i)
   })

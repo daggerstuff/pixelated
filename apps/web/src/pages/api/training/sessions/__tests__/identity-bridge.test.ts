@@ -1,9 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   createFakeMessageDb,
   type FakeMessageDb,
 } from './message-route-fixtures'
+import {
+  configureTrainingModelEnv,
+  createTrainingModelFetch,
+  restoreTrainingModelEnv,
+  TRAINING_MODEL_REPLY,
+} from './model-route-fixtures'
 
 const {
   mockQuery,
@@ -107,6 +113,7 @@ const sessionRow = (
 })
 
 let db: FakeMessageDb
+let modelFetch: ReturnType<typeof createTrainingModelFetch>
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -140,6 +147,13 @@ beforeEach(() => {
       callback: (client: { query: typeof mockClientQuery }) => Promise<unknown>,
     ) => callback({ query: mockClientQuery }),
   )
+  configureTrainingModelEnv()
+  modelFetch = createTrainingModelFetch()
+  vi.stubGlobal('fetch', modelFetch)
+})
+
+afterEach(() => {
+  restoreTrainingModelEnv()
 })
 
 describe('identity bridge — training session read', () => {
@@ -259,7 +273,7 @@ describe('identity bridge — training message write', () => {
     const body = (await response.json()) as {
       id: string
       content: string
-      clientReply: { id: string }
+      clientReply: { id: string; content: string; replyRuleId: string | null }
     }
 
     expect(response.status).toBe(201)
@@ -267,6 +281,11 @@ describe('identity bridge — training message write', () => {
     expect(body.clientReply.id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     )
+    expect(body.clientReply.content).toBe(TRAINING_MODEL_REPLY)
+    expect(body.clientReply.replyRuleId).toBeNull()
+    expect(db.provenance).toHaveLength(1)
+    expect(db.provenance[0]?.workspace_id).toBe(WORKSPACE_A)
+    expect(modelFetch).toHaveBeenCalledTimes(1)
     expect(mockQuery).toHaveBeenCalledWith(
       'SELECT workspace_id, role FROM users WHERE id = $1',
       [ORG_A_UUID],
@@ -315,6 +334,7 @@ describe('identity bridge — training message write', () => {
     expect(response.status).toBe(404)
     expect(body).toEqual({ error: 'Training session not found' })
     expect(db.messages).toHaveLength(0)
+    expect(modelFetch).not.toHaveBeenCalled()
     expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
     const sessionLookup = mockClientQuery.mock.calls.find(([sql]) =>
       String(sql).includes('FROM sessions'),
@@ -334,6 +354,7 @@ describe('identity bridge — training message write', () => {
 
     expect(response.status).toBe(404)
     expect(db.messages).toHaveLength(0)
+    expect(modelFetch).not.toHaveBeenCalled()
     expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
     const sessionLookup = mockClientQuery.mock.calls.find(([sql]) =>
       String(sql).includes('FROM sessions'),

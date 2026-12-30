@@ -4,7 +4,11 @@ import { writeAuditEventStrict } from '@/lib/audit/postgres'
 import { getSession } from '@/lib/auth/session'
 import { canUseTraineeJourney } from '@/lib/auth/training-roles'
 import { isDatabaseUnavailableError, transaction } from '@/lib/db'
-import { writeMessageJourneyEvents } from '@/lib/services/training/journey-events'
+import { writeGenerationProvenance } from '@/lib/services/training/generation-provenance'
+import {
+  writeClientReplyJourneyEvent,
+  writeMessageJourneyEvents,
+} from '@/lib/services/training/journey-events'
 import {
   TrainingDataDeadlineExceededError,
   withDeadline,
@@ -17,8 +21,17 @@ import {
   RETRY_AFTER_SECONDS,
   toIsoTimestamp,
 } from '@/lib/services/training/session-http'
-import { loadScenarioCatalog, selectScenario } from '@/lib/training/catalog'
-import { selectClientReply } from '@/lib/training/client-reply'
+import {
+  loadScenarioCatalog,
+  selectScenario,
+  type ApprovedScenario,
+} from '@/lib/training/catalog'
+import {
+  generateClientReply,
+  TrainingModelError,
+  type TrainingModelErrorCode,
+  type TrainingModelScenarioPrompt,
+} from '@/lib/training/model-client'
 
 /**
  * Upper bound on one trainee message POST.
@@ -60,15 +73,17 @@ const MESSAGE_SUBMISSION_HEADER = 'x-message-submission-id'
 const MESSAGE_KEY_NAMESPACE = 'training-message:v2'
 
 /**
- * Namespace for the deterministic scripted client reply key.
+ * Namespace for the deterministic client reply key.
  *
  * The reply id includes the session, the trainee turn, and the trainee message
  * id (itself derived from the submission identity and content). A retry of the
- * same submission therefore resolves to the same reply row even if the approved
- * scripted text changes, while a later trainee turn can never reuse an earlier
- * reply row.
+ * same submission therefore resolves to the same reply row even when the model
+ * output differs, while a later trainee turn can never reuse an earlier reply
+ * row.
  */
 const CLIENT_REPLY_KEY_NAMESPACE = 'training-client-reply:v1'
+
+const MAX_MESSAGE_CHARS = 1_000
 
 type SessionRow = {
   id: string
@@ -87,7 +102,13 @@ type MessageRow = {
   created_at: Date
 }
 
-type MessageReplyStatus = 'generated' | 'scenario-unavailable'
+type TranscriptTurnRow = {
+  id: string
+  content: string
+  author_role: string
+}
+
+type MessageReplyStatus = 'generated'
 
 const messageSubmissionId = async (
   sessionId: string,
@@ -125,9 +146,9 @@ WHERE id = $1
   AND (context->>'practice' = 'true' OR context->>'synthetic' = 'true')
 FOR UPDATE`
 
-// Trainee rows carry the 0-based scripted trainee turn index (the count of
-// prior trainee rows in the session). Client rows use that index plus one so
-// the reply is paired with the next transcript turn; the opening client turn
+// Trainee rows carry the 0-based trainee turn index (the count of prior
+// trainee rows in the session). Client rows use that index plus one so the
+// reply is paired with the next transcript turn; the opening client turn
 // created with the session is turn 0.
 const INSERT_TRAINEE_MESSAGE_SQL = `INSERT INTO training_session_messages
   (id, session_id, therapist_id, content, author_role, scenario_turn_index, reply_rule_id)
@@ -139,13 +160,12 @@ SELECT $1, $2, $3, $4, 'trainee',
 ON CONFLICT (id) DO NOTHING
 RETURNING id, content, author_role, scenario_turn_index, reply_rule_id, created_at`
 
-// `clock_timestamp()` instead of the table's `now()` default: both rows share
-// one transaction, so `now()` would give the trainee message and its reply the
-// same timestamp and transcript ordering by `(created_at, id)` could place the
-// reply above the message that prompted it.
+// `clock_timestamp()` keeps the reply after the trainee message even when both
+// rows are written close together, so transcript ordering by `(created_at, id)`
+// cannot place the reply above the message that prompted it.
 const INSERT_CLIENT_REPLY_SQL = `INSERT INTO training_session_messages
   (id, session_id, therapist_id, content, author_role, scenario_turn_index, reply_rule_id, created_at)
-VALUES ($1, $2, $3, $4, 'client', $5, $6, clock_timestamp())
+VALUES ($1, $2, $3, $4, 'client', $5, NULL, clock_timestamp())
 ON CONFLICT (id) DO NOTHING
 RETURNING id, content, author_role, scenario_turn_index, reply_rule_id, created_at`
 
@@ -154,15 +174,101 @@ FROM training_session_messages
 WHERE id = $1 AND session_id = $2 AND therapist_id = $3
 LIMIT 1`
 
-type MessageOutcome =
+const SELECT_SESSION_TURNS_SQL = `SELECT id, content, author_role
+FROM training_session_messages
+WHERE session_id = $1 AND therapist_id = $2
+ORDER BY created_at ASC, id ASC`
+
+const MODEL_ERROR_MESSAGES: Readonly<Record<TrainingModelErrorCode, string>> = {
+  LLM_NOT_CONFIGURED: 'Training model is not configured',
+  CLIENT_REPLY_UNAVAILABLE: 'Client reply temporarily unavailable',
+  CLIENT_REPLY_INVALID: 'Client reply was invalid',
+  RUBRIC_INVALID: 'Training model response was invalid',
+}
+
+type ClaimOutcome =
   | { readonly status: 'not-found' }
   | {
       readonly status: 'ok'
+      readonly sessionRow: SessionRow
       readonly traineeMessage: MessageRow
-      readonly clientMessage: MessageRow | null
-      readonly created: boolean
-      readonly replyStatus: MessageReplyStatus
+      readonly traineeTurnIndex: number
+      readonly replyId: string
+      readonly existingReply: MessageRow | null
+      readonly turns: readonly TranscriptTurnRow[]
     }
+
+const buildScenarioPrompt = (
+  scenario: ApprovedScenario | null,
+): TrainingModelScenarioPrompt | undefined => {
+  if (!scenario) return undefined
+  return {
+    id: scenario.id,
+    title: scenario.title,
+    difficulty: scenario.difficulty,
+    personaSummary: `${scenario.profile.personalityType}. Presenting problem: ${scenario.profile.presentingProblem}. Triggers: ${scenario.profile.triggers.join(', ')}.`,
+  }
+}
+
+const generateReplyContent = async (
+  sessionRow: SessionRow,
+  traineeMessage: MessageRow,
+  turns: readonly TranscriptTurnRow[],
+): Promise<{ content: string; model: string; attempts: number }> => {
+  const scenario = selectScenario(loadScenarioCatalog(), sessionRow.scenario_id)
+  const scenarioPrompt = buildScenarioPrompt(scenario)
+  const generation = await generateClientReply({
+    turns: turns.map((turn) => ({
+      id: turn.id,
+      content: turn.content,
+      authorRole: turn.author_role,
+    })),
+    ...(scenarioPrompt ? { scenario: scenarioPrompt } : {}),
+    traineeMessage: traineeMessage.content,
+  })
+
+  const content = generation.content.trim()
+  if (
+    content.length === 0 ||
+    content.length > MAX_MESSAGE_CHARS ||
+    content.includes('\0')
+  ) {
+    throw new TrainingModelError(
+      'CLIENT_REPLY_INVALID',
+      'Client reply output could not be stored as a message',
+    )
+  }
+
+  return { content, model: generation.model, attempts: generation.attempts }
+}
+
+const messageResponse = (
+  traineeMessage: MessageRow,
+  clientMessage: MessageRow,
+  replay: boolean,
+): Response =>
+  jsonResponse(
+    {
+      id: traineeMessage.id,
+      content: traineeMessage.content,
+      createdAt: toIsoTimestamp(traineeMessage.created_at),
+      authorRole: traineeMessage.author_role,
+      scenarioTurnIndex: traineeMessage.scenario_turn_index ?? null,
+      replyRuleId: traineeMessage.reply_rule_id ?? null,
+      replyStatus: 'generated' satisfies MessageReplyStatus,
+      idempotentReplay: replay,
+      clientReply: {
+        id: clientMessage.id,
+        content: clientMessage.content,
+        createdAt: toIsoTimestamp(clientMessage.created_at),
+        authorRole: clientMessage.author_role,
+        scenarioTurnIndex: clientMessage.scenario_turn_index ?? null,
+        replyRuleId: clientMessage.reply_rule_id ?? null,
+      },
+    },
+    201,
+    { 'Cache-Control': 'no-store' },
+  )
 
 const handleMessagePost = async (
   context: Parameters<APIRoute>[0],
@@ -196,7 +302,7 @@ const handleMessagePost = async (
   }
 
   const content = payload.content.trim()
-  if (content.length === 0 || content.length > 1000) {
+  if (content.length === 0 || content.length > MAX_MESSAGE_CHARS) {
     return jsonResponse({ error: 'Message must be 1 to 1000 characters' }, 400)
   }
 
@@ -231,9 +337,10 @@ const handleMessagePost = async (
       submissionId,
     )
 
-    const outcome = await transaction<MessageOutcome>(async (client) => {
-      // Lock the session row so concurrent submissions in one session get
-      // ordered trainee turn indices instead of racing the COUNT below.
+    // Transaction A claims the trainee message and releases the session row
+    // lock before any model call. A replay that already has its deterministic
+    // reply returns here without touching the model.
+    const claim = await transaction<ClaimOutcome>(async (client) => {
       const owned = await client.query<SessionRow>(SELECT_OWNED_SESSION_SQL, [
         sessionId,
         actor.userId,
@@ -261,41 +368,16 @@ const handleMessagePost = async (
       }
 
       const traineeTurnIndex = traineeMessage.scenario_turn_index ?? 0
-      const catalog = loadScenarioCatalog()
-      const scenario = selectScenario(catalog, sessionRow.scenario_id)
-
-      let clientMessage: MessageRow | null = null
-      if (scenario) {
-        const selection = selectClientReply(
-          scenario.replyScript,
-          traineeTurnIndex,
-          traineeMessage.content,
-        )
-        const replyId = await clientReplyId(
-          sessionId,
-          traineeTurnIndex,
-          traineeMessage.id,
-        )
-        const replyInserted = await client.query<MessageRow>(
-          INSERT_CLIENT_REPLY_SQL,
-          [
-            replyId,
-            sessionId,
-            actor.userId,
-            selection.content,
-            traineeTurnIndex + 1,
-            selection.replyRuleId,
-          ],
-        )
-        clientMessage = replyInserted.rows[0] ?? null
-        if (!clientMessage) {
-          const existingReply = await client.query<MessageRow>(
-            SELECT_SCOPED_MESSAGE_SQL,
-            [replyId, sessionId, actor.userId],
-          )
-          clientMessage = existingReply.rows[0] ?? null
-        }
-      }
+      const replyId = await clientReplyId(
+        sessionId,
+        traineeTurnIndex,
+        traineeMessage.id,
+      )
+      const existingReplyResult = await client.query<MessageRow>(
+        SELECT_SCOPED_MESSAGE_SQL,
+        [replyId, sessionId, actor.userId],
+      )
+      const existingReply = existingReplyResult.rows[0] ?? null
 
       if (created) {
         await writeAuditEventStrict(
@@ -321,50 +403,117 @@ const handleMessagePost = async (
           actorUserId: actor.userId,
           traineeMessageId: traineeMessage.id,
           traineeTurnIndex,
-          clientReplyId: clientMessage?.id ?? null,
-          replyRuleId: clientMessage?.reply_rule_id ?? null,
+          clientReplyId: null,
+          replyRuleId: null,
         })
+      }
+
+      let turns: TranscriptTurnRow[] = []
+      if (!existingReply) {
+        const turnsResult = await client.query<TranscriptTurnRow>(
+          SELECT_SESSION_TURNS_SQL,
+          [sessionId, actor.userId],
+        )
+        turns = turnsResult.rows
       }
 
       return {
         status: 'ok',
+        sessionRow,
         traineeMessage,
-        clientMessage,
-        created,
-        replyStatus: scenario ? 'generated' : 'scenario-unavailable',
+        traineeTurnIndex,
+        replyId,
+        existingReply,
+        turns,
       }
     })
 
-    if (outcome.status === 'not-found') {
+    if (claim.status === 'not-found') {
       return jsonResponse({ error: 'Training session not found' }, 404)
     }
 
-    const { traineeMessage, clientMessage } = outcome
-    return jsonResponse(
-      {
-        id: traineeMessage.id,
-        content: traineeMessage.content,
-        createdAt: toIsoTimestamp(traineeMessage.created_at),
-        authorRole: traineeMessage.author_role,
-        scenarioTurnIndex: traineeMessage.scenario_turn_index ?? null,
-        replyRuleId: traineeMessage.reply_rule_id ?? null,
-        replyStatus: outcome.replyStatus,
-        idempotentReplay: !outcome.created,
-        clientReply: clientMessage
-          ? {
-              id: clientMessage.id,
-              content: clientMessage.content,
-              createdAt: toIsoTimestamp(clientMessage.created_at),
-              authorRole: clientMessage.author_role,
-              scenarioTurnIndex: clientMessage.scenario_turn_index ?? null,
-              replyRuleId: clientMessage.reply_rule_id ?? null,
-            }
-          : null,
-      },
-      201,
-      { 'Cache-Control': 'no-store' },
+    if (claim.existingReply) {
+      return messageResponse(claim.traineeMessage, claim.existingReply, true)
+    }
+
+    // The model call runs outside any transaction or row lock.
+    const generation = await generateReplyContent(
+      claim.sessionRow,
+      claim.traineeMessage,
+      claim.turns,
+    )
+
+    // Transaction B persists the validated reply, its provenance, and the
+    // client-side journey event atomically. On a model failure this never runs,
+    // so no fabricated client reply row is written.
+    const persistedReply = await transaction<{
+      readonly message: MessageRow
+      readonly created: boolean
+    }>(async (client) => {
+      const inserted = await client.query<MessageRow>(INSERT_CLIENT_REPLY_SQL, [
+        claim.replyId,
+        sessionId,
+        actor.userId,
+        generation.content,
+        claim.traineeTurnIndex + 1,
+      ])
+      let persisted = inserted.rows[0]
+      const replyCreated = persisted !== undefined
+      if (!persisted) {
+        const existing = await client.query<MessageRow>(
+          SELECT_SCOPED_MESSAGE_SQL,
+          [claim.replyId, sessionId, actor.userId],
+        )
+        persisted = existing.rows[0]
+        if (!persisted) throw new Error('Client reply was not persisted')
+      }
+
+      if (replyCreated) {
+        await writeGenerationProvenance(client, {
+          kind: 'client_reply',
+          sessionId,
+          workspaceId: actor.workspaceId,
+          messageId: persisted.id,
+          model: generation.model,
+          attempts: generation.attempts,
+        })
+        await writeClientReplyJourneyEvent(client, {
+          sessionId,
+          workspaceId: actor.workspaceId,
+          actorUserId: actor.userId,
+          traineeMessageId: claim.traineeMessage.id,
+          traineeTurnIndex: claim.traineeTurnIndex,
+          clientReplyId: persisted.id,
+          replyRuleId: persisted.reply_rule_id ?? null,
+        })
+      }
+
+      return { message: persisted, created: replyCreated }
+    })
+
+    return messageResponse(
+      claim.traineeMessage,
+      persistedReply.message,
+      !persistedReply.created,
     )
   } catch (error: unknown) {
+    if (error instanceof TrainingModelError) {
+      // The code is safe to log; prompt text, model output, and credentials
+      // never enter the log line.
+      console.error(`Training client reply generation failed (${error.code})`)
+      const headers: Record<string, string> = {}
+      if (error.retryAfterSeconds) {
+        headers['Retry-After'] = error.retryAfterSeconds
+      }
+      return jsonResponse(
+        {
+          error: MODEL_ERROR_MESSAGES[error.code],
+          code: error.code,
+        },
+        error.status,
+        headers,
+      )
+    }
     // The acquisition bound in lib/db turns a hung pool connect into this
     // retryable failure well inside the deadline. Answer the same 503 shape:
     // the next attempt may succeed, so this is not a denial.

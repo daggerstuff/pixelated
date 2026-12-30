@@ -60,7 +60,9 @@ const approvedOn =
       </h1>
       <p class="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
         This surface lists the approved training scenarios. Every client and
-        situation here is fictional and authored for practice only.
+        situation here is fictional and authored for practice only. Scenarios
+        supply the client profile and opening turn; client replies are generated
+        by the configured training model during a session.
       </p>
 
       {catalog.status === 'not-approved' ? (

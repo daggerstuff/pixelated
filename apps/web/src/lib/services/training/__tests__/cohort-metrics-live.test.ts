@@ -4,8 +4,8 @@
  * Live-database proof for journey events and cohort metrics on migrated
  * PostgreSQL (migrations 001-034 applied):
  *
- * - a seeded journey (session create, messages with scripted client replies,
- *   system feedback, retry, faculty feedback) writes journey events in the
+ * - a seeded journey (session create, messages with model-backed client
+ *   replies, system feedback, retry, faculty feedback) writes journey events in the
  *   mutation transactions whose counts equal the source rows;
  * - the cohort metrics endpoint returns persisted measurements matching the
  *   events/source tables and an empty workspace returns honest zeros;
@@ -174,6 +174,32 @@ describe.skipIf(!sqlTestEnabled)(
     ])
 
     beforeAll(async () => {
+      vi.stubEnv('TRAINING_LLM_BASE_URL', 'http://127.0.0.1:18736/v1')
+      vi.stubEnv('TRAINING_LLM_API_KEY', 'fixture-key')
+      vi.stubEnv('TRAINING_LLM_MODEL', 'training-double')
+      vi.stubEnv('LLM_BASE_URL', '')
+      vi.stubEnv('LLM_API_KEY', '')
+      vi.stubEnv('LLM_DEFAULT_MODEL', '')
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({
+                choices: [
+                  {
+                    message: {
+                      content: JSON.stringify({
+                        content: 'I need a moment to think about that.',
+                      }),
+                    },
+                  },
+                ],
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } },
+            ),
+        ),
+      )
       initializeDatabase({
         host: process.env['DB_HOST'] ?? '/var/run/postgresql',
         port: Number(process.env['DB_PORT'] ?? '5432'),
@@ -246,6 +272,8 @@ describe.skipIf(!sqlTestEnabled)(
       await query(`DELETE FROM workspaces WHERE id = ANY($1::uuid[])`, [
         [workspaceId, emptyWorkspaceId],
       ]).catch(() => undefined)
+      vi.unstubAllEnvs()
+      vi.unstubAllGlobals()
       await closeDatabase()
     })
 

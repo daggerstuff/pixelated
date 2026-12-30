@@ -140,12 +140,10 @@ export const writeOpeningClientTurnJourneyEvent = async (
   )
 }
 
-export const writeMessageJourneyEvents = async (
+const writeTraineeMessageEvent = async (
   client: AuditQueryExecutor,
   input: MessageJourneyEventsInput,
 ): Promise<void> => {
-  if (!(await journeyEventsTableExists(client))) return
-
   await writeJourneyEventStrict(
     {
       eventType: 'trainee_message_sent',
@@ -161,24 +159,46 @@ export const writeMessageJourneyEvents = async (
     },
     client,
   )
+}
 
-  if (input.clientReplyId) {
-    await writeJourneyEventStrict(
-      {
-        eventType: 'client_reply_sent',
-        sessionId: input.sessionId,
-        workspaceId: input.workspaceId,
-        actorUserId: input.actorUserId,
+const writeClientReplyEvent = async (
+  client: AuditQueryExecutor,
+  input: MessageJourneyEventsInput,
+): Promise<void> => {
+  if (!input.clientReplyId) return
+  await writeJourneyEventStrict(
+    {
+      eventType: 'client_reply_sent',
+      sessionId: input.sessionId,
+      workspaceId: input.workspaceId,
+      actorUserId: input.actorUserId,
+      messageId: input.clientReplyId,
+      metadata: {
         messageId: input.clientReplyId,
-        metadata: {
-          messageId: input.clientReplyId,
-          replyToMessageId: input.traineeMessageId,
-          authorRole: 'client',
-          scenarioTurnIndex: input.traineeTurnIndex + 1,
-          replyRuleId: input.replyRuleId,
-        },
+        replyToMessageId: input.traineeMessageId,
+        authorRole: 'client',
+        scenarioTurnIndex: input.traineeTurnIndex + 1,
+        replyRuleId: input.replyRuleId,
       },
-      client,
-    )
-  }
+    },
+    client,
+  )
+}
+
+export const writeMessageJourneyEvents = async (
+  client: AuditQueryExecutor,
+  input: MessageJourneyEventsInput,
+): Promise<void> => {
+  if (!(await journeyEventsTableExists(client))) return
+
+  await writeTraineeMessageEvent(client, input)
+  await writeClientReplyEvent(client, input)
+}
+
+export const writeClientReplyJourneyEvent = async (
+  client: AuditQueryExecutor,
+  input: MessageJourneyEventsInput,
+): Promise<void> => {
+  if (!(await journeyEventsTableExists(client))) return
+  await writeClientReplyEvent(client, input)
 }

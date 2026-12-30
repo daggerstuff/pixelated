@@ -14,6 +14,13 @@ import {
   createFakeMessageDb,
   type FakeMessageDb,
 } from './message-route-fixtures'
+import {
+  configureTrainingModelEnv,
+  createTrainingModelFetch,
+  modelCompletionResponse,
+  restoreTrainingModelEnv,
+  TRAINING_MODEL_REPLY,
+} from './model-route-fixtures'
 
 const {
   mockQuery,
@@ -117,6 +124,7 @@ const invokeTracked = (context: object = {}) => {
 }
 
 let db: FakeMessageDb
+let modelFetch: ReturnType<typeof createTrainingModelFetch>
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -152,17 +160,23 @@ beforeEach(() => {
       return work
     },
   )
+  configureTrainingModelEnv()
+  modelFetch = createTrainingModelFetch()
+  vi.stubGlobal('fetch', modelFetch)
 })
 
 afterEach(async () => {
   for (const gate of gates) gate.release()
   await Promise.allSettled(pendingHandlers)
-  await Promise.allSettled(transactionPromises)
-  await flushMicrotasks()
+  for (let pass = 0; pass < 5; pass += 1) {
+    await Promise.allSettled([...transactionPromises])
+    await flushMicrotasks()
+  }
   gates.length = 0
   pendingHandlers.length = 0
   transactionPromises.length = 0
   vi.useRealTimers()
+  restoreTrainingModelEnv()
 })
 
 describe('trainee message POST deadline', () => {
@@ -262,6 +276,31 @@ describe('trainee message POST deadline', () => {
     expect(mockWriteAuditEventStrict).not.toHaveBeenCalled()
   })
 
+  it('returns 503 with Retry-After when the model call never settles', async () => {
+    vi.useFakeTimers()
+    const gate = createGate()
+    modelFetch.mockImplementation(async () => {
+      gate.markReached()
+      await gate.promise
+      return modelCompletionResponse()
+    })
+    vi.stubGlobal('fetch', modelFetch)
+
+    const pending = invokeTracked()
+    await gate.reached
+    await vi.advanceTimersByTimeAsync(DEADLINE_MS)
+    const response = await pending
+
+    expect(response.status).toBe(503)
+    expect(response.headers.get('retry-after')).toBe('1')
+    await expect(response.json()).resolves.toEqual({
+      error: 'Training message temporarily unavailable',
+    })
+    expect(db.messages).toHaveLength(1)
+    expect(db.messages[0]?.author_role).toBe('trainee')
+    expect(db.provenance).toHaveLength(0)
+  })
+
   it('logs only a fixed diagnostic when the database is unavailable', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mockQuery.mockRejectedValue(
@@ -315,18 +354,18 @@ describe('trainee message POST deadline', () => {
     expect(body.content).toBe('I feel nervous about the meeting.')
     expect(body.clientReply).toMatchObject({
       authorRole: 'client',
-      content:
-        'Honestly, my heart races. I worry that if I say the wrong thing, everyone will think I do not know what I am doing.',
+      content: TRAINING_MODEL_REPLY,
     })
+    expect(modelFetch).toHaveBeenCalledTimes(1)
   })
 
-  it('uses the bounded transaction helper, not a raw pool checkout', async () => {
+  it('uses the bounded transaction helper for both transactions, not a raw pool checkout', async () => {
     // `transaction()` acquires through the bounded pool helper. A raw
     // `getPool().query()` would bypass that bound.
     const response = await invoke()
 
     expect(response.status).toBe(201)
-    expect(mockTransaction).toHaveBeenCalledOnce()
+    expect(mockTransaction).toHaveBeenCalledTimes(2)
     expect(mockQuery).toHaveBeenCalledOnce()
     expect(mockGetPoolQuery).not.toHaveBeenCalled()
   })

@@ -30,23 +30,6 @@ interface ScenarioOpeningTurn {
   readonly content: string
 }
 
-interface ScenarioReplyRule {
-  readonly id: string
-  readonly keywords: readonly string[]
-  readonly reply: string
-}
-
-interface ScenarioTurnRules {
-  readonly turnIndex: number
-  readonly rules: readonly ScenarioReplyRule[]
-  readonly defaultReply: string
-}
-
-interface ScenarioReplyScript {
-  readonly turns: readonly ScenarioTurnRules[]
-  readonly fallbackReply: string
-}
-
 interface ScenarioRubricDimension {
   readonly id: string
   readonly label: string
@@ -69,7 +52,6 @@ export interface ApprovedScenario {
   readonly disclaimer: string
   readonly profile: ScenarioClientProfile
   readonly openingClientTurn: ScenarioOpeningTurn
-  readonly replyScript: ScenarioReplyScript
   readonly rubric: ScenarioRubric
 }
 
@@ -180,65 +162,6 @@ const readOpeningClientTurn = (value: unknown): ScenarioOpeningTurn | null => {
   return content ? { content } : null
 }
 
-const readReplyRule = (
-  value: unknown,
-  seenRuleIds: Set<string>,
-): ScenarioReplyRule | null => {
-  if (!isRecord(value)) return null
-  const id = readNonEmptyString(value['id'])
-  const keywords = readNonEmptyStringArray(value['keywords'])
-  const reply = readNonEmptyString(value['reply'])
-  if (!id || !keywords || !reply || seenRuleIds.has(id)) return null
-  seenRuleIds.add(id)
-  return { id, keywords, reply }
-}
-
-const readTurnRules = (
-  value: unknown,
-  seenTurnIndices: Set<number>,
-  seenRuleIds: Set<string>,
-): ScenarioTurnRules | null => {
-  if (!isRecord(value)) return null
-  const turnIndex = value['turnIndex']
-  if (
-    typeof turnIndex !== 'number' ||
-    !Number.isInteger(turnIndex) ||
-    turnIndex < 0 ||
-    seenTurnIndices.has(turnIndex)
-  ) {
-    return null
-  }
-  const rawRules = value['rules']
-  if (!Array.isArray(rawRules) || rawRules.length === 0) return null
-  const rules: ScenarioReplyRule[] = []
-  for (const rawRule of rawRules) {
-    const rule = readReplyRule(rawRule, seenRuleIds)
-    if (!rule) return null
-    rules.push(rule)
-  }
-  const defaultReply = readNonEmptyString(value['defaultReply'])
-  if (!defaultReply) return null
-  seenTurnIndices.add(turnIndex)
-  return { turnIndex, rules, defaultReply }
-}
-
-const readReplyScript = (value: unknown): ScenarioReplyScript | null => {
-  if (!isRecord(value)) return null
-  const rawTurns = value['turns']
-  if (!Array.isArray(rawTurns) || rawTurns.length === 0) return null
-  const seenTurnIndices = new Set<number>()
-  const seenRuleIds = new Set<string>()
-  const turns: ScenarioTurnRules[] = []
-  for (const rawTurn of rawTurns) {
-    const turn = readTurnRules(rawTurn, seenTurnIndices, seenRuleIds)
-    if (!turn) return null
-    turns.push(turn)
-  }
-  const fallbackReply = readNonEmptyString(value['fallbackReply'])
-  if (!fallbackReply) return null
-  return { turns, fallbackReply }
-}
-
 const readRubricDimension = (
   value: unknown,
   seenIds: Set<string>,
@@ -303,7 +226,6 @@ const readScenario = (
   const disclaimer = readNonEmptyString(value['disclaimer'])
   const profile = readProfile(value['profile'])
   const openingClientTurn = readOpeningClientTurn(value['openingClientTurn'])
-  const replyScript = readReplyScript(value['replyScript'])
   const rubric = readRubric(value['rubric'])
   if (
     !title ||
@@ -313,7 +235,6 @@ const readScenario = (
     !disclaimer ||
     !profile ||
     !openingClientTurn ||
-    !replyScript ||
     !rubric
   ) {
     return null
@@ -328,7 +249,6 @@ const readScenario = (
     disclaimer,
     profile,
     openingClientTurn,
-    replyScript,
     rubric,
   }
 }

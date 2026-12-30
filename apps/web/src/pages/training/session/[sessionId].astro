@@ -168,8 +168,8 @@ if (unavailable) {
   Astro.response.headers.set('Retry-After', '1')
 }
 
-// Persisted turns render by author role; the scripted reply disclosure and the
-// coaching surface read the same transcript.
+// Persisted turns render by author role; the model-backed reply disclosure and
+// the coaching surface read the same transcript.
 const transcript = sessionData?.messages ?? []
 const scenarioTitle =
   sessionData?.scenario?.title ??
@@ -364,7 +364,7 @@ const showCoachPanel = shouldRenderCoachPanel({
               </div>
             </div>
             <p class="mt-3 text-sm text-muted-foreground" role="status">
-              Messages save to this practice session with scripted client
+              Messages save to this practice session with model-generated client
               replies. Coaching analysis and supervisor alerts are not active.
             </p>
           </div>

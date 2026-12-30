@@ -4,8 +4,9 @@
  * `withDeadline` races the handler against a timer; it does not abort the work
  * it wrapped. A statement that overruns the 8 000 ms bound can still commit
  * after the client has received the retryable `503`, so the retry must resolve
- * to the same trainee row and the same scripted client reply instead of
- * stacking duplicates.
+ * to the same trainee row and the same model-backed client reply instead of
+ * stacking duplicates. A replay that already has its reply never calls the
+ * model again.
  *
  * The fake table honours the SQL the route issues: deterministic primary-key
  * conflicts, workspace/owner scoping, author-role turn counting, and the
@@ -18,6 +19,12 @@ import {
   createFakeMessageDb,
   type FakeMessageDb,
 } from './message-route-fixtures'
+import {
+  configureTrainingModelEnv,
+  createTrainingModelFetch,
+  restoreTrainingModelEnv,
+  TRAINING_MODEL_REPLY,
+} from './model-route-fixtures'
 
 const {
   mockQuery,
@@ -143,6 +150,7 @@ const flush = async () => {
 }
 
 let db: FakeMessageDb
+let modelFetch: ReturnType<typeof createTrainingModelFetch>
 
 const seedOwnedSessions = () => {
   for (const [id, context] of [
@@ -191,6 +199,9 @@ beforeEach(() => {
   mockWriteAuditEvent.mockResolvedValue(undefined)
   mockWriteAuditEventStrict.mockResolvedValue(undefined)
   installDefaultMocks()
+  configureTrainingModelEnv()
+  modelFetch = createTrainingModelFetch()
+  vi.stubGlobal('fetch', modelFetch)
 })
 
 afterEach(async () => {
@@ -200,6 +211,7 @@ afterEach(async () => {
   gates.length = 0
   transactionPromises.length = 0
   vi.useRealTimers()
+  restoreTrainingModelEnv()
 })
 
 describe('trainee message POST idempotency', () => {
@@ -254,6 +266,8 @@ describe('trainee message POST idempotency', () => {
     expect(db.messages[0]?.id).toBe(retryBody.id)
     expect(db.messages[1]?.id).toBe(retryBody.clientReply.id)
     expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
+    expect(db.provenance).toHaveLength(1)
+    expect(modelFetch).toHaveBeenCalledTimes(1)
   })
 
   it('answers a replay with the same trainee and client rows without duplicating audit or events', async () => {
@@ -289,6 +303,8 @@ describe('trainee message POST idempotency', () => {
     expect(db.messages).toHaveLength(2)
     expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
     expect(db.events).toHaveLength(2)
+    expect(db.provenance).toHaveLength(1)
+    expect(modelFetch).toHaveBeenCalledTimes(1)
   })
 
   it('keeps distinct submissions in the same session as separate turn pairs', async () => {
@@ -308,13 +324,9 @@ describe('trainee message POST idempotency', () => {
     expect(first.status).toBe(201)
     expect(second.status).toBe(201)
     expect(firstBody.clientReply.scenarioTurnIndex).toBe(1)
-    expect(firstBody.clientReply.replyRuleId).toBe(
-      'meeting-discomfort-t0-feelings',
-    )
+    expect(firstBody.clientReply.replyRuleId).toBeNull()
     expect(secondBody.clientReply.scenarioTurnIndex).toBe(2)
-    expect(secondBody.clientReply.replyRuleId).toBe(
-      'meeting-discomfort-t1-practice',
-    )
+    expect(secondBody.clientReply.replyRuleId).toBeNull()
     expect(db.messages).toHaveLength(4)
     expect(db.messages.map((row) => row.author_role)).toEqual([
       'trainee',
@@ -327,10 +339,18 @@ describe('trainee message POST idempotency', () => {
     ])
     expect(db.messages.map((row) => row.reply_rule_id)).toEqual([
       null,
-      'meeting-discomfort-t0-feelings',
       null,
-      'meeting-discomfort-t1-practice',
+      null,
+      null,
     ])
+    expect(db.messages.map((row) => row.content)).toEqual([
+      'I feel nervous about the meeting.',
+      TRAINING_MODEL_REPLY,
+      'Maybe we could practice one small comment first.',
+      TRAINING_MODEL_REPLY,
+    ])
+    expect(db.provenance).toHaveLength(2)
+    expect(modelFetch).toHaveBeenCalledTimes(2)
   })
 
   it('keeps the same content in different sessions as separate turn pairs', async () => {
@@ -412,6 +432,7 @@ describe('trainee message POST idempotency', () => {
     expect(retryBody.id).toBe(firstBody.id)
     expect(retryBody.clientReply.id).toBe(firstBody.clientReply.id)
     expect(db.messages).toHaveLength(2)
+    expect(modelFetch).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -481,6 +502,7 @@ describe('trainee message POST submission identity', () => {
     )
     expect(db.messages).toHaveLength(2)
     expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
+    expect(modelFetch).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the payload-derived key when the request carries no identity', async () => {
@@ -541,7 +563,7 @@ describe('trainee message POST submission identity', () => {
     ).toHaveLength(2)
   })
 
-  it('keeps the happy path to one insert per message and no readback', async () => {
+  it('keeps the happy path to one insert per message and one turn readback', async () => {
     const response = await invoke(
       'I feel nervous about the meeting.',
       SESSION_ID,
@@ -549,15 +571,26 @@ describe('trainee message POST submission identity', () => {
     )
 
     expect(response.status).toBe(201)
-    const inserts = mockClientQuery.mock.calls.filter(([sql]) =>
+    const messageInserts = mockClientQuery.mock.calls.filter(([sql]) =>
       /INSERT INTO training_session_messages/.test(String(sql)),
     )
-    expect(inserts).toHaveLength(2)
-    const readbacks = mockClientQuery.mock.calls.filter(([sql]) =>
-      /SELECT id, content, author_role/.test(String(sql)),
+    expect(messageInserts).toHaveLength(2)
+    const provenanceInserts = mockClientQuery.mock.calls.filter(([sql]) =>
+      /INSERT INTO training_generation_provenance/.test(String(sql)),
     )
-    expect(readbacks).toHaveLength(0)
+    expect(provenanceInserts).toHaveLength(1)
+    const scopedReadbacks = mockClientQuery.mock.calls.filter(([sql]) =>
+      /SELECT id, content, author_role, scenario_turn_index, reply_rule_id, created_at/.test(
+        String(sql),
+      ),
+    )
+    expect(scopedReadbacks).toHaveLength(1)
+    const turnReadbacks = mockClientQuery.mock.calls.filter(([sql]) =>
+      /ORDER BY created_at ASC, id ASC/.test(String(sql)),
+    )
+    expect(turnReadbacks).toHaveLength(1)
     expect(mockWriteAuditEventStrict).toHaveBeenCalledTimes(1)
     expect(mockGetPoolQuery).not.toHaveBeenCalled()
+    expect(modelFetch).toHaveBeenCalledTimes(1)
   })
 })
