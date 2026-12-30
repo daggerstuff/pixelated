@@ -116,7 +116,6 @@ pixelated/
 ├── packages/                   # Shared workspace packages
 ├── config/                     # Vitest, Playwright, and other configs
 ├── content/                    # Astro content collections
-├── data/                       # Seed data and fixtures
 ├── infra/                      # Docker images & compose (local/lab); prod = Workers (see AGENTS.md)
 ├── scripts/                    # DevOps and utility scripts
 └── tests/                      # Integration and E2E tests
@@ -243,20 +242,23 @@ Each new migration ships a matching `.rollback.sql`.
   unapproved artifacts. `/training-session` redirects to `/training` (or
   `/login` when signed out).
 - **Session page:** `/training/session/[sessionId]` renders persisted trainee and
-  client messages. `POST /api/training/sessions/[sessionId]/messages` persists
-  the trainee message and generates a model-backed client reply in one
-  transaction. The model client
+  client messages. `POST /api/training/sessions/[sessionId]/messages` uses two
+  transactions with the model call outside any transaction or row lock:
+  transaction A claims the trainee message (deterministic UUIDv8 IDs, idempotent
+  replay) and releases the session lock; the model client
   (`apps/web/src/lib/training/model-client.ts`) calls
   `POST {base}/v1/chat/completions` using `TRAINING_LLM_*` with `LLM_*`
-  fallbacks, a 5 s per-attempt timeout, at most one retry, and zod validation.
-  Failures map to typed responses: `503 LLM_NOT_CONFIGURED` when no model is
-  configured, `503 CLIENT_REPLY_UNAVAILABLE` with `Retry-After: 1` for
-  upstream/timeout failures, and `502 CLIENT_REPLY_INVALID` for malformed
-  output. There is no scripted fallback, and the route preserves the 8 s
-  deadline. Each generated reply writes one append-only
-  `training_generation_provenance` row (`kind=client_reply`, model, attempts);
-  an idempotent replay after a persisted failure returns `idempotentReplay:
-  true` without calling the model again.
+  fallbacks, a 5 s per-attempt timeout, at most one retry, and zod validation;
+  transaction B persists the validated client reply, its append-only
+  `training_generation_provenance` row (`kind=client_reply`, model, attempts),
+  and the client-reply journey event atomically. Failures map to typed
+  responses: `503 LLM_NOT_CONFIGURED` when no model is configured,
+  `503 CLIENT_REPLY_UNAVAILABLE` with `Retry-After: 1` for upstream/timeout
+  failures, and `502 CLIENT_REPLY_INVALID` for malformed output. There is no
+  scripted fallback, and the route preserves the 8 s deadline. Replays of a
+  persisted reply return `idempotentReplay: true` with the stored rows without
+  calling the model; a retry after a model failure reuses the claimed trainee
+  row and calls the model again.
 - **Feedback:** `GET/POST /api/training/sessions/[sessionId]/feedback` asks the
   configured model for rubric dimension scores and cited trainee turn IDs.
   `apps/web/src/lib/training/rubric.ts` validates citations against persisted
@@ -305,14 +307,18 @@ Each new migration ships a matching `.rollback.sql`.
 
 ### Rebuilt production surfaces
 
-All rebuilt surfaces authenticate the caller and scope reads and writes to the
-caller's workspace; they return honest empty states, `400`/`401`/`403`/`404`
-contracts, or `503` with `Retry-After` when a declared dependency is
-unconfigured or unavailable. None returns `410`.
+All rebuilt workspace-scoped surfaces authenticate the caller and scope reads
+and writes to the caller's workspace; the public demo bias analysis endpoint
+(`POST /api/demos/bias-detection/analyze`) is unauthenticated and returns only
+the analysis of the submitted text. Rebuilt surfaces return honest empty states,
+`400`/`401`/`403`/`404` contracts, or `503` with `Retry-After` when a declared
+dependency is unconfigured or unavailable; no surface is gated with a `410`
+stub, and expired exports return `410 export-expired`.
 
-- **Analytics:** `/analytics` and `GET/POST /api/analytics/dashboard` query
-  persisted sessions, messages, feedback, and bias analyses with bounded time
-  ranges and filters (`apps/web/src/lib/services/analytics/analytics-query.ts`).
+- **Analytics:** `/analytics` and `GET/POST /api/analytics/dashboard` read
+  persisted cohort views, journey events, audio emotions, and bias analyses
+  with bounded time ranges and filters
+  (`apps/web/src/lib/services/analytics/analytics-query.ts`).
 - **Security events:** `GET /api/security/events` serves admin-only,
   workspace-scoped audit-derived events with severity/type filters and counts.
 - **Bias metrics:** `GET /api/dashboard/bias-detection/summary` and
@@ -334,8 +340,11 @@ unconfigured or unavailable. None returns `410`.
   `503 CLINICAL_VALIDITY_RUNNER_NOT_CONFIGURED` otherwise.
 - **Backup and recovery:** `GET/POST /api/security/backup` and
   `GET/POST /api/security/backup/recovery-tests` are admin-only and back onto
-  `backup_runs` / `recovery_test_runs`; unconfigured or unavailable storage
-  returns typed `503`s.
+  `backup_runs` / `recovery_test_runs`; reads report `configured: false` or an
+  empty run list when unconfigured, and writes return typed `503`s
+  (`BACKUP_NOT_CONFIGURED`, `RECOVERY_TEST_ENVIRONMENT_UNAVAILABLE`,
+  `AUTH0_RECOVERY_NOT_CONFIGURED`) when storage or the restore environment is
+  unconfigured.
 - **Multimodal HTTP:** `/api/pixel/multimodal/uploads`,
   `/api/pixel/multimodal/recordings`, `recordings/[id]/transcribe`, and
   `recordings/[id]/fuse` implement the workspace-scoped upload → transcribe →
@@ -348,7 +357,8 @@ unconfigured or unavailable. None returns `410`.
 ### Dashboard and mock-surface sweep
 
 - `GET /api/dashboard` and `/dashboard` require a session and render real
-  workspace-scoped counts or honest empty states.
+  counts scoped to the signed-in user's own sessions and messages, or honest
+  empty states.
 - Every surface in `apps/web/src/lib/audit/mock-surface-inventory.json` (66
   surfaces) has one disposition: `real` (40), `removed` (10), or `honest-empty`
   (16); `gated` is 0. Removed surfaces return `404`, honest-empty surfaces
@@ -468,12 +478,14 @@ required for browser sign-in (CSRF state; DB 15 isolates validation keys).
 Dummy `AUTH0_*` values are required even against the local fixture.
 `COACH_RELEASE` must be 64 lowercase hex characters and `COACH_LOCAL_KEY` at
 least 32 characters for the coach panel gate. The tracked fixture mints 22
-synthetic identities across the eight workspaces in
-`scripts/testing/pilot-truth-seed.sql` after the migrations and
-`docs/production-ready/rehearsal.sql`. `rehearsal.sql` mirrors migrations
-026–040 (including staging 027/028, `coach_result.feedback`, and the
-practice-or-synthetic changes) and supplies the coach assignment table the seed
-populates. The fixture serves HTTPS user info, password
+synthetic identities across the eight workspaces (W1 from migration `010`;
+W2–W8 seeded by `scripts/testing/pilot-truth-seed.sql`) after the migrations
+and `docs/production-ready/rehearsal.sql`. `rehearsal.sql` is an idempotent
+mirror of migrations 026–040 (including staging 027/028,
+`coach_result.feedback`, and the practice-or-synthetic changes);
+`coach_assignment` itself is created by
+`db/migrations/026_coach_pilot_schema.sql` and mirrored by `rehearsal.sql`, and
+the seed populates it. The fixture serves HTTPS user info, password
 sign-in with the fixture email and `FIXTURE_PASSWORD` (default
 `fixture-password`), and token revocation. Set `FIXTURE_TTL_SECONDS` to extend
 the default 600-second token lifetime. The standalone fixture accepts
@@ -514,8 +526,9 @@ answers `POST /emotions` with deterministic scores.
 NODE_ENV=test pnpm vitest run -c config/vitest.config.ts --coverage.enabled=false --reporter=dot --maxWorkers=2 \
   apps/web/src/pages/api/training apps/web/src/pages/api/audit apps/web/src/pages/api/patient-rights \
   apps/web/src/pages/api/dashboard apps/web/src/pages/api/session apps/web/src/pages/api/security \
-  apps/web/src/pages/api/export apps/web/src/pages/api/v1 apps/web/src/pages/api/bias-detection \
-  apps/web/src/pages/api/demos apps/web/src/pages/api/analytics apps/web/src/pages/api/ai/pixel \
+  apps/web/src/pages/api/export apps/web/src/pages/api/v1 apps/web/src/pages/api/components \
+  apps/web/src/pages/api/bias-detection apps/web/src/pages/api/demos apps/web/src/pages/api/auth \
+  apps/web/src/pages/api/ai/pixel apps/web/src/pages/api/analytics apps/web/src/pages/api/__tests__ \
   apps/web/src/lib/auth apps/web/src/lib/audit apps/web/src/lib/training \
   apps/web/src/lib/services apps/web/src/lib/security \
   apps/web/src/pages/training apps/web/src/pages/analytics apps/web/src/pages/admin \
@@ -566,11 +579,10 @@ idempotent replay without another model call; and the new production surfaces
 with auth/workspace scoping and typed `503` contracts. Tests 4 and 5 stop and
 restart the doubles through pid files under `PILOT_TRUTH_FIXTURE_DIR` (default
 `/tmp/pilot-truth-fixture`), so start the doubles from this repository on
-18736/18737/18738 as above. The full five-test spec and the reconciliation and
-sweep scripts expect the seeded workspaces, users, auth_accounts, audit/export
-rows, and fixture token indices (0/1/2/5/7/8/17/21) from
-`scripts/testing/pilot-truth-seed.sql`. The reconciliation and sweep scripts
-also expect the seeded workspaces, users, and fixture token indices; run the
+18736/18737/18738 as above. The full five-test spec, the agent-browser evidence
+driver, and the reconciliation and sweep scripts expect the seeded workspaces,
+users, auth_accounts, audit/export rows, and fixture token indices
+(0/1/2/5/7/8/17) from `scripts/testing/pilot-truth-seed.sql`. Run the
 Playwright and agent-browser commands before the reconciliation `--prepare`
 step so W2 starts with an empty cohort. Clean up afterwards: stop Astro, the
 fixture, and the doubles by PID, drop the disposable database, optionally
@@ -604,7 +616,7 @@ backup/recovery, multimodal HTTP), the backup/recovery/clinical-validity job
 scripts, the real audit and patient-rights export, dashboard, and 66-surface
 sweep work described in
 [Pilot-truth](#pilot-truth-production-grade-trainee-journey-and-truth-surfaces). That evidence is
-local only: the branch is not pushed or deployed, the release/deploy/rollback
+local only: this local build is not pushed or deployed, the release/deploy/rollback
 gate and evaluation bundle remain open, and owner decisions (buyer/program and
 named owners, scenario and rubric approval, support and offer terms, public
 claims) are still open. Enrollment and customer launch are not authorized.

@@ -25,13 +25,14 @@ following `7b9785c9e` so the code under test stays pinned to `7b9785c9e`.
   (`db-backup`, `verify-backup`, `recovery-test`, `run-scorer`), environment
   variable names, the tracked fixture, and the runnable local validation path.
   The local path now applies `docs/production-ready/rehearsal.sql` before
-  `scripts/testing/pilot-truth-seed.sql` (the seed populates the rehearsal's
-  `coach_assignment` table) and grants local `BYPASSRLS` for the backup job's
+  `scripts/testing/pilot-truth-seed.sql` (the seed populates `coach_assignment`,
+  which `db/migrations/026_coach_pilot_schema.sql` creates and `rehearsal.sql`
+  mirrors) and grants local `BYPASSRLS` for the backup job's
   `FORCE ROW LEVEL SECURITY` EHR tables. No "extend it locally" caveat remains.
 - **`tests/e2e/README.md`**: pilot-truth spec section describes the five
   model-backed journey/reload/retry/503/surface tests, the double pid-file
   control on `18736`/`18737`/`18738`, the tracked seed requirement, token
-  indices `0/1/2/5/7/8/17/21`, and the double env names.
+  indices `0/1/2/5`, and the double env names.
 - **`scripts/testing/pilot-truth-seed.sql`**: new tracked seed combining the
   truth-infrastructure and journey-foundation seed data (25 users, 8
   workspaces, 11 sessions, 22 auth accounts, 1,016 audit rows, 1 data export,
