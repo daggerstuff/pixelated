@@ -74,6 +74,77 @@ describe('getEnv (stateless validation)', () => {
     applyEnv({ NODE_ENV: 'development', LOG_LEVEL: 'trace' })
     expect(() => getEnv()).toThrow()
   })
+
+  it('treats empty-string model env vars as unset', () => {
+    applyEnv({
+      NODE_ENV: 'development',
+      CI: undefined,
+      LLM_BASE_URL: '',
+      LLM_API_KEY: '',
+      LLM_DEFAULT_MODEL: '',
+      LLM_API_URL: '',
+      LLM_PRIMARY_MODEL: '',
+      LLM_SECONDARY_MODEL: '',
+      TRAINING_LLM_BASE_URL: '',
+      TRAINING_LLM_API_KEY: '',
+      TRAINING_LLM_MODEL: '',
+    })
+    const result = getEnv()
+    expect(result.LLM_BASE_URL).toBeUndefined()
+    expect(result.LLM_API_KEY).toBeUndefined()
+    expect(result.LLM_DEFAULT_MODEL).toBeUndefined()
+    expect(result.LLM_API_URL).toBeUndefined()
+    expect(result.LLM_PRIMARY_MODEL).toBeUndefined()
+    expect(result.LLM_SECONDARY_MODEL).toBeUndefined()
+    expect(result.TRAINING_LLM_BASE_URL).toBeUndefined()
+    expect(result.TRAINING_LLM_API_KEY).toBeUndefined()
+    expect(result.TRAINING_LLM_MODEL).toBeUndefined()
+  })
+
+  it('treats whitespace-only model env vars as unset', () => {
+    applyEnv({
+      NODE_ENV: 'development',
+      CI: undefined,
+      LLM_BASE_URL: '   ',
+      LLM_API_KEY: '\t\n',
+      LLM_DEFAULT_MODEL: '   ',
+      LLM_API_URL: ' ',
+      TRAINING_LLM_BASE_URL: '  ',
+      TRAINING_LLM_API_KEY: '\t',
+      TRAINING_LLM_MODEL: '   ',
+    })
+    const result = getEnv()
+    expect(result.LLM_BASE_URL).toBeUndefined()
+    expect(result.LLM_API_KEY).toBeUndefined()
+    expect(result.LLM_DEFAULT_MODEL).toBeUndefined()
+    expect(result.LLM_API_URL).toBeUndefined()
+    expect(result.TRAINING_LLM_BASE_URL).toBeUndefined()
+    expect(result.TRAINING_LLM_API_KEY).toBeUndefined()
+    expect(result.TRAINING_LLM_MODEL).toBeUndefined()
+  })
+
+  it('preserves configured model env values and rejects invalid non-empty URLs', () => {
+    applyEnv({
+      NODE_ENV: 'development',
+      CI: undefined,
+      LLM_BASE_URL: 'https://llm.example/v1',
+      LLM_API_KEY: 'llm-key',
+      LLM_DEFAULT_MODEL: 'model-a',
+      TRAINING_LLM_BASE_URL: 'https://training.example/v1',
+      TRAINING_LLM_API_KEY: 'training-key',
+      TRAINING_LLM_MODEL: 'training-model',
+    })
+    const result = getEnv()
+    expect(result.LLM_BASE_URL).toBe('https://llm.example/v1')
+    expect(result.LLM_API_KEY).toBe('llm-key')
+    expect(result.LLM_DEFAULT_MODEL).toBe('model-a')
+    expect(result.TRAINING_LLM_BASE_URL).toBe('https://training.example/v1')
+    expect(result.TRAINING_LLM_API_KEY).toBe('training-key')
+    expect(result.TRAINING_LLM_MODEL).toBe('training-model')
+
+    applyEnv({ LLM_BASE_URL: 'not-a-url' })
+    expect(() => getEnv()).toThrow()
+  })
 })
 
 describe('getEnv secret masking', () => {
@@ -178,8 +249,9 @@ describe('config object getters', () => {
       POSTGRES_URL: undefined,
       POSTGRES_PRISMA_URL: undefined,
       POSTGRES_URL_NON_POOLING: undefined,
-      LLM_API_KEY: undefined,
-      LLM_BASE_URL: undefined,
+      LLM_API_KEY: '',
+      LLM_BASE_URL: '',
+      LLM_DEFAULT_MODEL: '',
       LLM_API_URL: undefined,
       OPENAI_API_KEY: undefined,
       OPENAI_BASE_URL: undefined,

@@ -200,6 +200,37 @@ describe('training model configuration', () => {
       expect(isTrainingModelConfigured(missing)).toBe(false)
     }
   })
+
+  it('resolves as unconfigured when every model env var is empty or whitespace-only', () => {
+    const blankEnv = {
+      TRAINING_LLM_BASE_URL: '',
+      TRAINING_LLM_API_KEY: '   ',
+      TRAINING_LLM_MODEL: '',
+      LLM_BASE_URL: ' ',
+      LLM_API_KEY: '',
+      LLM_DEFAULT_MODEL: '\t',
+    }
+    expect(resolveTrainingModelConfig(blankEnv)).toBeNull()
+    expect(isTrainingModelConfigured(blankEnv)).toBe(false)
+  })
+
+  it('falls back to LLM_* when TRAINING_LLM_* values are blank', () => {
+    expect(
+      resolveTrainingModelConfig({
+        TRAINING_LLM_BASE_URL: '',
+        TRAINING_LLM_API_KEY: '   ',
+        TRAINING_LLM_MODEL: '',
+        LLM_BASE_URL: 'http://fallback.example/v1',
+        LLM_API_KEY: 'fallback-key',
+        LLM_DEFAULT_MODEL: 'fallback-model',
+      }),
+    ).toEqual({
+      baseUrl: 'http://fallback.example',
+      endpoint: 'http://fallback.example/v1/chat/completions',
+      apiKey: 'fallback-key',
+      model: 'fallback-model',
+    })
+  })
 })
 
 describe('generateClientReply', () => {
@@ -280,6 +311,30 @@ describe('generateClientReply', () => {
       generateClientReply({
         turns: TURNS,
         env: {},
+        fetchImpl: fetchImpl,
+      }),
+    ).rejects.toMatchObject({
+      name: 'TrainingModelError',
+      code: 'LLM_NOT_CONFIGURED',
+      status: 503,
+      retryAfterSeconds: null,
+    })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('throws 503 LLM_NOT_CONFIGURED when model env vars are empty strings', async () => {
+    const fetchImpl = vi.fn<typeof fetch>()
+    await expect(
+      generateClientReply({
+        turns: TURNS,
+        env: {
+          TRAINING_LLM_BASE_URL: '',
+          TRAINING_LLM_API_KEY: '',
+          TRAINING_LLM_MODEL: '',
+          LLM_BASE_URL: '',
+          LLM_API_KEY: '',
+          LLM_DEFAULT_MODEL: '',
+        },
         fetchImpl: fetchImpl,
       }),
     ).rejects.toMatchObject({
