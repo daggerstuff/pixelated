@@ -10,7 +10,8 @@
 -- attempt-number check, unique parent index, and both session triggers below.
 -- Migration 017 adds training_session_messages and migration 032 adds message
 -- authors. Migration 033 adds training_session_feedback; migration 034 adds
--- training_journey_events plus the cohort views.
+-- training_journey_events plus the cohort views; migration 035 adds the
+-- sessions progress columns and the legacy session-progress tables below.
 
 -- Workspaces table (multi-tenant scoping; mirrors migration 010)
 CREATE TABLE IF NOT EXISTS workspaces (
@@ -75,6 +76,9 @@ CREATE TABLE IF NOT EXISTS sessions (
   context JSONB, -- Session context and metadata
   transcript TEXT, -- Full session transcript
   summary TEXT, -- AI-generated session summary
+  progress_metrics JSONB, -- Added by migration 035
+  progress_snapshots JSONB, -- Added by migration 035
+  skill_scores JSONB, -- Added by migration 035
   created_at TIMESTAMP DEFAULT NOW(),
   updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -171,7 +175,7 @@ CREATE TABLE IF NOT EXISTS bias_analysis_history (
   created_at TIMESTAMP DEFAULT NOW()
 );
 
--- Evaluation feedback table
+-- Evaluation feedback table (mirrors migration 035)
 CREATE TABLE IF NOT EXISTS evaluations (
   id SERIAL PRIMARY KEY,
   session_id UUID REFERENCES sessions(id) ON DELETE CASCADE,
@@ -181,6 +185,51 @@ CREATE TABLE IF NOT EXISTS evaluations (
   feedback_type VARCHAR(50) DEFAULT 'general', -- general, technical, clinical
   is_anonymous BOOLEAN DEFAULT false,
   created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Legacy session progress schema (mirrors migration 035 and db/session-progress.sql)
+CREATE TABLE IF NOT EXISTS session_analytics (
+  id SERIAL PRIMARY KEY,
+  session_id UUID REFERENCES sessions(id) ON DELETE CASCADE,
+  metric_name VARCHAR(100) NOT NULL,
+  metric_value NUMERIC,
+  metric_category VARCHAR(50),
+  recorded_at TIMESTAMP DEFAULT NOW(),
+  metadata JSONB
+);
+
+CREATE TABLE IF NOT EXISTS skill_development (
+  id SERIAL PRIMARY KEY,
+  therapist_id UUID NOT NULL,
+  skill_name TEXT NOT NULL,
+  skill_category VARCHAR(50),
+  current_score NUMERIC,
+  target_score NUMERIC,
+  practice_sessions INTEGER DEFAULT 0,
+  last_practiced TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW(),
+  CONSTRAINT ux_skill_development_therapist_skill
+    UNIQUE (therapist_id, skill_name)
+);
+
+CREATE TABLE IF NOT EXISTS session_milestones (
+  id SERIAL PRIMARY KEY,
+  session_id UUID REFERENCES sessions(id) ON DELETE CASCADE,
+  milestone_name VARCHAR(100) NOT NULL,
+  milestone_value NUMERIC,
+  achieved_at TIMESTAMP DEFAULT NOW(),
+  metadata JSONB
+);
+
+CREATE TABLE IF NOT EXISTS session_comparisons (
+  id SERIAL PRIMARY KEY,
+  therapist_id UUID NOT NULL,
+  current_session_id UUID REFERENCES sessions(id),
+  previous_session_id UUID REFERENCES sessions(id),
+  improvement_score NUMERIC,
+  comparison_metrics JSONB,
+  analyzed_at TIMESTAMP DEFAULT NOW()
 );
 
 -- Institutions/Organizations
@@ -294,6 +343,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_parent_session_id
 CREATE INDEX IF NOT EXISTS idx_sessions_state ON sessions(state);
 CREATE INDEX IF NOT EXISTS idx_sessions_started_at ON sessions(started_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_created_at ON sessions(created_at);
+CREATE INDEX IF NOT EXISTS idx_sessions_therapist_progress
+  ON sessions (therapist_id, started_at)
+  WHERE progress_metrics IS NOT NULL;
+
+-- Legacy session progress indexes (migration 035)
+CREATE INDEX IF NOT EXISTS idx_session_analytics_session
+  ON session_analytics (session_id, recorded_at);
+CREATE INDEX IF NOT EXISTS idx_session_analytics_metric
+  ON session_analytics (metric_name, recorded_at);
+CREATE INDEX IF NOT EXISTS idx_session_milestones_session
+  ON session_milestones (session_id, achieved_at);
+CREATE INDEX IF NOT EXISTS idx_session_comparisons_therapist
+  ON session_comparisons (therapist_id, analyzed_at);
 
 -- Training session messages indexes
 CREATE INDEX IF NOT EXISTS idx_training_session_messages_session_created

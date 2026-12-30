@@ -4,12 +4,12 @@ import { getSession } from '../../../lib/auth/session'
 import { acquireClient, isDatabaseUnavailableError } from '../../../lib/db'
 import { getSkillCategory } from '../../../lib/skillCategories'
 import {
-  isMissingLegacySchema,
+  isLegacySessionId,
   isQueryTimeout,
   legacySessionInvalidRequestResponse,
   legacySessionRetryableResponse,
-  legacySessionSurfaceResponse,
   resolveLegacyTherapistId,
+  rollbackQuietly,
 } from './_legacy-surface'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -72,8 +72,19 @@ export const POST: APIRoute = async ({ request }) => {
       )
     }
 
+    // `sessions.id` is a uuid column; reject a malformed identifier before it
+    // reaches the ownership UPDATE and raises `22P02`.
+    if (!isLegacySessionId(sessionId)) {
+      return legacySessionInvalidRequestResponse(
+        'Invalid sessionId: expected a UUID',
+      )
+    }
+
     const client = await acquireClient()
+    let destroyClient = false
     try {
+      await client.query('BEGIN')
+
       // Update session with skill scores
       const sessionQuery = `
         UPDATE sessions
@@ -89,6 +100,7 @@ export const POST: APIRoute = async ({ request }) => {
       ])
 
       if (sessionResult.rowCount === 0) {
+        await client.query('ROLLBACK')
         return new Response(JSON.stringify({ error: 'Session not found' }), {
           status: 404,
           headers: { 'Content-Type': 'application/json' },
@@ -171,6 +183,7 @@ export const POST: APIRoute = async ({ request }) => {
         await client.query(batchedSkillQuery, params)
       }
 
+      await client.query('COMMIT')
       return new Response(
         JSON.stringify({ success: true, sessionId, therapistId }),
         {
@@ -178,11 +191,14 @@ export const POST: APIRoute = async ({ request }) => {
           headers: { 'Content-Type': 'application/json' },
         },
       )
+    } catch (error: unknown) {
+      destroyClient = await rollbackQuietly(client, error)
+      throw error
     } finally {
-      client.release()
+      if (destroyClient) client.release(true)
+      else client.release()
     }
   } catch (error: unknown) {
-    if (isMissingLegacySchema(error)) return legacySessionSurfaceResponse()
     if (isQueryTimeout(error) || isDatabaseUnavailableError(error))
       return legacySessionRetryableResponse({
         advertiseRetry: false,
@@ -222,6 +238,12 @@ export const GET: APIRoute = async ({ request }) => {
     const url = new URL(request.url)
     const sessionId = url.searchParams.get('sessionId')
     const requestedTherapistId = url.searchParams.get('therapistId')
+
+    if (sessionId && !isLegacySessionId(sessionId)) {
+      return legacySessionInvalidRequestResponse(
+        'Invalid sessionId: expected a UUID',
+      )
+    }
 
     const client = await acquireClient()
     try {
@@ -280,7 +302,6 @@ export const GET: APIRoute = async ({ request }) => {
       client.release()
     }
   } catch (error: unknown) {
-    if (isMissingLegacySchema(error)) return legacySessionSurfaceResponse()
     if (isQueryTimeout(error) || isDatabaseUnavailableError(error))
       return legacySessionRetryableResponse()
     console.error('Error fetching skill scores:', error)

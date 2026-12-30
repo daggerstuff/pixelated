@@ -8,6 +8,7 @@ const state = vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgres://test:test@localhost/test'
   return {
     writes: [] as unknown[][],
+    comparisonId: 42 as number | string,
     query: vi.fn(),
     release: vi.fn(),
   }
@@ -19,14 +20,13 @@ vi.mock('../../../lib/auth/internal-identity', () => ({
 }))
 vi.mock('../../../lib/db', () => ({
   acquireClient: async () => state,
+  isDatabaseUnavailableError: () => false,
 }))
 
 /**
- * `sessions.id` is a uuid column and the route now validates the shape before
- * any statement runs, so a fixture whose id must pass the guard has to be a
- * real UUID. The sentinel strings this suite used (`own`, `previous`,
- * `foreign`) are kept only in the malformed-identifier group at the bottom,
- * where they assert the new `410` expectation.
+ * `sessions.id` is a uuid column and the route validates the shape before any
+ * statement runs, so fixtures that must pass the guard use real UUIDs. The
+ * malformed-identifier group at the bottom asserts the `400` response.
  */
 const OWN_SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 const PREVIOUS_SESSION_ID = 'f1c0d0d4-6f0a-4e2c-9c56-2d5b1a0e7c11'
@@ -73,11 +73,12 @@ const payload = (
 beforeEach(() => {
   login()
   state.writes = []
+  state.comparisonId = 42
   state.query.mockImplementation(
     async (sql: string, values: unknown[] = []) => {
       if (sql.includes('INSERT INTO session_comparisons')) {
         state.writes.push(values)
-        return { rows: [{ id: 'saved' }], rowCount: 1 }
+        return { rows: [{ id: state.comparisonId }], rowCount: 1 }
       }
       if (sql.includes('FROM sessions')) {
         const owner = OWNED_SESSION_IDS.includes(String(values[0]))
@@ -96,7 +97,7 @@ beforeEach(() => {
           ? []
           : [
               {
-                id: 'comparison',
+                id: 42,
                 therapist_id: scoped ? 'owner' : 'victim',
                 current_session_id: scoped
                   ? OWN_SESSION_ID
@@ -151,7 +152,7 @@ describe('comparison owner boundary', () => {
       expect(response.status).toBe(200)
       expect(await response.json()).toEqual({
         success: true,
-        comparisonId: 'saved',
+        comparisonId: 42,
         therapistId: 'owner',
         currentSessionId: OWN_SESSION_ID,
       })
@@ -166,6 +167,12 @@ describe('comparison owner boundary', () => {
       ])
     },
   )
+  it('passes a string comparison id through as returned', async () => {
+    state.comparisonId = 'saved'
+    const response = await POST(context('POST', OWN_SESSION_ID, payload()))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ comparisonId: 'saved' })
+  })
   it('does not expose foreign comparisons by session ID', async () => {
     const response = await GET(context('GET', FOREIGN_SESSION_ID))
     expect(response.status).toBe(200)
@@ -183,6 +190,7 @@ describe('comparison owner boundary', () => {
         therapistId: 'owner',
         comparisons: [
           {
+            id: 42,
             therapistId: 'owner',
             currentSessionId: OWN_SESSION_ID,
             trend: 'improving',
@@ -194,24 +202,19 @@ describe('comparison owner boundary', () => {
 })
 
 describe('comparison malformed identifier', () => {
-  /**
-   * `sessions.id` is a uuid column, so an unvalidated identifier reached the
-   * ownership statement and PostgreSQL raised `22P02`, which the catch-all
-   * answered as `500`. The route is excluded from the pilot surface regardless
-   * of body shape, so the malformed identifier takes the existing `410` path.
-   */
   const MALFORMED_SESSION_ID = 'not-a-uuid'
 
-  const expectExcluded = async (response: Response) => {
-    expect(response.status).toBe(410)
+  const expectInvalidRequest = async (response: Response) => {
+    expect(response.status).toBe(400)
     expect(response.headers.get('Retry-After')).toBeNull()
-    expect(await response.json()).toMatchObject({
-      code: 'LEGACY_SESSION_API_UNAVAILABLE',
+    expect(await response.json()).toEqual({
+      error: 'Invalid sessionId: expected a UUID',
+      code: 'LEGACY_SESSION_INVALID_REQUEST',
     })
     expect(state.writes).toEqual([])
   }
 
-  it('answers 410 for a non-UUID currentSessionId on POST', async () => {
+  it('answers 400 for a non-UUID currentSessionId on POST', async () => {
     const response = await POST(
       context(
         'POST',
@@ -220,10 +223,10 @@ describe('comparison malformed identifier', () => {
       ),
     )
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 
-  it('answers 410 for a non-UUID previousSessionId on POST', async () => {
+  it('answers 400 for a non-UUID previousSessionId on POST', async () => {
     const response = await POST(
       context(
         'POST',
@@ -232,24 +235,24 @@ describe('comparison malformed identifier', () => {
       ),
     )
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 
-  it('answers 410 for a non-UUID sessionId on GET', async () => {
+  it('answers 400 for a non-UUID sessionId on GET', async () => {
     const response = await GET(context('GET', MALFORMED_SESSION_ID))
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 
-  it('answers 410 for a malformed id even when the rest of the body is invalid', async () => {
-    // The route is excluded regardless of body shape, so the identifier is
-    // classified before the required-field check rather than after it.
+  it('answers 400 for a malformed id even when the rest of the body is invalid', async () => {
+    // The identifier is classified before the required-field check rather than
+    // after it.
     const response = await POST(
       context('POST', MALFORMED_SESSION_ID, {
         currentSessionId: MALFORMED_SESSION_ID,
       }),
     )
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 })

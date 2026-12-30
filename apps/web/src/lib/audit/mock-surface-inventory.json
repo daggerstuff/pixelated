@@ -1,13 +1,8 @@
 {
   "schemaVersion": 1,
-  "inventory": "pilot-truth mock-surface inventory (57 surfaces)",
+  "inventory": "pilot-truth mock-surface inventory (62 surfaces)",
   "source": "library/mock-inventory.md (from /tmp/pilot-truth-research/surfaces-compact.json)",
-  "allowedDispositions": [
-    "real",
-    "gated",
-    "removed",
-    "honest-empty"
-  ],
+  "allowedDispositions": ["real", "gated", "removed", "honest-empty"],
   "allowedTreatments": [
     "remove",
     "gate-410",
@@ -590,9 +585,7 @@
       "treatment": "auth+label",
       "disposition": "honest-empty",
       "state": "auth-labeled-simulated-demo",
-      "honestMarkers": [
-        "simulated"
-      ],
+      "honestMarkers": ["simulated"],
       "note": "in-memory isolate array",
       "probes": [
         {
@@ -623,9 +616,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "analytics-unavailable"
-      ],
+      "honestMarkers": ["analytics-unavailable"],
       "note": "fabricated sentiment/topics/risk/conversion series",
       "probes": [
         {
@@ -682,9 +673,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "clinical-validity-unavailable"
-      ],
+      "honestMarkers": ["clinical-validity-unavailable"],
       "note": "mockData rendered, SSR fetch always fails",
       "probes": [
         {
@@ -779,10 +768,7 @@
       "treatment": "auth+empty",
       "disposition": "honest-empty",
       "state": "auth-unavailable-503",
-      "honestMarkers": [
-        "available: false",
-        "503"
-      ],
+      "honestMarkers": ["available: false", "503"],
       "note": "200 hardcoded metrics on backend failure",
       "probes": [
         {
@@ -808,9 +794,7 @@
       "treatment": "auth+empty",
       "disposition": "honest-empty",
       "state": "auth-unavailable-page",
-      "honestMarkers": [
-        "agent-monitor-unavailable"
-      ],
+      "honestMarkers": ["agent-monitor-unavailable"],
       "note": "no auth; polls fake stats",
       "probes": [
         {
@@ -933,9 +917,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "data-retention-summary-unavailable"
-      ],
+      "honestMarkers": ["data-retention-summary-unavailable"],
       "note": "hardcoded statusData/quickStats",
       "probes": [
         {
@@ -955,9 +937,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "security-metrics-unavailable"
-      ],
+      "honestMarkers": ["security-metrics-unavailable"],
       "note": "hardcoded metrics + 3 fake alerts",
       "probes": [
         {
@@ -977,9 +957,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "disaster-recovery-unavailable"
-      ],
+      "honestMarkers": ["disaster-recovery-unavailable"],
       "note": "mock data",
       "probes": [
         {
@@ -999,9 +977,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "risk-assessment-unavailable"
-      ],
+      "honestMarkers": ["risk-assessment-unavailable"],
       "note": "mock data",
       "probes": [
         {
@@ -1021,9 +997,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "baa-vendor-data-unavailable"
-      ],
+      "honestMarkers": ["baa-vendor-data-unavailable"],
       "note": "mock BAA stages/actions",
       "probes": [
         {
@@ -1043,9 +1017,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "vendor-directory-unavailable"
-      ],
+      "honestMarkers": ["vendor-directory-unavailable"],
       "note": "sample business associates",
       "probes": [
         {
@@ -1065,9 +1037,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "vendor-verification-unavailable"
-      ],
+      "honestMarkers": ["vendor-verification-unavailable"],
       "note": "demo data",
       "probes": [
         {
@@ -1087,9 +1057,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "compatibility-data-unavailable"
-      ],
+      "honestMarkers": ["compatibility-data-unavailable"],
       "note": "mockPolyfillData",
       "probes": [
         {
@@ -1109,9 +1077,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "oversight-data-unavailable"
-      ],
+      "honestMarkers": ["oversight-data-unavailable"],
       "note": "demoPending/demoAudit/demoOverrides",
       "probes": [
         {
@@ -1131,9 +1097,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "backup-security-unavailable"
-      ],
+      "honestMarkers": ["backup-security-unavailable"],
       "markerPaths": [
         "apps/web/src/components/admin/BackupSecurityManager.astro"
       ],
@@ -1385,10 +1349,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-503-unavailable",
-      "honestMarkers": [
-        "UNAVAILABLE",
-        "503"
-      ],
+      "honestMarkers": ["UNAVAILABLE", "503"],
       "note": "200 fake vectors when agent down",
       "probes": [
         {
@@ -1403,9 +1364,7 @@
           "method": "POST",
           "path": "/api/ai/embeddings/batch",
           "body": {
-            "texts": [
-              "sweep probe"
-            ]
+            "texts": ["sweep probe"]
           },
           "auth": "required"
         },
@@ -1429,10 +1388,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-503-unavailable",
-      "honestMarkers": [
-        "status: 503",
-        "unavailable"
-      ],
+      "honestMarkers": ["status: 503", "unavailable"],
       "note": "already honest 503; keep",
       "probes": [
         {
@@ -1536,9 +1492,7 @@
       "treatment": "label",
       "disposition": "honest-empty",
       "state": "labeled-simulated-demo",
-      "honestMarkers": [
-        "simulated"
-      ],
+      "honestMarkers": ["simulated"],
       "allowsSimulatedVariance": true,
       "note": "demo-labeled; add simulated:true",
       "probes": [
@@ -1595,9 +1549,7 @@
       "treatment": "empty",
       "disposition": "honest-empty",
       "state": "honest-unavailable-page",
-      "honestMarkers": [
-        "performance-metrics-unavailable"
-      ],
+      "honestMarkers": ["performance-metrics-unavailable"],
       "markerPaths": [
         "apps/web/src/components/monitoring/WebPerformanceDashboard.astro"
       ],
@@ -1631,6 +1583,101 @@
           "method": "POST",
           "path": "/api/test-bias",
           "expectedStatus": 404
+        }
+      ]
+    },
+    {
+      "i": 58,
+      "kind": "api",
+      "route": "/api/session/analytics",
+      "path": "apps/web/src/pages/api/session/analytics.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-session-progress",
+      "note": "Legacy session analytics read/write over session_analytics (migration 035), owner-scoped and transactional",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/session/analytics",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 59,
+      "kind": "api",
+      "route": "/api/session/comparison",
+      "path": "apps/web/src/pages/api/session/comparison.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-session-progress",
+      "note": "Legacy session comparison read/write over session_comparisons (migration 035), owner-scoped",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/session/comparison",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 60,
+      "kind": "api",
+      "route": "/api/session/progress",
+      "path": "apps/web/src/pages/api/session/progress.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-session-progress",
+      "note": "Legacy session progress read/write over sessions.progress_* and evaluations (migration 035), owner-scoped and transactional",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/session/progress",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 61,
+      "kind": "api",
+      "route": "/api/session/skills",
+      "path": "apps/web/src/pages/api/session/skills.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-session-progress",
+      "note": "Legacy session skill scores read/write over sessions.skill_scores and skill_development (migration 035), UUID-validated and transactional",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/session/skills",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 62,
+      "kind": "api",
+      "route": "/api/session/snapshots",
+      "path": "apps/web/src/pages/api/session/snapshots.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-session-progress",
+      "note": "Legacy session snapshots and milestones read/write over sessions.progress_snapshots and session_milestones (migration 035), idempotent on re-POST",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/session/snapshots",
+          "auth": "required"
         }
       ]
     }

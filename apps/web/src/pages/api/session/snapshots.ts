@@ -4,11 +4,9 @@ import { getSession } from '../../../lib/auth/session'
 import { acquireClient, isDatabaseUnavailableError } from '../../../lib/db'
 import {
   isLegacySessionId,
-  isMissingLegacySchema,
   isQueryTimeout,
   legacySessionInvalidRequestResponse,
   legacySessionRetryableResponse,
-  legacySessionSurfaceResponse,
   resolveLegacyTherapistId,
   rollbackQuietly,
 } from './_legacy-surface'
@@ -122,6 +120,15 @@ export const POST: APIRoute = async ({ request }) => {
         [JSON.stringify(snapshots), sessionId, therapistId],
       )
 
+      // Replace this session's progress milestones rather than appending, so a
+      // repeated POST with the same snapshots stays idempotent. The session row
+      // lock above serialises concurrent posts for the same session.
+      await client.query(
+        `DELETE FROM session_milestones
+         WHERE session_id = $1 AND starts_with(milestone_name, 'Progress_')`,
+        [sessionId],
+      )
+
       if (snapshots.length > 0) {
         const values: Array<string | number> = []
         const placeholders = snapshots.map((snapshot, index) => {
@@ -151,7 +158,6 @@ export const POST: APIRoute = async ({ request }) => {
       else client.release()
     }
   } catch (error: unknown) {
-    if (isMissingLegacySchema(error)) return legacySessionSurfaceResponse()
     if (isQueryTimeout(error) || isDatabaseUnavailableError(error))
       return legacySessionRetryableResponse({
         advertiseRetry: false,
@@ -217,7 +223,6 @@ export const GET: APIRoute = async ({ request }) => {
       client.release()
     }
   } catch (error: unknown) {
-    if (isMissingLegacySchema(error)) return legacySessionSurfaceResponse()
     if (isQueryTimeout(error) || isDatabaseUnavailableError(error))
       return legacySessionRetryableResponse()
     console.error('Error handling GET /api/session/snapshots', error)

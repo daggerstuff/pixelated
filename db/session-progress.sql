@@ -123,7 +123,3 @@ EXCEPTION WHEN duplicate_object THEN
   -- Constraint already exists, do nothing
   NULL;
 END$$;
-EXCEPTION WHEN duplicate_object THEN
-  -- Constraint already exists, do nothing
-  NULL;
-END$$;

@@ -167,10 +167,10 @@ const allowedUnregistered = new Set(
 )
 
 describe('mock-surface inventory registry', () => {
-  it('registers exactly the 57 inventory surfaces with unique paths and routes', () => {
-    expect(registry.surfaces).toHaveLength(57)
+  it('registers exactly the 62 inventory surfaces with unique paths and routes', () => {
+    expect(registry.surfaces).toHaveLength(62)
     expect(registry.surfaces.map((s) => s.i).sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 57 }, (_, index) => index + 1),
+      Array.from({ length: 62 }, (_, index) => index + 1),
     )
 
     const paths = registry.surfaces.flatMap((s) => [

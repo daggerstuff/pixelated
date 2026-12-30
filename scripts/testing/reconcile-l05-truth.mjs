@@ -51,6 +51,10 @@ const sweepScriptPath = path.join(
   repoRoot,
   'scripts/testing/sweep-mock-surfaces.mjs',
 )
+const inventoryRegistryPath = path.join(
+  repoRoot,
+  'apps/web/src/lib/audit/mock-surface-inventory.json',
+)
 
 const BROWSER_USER_AGENT =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -1124,7 +1128,10 @@ async function reconcileExport(ctx) {
 }
 
 function runInventorySweep(ctx) {
-  console.log('\n== Inventory sweep (57 surfaces) ==')
+  const expectedSurfaceCount = JSON.parse(
+    readFileSync(inventoryRegistryPath, 'utf8'),
+  ).surfaces.length
+  console.log(`\n== Inventory sweep (${expectedSurfaceCount} surfaces) ==`)
   const { options, check } = ctx
   if (options.skipSweep) {
     check(false, 'sweep.skipped', '--skip-sweep was passed')
@@ -1164,14 +1171,14 @@ function runInventorySweep(ctx) {
     .split('\n')
     .filter((line) => /^\[\d+\] (PASS|FAIL) /.test(line))
   check(
-    lines.length === 57,
+    lines.length === expectedSurfaceCount,
     'sweep.surface-count',
     `${lines.length} classified lines`,
   )
   const failLines = lines.filter((line) => /^\[\d+\] FAIL /.test(line))
   const passLines = lines.filter((line) => /^\[\d+\] PASS /.test(line))
   check(
-    failLines.length === 0 && passLines.length === 57,
+    failLines.length === 0 && passLines.length === expectedSurfaceCount,
     'sweep.all-pass',
     `PASS=${passLines.length} FAIL=${failLines.length}`,
   )
