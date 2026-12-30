@@ -56,6 +56,106 @@ const SCENARIO_ID = 'synthetic-meeting-discomfort'
 
 type RouteHandler = (value: object) => Promise<Response>
 
+const parseModelPrompt = (
+  init: RequestInit | undefined,
+): Record<string, unknown> => {
+  if (typeof init?.body !== 'string') {
+    throw new Error('Training model request is missing a JSON body')
+  }
+  const request = JSON.parse(init.body) as {
+    messages?: Array<{ role?: unknown; content?: unknown }>
+  }
+  const user = request.messages?.findLast((message) => message?.role === 'user')
+  if (typeof user?.content !== 'string') {
+    throw new Error('Training model request is missing a user prompt')
+  }
+  return JSON.parse(user.content) as Record<string, unknown>
+}
+
+const buildModelCompletion = (prompt: Record<string, unknown>): unknown => {
+  const rawTurns = Array.isArray(prompt['turns']) ? prompt['turns'] : []
+  const traineeTurn = rawTurns
+    .filter(
+      (turn): turn is Record<string, unknown> =>
+        typeof turn === 'object' && turn !== null,
+    )
+    .findLast((turn) => {
+      const authorRole = turn['authorRole'] ?? turn['role']
+      return (
+        authorRole === 'trainee' &&
+        typeof turn['id'] === 'string' &&
+        turn['id'].length > 0
+      )
+    })
+  const traineeTurnId =
+    traineeTurn && typeof traineeTurn['id'] === 'string'
+      ? traineeTurn['id']
+      : null
+  if (!traineeTurnId) {
+    throw new Error('Training model prompt has no persisted trainee turn')
+  }
+
+  const rawRubric = prompt['rubric']
+  if (rawRubric === undefined) {
+    return { content: 'I need a moment to think about that.' }
+  }
+
+  const rubric =
+    typeof rawRubric === 'object' && rawRubric !== null
+      ? (rawRubric as Record<string, unknown>)
+      : {}
+  const rawDimensions = Array.isArray(rubric['dimensions'])
+    ? rubric['dimensions']
+    : []
+  if (rawDimensions.length === 0) {
+    throw new Error('Training model rubric prompt has no dimensions')
+  }
+  const dimensions = rawDimensions.map((dimension) => {
+    const entry =
+      typeof dimension === 'object' && dimension !== null
+        ? (dimension as Record<string, unknown>)
+        : {}
+    const id = entry['id']
+    const maxScore = entry['maxScore']
+    if (
+      typeof id !== 'string' ||
+      id.length === 0 ||
+      typeof maxScore !== 'number' ||
+      !Number.isFinite(maxScore) ||
+      maxScore <= 0
+    ) {
+      throw new Error('Training model rubric prompt has an invalid dimension')
+    }
+    return {
+      id,
+      score: Math.min(1, maxScore),
+      matchedIndicators: [],
+      citedTurnIds: [traineeTurnId],
+    }
+  })
+  return {
+    dimensions,
+    comments: 'Feedback citing the persisted trainee turns.',
+  }
+}
+
+const modelCompletionResponse = (init: RequestInit | undefined): Response => {
+  const prompt = parseModelPrompt(init)
+  const completion = buildModelCompletion(prompt)
+  return new Response(
+    JSON.stringify({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify(completion),
+          },
+        },
+      ],
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  )
+}
+
 const asUser = (sub: string | null) => {
   mockGetSession.mockResolvedValue(
     sub ? { user: { id: sub, role: 'trainee' } } : null,
@@ -182,22 +282,8 @@ describe.skipIf(!sqlTestEnabled)(
       vi.stubEnv('LLM_DEFAULT_MODEL', '')
       vi.stubGlobal(
         'fetch',
-        vi.fn(
-          async () =>
-            new Response(
-              JSON.stringify({
-                choices: [
-                  {
-                    message: {
-                      content: JSON.stringify({
-                        content: 'I need a moment to think about that.',
-                      }),
-                    },
-                  },
-                ],
-              }),
-              { status: 200, headers: { 'Content-Type': 'application/json' } },
-            ),
+        vi.fn<typeof fetch>(async (_url, init) =>
+          modelCompletionResponse(init),
         ),
       )
       initializeDatabase({

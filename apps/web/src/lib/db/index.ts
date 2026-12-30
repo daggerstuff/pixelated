@@ -627,6 +627,24 @@ function isTransientConnectionError(error: unknown): boolean {
 }
 
 /**
+ * SQLSTATE codes that make the database unavailable to the caller without a
+ * connection-level failure. `3D000` (invalid_catalog_name) is what PostgreSQL
+ * returns when the configured database does not exist, so routes must answer
+ * with the retryable 503 shape rather than a 500. It is deliberately not part
+ * of `TRANSIENT_CONNECTION_CODES`: rebuilding the pool cannot create a missing
+ * database, and connection retry semantics stay unchanged.
+ */
+const UNAVAILABLE_DATABASE_SQLSTATE_CODES = new Set(['3D000'])
+
+function isUnavailableDatabaseSqlState(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const code = (error as { code?: unknown }).code
+  return (
+    typeof code === 'string' && UNAVAILABLE_DATABASE_SQLSTATE_CODES.has(code)
+  )
+}
+
+/**
  * The pool this module owns, created on demand.
  *
  * Internal callers use this rather than `getPool()`: the public handle routes
@@ -729,12 +747,14 @@ export class EhrApplicationRoleError extends Error {
  *
  * Covers the acquisition timeout (`DatabaseUnavailableError`), a statement
  * abandoned by the client-side query bound (this module's own deadline or pg's
- * `query_timeout`), and a transient connection error raised by pg on the final
- * attempt, so all of them surface as the same retryable status.
+ * `query_timeout`), a transient connection error raised by pg on the final
+ * attempt, and SQLSTATE `3D000` (the configured database does not exist), so
+ * all of them surface as the same retryable status.
  */
 export function isDatabaseUnavailableError(error: unknown): boolean {
   if (error instanceof DatabaseUnavailableError) return true
   if (isQueryTimeoutError(error)) return true
+  if (isUnavailableDatabaseSqlState(error)) return true
   const carriesCode =
     typeof error === 'object' &&
     error !== null &&

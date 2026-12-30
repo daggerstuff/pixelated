@@ -169,6 +169,16 @@ function buildBuildManifest(): BuildManifest {
   }
 }
 
+/**
+ * A nonexistent database (SQLSTATE 3D000) is a configuration failure, not a
+ * transient outage. The probe keeps its distinct DB_PROBE_FAILED code even
+ * though isDatabaseUnavailableError() classifies 3D000 for route responses.
+ */
+const isNonexistentDatabaseError = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  (error as { code?: unknown }).code === '3D000'
+
 async function runDatabaseProbe(): Promise<DatabaseProbe> {
   const startedAt = Date.now()
   try {
@@ -184,9 +194,10 @@ async function runDatabaseProbe(): Promise<DatabaseProbe> {
       status: 'unavailable',
       latencyMs: roundNumber(Math.max(Date.now() - startedAt, 0)),
       checkedAt: new Date().toISOString(),
-      code: isDatabaseUnavailableError(error)
-        ? 'DB_UNAVAILABLE'
-        : 'DB_PROBE_FAILED',
+      code:
+        isDatabaseUnavailableError(error) && !isNonexistentDatabaseError(error)
+          ? 'DB_UNAVAILABLE'
+          : 'DB_PROBE_FAILED',
     }
   }
 }

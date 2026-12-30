@@ -24,7 +24,9 @@ vi.mock('@/lib/auth/session', () => ({
 vi.mock('@/lib/db', () => ({
   query: mocks.query,
   isDatabaseUnavailableError: (error: unknown) =>
-    (error as { code?: string } | null)?.code === 'DB_UNAVAILABLE',
+    ['DB_UNAVAILABLE', '3D000'].includes(
+      (error as { code?: string } | null)?.code ?? '',
+    ),
 }))
 
 import { GET } from '../production-readiness'
@@ -251,6 +253,31 @@ describe('GET /api/v1/production-readiness', () => {
     expect(schemaMigrations['latestMigration']).toBeNull()
 
     expect(mocks.query).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps DB_PROBE_FAILED for a nonexistent database while returning 503', async () => {
+    mockDatabase({
+      failPing: Object.assign(
+        new Error('database "pilot_truth_nonexistent_db" does not exist'),
+        { code: '3D000' },
+      ),
+    })
+
+    const response = await invoke()
+
+    expect(response.status).toBe(503)
+    expect(response.headers.get('retry-after')).toBe('1')
+    expect(response.headers.get('cache-control')).toBe('no-store')
+
+    const body = asRecord(await response.json())
+    expect(body['status']).toBe('degraded')
+    const probes = asRecord(body['probes'])
+    const database = asRecord(probes['database'])
+    expect(database['status']).toBe('unavailable')
+    expect(database['code']).toBe('DB_PROBE_FAILED')
+    const schemaMigrations = asRecord(probes['schemaMigrations'])
+    expect(schemaMigrations['status']).toBe('unavailable')
+    expect(schemaMigrations['code']).toBe('DB_UNAVAILABLE')
   })
 
   it('returns a degraded status when schema_migrations state is unavailable', async () => {
