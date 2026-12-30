@@ -1,0 +1,41 @@
+rehearsal.sql validation (docs/production-ready/rehearsal.sql)
+pinned_commit=cc3a2024c81c98712aea943e07edd917f43caa49
+docs_submodule_head=0ea538968bdd823bb9109fa338fcc2081b801b82
+
+1. Fresh migrated disposable DB (001-032 via pnpm db:migrate; 33 migrations applied, 0 pending)
+   psql -v ON_ERROR_STOP=1 -f docs/production-ready/rehearsal.sql applied twice: exit 0 both times
+   (idempotent; only "already exists, skipping" NOTICEs for existing objects)
+
+2. Minimal coach schema matching apps/web/src/pages/api/training/sessions/__tests__/coach.test.ts
+   (CREATE TABLE users(id uuid PRIMARY KEY); CREATE TABLE sessions(id uuid PRIMARY KEY, therapist_id uuid, session_type text, context jsonb); then db/migrations/017_training_session_messages.sql; then rehearsal.sql)
+   psql -v ON_ERROR_STOP=1 -f docs/production-ready/rehearsal.sql: exit 0
+   sessions column count after apply: 4 (positional INSERT INTO sessions VALUES (...) still works)
+   training_session_messages column count after apply: 8
+   data_exports present: true
+   training_session_feedback present: true
+   training_journey_events present: false (guarded by sessions.workspace_id)
+   coach_current present: true
+   coach_current with one trainee message and one client message returned only the trainee turn:
+   [{"id": "00000000-0000-4000-8000-000000000020", "text": "Trainee turn"}]
+
+3. Coach route SQL test
+   COACH_SQL_TEST=1 NODE_ENV=test pnpm vitest run -c config/vitest.config.ts --coverage.enabled=false --reporter=dot apps/web/src/pages/api/training/sessions/__tests__/coach.test.ts
+   exit 0; Test Files 1 passed (1); Tests 21 passed (21); Duration 6.51s
+
+4. Coach restore rehearsal
+   bash -n scripts/testing/run-coach-restore.sh && bash scripts/testing/run-coach-restore.sh
+   exit 0; final output:
+   Traffic gate verified external evidence and ignored contradictory restored eligibility rows.
+   Fresh eligible backup admitted; retained marker removed its remaining message and result.
+   Complete journal removed both messages and both results; repeat replay changed nothing.
+   Trainee account and training rows erased; unrelated rows preserved. Faculty reassignment removed old access without deleting trainee records.
+   Disposable databases and dump removed.
+
+5. Migration mirror coverage in rehearsal.sql:
+   026 coach_assignment, coach_result, coach_rotate trigger, coach_current, wire_training_deletion_scope
+   027 audit_logs workspace_id/severity, FK/check constraints, workspace backfill, four indexes, guarded REVOKE UPDATE/DELETE
+   028 data_exports table, status/format checks, four indexes, guarded GRANT SELECT/INSERT/UPDATE/DELETE
+   029 sessions workspace_id/scenario_id/scenario_version/attempt_number/parent_session_id, FKs/check, backfill, NOT NULL, three indexes, unique partial parent index, normalize_sessions_synthetic trigger, enforce_sessions_attempt_chain trigger
+   030 training_session_messages author_role/scenario_turn_index/reply_rule_id, check, two indexes, coach_current replaced with author_role='trainee' filter
+   031 training_session_feedback table, unique system-revision partial index, two indexes, guarded GRANT SELECT/INSERT
+   032 training_journey_events table, composite session/workspace FK, metadata check, three indexes, training_cohort_session_facts and training_cohort_daily views, guarded REVOKE/GRANT

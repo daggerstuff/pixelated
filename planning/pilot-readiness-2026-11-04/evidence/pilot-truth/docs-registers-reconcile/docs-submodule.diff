@@ -1,0 +1,851 @@
+diff --git a/production-ready/SCENARIOS.md b/production-ready/SCENARIOS.md
+index e038b43..9444c9d 100644
+--- a/production-ready/SCENARIOS.md
++++ b/production-ready/SCENARIOS.md
+@@ -1,7 +1,66 @@
+-# Faculty walkthrough — offline draft
++# Pilot scenarios and rubric — synthetic training catalog
+ 
+-**Not approved for distribution or use.** Practice one skill: reflect the fictional client's stated concern without adding an unsupported interpretation. Candidate fictional settings: discomfort speaking in a meeting, frustration about a missed personal goal, and uncertainty about asking for help. No patient data, booking, or clinical advice.
++**Status:** authored synthetic training catalog `2.0.0` with rubric version `2026.12.1`, stored in `apps/web/src/data/scenarios/catalog.v2.json`. The catalog carries a recorded synthetic-training-content approval for the pilot-truth trainee journey (`approvedBy: "pilot-truth synthetic training content owner"`, `approvedAt: "2026-12-29T00:00:00.000Z"`). This is not faculty or clinical approval for a live pilot and is not launch authorization. `planning/pilot-readiness-2026-11-04/LAUNCH_DECISIONS.md` remains **NO-GO** for enrollment and customer launch, and L06 (Scenarios and rubric, Faculty/clinical education) remains **OWNER DECISION**.
+ 
+-For each case, faculty should approve the versioned fictional opening and coaching rubric separately. Review a strong reflection, an answer that adds an unsupported inference, and an ambiguous answer that merits clarification. Check that coaching cites the actual trainee turn and that a retry illustrates a concrete improvement. Ask whether the feedback is accurate, useful, and faithful to the agreed skill.
++## Catalog scope and disclaimer
+ 
+-Walkthrough: introduce synthetic scope and limitations; show the trainee turn, coach citation, and retry; show how saved feedback reopens and how feedback is withheld when access is missing. Label recordings as recorded. Leave model-output slots empty until pinned inference is verified. Do not show stub responses as model examples.
++- Artifact: `apps/web/src/data/scenarios/catalog.v2.json` (`schemaVersion: 2`).
++- `contentClass`: `synthetic-training-only`; `clinicalClaim`: `false`.
++- Disclaimer: "Synthetic training content for educational practice only. Every client, situation, and detail in this catalog is fictional and invented. This is not clinical care, diagnosis, treatment, or a claim of therapeutic efficacy, and it must not be used as patient data."
++- Recorded approval scope: "Synthetic training practice for the pilot-truth trainee journey; three authored scenarios only; no clinical or efficacy claims."
++- Loader: `apps/web/src/lib/training/catalog.ts` (`loadScenarioCatalog`, `selectScenario`, `getScenarioById`) fails closed. A malformed catalog, a missing approval record, a `contentClass` other than `synthetic-training-only`, or a `clinicalClaim` other than the boolean `false` refuses the whole catalog as `not-approved` with an empty scenario list. The legacy `apps/web/src/data/scenarios.ts` list is a separate simulator fixture and is not read here.
++- Approval boundary: the recorded approval covers only these three authored synthetic training scenarios for the pilot-truth journey. Faculty/clinical selection and approval of the pilot scenario set and supervisor rubric, calibration and disagreement handling, and transcript evidence rules remain open per L06; the planning register remains NO-GO. No clinical, therapeutic, or efficacy claim is made.
++
++## Authored scenarios
++
++### 1. `synthetic-meeting-discomfort` — Discomfort in a team meeting
++
++- Difficulty: beginner; tags: workplace, communication, confidence.
++- Fictional client: Jordan, 29, woman; reserved and thoughtful, slow to warm up; feels uncomfortable speaking up in team meetings and worries about being judged; triggers: group meetings, being interrupted; strengths: observant, articulate one-to-one.
++- Opening client turn: "I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze."
++- Reply script: three scripted turns (`turnIndex` 0–2) with keyword rules and a default reply each, plus fallback "I am still thinking that through. Could you ask me a little more about what you mean?" Rule themes: feelings / meeting / avoidance (turn 0); practice / preparation / being judged (turn 1); support / first step (turn 2).
++- Rubric dimensions (`maxScore: 4` each):
++
++| Dimension | Label | Weight | Indicators |
++| --- | --- | ---: | --- |
++| `open_questions` | Open questions | 0.35 | what, how, tell me, describe |
++| `reflection` | Reflection | 0.35 | sounds like, it seems, you feel, you notice |
++| `collaboration` | Collaboration | 0.30 | what would help, what might, next step, together |
++
++### 2. `synthetic-missed-goal` — When a goal was missed
++
++- Difficulty: intermediate; tags: goals, self-criticism, accountability.
++- Fictional client: Sam, 41, man; direct and self-critical, goal-oriented; feels frustrated and stuck after missing a personal deadline and worries about letting others down; triggers: deadlines, disappointment; strengths: determined, honest.
++- Opening client turn: "I said I would finish the project by Friday, and I did not. I keep going over what I got wrong. I do not want to make excuses, but I feel stuck."
++- Reply script: three scripted turns (`turnIndex` 0–2) with keyword rules and a default reply each, plus fallback "Could you say more about that? I want to make sure I am answering the right question." Rule themes: self-blame / stuck / what happened (turn 0); kindness / pattern / what matters (turn 1); next step / support / realistic adjustment (turn 2).
++- Rubric dimensions (`maxScore: 4` each):
++
++| Dimension | Label | Weight | Indicators |
++| --- | --- | ---: | --- |
++| `exploring_experience` | Exploring the experience | 0.35 | what happened, tell me, how did, describe |
++| `non_judgmental_reflection` | Non-judgmental reflection | 0.35 | sounds like, it seems, you feel, makes sense |
++| `collaborative_planning` | Collaborative planning | 0.30 | what would help, next step, smaller, together |
++
++### 3. `synthetic-asking-help` — Asking for help
++
++- Difficulty: advanced; tags: support, self-reliance, boundaries.
++- Fictional client: Riley, 26, non-binary; independent and conscientious, reluctant to lean on others; wants to ask for help but fears being too much for other people; triggers: needing support, conflict; strengths: reliable, empathetic.
++- Opening client turn: "I have been telling everyone I am fine, but I am not really. I do not know how to ask for help without feeling like I am too much."
++- Reply script: three scripted turns (`turnIndex` 0–2) with keyword rules and a default reply each, plus fallback "I am not sure how to answer that yet. Could you ask me another way?" Rule themes: burden / saying I am fine / help (turn 0); trust / fear / small start (turn 1); boundaries / specific request / next step (turn 2).
++- Rubric dimensions (`maxScore: 4` each):
++
++| Dimension | Label | Weight | Indicators |
++| --- | --- | ---: | --- |
++| `validation` | Validation | 0.30 | makes sense, sounds like, you feel, understandable |
++| `exploring_fears` | Exploring fears | 0.35 | what worries, what would happen, tell me, how does |
++| `empowering_choice` | Empowering choice | 0.35 | what would help, what might, you could, small step |
++
++## Deterministic rubric engine
++
++`apps/web/src/lib/training/rubric.ts` implements the deterministic rubric used for synthetic practice feedback. It uses no network, storage, clock or randomness: the same transcript and rubric always produce the same dimension scores, transcript revision hash, citations and content-addressed feedback ID.
++
++- `evaluateRubric` requires at least one trainee turn and one client turn. A one-sided transcript throws `OneSidedTranscriptError` with code `coaching-transcript-one-sided` (exported as `TRANSCRIPT_ONE_SIDED_CODE`).
++- Each dimension score is `min(maxScore, matched indicators)` across trainee turns; `weightedScore = round4((score / maxScore) * weight)`; `overallScore` is the weighted sum expressed out of 100.
++- Citations are validated against persisted trainee turn IDs only (`validateCitedTurnIds`); client turns and invented IDs are dropped, and a dimension with no matching trainee turn cites the latest trainee turn.
++- Feedback IDs are UUIDv8 values derived from the SHA-256 of the session ID, transcript revision hash, rubric version and dimension scores (`deriveFeedbackId`). The transcript revision hash binds turn IDs, author roles and content (`transcriptRevisionHash`).
++- The generated comment states the rubric version, each dimension score, the overall weighted score, the cited trainee turn count, and that the feedback is synthetic educational practice only, not clinical care.
+diff --git a/production-ready/STATUS.md b/production-ready/STATUS.md
+index 4d64d54..0986496 100644
+--- a/production-ready/STATUS.md
++++ b/production-ready/STATUS.md
+@@ -1,10 +1,10 @@
+ # v32b supervised synthetic coaching | 2026-12-18
+ 
+-External interactive use: **GO for the allowlisted pilot cohort stage only** as of December 27, 2026, per the founder's recorded stage-specific authorization (window 2026-12-28 to 2027-01-25 UTC) with all three human gates closed by founder records: retention approval (self-attested), named operations owners, confirmation self-attestation, and stage authorization. See [release record](release.json) and [GATES.md](GATES.md). This authorizes one faculty-led training program (5-10 trainees, 3-5 fictional scenarios, synthetic transcripts only) — not booking, patient simulation by model, clinical use, weight distribution, expansion or public traffic. Broader production remains NO-GO pending separate post-pilot review.
++External interactive use: **NO-GO. Enrollment and customer launch are not authorized.** This register is aligned with the planning register (`planning/pilot-readiness-2026-11-04/LAUNCH_DECISIONS.md`): G1–G5 have not passed and the remaining journey, operations and owner decisions are open. The December 27, 2026 founder stage-specific records in [release.json](release.json) and [GATES.md](GATES.md) cover one allowlisted coach-serving stage only; they do not override the planning register and do not authorize enrollment, customer launch, clinical use, patient simulation, booking, expansion, public traffic or weight distribution. Broader production remains NO-GO pending separate post-pilot review.
+ 
+-- Recorded demo: hold for faculty-reviewed fictional cases, actual pinned output and retry comparison.
+-- Technical: NO-GO. Historical v12 SFT missed means access on dev and sealed (saved rescore-report.json:2549–2552,3496–3499). Fresh stack results unknown.
+-- Pilot: NO-GO pending technical gates, institutional terms, named support and written authorization.
++- Recorded demo: HOLD pending faculty-reviewed fictional cases, actual pinned output and retry comparison.
++- Technical: NO-GO for launch. Historical v12 SFT missed means access on dev and sealed (saved rescore-report.json:2549–2552,3496–3499); fresh stack results are unknown. Local pilot-truth mission evidence on `feat/pilot-truth` (synthetic training journey, deterministic feedback and L05 reconciliation) is local-only and does not deploy or close the launch gates.
++- Pilot: NO-GO. Enrollment and customer launch are not authorized; the planning register's blocking conditions (technical, journey, privacy/security/operations, terms/support and owner decisions) remain open.
+ - Broader production: NO-GO pending separate post-pilot review.
+ 
+ Revalidate affected gates after changes to source, artifacts, schema, approvals, runtime, policy or content. Historical diagnostics cannot substitute for independent review.
+@@ -281,7 +281,7 @@ answer, or sanitized rejection reason was captured. No listener remained.
+ - **RC4 authenticated loopback:** HTTP 200, exact `{"turn":"t0","skill":"reflect"}`, no rejection; startup **350.229 s**, feedback **3556.339 s** (59m 16s, ~237× the provisional 15 s budget). Receipt: `planning/v32b-reconstruction/interactive-rc4/retry-receipt.json`. This verifies one accepted response on the corrected decoder; it does not establish why RC3 was rejected or measure p95.
+ - **Capacity:** RC3 started in **321.224 s** and returned **HTTP 403**, no answer, after **4381.432 s** (~73 minutes; 292× the 15 s budget). The service logged `reviewed_output_mismatch`. The receipt is `planning/v32b-reconstruction/interactive-rc3/retry-receipt.json`. This identifies RC3’s rejection check, not the generated text or the cause of RC1 or RC2. The tested CPU bf16 path is not viable for interactive use; no p95 was measured.
+ - **Local controls:** Focused tests cover adapter identity, terminal EOS, reviewed-output validation and withholding unreviewed transcripts. They do not establish a successful real serving request or clinical safety.
+-- **Next capacity gate (Platform):** The rehearsal host exposed two CPUs and no accelerator device. Do not repeat the unchanged CPU bf16 probe to infer a latency pass. On authorized isolated accelerated compute, freeze a new manifest if device placement or runtime changes, retain all RC4 identity and output checks, then run an authenticated warm request with a 15 s deadline as a screening check. Keep failures in the receipt. A passing screen earns a load test, not GO: ratify the provisional targets and test 1, 5 and 10 concurrent trainees over at least 500 synthetic operations on the exact candidate.
++- **Next capacity gate (Platform):** The rehearsal host exposed two CPUs and no accelerator device. Do not repeat the unchanged CPU bf16 probe to infer a latency pass. On authorized isolated accelerated compute, freeze a new manifest if device placement or runtime changes, retain all RC4 identity and output checks, then run an authenticated warm request with a 15 s deadline as a screening check. Keep failures in the receipt. A passing screen earns a load test, not launch authorization; ratify the provisional targets and test 1, 5 and 10 concurrent trainees over at least 500 synthetic operations on the exact candidate.
+ - **Open gates:** Fresh independent confirmation, institutional privacy and retention approval plus a named alert recipient and incident owner, and written stage-specific authorization. Earlier exact-candidate capacity and nonproduction identity items are recorded in [release.json](release.json): the Thunder L40 batched capacity screen passed (540/540 matched), Auth0 nonproduction identity wiring passed, and the attested-coach browser journey passed. Recorded-demo faculty sign-off is not a prerequisite for interactive engineering.
+ 
+ ### Release evidence handoff
+@@ -598,20 +598,22 @@ instance.
+ See
+ [evidence/privacy-deployed-coach-2026-12-27.json](evidence/privacy-deployed-coach-2026-12-27.json)
+ and `interactive_readiness.deployed_coach_canary` in
+-[release.json](release.json). The deployed technical checks now pass, but the
+-gate remains open for institutional retention/privacy approval, a named alert
+-recipient and incident owner, and institutional privacy/security review.
++[release.json](release.json). The deployed technical checks now pass, and
++release.json records founder self-attestations for retention and operations
++ownership for the allowlisted coach stage; the planning register's G4 remains
++open for institutional retention/privacy approval, independent security review
++and production lifecycle proof.
+ 
+-### Remaining gate handoffs — December 27, 2026
++### Planning-register reconciliation — December 27, 2026 records
+ 
+-Requests, blank templates, validators and the aggregate gate report are described in [GATES.md](GATES.md); all records are pre-pinned to release `63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3`.
++Requests, blank templates, validators and the aggregate gate report are described in [GATES.md](GATES.md); all records are pre-pinned to release `63ab84a9e065d666738860d590458749e224a37a2175b8d59cb65356258c21e3`. Those records are stage-specific release evidence only and do not replace the planning register (`planning/pilot-readiness-2026-11-04/LAUNCH_DECISIONS.md`), which remains **NO-GO: enrollment and customer launch are not authorized**.
+ 
+-- **Deployed privacy and operations (Privacy + SRE):** deployed coach-serving canary passed the real pinned v32b journey, role/tenant isolation, rollback and timed disable, Worker tail scan, Neon app-role PostgreSQL error log capture with no transcript leakage, and deployed browser Replay verification (intentionally disabled). Canary resources were removed after evidence capture on December 27: Worker `pixelated-coach-privacy-1798316838`, Neon database `coach_privacy_1798316500_48001`, both canary KV namespaces, DNS CNAME `coach-canary.pixelatedempathy.com`, named tunnel `coach-canary-179834`, Sentry project `coach-privacy-canary`, tunnel credentials, the private Thunder canary directory, repo-root Thunder SSH keys and `/tmp` secret artifacts are deleted. Still missing but closed by founder records the same day: the retention posture was approved by founder self-attestation (accept_6h_pitr_no_scheduled_backups, record retention-approval-2026-12-27) and the alert recipient, incident owner and backup were assigned by record operations-owners-2026-12-27. The gate is closed. Blank records and validators: [retention-approval.template.json](retention-approval.template.json) / `scripts/testing/coach-retention-approval.py` (18 tests) and [operations-owners.template.json](operations-owners.template.json) / `scripts/testing/coach-operations-owners.py` (13 tests). See [evidence/privacy-deployed-coach-2026-12-27.json](evidence/privacy-deployed-coach-2026-12-27.json) and [evidence/neon-retention-2026-12-27.json](evidence/neon-retention-2026-12-27.json); the gate remains open.
+-- **Fresh independent confirmation — self-attested (Founder):** closed December 27, 2026 by the founder's recorded self-attestation (confirmation-self-attestation-2026-12-27), per the governance change of the same date: the gate accepts the founder's written attestation in place of the signed independent protocol, custodian packet run, blinded reviewers and adjudicator, and the record explicitly states no independent clinical confirmation was performed. The independent-confirmation machinery remains available for any future release. Blank record: [confirmation-self-attestation.template.json](confirmation-self-attestation.template.json).
+-- **Written stage-specific authorization (Founder):** closed December 27, 2026 by the founder's recorded decision (authorization-decision-2026-12-27): approve, stage allowlisted_pilot_cohort, exposure window 2026-12-28 to 2027-01-25 UTC, disable authorities Tailor Maines (primary) and Paige Taylor (backup). Authorizes only the named stage — not expansion, public traffic, clinical use, patient simulation, booking, or weight distribution. Request and validator: [AUTHORIZATION.md](AUTHORIZATION.md), [authorization-decision.template.json](authorization-decision.template.json), `scripts/testing/coach-authorization.py` (19 validator tests).
++- **Deployed privacy and operations (Privacy + SRE):** deployed coach-serving canary passed the real pinned v32b journey, role/tenant isolation, rollback and timed disable, Worker tail scan, Neon app-role PostgreSQL error log capture with no transcript leakage, and deployed browser Replay verification (intentionally disabled). Canary resources were removed after evidence capture on December 27: Worker `pixelated-coach-privacy-1798316838`, Neon database `coach_privacy_1798316500_48001`, both canary KV namespaces, DNS CNAME `coach-canary.pixelatedempathy.com`, named tunnel `coach-canary-179834`, Sentry project `coach-privacy-canary`, tunnel credentials, the private Thunder canary directory, repo-root Thunder SSH keys and `/tmp` secret artifacts are deleted. release.json records founder self-attestations for the retention posture (accept_6h_pitr_no_scheduled_backups, record retention-approval-2026-12-27) and the alert recipient, incident owner and backup (record operations-owners-2026-12-27). The planning register's G4 remains **OPEN** for institutional retention/privacy approval, independent security review, and production lifecycle proof. Blank records and validators: [retention-approval.template.json](retention-approval.template.json) / `scripts/testing/coach-retention-approval.py` (18 tests) and [operations-owners.template.json](operations-owners.template.json) / `scripts/testing/coach-operations-owners.py` (13 tests). See [evidence/privacy-deployed-coach-2026-12-27.json](evidence/privacy-deployed-coach-2026-12-27.json) and [evidence/neon-retention-2026-12-27.json](evidence/neon-retention-2026-12-27.json).
++- **Fresh independent confirmation — self-attested (Founder):** release.json records the founder's December 27, 2026 self-attestation (confirmation-self-attestation-2026-12-27), which explicitly states that no independent clinical confirmation was performed. The planning register's G3 remains **OPEN** because fresh independent confirmation and the candidate-specific review/promotion decision are not recorded there. The independent-confirmation machinery remains available for any future release. Blank record: [confirmation-self-attestation.template.json](confirmation-self-attestation.template.json).
++- **Written stage-specific authorization (Founder):** release.json records the founder's December 27, 2026 decision (authorization-decision-2026-12-27) for stage allowlisted_pilot_cohort, exposure window 2026-12-28 to 2027-01-25 UTC, disable authorities Tailor Maines (primary) and Paige Taylor (backup). That record is limited to the named stage and does not authorize expansion, public traffic, clinical use, patient simulation, booking, or weight distribution. It does not satisfy the planning register's blocking conditions and does not authorize enrollment or customer launch. Request and validator: [AUTHORIZATION.md](AUTHORIZATION.md), [authorization-decision.template.json](authorization-decision.template.json), `scripts/testing/coach-authorization.py` (19 validator tests).
+ 
+-### Activation — December 27, 2026
++### Activation record and planning-register status
+ 
+-All three human gates closed by founder records the same day. `external_interactive` is recorded as **GO for the allowlisted pilot cohort stage only** in [release.json](release.json): window 2026-12-28 to 2027-01-25 UTC, one faculty-led training program, 5-10 trainees, 3-5 fictional scenarios, synthetic transcripts only. Signed records (retention approval, operations owners, confirmation self-attestation, authorization decision) are held privately outside Git per the no-signed-records rule; the ledger and this file record their decision IDs and content. Aggregate check: `closed: [privacy, confirmation, authorization]`, `open: []`. The 90-test validator/aggregator suite passes against the activated ledger. Broader production remains NO-GO pending separate post-pilot review.
++release.json records `external_interactive` for the allowlisted coach stage from December 27, 2026 with all three founder gate records (`closed: [privacy, confirmation, authorization]`, `open: []`). Signed records (retention approval, operations owners, confirmation self-attestation, authorization decision) are held privately outside Git per the no-signed-records rule; the ledger and this file record their decision IDs and content. The 90-test validator/aggregator suite passes against the activated ledger. Those records do not close the planning register's gates: **NO-GO. Enrollment and customer launch are not authorized.** G1–G5 have not passed; L02 release/deploy/rollback, L04 journey deployment, L05 persisted cohort measures, L06 scenarios/rubric (OWNER DECISION), L07 model bundle, L08 evaluation, L11/L12 privacy/security/operations, L13 operating limits, L14 terms (OWNER DECISION), L15 public claims and the remaining owner decisions remain open. No launch-ready or efficacy claim is made. Broader production remains NO-GO pending separate post-pilot review.
+ 
+-Validate any completed private records and print the aggregate gate state with `python scripts/testing/coach-open-gates.py --ledger docs/production-ready/release.json --retention ... --owners ... --protocol ... --authorization ...` (4 tests); a valid record only confirms the written decision's schema, it does not close the gate or change the ledger.
++Validate any completed private records and print the aggregate gate state with `python scripts/testing/coach-open-gates.py --ledger docs/production-ready/release.json --retention ... --owners ... --protocol ... --authorization ...` (4 tests); a valid record only confirms the written decision's schema, it does not close the gate, change the ledger, or override the planning register.
+diff --git a/production-ready/rehearsal.sql b/production-ready/rehearsal.sql
+index 8cebbc7..4e38ef4 100644
+--- a/production-ready/rehearsal.sql
++++ b/production-ready/rehearsal.sql
+@@ -1,36 +1,679 @@
++-- ============================================================================
++-- Production-ready rehearsal schema: migrations 026-032.
++--
++-- Mirrors db/migrations/026_coach_pilot_schema.sql through
++-- db/migrations/032_training_journey_events.sql with IF NOT EXISTS guards so
++-- the file can be re-applied to a database that already ran the migrations.
++--
++-- Migrations 027-032 depend on base tables and columns from earlier
++-- migrations (workspaces, users.workspace_id, audit_logs, sessions,
++-- training_session_messages). Some rehearsal harnesses apply this file after
++-- a minimal 017 schema that has only users(id), sessions(id, therapist_id,
++-- session_type, context) and training_session_messages. Blocks whose
++-- prerequisite tables or columns are absent are skipped there so the coach
++-- pilot tables and the updated coach_current view still work. This file is a
++-- rehearsal mirror, not a replacement for the migration runner.
++-- ============================================================================
++
+ BEGIN;
+-CREATE TABLE coach_assignment (
+- session_id uuid PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+- tenant uuid NOT NULL, trainee uuid NOT NULL, faculty uuid NOT NULL,
+- opening text NOT NULL CHECK(length(opening) BETWEEN 1 AND 2000),
+- release text NOT NULL CHECK(release ~ '^[a-f0-9]{64}$'),
+- expires timestamptz NOT NULL, revoked boolean NOT NULL DEFAULT true,
+- epoch uuid NOT NULL DEFAULT gen_random_uuid(), CHECK(trainee <> faculty)
++
++-- ---------------------------------------------------------------------------
++-- Migration 026: coach pilot serving schema
++-- ---------------------------------------------------------------------------
++CREATE TABLE IF NOT EXISTS coach_assignment (
++  session_id uuid PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
++  tenant uuid NOT NULL,
++  trainee uuid NOT NULL,
++  faculty uuid NOT NULL,
++  opening text NOT NULL CHECK(length(opening) BETWEEN 1 AND 2000),
++  release text NOT NULL CHECK(release ~ '^[a-f0-9]{64}$'),
++  expires timestamptz NOT NULL,
++  revoked boolean NOT NULL DEFAULT true,
++  epoch uuid NOT NULL DEFAULT gen_random_uuid(),
++  CHECK(trainee <> faculty)
+ );
+-CREATE FUNCTION coach_rotate() RETURNS trigger LANGUAGE plpgsql AS $$
+-BEGIN NEW.epoch := gen_random_uuid(); RETURN NEW; END $$;
+-CREATE TRIGGER rotate BEFORE UPDATE ON coach_assignment FOR EACH ROW EXECUTE FUNCTION coach_rotate();
+-CREATE TABLE coach_result (
+- session_id uuid REFERENCES coach_assignment ON DELETE CASCADE,
+- tenant uuid, epoch uuid, revision text, release text,
+- ticket uuid NOT NULL, lease timestamptz NOT NULL,
+- turn_id uuid REFERENCES training_session_messages(id) ON DELETE CASCADE,
+- skill text CHECK(skill IN ('reflect','clarify')),
+- CHECK((turn_id IS NULL) = (skill IS NULL)),
+- PRIMARY KEY(session_id,tenant,epoch,revision,release)
++
++DO $$ BEGIN
++  IF NOT EXISTS (
++    SELECT 1 FROM pg_trigger WHERE tgname = 'rotate'
++      AND tgrelid = 'coach_assignment'::regclass
++  ) THEN
++    CREATE FUNCTION coach_rotate() RETURNS trigger LANGUAGE plpgsql AS $fn$
++    BEGIN
++      NEW.epoch := gen_random_uuid();
++      RETURN NEW;
++    END $fn$;
++    CREATE TRIGGER rotate BEFORE UPDATE ON coach_assignment
++      FOR EACH ROW EXECUTE FUNCTION coach_rotate();
++  END IF;
++END $$;
++
++CREATE TABLE IF NOT EXISTS coach_result (
++  session_id uuid REFERENCES coach_assignment ON DELETE CASCADE,
++  tenant uuid,
++  epoch uuid,
++  revision text,
++  release text,
++  ticket uuid NOT NULL,
++  lease timestamptz NOT NULL,
++  turn_id uuid REFERENCES training_session_messages(id) ON DELETE CASCADE,
++  skill text CHECK(skill IN ('reflect','clarify')),
++  CHECK((turn_id IS NULL) = (skill IS NULL)),
++  PRIMARY KEY(session_id,tenant,epoch,revision,release)
++);
++
++-- ---------------------------------------------------------------------------
++-- Migration 030: training message authors and scripted client turn metadata
++-- Applied before coach_current so the view serves trainee turns only.
++-- ---------------------------------------------------------------------------
++ALTER TABLE training_session_messages
++  ADD COLUMN IF NOT EXISTS author_role VARCHAR NOT NULL DEFAULT 'trainee'
++    CONSTRAINT training_session_messages_author_role_check
++    CHECK (author_role IN ('trainee', 'client')),
++  ADD COLUMN IF NOT EXISTS scenario_turn_index INTEGER,
++  ADD COLUMN IF NOT EXISTS reply_rule_id TEXT;
++
++UPDATE training_session_messages
++   SET author_role = 'trainee'
++ WHERE author_role IS NULL;
++
++ALTER TABLE training_session_messages
++  ALTER COLUMN author_role SET DEFAULT 'trainee';
++ALTER TABLE training_session_messages
++  ALTER COLUMN author_role SET NOT NULL;
++
++DO $$ BEGIN
++  IF NOT EXISTS (
++    SELECT 1
++      FROM pg_constraint
++     WHERE conrelid = 'training_session_messages'::regclass
++       AND conname = 'training_session_messages_author_role_check'
++  ) THEN
++    ALTER TABLE training_session_messages
++      ADD CONSTRAINT training_session_messages_author_role_check
++      CHECK (author_role IN ('trainee', 'client'));
++  END IF;
++END $$;
++
++CREATE INDEX IF NOT EXISTS idx_training_session_messages_session_author_created
++  ON training_session_messages (session_id, author_role, created_at, id);
++
++CREATE INDEX IF NOT EXISTS idx_training_session_messages_session_turn
++  ON training_session_messages (session_id, scenario_turn_index)
++  WHERE scenario_turn_index IS NOT NULL;
++
++-- coach_current (migration 030): only trainee turns are served to the coach
++-- route; client rows stay out of the bounded turn snapshot and revision hash.
++DO $$ BEGIN
++  IF to_regclass('coach_assignment') IS NOT NULL THEN
++    EXECUTE $view$
++      CREATE OR REPLACE VIEW coach_current AS
++       SELECT a.*, m.turns,
++              sha256(convert_to(m.turns::text,'UTF8'))::text AS revision
++         FROM coach_assignment a
++         JOIN sessions s ON s.id=a.session_id AND s.therapist_id=a.trainee
++         CROSS JOIN LATERAL (
++           SELECT jsonb_agg(jsonb_build_object('id',id,'text',content) ORDER BY created_at,id) turns
++             FROM (SELECT id,content,created_at FROM training_session_messages
++               WHERE session_id=s.id AND therapist_id=a.trainee AND author_role='trainee'
++               ORDER BY created_at,id LIMIT 32) bounded
++         ) m
++        WHERE NOT a.revoked AND a.expires>clock_timestamp() AND s.session_type='training'
++          AND s.context->>'synthetic'='true'
++          AND jsonb_array_length(m.turns) BETWEEN 1 AND 31
++    $view$;
++  END IF;
++END $$;
++
++-- ---------------------------------------------------------------------------
++-- Migration 031: persisted system and faculty feedback
++-- ---------------------------------------------------------------------------
++CREATE TABLE IF NOT EXISTS training_session_feedback (
++  id UUID PRIMARY KEY,
++  session_id UUID NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
++  author_role TEXT NOT NULL
++    CONSTRAINT training_session_feedback_author_role_check
++    CHECK (author_role IN ('system', 'faculty')),
++  author_user_id UUID,
++  transcript_revision_hash CHAR(64) NOT NULL,
++  rubric_version TEXT NOT NULL,
++  dimensions JSONB NOT NULL,
++  cited_turn_ids UUID[] NOT NULL,
++  comments TEXT,
++  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
++);
++
++CREATE UNIQUE INDEX IF NOT EXISTS idx_training_session_feedback_system_revision
++  ON training_session_feedback (session_id, transcript_revision_hash)
++  WHERE author_role = 'system';
++
++CREATE INDEX IF NOT EXISTS idx_training_session_feedback_session_created
++  ON training_session_feedback (session_id, created_at DESC);
++
++CREATE INDEX IF NOT EXISTS idx_training_session_feedback_author
++  ON training_session_feedback (author_user_id);
++
++DO $$ BEGIN
++  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pixelated_ehr_app') THEN
++    GRANT SELECT, INSERT ON training_session_feedback TO pixelated_ehr_app;
++  END IF;
++END $$;
++
++-- ---------------------------------------------------------------------------
++-- Migration 027: workspace scoping, severity, and append-only audit_logs
++-- Guarded by the 010/011 base tables it alters and backfills from.
++-- ---------------------------------------------------------------------------
++DO $guard$
++BEGIN
++  IF to_regclass('audit_logs') IS NOT NULL
++     AND to_regclass('workspaces') IS NOT NULL
++     AND to_regclass('users') IS NOT NULL
++     AND EXISTS (
++       SELECT 1
++         FROM pg_attribute
++        WHERE attrelid = 'users'::regclass
++          AND attname = 'workspace_id'
++          AND NOT attisdropped
++     )
++  THEN
++    ALTER TABLE audit_logs
++      ADD COLUMN IF NOT EXISTS workspace_id UUID REFERENCES workspaces(id);
++
++    IF NOT EXISTS (
++      SELECT 1
++        FROM pg_constraint
++       WHERE conrelid = 'audit_logs'::regclass
++         AND conname = 'audit_logs_workspace_id_fkey'
++    ) THEN
++      ALTER TABLE audit_logs
++        ADD CONSTRAINT audit_logs_workspace_id_fkey
++        FOREIGN KEY (workspace_id) REFERENCES workspaces(id);
++    END IF;
++
++    ALTER TABLE audit_logs
++      ADD COLUMN IF NOT EXISTS severity VARCHAR(16) NOT NULL DEFAULT 'LOW';
++
++    IF NOT EXISTS (
++      SELECT 1
++        FROM pg_constraint
++       WHERE conrelid = 'audit_logs'::regclass
++         AND conname = 'audit_logs_severity_check'
++    ) THEN
++      ALTER TABLE audit_logs
++        ADD CONSTRAINT audit_logs_severity_check
++        CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH'));
++    END IF;
++
++    UPDATE audit_logs AS a
++       SET workspace_id = u.workspace_id
++      FROM users AS u
++     WHERE a.workspace_id IS NULL
++       AND a.user_id IS NOT NULL
++       AND a.user_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
++       AND u.id = a.user_id::uuid;
++
++    CREATE INDEX IF NOT EXISTS idx_audit_logs_workspace_created_at
++      ON audit_logs (workspace_id, created_at DESC);
++    CREATE INDEX IF NOT EXISTS idx_audit_logs_action
++      ON audit_logs (action);
++    CREATE INDEX IF NOT EXISTS idx_audit_logs_user_id
++      ON audit_logs (user_id);
++    CREATE INDEX IF NOT EXISTS idx_audit_logs_resource
++      ON audit_logs (resource_type, resource_id);
++
++    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pixelated_ehr_app') THEN
++      REVOKE UPDATE, DELETE ON audit_logs FROM pixelated_ehr_app;
++    END IF;
++  END IF;
++END
++$guard$;
++
++-- ---------------------------------------------------------------------------
++-- Migration 028: patient-rights data export requests
++-- ---------------------------------------------------------------------------
++CREATE TABLE IF NOT EXISTS data_exports (
++  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
++  requested_by UUID NOT NULL,
++  subject_user_id UUID NOT NULL,
++  workspace_id UUID NOT NULL,
++  status VARCHAR(20) NOT NULL DEFAULT 'pending'
++    CONSTRAINT data_exports_status_check
++    CHECK (status IN ('pending', 'processing', 'completed', 'failed', 'cancelled', 'expired')),
++  format VARCHAR(10) NOT NULL DEFAULT 'json'
++    CONSTRAINT data_exports_format_check
++    CHECK (format IN ('json', 'csv')),
++  data_types TEXT[],
++  reason TEXT,
++  priority VARCHAR(20),
++  content TEXT,
++  content_type TEXT,
++  file_name TEXT,
++  file_sha256 CHAR(64),
++  file_size_bytes BIGINT,
++  error_code TEXT,
++  download_token_hash CHAR(64),
++  download_token_expires_at TIMESTAMPTZ,
++  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++  completed_at TIMESTAMPTZ
+ );
+-CREATE VIEW coach_current AS
+- SELECT a.*, m.turns, sha256(convert_to(m.turns::text,'UTF8'))::text AS revision
+- FROM coach_assignment a JOIN sessions s ON s.id=a.session_id AND s.therapist_id=a.trainee
+- CROSS JOIN LATERAL (
+-   SELECT jsonb_agg(jsonb_build_object('id',id,'text',content) ORDER BY created_at,id) turns
+-   FROM (SELECT id,content,created_at FROM training_session_messages
+-     WHERE session_id=s.id AND therapist_id=a.trainee ORDER BY created_at,id LIMIT 32) bounded
+- ) m WHERE NOT a.revoked AND a.expires>clock_timestamp() AND s.session_type='training'
+- AND s.context->>'synthetic'='true' AND jsonb_array_length(m.turns) BETWEEN 1 AND 31;
++
++CREATE INDEX IF NOT EXISTS idx_data_exports_requested_by
++  ON data_exports (requested_by);
++CREATE INDEX IF NOT EXISTS idx_data_exports_subject_user_id
++  ON data_exports (subject_user_id);
++CREATE INDEX IF NOT EXISTS idx_data_exports_workspace_created_at
++  ON data_exports (workspace_id, created_at DESC);
++CREATE INDEX IF NOT EXISTS idx_data_exports_download_token_expires_at
++  ON data_exports (download_token_expires_at);
++
++DO $$ BEGIN
++  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pixelated_ehr_app') THEN
++    GRANT SELECT, INSERT, UPDATE, DELETE ON data_exports TO pixelated_ehr_app;
++  END IF;
++END $$;
++
++-- ---------------------------------------------------------------------------
++-- Migration 029: training journey session scoping and attempt chains
++-- Guarded so the minimal coach rehearsal schema keeps its 4-column sessions
++-- table (positional inserts in the route SQL test depend on that shape).
++-- ---------------------------------------------------------------------------
++DO $guard$
++DECLARE
++  existing record;
++BEGIN
++  IF to_regclass('workspaces') IS NULL
++     OR to_regclass('users') IS NULL
++     OR NOT EXISTS (
++       SELECT 1
++         FROM pg_attribute
++        WHERE attrelid = 'users'::regclass
++          AND attname = 'workspace_id'
++          AND NOT attisdropped
++     )
++  THEN
++    RETURN;
++  END IF;
++
++  ALTER TABLE sessions
++    ADD COLUMN IF NOT EXISTS workspace_id UUID REFERENCES workspaces(id),
++    ADD COLUMN IF NOT EXISTS scenario_id TEXT,
++    ADD COLUMN IF NOT EXISTS scenario_version TEXT,
++    ADD COLUMN IF NOT EXISTS attempt_number INTEGER NOT NULL DEFAULT 1,
++    ADD COLUMN IF NOT EXISTS parent_session_id UUID REFERENCES sessions(id);
++
++  IF NOT EXISTS (
++    SELECT 1
++      FROM pg_constraint
++     WHERE conrelid = 'sessions'::regclass
++       AND conname = 'sessions_workspace_id_fkey'
++  ) THEN
++    ALTER TABLE sessions
++      ADD CONSTRAINT sessions_workspace_id_fkey
++      FOREIGN KEY (workspace_id) REFERENCES workspaces(id);
++  END IF;
++
++  IF NOT EXISTS (
++    SELECT 1
++      FROM pg_constraint
++     WHERE conrelid = 'sessions'::regclass
++       AND conname = 'sessions_parent_session_id_fkey'
++  ) THEN
++    ALTER TABLE sessions
++      ADD CONSTRAINT sessions_parent_session_id_fkey
++      FOREIGN KEY (parent_session_id) REFERENCES sessions(id);
++  END IF;
++
++  UPDATE sessions
++     SET attempt_number = 1
++   WHERE attempt_number IS NULL;
++
++  ALTER TABLE sessions
++    ALTER COLUMN attempt_number SET DEFAULT 1;
++  ALTER TABLE sessions
++    ALTER COLUMN attempt_number SET NOT NULL;
++
++  IF NOT EXISTS (
++    SELECT 1
++      FROM pg_constraint
++     WHERE conrelid = 'sessions'::regclass
++       AND conname = 'sessions_attempt_number_check'
++  ) THEN
++    ALTER TABLE sessions
++      ADD CONSTRAINT sessions_attempt_number_check
++      CHECK (attempt_number >= 1);
++  END IF;
++
++  UPDATE sessions AS s
++     SET workspace_id = u.workspace_id
++    FROM users AS u
++   WHERE s.workspace_id IS NULL
++     AND u.id = s.therapist_id;
++
++  IF EXISTS (SELECT 1 FROM sessions WHERE workspace_id IS NULL) THEN
++    RAISE EXCEPTION
++      'sessions.workspace_id could not be backfilled from users.workspace_id';
++  END IF;
++
++  ALTER TABLE sessions
++    ALTER COLUMN workspace_id SET NOT NULL;
++
++  CREATE INDEX IF NOT EXISTS idx_sessions_workspace_id
++    ON sessions (workspace_id);
++  CREATE INDEX IF NOT EXISTS idx_sessions_therapist_id
++    ON sessions (therapist_id);
++  CREATE INDEX IF NOT EXISTS idx_sessions_scenario_id
++    ON sessions (scenario_id);
++
++  SELECT i.indrelid,
++         i.indisunique,
++         pg_get_expr(i.indpred, i.indrelid) AS predicate
++    INTO existing
++    FROM pg_class c
++    JOIN pg_namespace n ON n.oid = c.relnamespace
++    JOIN pg_index i ON i.indexrelid = c.oid
++   WHERE n.nspname = current_schema()
++     AND c.relname = 'idx_sessions_parent_session_id'
++   LIMIT 1;
++
++  IF FOUND AND (
++    existing.indrelid <> 'sessions'::regclass
++    OR NOT existing.indisunique
++    OR existing.predicate IS DISTINCT FROM '(parent_session_id IS NOT NULL)'
++  ) THEN
++    DROP INDEX IF EXISTS idx_sessions_parent_session_id;
++  END IF;
++
++  CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_parent_session_id
++    ON sessions (parent_session_id)
++    WHERE parent_session_id IS NOT NULL;
++
++  UPDATE sessions
++     SET context = jsonb_set(context, '{synthetic}', 'true'::jsonb, false)
++   WHERE context IS NOT NULL
++     AND jsonb_typeof(context) = 'object'
++     AND context ? 'synthetic'
++     AND jsonb_typeof(context->'synthetic') <> 'boolean'
++     AND lower(btrim(context->>'synthetic')) = 'true';
++
++  CREATE OR REPLACE FUNCTION normalize_sessions_synthetic()
++  RETURNS TRIGGER
++  LANGUAGE plpgsql
++  AS $fn$
++  BEGIN
++    IF NEW.context IS NOT NULL
++       AND jsonb_typeof(NEW.context) = 'object'
++       AND NEW.context ? 'synthetic'
++       AND jsonb_typeof(NEW.context->'synthetic') = 'string'
++    THEN
++      IF lower(btrim(NEW.context->>'synthetic')) = 'true' THEN
++        NEW.context := jsonb_set(NEW.context, '{synthetic}', 'true'::jsonb, false);
++      ELSIF lower(btrim(NEW.context->>'synthetic')) = 'false' THEN
++        NEW.context := jsonb_set(NEW.context, '{synthetic}', 'false'::jsonb, false);
++      END IF;
++    END IF;
++    RETURN NEW;
++  END;
++  $fn$;
++
++  DROP TRIGGER IF EXISTS normalize_sessions_synthetic ON sessions;
++  CREATE TRIGGER normalize_sessions_synthetic
++    BEFORE INSERT OR UPDATE ON sessions
++    FOR EACH ROW
++    EXECUTE FUNCTION normalize_sessions_synthetic();
++
++  CREATE OR REPLACE FUNCTION enforce_sessions_attempt_chain()
++  RETURNS TRIGGER
++  LANGUAGE plpgsql
++  AS $fn$
++  DECLARE
++    parent_session sessions%ROWTYPE;
++    root_session sessions%ROWTYPE;
++  BEGIN
++    IF TG_OP = 'UPDATE'
++       AND EXISTS (SELECT 1 FROM sessions WHERE parent_session_id = NEW.id)
++       AND (
++         OLD.therapist_id IS DISTINCT FROM NEW.therapist_id
++         OR OLD.workspace_id IS DISTINCT FROM NEW.workspace_id
++         OR OLD.scenario_id IS DISTINCT FROM NEW.scenario_id
++         OR OLD.scenario_version IS DISTINCT FROM NEW.scenario_version
++         OR OLD.attempt_number IS DISTINCT FROM NEW.attempt_number
++         OR OLD.parent_session_id IS DISTINCT FROM NEW.parent_session_id
++       )
++    THEN
++      RAISE EXCEPTION
++        'cannot change attempt chain fields for session % with child attempts',
++        NEW.id
++        USING ERRCODE = '23514';
++    END IF;
++
++    IF NEW.attempt_number IS NULL OR NEW.attempt_number < 1 THEN
++      RAISE EXCEPTION 'attempt_number must be at least 1'
++        USING ERRCODE = '23514';
++    END IF;
++
++    IF NEW.parent_session_id IS NULL THEN
++      IF NEW.attempt_number <> 1 THEN
++        RAISE EXCEPTION 'root session % must have attempt_number 1', NEW.id
++          USING ERRCODE = '23514';
++      END IF;
++      RETURN NEW;
++    END IF;
++
++    IF NEW.parent_session_id = NEW.id THEN
++      RAISE EXCEPTION 'session % cannot be its own parent', NEW.id
++        USING ERRCODE = '23514';
++    END IF;
++
++    SELECT * INTO parent_session
++      FROM sessions
++     WHERE id = NEW.parent_session_id;
++    IF NOT FOUND THEN
++      RAISE EXCEPTION 'parent session % does not exist', NEW.parent_session_id
++        USING ERRCODE = '23503';
++    END IF;
++
++    IF NEW.attempt_number <> parent_session.attempt_number + 1 THEN
++      RAISE EXCEPTION
++        'attempt_number % must equal parent attempt_number % + 1',
++        NEW.attempt_number, parent_session.attempt_number
++        USING ERRCODE = '23514';
++    END IF;
++
++    IF EXISTS (
++      WITH RECURSIVE ancestors AS (
++        SELECT s.id, s.parent_session_id, 0 AS depth
++          FROM sessions s
++         WHERE s.id = NEW.parent_session_id
++        UNION ALL
++        SELECT s.id, s.parent_session_id, a.depth + 1
++          FROM sessions s
++          JOIN ancestors a ON s.id = a.parent_session_id
++         WHERE a.depth < 1000
++      )
++      SELECT 1 FROM ancestors WHERE id = NEW.id
++    ) THEN
++      RAISE EXCEPTION 'attempt chain for session % contains a cycle', NEW.id
++        USING ERRCODE = '23514';
++    END IF;
++
++    WITH RECURSIVE ancestors AS (
++      SELECT p.id, p.parent_session_id, 0 AS depth
++        FROM sessions p
++       WHERE p.id = NEW.parent_session_id
++      UNION ALL
++      SELECT p.id, p.parent_session_id, a.depth + 1
++        FROM sessions p
++        JOIN ancestors a ON p.id = a.parent_session_id
++       WHERE a.depth < 1000
++    )
++    SELECT s.* INTO root_session
++      FROM sessions s
++      JOIN ancestors a ON a.id = s.id
++     ORDER BY a.depth DESC
++     LIMIT 1;
++
++    IF NOT FOUND THEN
++      RAISE EXCEPTION 'root session for % could not be resolved', NEW.id
++        USING ERRCODE = '23514';
++    END IF;
++
++    IF root_session.therapist_id IS DISTINCT FROM NEW.therapist_id THEN
++      RAISE EXCEPTION 'attempt % must keep root trainee %', NEW.id,
++        root_session.therapist_id
++        USING ERRCODE = '23514';
++    END IF;
++
++    IF root_session.workspace_id IS DISTINCT FROM NEW.workspace_id THEN
++      RAISE EXCEPTION 'attempt % must keep root workspace %', NEW.id,
++        root_session.workspace_id
++        USING ERRCODE = '23514';
++    END IF;
++
++    IF root_session.scenario_id IS DISTINCT FROM NEW.scenario_id THEN
++      RAISE EXCEPTION 'attempt % must keep root scenario %', NEW.id,
++        root_session.scenario_id
++        USING ERRCODE = '23514';
++    END IF;
++
++    IF root_session.scenario_version IS DISTINCT FROM NEW.scenario_version THEN
++      RAISE EXCEPTION 'attempt % must keep root scenario version %', NEW.id,
++        root_session.scenario_version
++        USING ERRCODE = '23514';
++    END IF;
++
++    RETURN NEW;
++  END;
++  $fn$;
++
++  DROP TRIGGER IF EXISTS enforce_sessions_attempt_chain ON sessions;
++  CREATE TRIGGER enforce_sessions_attempt_chain
++    BEFORE INSERT OR UPDATE ON sessions
++    FOR EACH ROW
++    EXECUTE FUNCTION enforce_sessions_attempt_chain();
++END
++$guard$;
++
++-- ---------------------------------------------------------------------------
++-- Migration 032: persisted journey events and synthetic cohort metrics
++-- Guarded by sessions.workspace_id, which migration 029 adds.
++-- ---------------------------------------------------------------------------
++DO $guard$
++BEGIN
++  IF to_regclass('sessions') IS NULL
++     OR NOT EXISTS (
++       SELECT 1
++         FROM pg_attribute
++        WHERE attrelid = 'sessions'::regclass
++          AND attname = 'workspace_id'
++          AND NOT attisdropped
++     )
++     OR to_regclass('training_session_feedback') IS NULL
++  THEN
++    RETURN;
++  END IF;
++
++  CREATE UNIQUE INDEX IF NOT EXISTS idx_training_journey_sessions_id_workspace
++    ON sessions (id, workspace_id);
++
++  CREATE TABLE IF NOT EXISTS training_journey_events (
++    id UUID PRIMARY KEY,
++    session_id UUID NOT NULL,
++    workspace_id UUID NOT NULL,
++    event_type TEXT NOT NULL,
++    actor_user_id UUID NOT NULL,
++    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
++    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    CONSTRAINT training_journey_events_session_workspace_fkey
++      FOREIGN KEY (session_id, workspace_id)
++      REFERENCES sessions (id, workspace_id) ON DELETE CASCADE,
++    CONSTRAINT training_journey_events_metadata_check CHECK (
++      jsonb_typeof(metadata) = 'object'
++      AND metadata - ARRAY[
++        'sessionId', 'parentSessionId', 'rootSessionId',
++        'scenarioId', 'scenarioVersion', 'attemptNumber',
++        'messageId', 'replyToMessageId', 'authorRole',
++        'scenarioTurnIndex', 'replyRuleId', 'feedbackId', 'rubricVersion'
++      ] = '{}'::jsonb
++      AND NOT jsonb_path_exists(
++        metadata,
++        'strict $.* ? (@.type() == "object" || @.type() == "array" ||
++          (@.type() == "string" && !(@ like_regex "^[A-Za-z0-9_.+-]{1,120}$")))'
++      )
++    )
++  );
++
++  CREATE INDEX IF NOT EXISTS idx_training_journey_events_workspace_created
++    ON training_journey_events (workspace_id, created_at);
++  CREATE INDEX IF NOT EXISTS idx_training_journey_events_workspace_type_created
++    ON training_journey_events (workspace_id, event_type, created_at);
++  CREATE INDEX IF NOT EXISTS idx_training_journey_events_session_created
++    ON training_journey_events (session_id, created_at);
++
++  CREATE OR REPLACE VIEW training_cohort_session_facts AS
++  SELECT
++    s.workspace_id,
++    s.id AS session_id,
++    (TO_TIMESTAMP(EXTRACT(EPOCH FROM s.created_at)) AT TIME ZONE 'UTC')::date AS cohort_day,
++    s.attempt_number,
++    s.parent_session_id IS NOT NULL AS is_retry,
++    s.state IS NOT DISTINCT FROM 'completed' AS is_completed,
++    m.message_count,
++    m.trainee_message_count,
++    m.client_message_count,
++    f.feedback_count,
++    f.system_feedback_count,
++    f.faculty_feedback_count
++  FROM sessions AS s
++  CROSS JOIN LATERAL (
++    SELECT
++      COUNT(*) AS message_count,
++      COUNT(*) FILTER (WHERE author_role = 'trainee') AS trainee_message_count,
++      COUNT(*) FILTER (WHERE author_role = 'client') AS client_message_count
++    FROM training_session_messages
++    WHERE session_id = s.id
++  ) AS m
++  CROSS JOIN LATERAL (
++    SELECT
++      COUNT(*) AS feedback_count,
++      COUNT(*) FILTER (WHERE author_role = 'system') AS system_feedback_count,
++      COUNT(*) FILTER (WHERE author_role = 'faculty') AS faculty_feedback_count
++    FROM training_session_feedback
++    WHERE session_id = s.id
++  ) AS f
++  WHERE s.session_type = 'training' AND s.context @> '{"synthetic": true}'::jsonb;
++
++  CREATE OR REPLACE VIEW training_cohort_daily AS
++  SELECT
++    workspace_id,
++    cohort_day,
++    COUNT(*) AS session_count,
++    COUNT(*) FILTER (WHERE is_retry) AS retry_count,
++    COUNT(*) FILTER (WHERE is_completed) AS completed_session_count,
++    SUM(message_count)::bigint AS message_count,
++    SUM(trainee_message_count)::bigint AS trainee_message_count,
++    SUM(client_message_count)::bigint AS client_message_count,
++    SUM(feedback_count)::bigint AS feedback_count,
++    SUM(system_feedback_count)::bigint AS system_feedback_count,
++    SUM(faculty_feedback_count)::bigint AS faculty_feedback_count
++  FROM training_cohort_session_facts
++  GROUP BY workspace_id, cohort_day;
++
++  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pixelated_ehr_app') THEN
++    REVOKE UPDATE, DELETE ON training_journey_events FROM pixelated_ehr_app;
++    REVOKE INSERT, UPDATE, DELETE
++      ON training_cohort_session_facts, training_cohort_daily FROM pixelated_ehr_app;
++    GRANT SELECT, INSERT ON training_journey_events TO pixelated_ehr_app;
++    GRANT SELECT ON training_cohort_session_facts, training_cohort_daily TO pixelated_ehr_app;
++  END IF;
++END
++$guard$;
++
++-- Wire the training deletion ledger (migration 025) if present.
+ DO $$ BEGIN
+- IF to_regprocedure('public.wire_training_deletion_scope()') IS NOT NULL THEN
+-   PERFORM public.wire_training_deletion_scope();
+- END IF;
++  IF to_regprocedure('public.wire_training_deletion_scope()') IS NOT NULL THEN
++    PERFORM public.wire_training_deletion_scope();
++  END IF;
+ END $$;
++
+ COMMIT;

@@ -1,0 +1,19 @@
+== parent gitlink diff for docs ==
+diff --git a/docs b/docs
+index 57a140276..0ea538968 160000
+--- a/docs
++++ b/docs
+@@ -1 +1 @@
+-Subproject commit 57a1402765eec5d13220ce3dbdb3bd6b1193401e
++Subproject commit 0ea538968bdd823bb9109fa338fcc2081b801b82
+
+== git submodule status docs foresight ai ==
+ 56f99788fe4c31841248cca6c07cf47984c7317a ai (v1.0.0-423-g56f99788)
++0ea538968bdd823bb9109fa338fcc2081b801b82 docs (heads/docs/pilot-truth)
+ 9c8f6ad9804ec528145e868f47c45961417cd3b2 foresight (v0.3.0-174-g9c8f6ad)
+
+== docs submodule state ==
+## docs/pilot-truth
+0ea5389 docs(pilot-truth): mirror migrations 026-032 in rehearsal schema
+4e4900e docs(pilot-truth): reconcile production-ready status and scenarios
+57a1402 Merge commit '147387df' into docs/training-construction-release-registry

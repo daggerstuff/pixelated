@@ -1,0 +1,10 @@
+branch=feat/pilot-truth
+reconciled_on=cc3a2024c81c98712aea943e07edd917f43caa49
+e2e_proof_code=24803ffcdc29a97a3c50fd300163a41c2dae0dac
+l05_reconcile_script=50992dc53dc992e182343eab45cca026531e0537
+docs_submodule_base=57a1402765eec5d13220ce3dbdb3bd6b1193401e
+docs_submodule_branch=docs/pilot-truth
+docs_submodule_head=0ea538968bdd823bb9109fa338fcc2081b801b82
+disposable_db=pilot_truth_docs_1798591713_392966
+minimal_schema_db=pilot_truth_min_1798592239_401974
+note=All commands ran locally; nothing pushed or deployed; no model calls; synthetic data only.
