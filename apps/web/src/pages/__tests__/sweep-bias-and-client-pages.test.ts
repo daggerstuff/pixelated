@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import TemporalAnalysisViewModule from '@/components/client/TemporalAnalysisView.astro'
 import BiasDetectionOverviewModule from '@/components/dashboard/BiasDetectionOverview.astro'
@@ -14,6 +14,12 @@ import type {
   ClientTemporalSession,
 } from '@/lib/client/temporal-analysis'
 import type { BiasDetectionSummary } from '@/lib/dashboard/bias-detection'
+import TrainingSessionModule from '@/pages/training-session.astro'
+
+const { resolvePageSession } = vi.hoisted(() => ({
+  resolvePageSession: vi.fn(),
+}))
+vi.mock('@/lib/auth/session', () => ({ resolvePageSession }))
 
 type RenderableComponent = Parameters<
   Awaited<ReturnType<typeof AstroContainer.create>>['renderToString']
@@ -204,16 +210,43 @@ describe('bias-detection dashboard page', () => {
 })
 
 describe('legacy training-session page', () => {
-  it('redirects anonymous visitors and returns a gated 410 state for authenticated users', () => {
-    expect(trainingSessionSource).toContain('resolvePageSession')
-    expect(trainingSessionSource).toContain('providerUnavailableResponse')
-    expect(trainingSessionSource).toMatch(
-      /Astro\.redirect\([^)]*\/login\?redirect=\/training-session/,
+  it.each([
+    { session: null, target: '/login' },
+    { session: { user: { id: 'trainee' } }, target: '/training' },
+  ])(
+    'redirects to $target with a private 302 response',
+    async ({ session, target }) => {
+      resolvePageSession.mockResolvedValueOnce({
+        session,
+        providerUnavailable: false,
+      })
+      const container = await AstroContainer.create()
+      const response = await container.renderToResponse(
+        TrainingSessionModule as RenderableComponent,
+        { request: new Request('http://localhost/training-session') },
+      )
+      expect(response.status).toBe(302)
+      expect(response.headers.get('Location')).toBe(target)
+      expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+    },
+  )
+
+  it('keeps the provider outage response retryable', async () => {
+    resolvePageSession.mockResolvedValueOnce({
+      session: null,
+      providerUnavailable: true,
+    })
+    const container = await AstroContainer.create()
+    const response = await container.renderToResponse(
+      TrainingSessionModule as RenderableComponent,
+      { request: new Request('http://localhost/training-session') },
     )
-    expect(trainingSessionSource).toContain('Astro.response.status = 410')
-    expect(trainingSessionSource).toContain(
-      'legacy-training-session-unavailable',
-    )
+    expect(response.status).toBe(503)
+    expect(response.headers.get('Retry-After')).toBe('30')
+  })
+
+  it('has no legacy page content', () => {
+    expect(trainingSessionSource).not.toContain('410')
     expect(trainingSessionSource).not.toContain('TrainingSessionComponent')
     expect(trainingSessionSource).not.toContain('demo-therapist')
     expect(trainingSessionSource).not.toContain('mock-client-response')

@@ -13,14 +13,17 @@ if (!dir) throw new Error('Pass a running synthetic fixture directory')
 const read = (name) => readFileSync(`${dir}/${name}`, 'utf8').trim()
 const db = read('db')
 if (!/^coach_browser_\d+$/.test(db)) throw new Error('Disposable database required')
+const dbSocket = process.env['COACH_BROWSER_DB_SOCKET'] ?? '/var/run/postgresql'
+const dbPort = process.env['COACH_BROWSER_DB_PORT'] ?? '5432'
 const user = execFileSync('id', ['-un'], { encoding: 'utf8' }).trim()
-const sql = (statement) => execFileSync('psql', ['-XAt', '-h', '/var/run/postgresql', '-U', user, '-d', db, '-v', 'ON_ERROR_STOP=1', '-c', statement], { encoding: 'utf8' }).trim()
+const sql = (statement) => execFileSync('psql', ['-XAt', '-h', dbSocket, '-p', dbPort, '-U', user, '-d', db, '-v', 'ON_ERROR_STOP=1', '-c', statement], { encoding: 'utf8' }).trim()
 expect(sql('SELECT count(*) FROM coach_result')).toBe('0')
 expect(sql('SELECT count(*) FROM training_session_messages')).toBe('0')
 const session = sql('SELECT session_id FROM coach_assignment')
 expect(session).toMatch(/^[a-f0-9-]{36}$/)
 const host = '127.0.0.1'
 const port = 18735
+const identityPort = process.env['FIXTURE_IDENTITY_PORT'] ?? '18734'
 const origin = `http://${host}:${port}`
 const listening = () => new Promise((resolve) => {
   const socket = net.connect(port, host)
@@ -98,7 +101,7 @@ const preload = `data:text/javascript,${encodeURIComponent(`console.log('${contr
 const start = performance.now()
 const app = spawn(process.execPath, [...(telemetry ? ['--import', preload] : []), 'node_modules/astro/bin/astro.mjs', 'dev', '--silent', '--host', host, '--port', String(port)], {
   stdio: telemetry ? ['ignore', 'pipe', 'pipe'] : 'ignore', detached: true,
-  env: { ...process.env, ...(dsn ? { PUBLIC_SENTRY_DSN: dsn, SENTRY_DSN: dsn, PUBLIC_SENTRY_TRACES_SAMPLE_RATE: '1', PUBLIC_SENTRY_ALLOW_LOCALHOST: sdkProbe ? '1' : '0', PUBLIC_COACH_REPLAY_PROBE: replayProbe ? '1' : '0' } : {}), DATABASE_URL: '', DB_HOST: '/var/run/postgresql', DB_PORT: '5432', DB_NAME: db, DB_USER: user, DB_PASSWORD: '', DB_SSL_MODE: 'disable', AUTH0_DOMAIN: `${host}:18734`, AUTH0_AUDIENCE: 'coach-rehearsal', NODE_EXTRA_CA_CERTS: `${dir}/cert`, E2E_TEST_AUTH: '0', COACH_RELEASE: '0'.repeat(64), COACH_LOCAL_KEY: read('bearer') },
+  env: { ...process.env, ...(dsn ? { PUBLIC_SENTRY_DSN: dsn, SENTRY_DSN: dsn, PUBLIC_SENTRY_TRACES_SAMPLE_RATE: '1', PUBLIC_SENTRY_ALLOW_LOCALHOST: sdkProbe ? '1' : '0', PUBLIC_COACH_REPLAY_PROBE: replayProbe ? '1' : '0' } : {}), DATABASE_URL: '', DB_HOST: dbSocket, DB_PORT: dbPort, DB_NAME: db, DB_USER: user, DB_PASSWORD: '', DB_SSL_MODE: 'disable', AUTH0_DOMAIN: `${host}:${identityPort}`, AUTH0_AUDIENCE: 'coach-rehearsal', NODE_EXTRA_CA_CERTS: `${dir}/cert`, E2E_TEST_AUTH: '0', COACH_RELEASE: '0'.repeat(64), COACH_LOCAL_KEY: read('bearer') },
 })
 app.stdout?.on('data', (chunk) => capture('astro-stdout', String(chunk)))
 app.stderr?.on('data', (chunk) => capture('astro-stderr', String(chunk)))
@@ -115,7 +118,19 @@ try {
   } else {
     browser = await chromium.launch({ timeout: 30000 })
     const context = await browser.newContext()
+    const legacyPath = `${origin}/training-session`
+    const anonymous = await context.request.get(legacyPath, { maxRedirects: 0 })
+    expect(anonymous.status()).toBe(302)
+    expect(anonymous.headers()['location']).toBe('/login')
     await context.addCookies([{ name: 'auth_token', value: JSON.parse(read('tokens'))[0], url: origin }])
+    const authenticated = await context.request.get(legacyPath, { maxRedirects: 0 })
+    expect(authenticated.status()).toBe(302)
+    expect(authenticated.headers()['location']).toBe('/training')
+    for (const method of ['GET', 'POST']) {
+      const retired = await context.request.fetch(`${origin}/api/test-bias`, { method })
+      expect(retired.status()).toBe(404)
+    }
+    console.log('Legacy training redirects and retired bias endpoint passed')
     const page = await context.newPage()
     if (telemetry) {
       page.on('console', (msg) => capture('browser-console', msg.text()))
@@ -191,7 +206,7 @@ try {
     await load.click()
     await expect(status).toHaveText('No feedback available for this session.', { timeout: 20000 })
     const tokens = JSON.parse(read('tokens'))
-    for (const [index, getStatus] of [[1, 200], [2, 404]]) {
+    for (const [index, getStatus] of [[1, 200], [3, 404]]) {
       const viewer = await browser.newContext()
       try {
         await viewer.addCookies([{ name: 'auth_token', value: tokens[index], url: origin }])

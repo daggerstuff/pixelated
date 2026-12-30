@@ -13,7 +13,7 @@
  *      empty-workspace honest-zero response.
  *   3. Patient-rights export metadata counts vs stored data_exports content
  *      counts, payload section lengths, and source-table counts.
- *   4. The 56-surface mock inventory sweep
+ *   4. The mock-surface inventory sweep
  *      (scripts/testing/sweep-mock-surfaces.mjs): every surface classified as
  *      real, gated, removed, or honest-empty, with no fabricated 200.
  *
@@ -189,7 +189,7 @@ function printUsage() {
       '  --client-id <uuid>           Client id for the inventory sweep (default ...a6)',
       '  --pinned-commit <sha>        Commit recorded in the output (default git HEAD)',
       '  --prepare                    Drive the W2 journey and request the W3 export, then exit',
-      '  --skip-sweep                 Skip the 56-surface inventory sweep',
+      '  --skip-sweep                 Skip the inventory sweep',
       '  --help, -h                   Show this help',
     ].join('\n'),
   )
@@ -1124,7 +1124,7 @@ async function reconcileExport(ctx) {
 }
 
 function runInventorySweep(ctx) {
-  console.log('\n== Inventory sweep (56 surfaces) ==')
+  console.log('\n== Inventory sweep (57 surfaces) ==')
   const { options, check } = ctx
   if (options.skipSweep) {
     check(false, 'sweep.skipped', '--skip-sweep was passed')
@@ -1164,14 +1164,14 @@ function runInventorySweep(ctx) {
     .split('\n')
     .filter((line) => /^\[\d+\] (PASS|FAIL) /.test(line))
   check(
-    lines.length === 56,
+    lines.length === 57,
     'sweep.surface-count',
     `${lines.length} classified lines`,
   )
   const failLines = lines.filter((line) => /^\[\d+\] FAIL /.test(line))
   const passLines = lines.filter((line) => /^\[\d+\] PASS /.test(line))
   check(
-    failLines.length === 0 && passLines.length === 56,
+    failLines.length === 0 && passLines.length === 57,
     'sweep.all-pass',
     `PASS=${passLines.length} FAIL=${failLines.length}`,
   )

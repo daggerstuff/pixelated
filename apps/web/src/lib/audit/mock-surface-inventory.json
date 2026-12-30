@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "inventory": "pilot-truth mock-surface inventory (56 surfaces)",
+  "inventory": "pilot-truth mock-surface inventory (57 surfaces)",
   "source": "library/mock-inventory.md (from /tmp/pilot-truth-research/surfaces-compact.json)",
   "allowedDispositions": [
     "real",
@@ -903,18 +903,23 @@
       "path": "apps/web/src/pages/training-session.astro",
       "auth": "public",
       "risk": "medium",
-      "treatment": "auth+gate-410",
-      "disposition": "gated",
-      "state": "auth-gated-410-page",
-      "honestMarkers": [
-        "legacy-training-session-unavailable"
-      ],
-      "note": "no auth; demo-therapist fallback; legacy",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "session-aware-redirect",
+      "note": "Redirects to the current training workspace or sign-in",
       "probes": [
         {
           "method": "GET",
           "path": "/training-session",
-          "auth": "required"
+          "auth": "required",
+          "expectedStatus": 302,
+          "expectedLocation": "/training"
+        },
+        {
+          "method": "GET",
+          "path": "/training-session",
+          "expectedStatus": 302,
+          "expectedLocation": "/login"
         }
       ]
     },
@@ -1602,6 +1607,30 @@
           "method": "GET",
           "path": "/admin/performance-dashboard",
           "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 57,
+      "kind": "api",
+      "route": "/api/test-bias",
+      "path": "apps/web/src/pages/api/test-bias.ts",
+      "auth": "public",
+      "risk": "low",
+      "treatment": "remove",
+      "disposition": "removed",
+      "state": "removed-route",
+      "note": "Deleted the deprecated unused bias test endpoint",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/test-bias",
+          "expectedStatus": 404
+        },
+        {
+          "method": "POST",
+          "path": "/api/test-bias",
+          "expectedStatus": 404
         }
       ]
     }

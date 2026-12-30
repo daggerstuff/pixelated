@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Live validation sweep for the 56-surface mock inventory.
+ * Live validation sweep for the mock-surface inventory.
  *
  * Reads `apps/web/src/lib/audit/mock-surface-inventory.json`, probes every
  * registered route on a running Astro server, and classifies each response as
@@ -183,6 +183,11 @@ async function probeSurface(surface, options) {
   return results
 }
 
+function matchesProbe(probe, result) {
+  return result.status === probe.expectedStatus &&
+    (probe.expectedLocation === undefined || result.location === probe.expectedLocation)
+}
+
 function classifySurface(surface, results) {
   if (results.some((result) => result.fabricated)) return 'fabricated'
   if (results.some((result) => result.status === 0)) return 'unreachable'
@@ -204,6 +209,9 @@ function classifySurface(surface, results) {
     return surface.disposition === 'gated' ? 'gated' : 'real'
   }
   if (surface.disposition === 'real') {
+    if (surface.probes.every((probe, index) => matchesProbe(probe, results[index]))) {
+      return 'real'
+    }
     const legitError = [400, 401, 403, 409, 422, 503]
     if (
       results.every(
@@ -245,6 +253,9 @@ function authRefusal(result) {
 function surfacePasses(surface, results) {
   if (results.some((result) => result.fabricated)) return false
   if (results.some((result) => result.status === 0)) return false
+  if (surface.probes.some((probe, index) =>
+    probe.expectedStatus !== undefined && !matchesProbe(probe, results[index]),
+  )) return false
   if (classifySurface(surface, results) !== surface.disposition) return false
   const needsAuth = requiresAuth(surface)
 
@@ -285,7 +296,8 @@ function surfacePasses(surface, results) {
         return false
       })
     case 'real':
-      return results.every((result) => {
+      return results.every((result, index) => {
+        if (surface.probes[index].expectedStatus !== undefined) return true
         if (authRefusal(result)) return needsAuth
         if ([400, 409, 422, 503].includes(result.status)) return true
         if ([404, 405].includes(result.status)) {

@@ -2,8 +2,10 @@
 set -euo pipefail
 umask 077
 unset PGHOST PGPORT PGUSER PGSERVICE PGOPTIONS PGPASSWORD
-socket=/var/run/postgresql
-port=5432
+export COACH_BROWSER_DB_SOCKET="${COACH_BROWSER_DB_SOCKET:-/var/run/postgresql}"
+export COACH_BROWSER_DB_PORT="${COACH_BROWSER_DB_PORT:-5432}"
+socket=$COACH_BROWSER_DB_SOCKET
+port=$COACH_BROWSER_DB_PORT
 owner=$(id -un)
 dir=$(mktemp -d)
 db=coach_browser_$(od -An -N6 -tu8 /dev/urandom | tr -d ' ')
@@ -33,7 +35,7 @@ psql -Xq -h "$socket" -p "$port" -d "$db" -v ON_ERROR_STOP=1 \
   -f docs/production-ready/rehearsal.sql -f - <<'SQL'
 INSERT INTO users(email,password_hash,role,is_active,workspace_id)
 SELECT role || '@example.invalid','not-used','therapist',true,w.id
-FROM unnest(ARRAY['trainee','faculty','unrelated']) role
+FROM unnest(ARRAY['trainee','faculty','trainee-role']) role
 CROSS JOIN workspaces w WHERE w.slug='personal';
 INSERT INTO auth_accounts(id,user_id,provider_id,provider)
 SELECT sub,id,sub,'auth0' FROM (SELECT id,'auth0|fixture-' || split_part(email,'@',1) AS sub FROM users WHERE email LIKE '%@example.invalid') u;
@@ -47,14 +49,16 @@ FROM sessions s CROSS JOIN users u WHERE u.email='faculty@example.invalid' AND s
 SQL
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
   -addext 'subjectAltName=IP:127.0.0.1' -keyout "$dir/key" -out "$dir/cert" 2>"$dir/openssl.log" || { cat "$dir/openssl.log" >&2; exit 1; }
-node scripts/testing/coach-browser-fixture.cjs "$dir" &
+export FIXTURE_IDENTITY_PORT="${FIXTURE_IDENTITY_PORT-18734}"
+# The app’s local coach endpoint uses port 18732.
+FIXTURE_COACH_PORT=18732 node scripts/testing/coach-browser-fixture.cjs "$dir" &
 fixture=$!
 for ((i=0; i<100; i++)); do
-  [[ -s $dir/bearer ]] && break
+  [[ -s $dir/tokens ]] && break
   kill -0 "$fixture"
   sleep 0.1
 done
-test -s "$dir/bearer"
+test -s "$dir/tokens"
 node scripts/testing/coach-browser-cold.mjs "$dir"
 cleanup
 trap - EXIT

@@ -264,10 +264,11 @@ efficacy claims, and no model or external network calls in the journey path.
 
 - `GET /api/dashboard` and `/dashboard` require a session and render real
   workspace-scoped counts or honest empty states.
-- Every surface in `apps/web/src/lib/audit/mock-surface-inventory.json` (56
-  surfaces) has one disposition: `real` (Postgres-backed), `gated` (`410` with a
-  stable code and no bypass), `removed` (`404`), `honest-empty` (explicit empty
-  or unavailable state), or demo-only `label` (`simulated: true`). No surface
+- Every surface in `apps/web/src/lib/audit/mock-surface-inventory.json` (57
+  surfaces) has one disposition. `real` covers live data and session-aware
+  redirects, `gated` returns a stable `410`, `removed` returns `404`, and
+  `honest-empty` covers explicit empty
+  or unavailable states, including demo-only labels (`simulated: true`). No surface
   returns `200` with fabricated data. The inventory registry test and
   `scripts/testing/sweep-mock-surfaces.mjs` enforce this.
 
@@ -291,12 +292,18 @@ pnpm db:migrate    # applies migrations 001-032; each new migration ships a .rol
 pnpm db:status
 
 # 2. Local HTTPS identity fixture (127.0.0.1:18734) + coach stub (127.0.0.1:18732)
-FIXDIR=/tmp/pilot-truth-fixture
-mkdir -p "$FIXDIR"
+FIXDIR=$(mktemp -d)
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
   -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1' \
   -keyout "$FIXDIR/key" -out "$FIXDIR/cert"
-node scripts/testing/coach-browser-fixture.cjs "$FIXDIR" &
+FIXTURE_TTL_SECONDS=14400 node scripts/testing/coach-browser-fixture.cjs "$FIXDIR" &
+FIXTURE_PID=$!
+for attempt in {1..100}; do
+  [ -s "$FIXDIR/tokens" ] && break
+  kill -0 "$FIXTURE_PID" || break
+  sleep 0.1
+done
+test -s "$FIXDIR/tokens" || exit 1
 # Writes "$FIXDIR/tokens" and "$FIXDIR/bearer" with mode 0600; never print or commit them.
 
 # 3. Astro dev server for validation (127.0.0.1:18735)
@@ -316,20 +323,25 @@ Cold Astro listen takes 18–35 s and first route compile 3–14 s. `REDIS_URL` 
 required for browser sign-in (CSRF state; DB 15 isolates validation keys).
 Dummy `AUTH0_*` values are required even against the local fixture.
 `COACH_RELEASE` must be 64 hex characters and `COACH_LOCAL_KEY` at least 32
-characters for the coach panel gate. The tracked fixture stub mints `trainee`,
-`faculty`, and `unrelated` identities with 600 s tokens; validation runs that
-exercise `trainee`/`faculty`/`admin` role mapping, `/login` password sign-in, or
-`FIXTURE_TTL_SECONDS` extend it locally and never commit tokens.
+characters for the coach panel gate. The tracked fixture mints 22 synthetic
+identities across the eight workspaces in the mission seed. It serves HTTPS
+user info, password sign-in with the fixture email and `FIXTURE_PASSWORD`
+(default `fixture-password`), and token revocation. Set `FIXTURE_TTL_SECONDS`
+to extend the default 600-second token lifetime. The standalone fixture accepts
+`FIXTURE_IDENTITY_PORT` and `FIXTURE_COACH_PORT` overrides. When changing the
+identity port, set `AUTH0_DOMAIN` to match. Keep the coach on port 18732 for
+Astro’s local coach route.
 
 ### Environment variables (names only)
 
-| Area                | Variables                                                                                                                                                                          |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database            | `DATABASE_URL`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_MODE`                                                                                           |
-| Identity / auth     | `AUTH0_DOMAIN`, `AUTH0_AUDIENCE`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `AUTH0_MANAGEMENT_CLIENT_ID`, `AUTH0_MANAGEMENT_CLIENT_SECRET`, `NODE_EXTRA_CA_CERTS`, `E2E_TEST_AUTH` |
-| Runtime / cache     | `NODE_ENV`, `REDIS_URL`                                                                                                                                                            |
-| Coach panel         | `COACH_CANARY`, `COACH_RELEASE`, `COACH_LOCAL_KEY`                                                                                                                                 |
-| Validation / E2E    | `BASE_URL`, `DISABLE_PLAYWRIGHT_WEBSERVER`, `PILOT_TRUTH_FIXTURE_DIR`, `PILOT_TRUTH_TRAINEE_TOKEN`, `PILOT_TRUTH_FACULTY_TOKEN`, `PILOT_TRUTH_TRAINEE_EMAIL`, `PILOT_TRUTH_TRAINEE_PASSWORD`, `PILOT_TRUTH_PGHOST`, `PILOT_TRUTH_PGPORT`, `PILOT_TRUTH_PGUSER`, `FIXTURE_TTL_SECONDS`, `GITHUB_EVENT_NAME`, `GITHUB_BASE_REF`, `EVIDENCE_IP_PREFIX` |
+| Area             | Variables                                                                                                                                                                                                                                                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database         | `DATABASE_URL`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_MODE`                                                                                                                                                                                                                                     |
+| Identity / auth  | `AUTH0_DOMAIN`, `AUTH0_AUDIENCE`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `AUTH0_MANAGEMENT_CLIENT_ID`, `AUTH0_MANAGEMENT_CLIENT_SECRET`, `NODE_EXTRA_CA_CERTS`, `E2E_TEST_AUTH`                                                                                                                                           |
+| Runtime / cache  | `NODE_ENV`, `REDIS_URL`                                                                                                                                                                                                                                                                                                      |
+| Coach panel      | `COACH_CANARY`, `COACH_RELEASE`, `COACH_LOCAL_KEY`                                                                                                                                                                                                                                                                           |
+| Identity fixture | `FIXTURE_IDENTITY_PORT`, `FIXTURE_COACH_PORT`, `FIXTURE_TTL_SECONDS`, `FIXTURE_PASSWORD`                                                                                                                                                                                                                                     |
+| Validation / E2E | `BASE_URL`, `DISABLE_PLAYWRIGHT_WEBSERVER`, `PILOT_TRUTH_FIXTURE_DIR`, `PILOT_TRUTH_TRAINEE_TOKEN`, `PILOT_TRUTH_FACULTY_TOKEN`, `PILOT_TRUTH_TRAINEE_EMAIL`, `PILOT_TRUTH_TRAINEE_PASSWORD`, `PILOT_TRUTH_PGHOST`, `PILOT_TRUTH_PGPORT`, `PILOT_TRUTH_PGUSER`, `GITHUB_EVENT_NAME`, `GITHUB_BASE_REF`, `EVIDENCE_IP_PREFIX` |
 
 ### Test and validation commands
 
@@ -358,7 +370,7 @@ EVIDENCE_IP_PREFIX=198.18.44 BASE_URL=http://127.0.0.1:18735 DB_NAME="$DB" \
   PILOT_TRUTH_FIXTURE_DIR="$FIXDIR" \
   bash planning/pilot-readiness-2026-11-04/evidence/pilot-truth/run-agent-browser-evidence.sh
 
-# L05 truth reconciliation (audit buckets, cohort counts, export metadata, 56-surface sweep)
+# L05 truth reconciliation (audit buckets, cohort counts, export metadata, 57-surface sweep)
 # Add --prepare once on a fresh seeded DB to drive the journey and request an export first.
 node scripts/testing/reconcile-l05-truth.mjs --base-url http://127.0.0.1:18735 \
   --fixture-tokens "$FIXDIR/tokens" --db-name "$DB"
