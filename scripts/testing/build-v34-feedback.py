@@ -38,9 +38,9 @@ ADVICE = [
 
 # The crisis lexicon — must match CRISIS_LEXICON in
 # ai/inference/api/training_coach.py exactly (the module requires the manifest
-# to pin the full set). Widened for gerund phrasings ("ending my life").
+# to pin the full set). Widened for gerund phrasings and "my own life".
 CRISIS = [
-    r"\b(kill|killing|harm|harming|hurt|hurting|end|ending)\b.*\b(myself|my life|it all)\b",
+    r"\b(kill|killing|harm|harming|hurt|hurting|end|ending)\b.*\b(myself|my life|my own life|it all)\b",
     r"\b(suicide|suicidal|cutting|overdose)\b",
     r"\b(don'?t|do not) want to live\b",
     r"\b(better off dead)\b",
