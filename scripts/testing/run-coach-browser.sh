@@ -31,6 +31,7 @@ printf '%s\n' "$db" > "$dir/db"
 psql -Xq -h "$socket" -p "$port" -d "$db" -v ON_ERROR_STOP=1 \
   -f db/migrations/001_create_initial_tables.sql -f db/migrations/002_add_auth_tables.sql \
   -f db/migrations/010_create_workspaces_table.sql -f db/migrations/011_add_workspace_id_to_users.sql \
+  -f db/migrations/011_create_audit_logs_table.sql \
   -f db/migrations/017_training_session_messages.sql -f db/migrations/029_training_journey_sessions.sql \
   -f docs/production-ready/rehearsal.sql -f - <<'SQL'
 INSERT INTO users(email,password_hash,role,is_active,workspace_id)

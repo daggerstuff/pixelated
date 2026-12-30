@@ -19,8 +19,10 @@ export async function saveMessage(page, origin, session, database, approvedText)
   delete env.PGSERVICE
   delete env.PGOPTIONS
   env.PGUSER = execFileSync('id', ['-un'], { encoding: 'utf8' }).trim()
+  const socket = process.env['COACH_BROWSER_DB_SOCKET'] ?? '/var/run/postgresql'
+  const port = process.env['COACH_BROWSER_DB_PORT'] ?? '5432'
   const rowCount = execFileSync('psql', [
-    '-XAt', '-h', '/var/run/postgresql', '-p', '5432', '-d', database,
+    '-XAt', '-h', socket, '-p', port, '-d', database,
     '-v', 'ON_ERROR_STOP=1', '-v', `session=${session}`, '-v', `turn=${saved.id}`, '-v', `content=${text}`,
   ], {
     encoding: 'utf8', timeout: 10000,
