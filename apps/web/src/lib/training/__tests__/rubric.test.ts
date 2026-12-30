@@ -255,7 +255,9 @@ describe('buildRubricEvaluation', () => {
       'Rubric output referenced an unknown dimension',
     )
     await expectInvalid(
-      build({ dimensions: [...modelDimensions(), modelDimensions()[0]!] }),
+      build({
+        dimensions: [...modelDimensions(), ...modelDimensions().slice(0, 1)],
+      }),
       'Rubric output repeated a dimension',
     )
     await expectInvalid(
