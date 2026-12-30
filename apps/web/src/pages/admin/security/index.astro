@@ -1,5 +1,6 @@
 ---
 export const prerender = false
+import SecurityEventsPanel from '@/components/admin/SecurityEventsPanel.astro'
 import SecuritySubmenu from '@/components/admin/SecuritySubmenu.astro'
 import AdminLayout from '@/layouts/AdminLayout.astro'
 
@@ -28,6 +29,8 @@ if (user && user.role !== 'admin') {
       </div>
 
       <div class="space-y-6 md:col-span-2">
+        <SecurityEventsPanel title="Security Events" />
+
         <div
           id="security-metrics-unavailable"
           class="rounded-none border border-ring bg-secondary p-5"
@@ -40,26 +43,6 @@ if (user && user.role !== 'admin') {
             metrics are collected in this deployment. Scores are left blank
             rather than filled with fabricated values.
           </p>
-        </div>
-
-        <div class="rounded-none bg-card p-6">
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-lg font-semibold text-foreground">
-              Security Alerts
-            </h2>
-            <a
-              href="/admin/audit-logs"
-              class="text-sm text-foreground hover:underline"
-            >
-              View Audit Log
-            </a>
-          </div>
-          <div id="security-alerts-empty" class="py-6 text-center">
-            <p class="text-muted-foreground">
-              No security alerts are recorded in this deployment. Security
-              events can be reviewed in the workspace audit log.
-            </p>
-          </div>
         </div>
 
         <div class="rounded-none bg-card p-6">

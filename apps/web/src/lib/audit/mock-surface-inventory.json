@@ -354,7 +354,7 @@
     },
     {
       "path": "apps/web/src/pages/demo/bias-detection.astro",
-      "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+      "reason": "existing non-inventory page outside the 56-surface inventory scope; demo UI backed by the real bias service"
     },
     {
       "path": "apps/web/src/pages/demo/clinical-vault-trainer.astro",

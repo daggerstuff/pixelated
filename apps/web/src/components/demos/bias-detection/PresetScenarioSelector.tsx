@@ -113,13 +113,13 @@ export const PresetScenarioSelector: FC<PresetScenarioSelectorProps> = ({
           {/* Risk Level Filter */}
           <div>
             <label
-              htmlFor="risk-level-filter"
+              htmlFor="preset-risk-level-filter"
               className="mb-1 block text-sm font-medium text-foreground"
             >
               Risk Level
             </label>
             <select
-              id="risk-level-filter"
+              id="preset-risk-level-filter"
               value={filterRiskLevel}
               onChange={(e) => setFilterRiskLevel(e.target.value)}
               disabled={disabled}
@@ -159,7 +159,7 @@ export const PresetScenarioSelector: FC<PresetScenarioSelectorProps> = ({
               }
             }}
             tabIndex={disabled ? -1 : 0}
-            aria-label={`Select scenario: ${scenario['title']}`}
+            aria-label={`Select scenario: ${scenario.name}`}
             aria-disabled={disabled}
             onMouseEnter={() => setPreviewScenario(scenario)}
             onMouseLeave={() => setPreviewScenario(null)}
