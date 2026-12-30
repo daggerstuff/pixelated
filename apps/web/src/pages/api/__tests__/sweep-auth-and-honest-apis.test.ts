@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -76,7 +76,6 @@ import * as biasExport from '../bias-detection/export'
 import * as analyticsCharts from '../components/analytics/charts'
 import * as biasSummary from '../dashboard/bias-detection/summary'
 import * as demoAnalyze from '../demos/bias-detection/analyze'
-import * as demoWebsocket from '../demos/bias-detection/websocket'
 import * as documentationGenerate from '../documentation/generate'
 import * as psychologyAnalyze from '../psychology/analyze'
 
@@ -961,9 +960,9 @@ describe('documentation/generate fails cleanly without LLM_API_KEY', () => {
   })
 })
 
-describe('demo bias endpoints stay demo-only and carry simulated:true', () => {
+describe('demo bias endpoint uses the real bias service with no simulated data', () => {
   const analyzeBody = {
-    content: 'Therapist response about a client session for demo analysis.',
+    content: 'Therapist response about a client session for real analysis.',
     demographics: {
       age: '26-35',
       gender: 'female',
@@ -972,66 +971,99 @@ describe('demo bias endpoints stay demo-only and carry simulated:true', () => {
     },
     sessionId: 'demo-session-1',
     scenario: 'anxiety-treatment',
+    therapistId: 'demo-therapist',
   }
 
-  it('analyze POST and GET return simulated:true', async () => {
-    const post = await invoke(
+  const servicePayload = {
+    overall_bias_score: 0.42,
+    alert_level: 'warning',
+    detected_biases: ['gender_bias'],
+    recommendations: ['Review phrasing'],
+    layer_results: [
+      { layer: 'fairness', bias_score: 0.3 },
+      { layer: 'model_ensemble', bias_score: 0.4 },
+      { layer: 'diagnostic', bias_score: 0.25 },
+      { layer: 'linguistic', bias_score: 0.45 },
+    ],
+  }
+
+  it('GET reports configuration honestly without simulated data', async () => {
+    vi.stubEnv('BIAS_DETECTION_SERVICE_URL', '')
+    const unconfigured = await invoke(
+      demoAnalyze,
+      'GET',
+      '/api/demos/bias-detection/analyze',
+    )
+    expect(unconfigured.status).toBe(200)
+    const unconfiguredBody = (await unconfigured.json()) as Record<
+      string,
+      unknown
+    >
+    expect(unconfiguredBody['configured']).toBe(false)
+    expect(unconfiguredBody['status']).toBe('unavailable')
+    expect(unconfiguredBody).not.toHaveProperty('simulated')
+
+    vi.stubEnv('BIAS_DETECTION_SERVICE_URL', 'http://127.0.0.1:18738')
+    const configured = await invoke(
+      demoAnalyze,
+      'GET',
+      '/api/demos/bias-detection/analyze',
+    )
+    const configuredBody = (await configured.json()) as Record<string, unknown>
+    expect(configuredBody['configured']).toBe(true)
+    expect(configuredBody['status']).toBe('configured')
+  })
+
+  it('returns 503 BIAS_SERVICE_UNAVAILABLE when the service is unset', async () => {
+    vi.stubEnv('BIAS_DETECTION_SERVICE_URL', '')
+    const response = await invoke(
       demoAnalyze,
       'POST',
       '/api/demos/bias-detection/analyze',
       analyzeBody,
     )
-    expect(post.status).toBe(200)
-    const postBody = (await post.json()) as Record<string, unknown>
-    expect(postBody['simulated']).toBe(true)
-
-    const get = await invoke(
-      demoAnalyze,
-      'GET',
-      '/api/demos/bias-detection/analyze',
-    )
-    expect(get.status).toBe(200)
-    const getBody = (await get.json()) as Record<string, unknown>
-    expect(getBody['simulated']).toBe(true)
+    expect(response.status).toBe(503)
+    expect(response.headers.get('Retry-After')).toBe('1')
+    const body = (await response.json()) as Record<string, unknown>
+    expect(body['code']).toBe('BIAS_SERVICE_UNAVAILABLE')
+    expect(body).not.toHaveProperty('simulated')
+    expect(body).not.toHaveProperty('analysis')
   })
 
-  it('websocket GET/POST responses return simulated:true', async () => {
-    const upgradeRequired = await invoke(
-      demoWebsocket,
-      'GET',
-      '/api/demos/bias-detection/websocket',
+  it('returns the real mapped analysis without simulated fields', async () => {
+    vi.stubEnv('BIAS_DETECTION_SERVICE_URL', 'http://127.0.0.1:18738')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify(servicePayload), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+      ),
     )
-    expect(upgradeRequired.status).toBe(426)
-    expect(
-      ((await upgradeRequired.json()) as Record<string, unknown>)['simulated'],
-    ).toBe(true)
-
-    const info = await invoke(
-      demoWebsocket,
-      'GET',
-      '/api/demos/bias-detection/websocket',
-      undefined,
-      { Upgrade: 'websocket' },
+    const response = await invoke(
+      demoAnalyze,
+      'POST',
+      '/api/demos/bias-detection/analyze',
+      analyzeBody,
     )
-    expect(info.status).toBe(200)
-    expect(((await info.json()) as Record<string, unknown>)['simulated']).toBe(
-      true,
-    )
-
-    for (const body of [
-      { type: 'test_connection' },
-      { type: 'simulate_analysis' },
-    ]) {
-      const response = await invoke(
-        demoWebsocket,
-        'POST',
-        '/api/demos/bias-detection/websocket',
-        body,
-      )
-      expect(response.status).toBe(200)
-      expect(
-        ((await response.json()) as Record<string, unknown>)['simulated'],
-      ).toBe(true)
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as Record<string, unknown> & {
+      analysis: Record<string, unknown>
     }
+    expect(body).not.toHaveProperty('simulated')
+    expect(JSON.stringify(body)).not.toMatch(/simulated/i)
+    expect(body.analysis['overallBiasScore']).toBe(0.42)
+    expect(body.analysis['sessionId']).toBe('demo-session-1')
+  })
+
+  it('removes the demo websocket endpoint and keeps the route source honest', () => {
+    expect(existsSync(join(apiDir, 'demos/bias-detection/websocket.ts'))).toBe(
+      false,
+    )
+    const source = readRouteSource('demos/bias-detection/analyze.ts')
+    expect(source).not.toMatch(/Math\.random/)
+    expect(source).not.toMatch(/simulated/i)
   })
 })

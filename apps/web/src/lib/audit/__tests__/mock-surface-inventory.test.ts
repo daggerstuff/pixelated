@@ -301,11 +301,15 @@ describe('mock-surface inventory registry', () => {
       if (surface.disposition !== 'real') continue
       const source = readSource(surface.path)
 
-      expect(
+      const hasAuthGuard =
         /getSession|resolvePageSession|getCurrentUser|Astro\.locals\.user/.test(
           source,
-        ),
-        `real surface #${surface.i} (${surface.path}) lost its auth/session guard`,
+        )
+      const hasPublicServiceGuard =
+        surface.auth === 'public' && /bias-detection-adapter/.test(source)
+      expect(
+        hasAuthGuard || hasPublicServiceGuard,
+        `real surface #${surface.i} (${surface.path}) lost its auth/session or real-service guard`,
       ).toBe(true)
       for (const literal of FABRICATED_LITERALS) {
         expect(

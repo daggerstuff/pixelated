@@ -1486,19 +1486,15 @@
     {
       "i": 54,
       "kind": "api",
-      "route": "/api/demos/bias-detection/{analyze,websocket}",
+      "route": "/api/demos/bias-detection/analyze",
       "path": "apps/web/src/pages/api/demos/bias-detection/analyze.ts",
-      "additionalPaths": [
-        "apps/web/src/pages/api/demos/bias-detection/websocket.ts"
-      ],
       "auth": "public",
       "risk": "low",
-      "treatment": "label",
-      "disposition": "honest-empty",
-      "state": "labeled-simulated-demo",
-      "honestMarkers": ["simulated"],
-      "allowsSimulatedVariance": true,
-      "note": "demo-labeled; add simulated:true",
+      "treatment": "real",
+      "disposition": "real",
+      "state": "real-service-adapter",
+      "code": "BIAS_SERVICE_UNAVAILABLE",
+      "note": "real bias-service adapter; 503 BIAS_SERVICE_UNAVAILABLE when BIAS_DETECTION_SERVICE_URL is unset or unreachable; demo websocket removed",
       "probes": [
         {
           "method": "GET",
@@ -1508,7 +1504,7 @@
           "method": "POST",
           "path": "/api/demos/bias-detection/analyze",
           "body": {
-            "content": "Sweep probe content for simulated demo analysis.",
+            "content": "Sweep probe content for real bias analysis service.",
             "demographics": {
               "age": "26-35",
               "gender": "female",
@@ -1519,7 +1515,8 @@
         },
         {
           "method": "GET",
-          "path": "/api/demos/bias-detection/websocket"
+          "path": "/api/demos/bias-detection/websocket",
+          "expectedStatus": 404
         }
       ]
     },
