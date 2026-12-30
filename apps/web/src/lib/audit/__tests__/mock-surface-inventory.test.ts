@@ -4,7 +4,6 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import * as auth0RecoveryTests from '../../../pages/api/auth/auth0-recovery-tests'
-import * as backupIndex from '../../../pages/api/security/backup/index'
 import * as backupRecoveryTests from '../../../pages/api/security/backup/recovery-tests'
 import * as multimodalStream from '../../../pages/api/ws/pixel/multimodal-stream'
 
@@ -101,7 +100,6 @@ const SOURCE_EXTENSION = /\.(astro|ts|tsx)$/
 
 const unconditionalGatedModules: Record<string, Record<string, unknown>> = {
   'apps/web/src/pages/api/auth/auth0-recovery-tests.ts': auth0RecoveryTests,
-  'apps/web/src/pages/api/security/backup/index.ts': backupIndex,
   'apps/web/src/pages/api/security/backup/recovery-tests.ts':
     backupRecoveryTests,
   'apps/web/src/pages/api/ws/pixel/multimodal-stream.ts': multimodalStream,

@@ -1123,20 +1123,21 @@
       "path": "apps/web/src/pages/api/security/backup/index.ts",
       "auth": "admin",
       "risk": "medium",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "SECURITY_BACKUP_API_GONE",
-      "note": "hardcoded backups/config",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real",
+      "note": "Admin workspace-scoped backup_runs read; POST enqueues a backup run processed by scripts/backup/db-backup.mjs; honest configured:false and 503 BACKUP_NOT_CONFIGURED when storage/encryption key is unset",
       "probes": [
         {
           "method": "GET",
-          "path": "/api/security/backup"
+          "path": "/api/security/backup",
+          "auth": "required"
         },
         {
           "method": "POST",
           "path": "/api/security/backup",
-          "body": {}
+          "body": {},
+          "auth": "required"
         }
       ]
     },

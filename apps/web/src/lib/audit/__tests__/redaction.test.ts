@@ -41,6 +41,18 @@ describe('redactAuditMetadata', () => {
     expect(redacted).toEqual({ runId: 'run-123', scope: 'workspace' })
   })
 
+  it('keeps backup run request metadata and drops secrets and storage keys', () => {
+    const redacted = redactAuditMetadata('BACKUP_RUN_REQUESTED', {
+      runId: 'run-123',
+      kind: 'database',
+      storageKey: 'backups/2026/01/run-123.dump.enc',
+      encryptionKey: 'secret-key',
+      unexpected: 'not allowed for this action',
+    })
+
+    expect(redacted).toEqual({ runId: 'run-123', kind: 'database' })
+  })
+
   it('drops sensitive keys and values at top level and in nested objects', () => {
     const redacted = redactAuditMetadata('AUDIT_LOGS_READ', {
       limit: 50,

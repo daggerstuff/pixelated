@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import * as auth0RecoveryTests from '../auth/auth0-recovery-tests'
-import * as backupIndex from '../security/backup/index'
 import * as backupRecoveryTests from '../security/backup/recovery-tests'
 import * as multimodalStream from '../ws/pixel/multimodal-stream'
 
@@ -23,14 +22,6 @@ interface GatedRoute {
 const apiDir = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const gatedRoutes: GatedRoute[] = [
-  {
-    name: 'security/backup',
-    file: 'security/backup/index.ts',
-    path: '/api/security/backup',
-    code: 'SECURITY_BACKUP_API_GONE',
-    error: 'Backup management API is not available',
-    module: backupIndex as unknown as Record<string, unknown>,
-  },
   {
     name: 'security/backup/recovery-tests',
     file: 'security/backup/recovery-tests.ts',
