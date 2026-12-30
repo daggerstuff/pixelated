@@ -1,108 +1,63 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import * as multimodalStream from '../ws/pixel/multimodal-stream'
-
-type Handler = (context: unknown) => Response | Promise<Response>
-
-interface GatedRoute {
-  name: string
-  file: string
-  path: string
-  code: string
-  error: string
-  module: Record<string, unknown>
-}
-
 const apiDir = dirname(dirname(fileURLToPath(import.meta.url)))
+const repoRoot = process.cwd()
+const registryPath = join(
+  repoRoot,
+  'apps/web/src/lib/audit/mock-surface-inventory.json',
+)
 
-const gatedRoutes: GatedRoute[] = [
-  {
-    name: 'ws/pixel/multimodal-stream',
-    file: 'ws/pixel/multimodal-stream.ts',
-    path: '/api/ws/pixel/multimodal-stream',
-    code: 'PIXEL_MULTIMODAL_STREAM_API_GONE',
-    error: 'Pixel multimodal streaming API is not available',
-    module: multimodalStream as unknown as Record<string, unknown>,
-  },
-]
-
-const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
-
-const fabricatedFields = [
-  'passRate',
-  'scoreDistribution',
-  'queueDepth',
-  'weeklyTrend',
-  'mockData',
-  'mockMetrics',
-  'mockEvents',
-  'mockStats',
-  'mockBackups',
-  'backups',
-  'tests',
-  'config',
-  'events',
-  'metrics',
-  'available',
-  'data',
-  'test',
-]
-
-async function invoke(
-  route: GatedRoute,
-  method: string,
-  query = '',
-): Promise<Response> {
-  const handler = route.module['ALL'] as Handler | undefined
-  expect(handler).toBeTypeOf('function')
-  const url = new URL(`http://localhost${route.path}${query}`)
-  return (handler as Handler)({
-    request: new Request(url.toString(), { method }),
-    url,
-  })
+interface InventorySurface {
+  route: string
+  path: string
+  disposition: string
 }
 
-describe.each(gatedRoutes)('$name refusal', (route) => {
-  it('returns 410 with a stable JSON code on every HTTP method', async () => {
-    for (const method of methods) {
-      const response = await invoke(route, method)
-      expect(response.status).toBe(410)
-      expect(response.headers.get('Content-Type')).toBe('application/json')
-      expect(await response.json()).toEqual({
-        error: route.error,
-        code: route.code,
-      })
+const registry = JSON.parse(readFileSync(registryPath, 'utf8')) as {
+  surfaces: InventorySurface[]
+}
+
+function listRouteFiles(dir: string): string[] {
+  const files: string[] = []
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) {
+      if (entry === '__tests__' || entry === 'node_modules') continue
+      files.push(...listRouteFiles(full))
+      continue
     }
-  })
+    if (!/\.(astro|ts|tsx)$/.test(entry)) continue
+    if (/\.(test|spec)\.(ts|tsx)$/.test(entry)) continue
+    files.push(full)
+  }
+  return files
+}
 
-  it('ignores ?mock=true and returns an identical non-random refusal on repeated calls', async () => {
-    const first = await invoke(route, 'GET')
-    const firstBody = await first.text()
-    const second = await invoke(route, 'GET', '?mock=true')
-    const secondBody = await second.text()
-
-    expect(first.status).toBe(410)
-    expect(second.status).toBe(410)
-    expect(secondBody).toBe(firstBody)
-
-    const body = JSON.parse(secondBody) as Record<string, unknown>
-    expect(body).toEqual({ error: route.error, code: route.code })
-    for (const field of fabricatedFields) {
-      expect(body).not.toHaveProperty(field)
-    }
-  })
-
-  it('has no randomized or fabricated literals in the route source', () => {
-    const source = readFileSync(join(apiDir, route.file), 'utf8')
-    expect(source).not.toMatch(/Math\.random/)
-    expect(source).not.toMatch(
-      /mockData|mockMetrics|mockEvents|mockStats|mockBackups/,
+describe('gated mock surface refusals', () => {
+  it('keeps no inventory surface on a 410 gate', () => {
+    const gated = registry.surfaces.filter(
+      (surface) => surface.disposition === 'gated',
     )
-    expect(source).not.toMatch(/simulateRecoveryTest/)
-    expect(source).not.toMatch(/RecoveryTestStatus\.(PASSED|FAILED)/)
+    expect(gated.map((surface) => surface.route)).toEqual([])
+  })
+
+  it('removes the legacy multimodal websocket route', () => {
+    expect(
+      existsSync(join(apiDir, 'ws/pixel/multimodal-stream.ts')),
+      'legacy /api/ws/pixel/multimodal-stream route still exists',
+    ).toBe(false)
+  })
+
+  it('has no route source importing goneSurfaceResponse', () => {
+    const offenders = listRouteFiles(apiDir)
+      .filter((file) =>
+        readFileSync(file, 'utf8').includes('goneSurfaceResponse'),
+      )
+      .map((file) => relative(apiDir, file))
+    expect(offenders).toEqual([])
   })
 })

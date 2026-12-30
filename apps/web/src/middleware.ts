@@ -239,6 +239,7 @@ const SESSION_BEARING_API_PREFIXES = [
   '/api/dashboard',
   '/api/export/',
   '/api/patient-rights/',
+  '/api/pixel/',
   '/api/training/',
   '/api/ws/',
 ] as const

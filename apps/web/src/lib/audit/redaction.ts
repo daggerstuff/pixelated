@@ -11,8 +11,10 @@ export const AUDIT_METADATA_MAX_DEPTH = 3
 export const AUDIT_METADATA_MAX_STRING_LENGTH = 256
 export const AUDIT_METADATA_MAX_JSON_BYTES = 4096
 
+// `transcriptionId` is an opaque identifier, not transcript text, so the
+// transcript screen skips it while still rejecting transcript/transcription keys.
 const SENSITIVE_METADATA_PATTERN =
-  /token|secret|password|passwd|authorization|cookie|api[-_]?key|credential|session[-_]?token|email|content|transcript|clientprofile/i
+  /token|secret|password|passwd|authorization|cookie|api[-_]?key|credential|session[-_]?token|email|content|transcript(?!ion[-_]?id(?![a-z0-9]))|clientprofile/i
 
 // The named pattern does not match a bare address like `alice@example.test`,
 // so email-shaped values are screened separately as well.
@@ -70,6 +72,14 @@ const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
   CLINICAL_VALIDITY_RUN_REQUESTED: ['runId', 'scope'],
   BACKUP_RUN_REQUESTED: ['runId', 'kind'],
   RECOVERY_TEST_REQUESTED: ['runId', 'kind'],
+  MULTIMODAL_RECORDING_UPLOADED: ['recordingId', 'sessionId', 'sizeBytes'],
+  MULTIMODAL_TRANSCRIPTION_COMPLETED: [
+    'recordingId',
+    'transcriptionId',
+    'language',
+    'confidence',
+  ],
+  MULTIMODAL_FUSION_COMPLETED: ['recordingId', 'fusionId', 'sessionId'],
 }
 
 const DEFAULT_ALLOWED_KEYS: readonly string[] = [

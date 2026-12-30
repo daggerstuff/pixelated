@@ -3,8 +3,6 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import * as multimodalStream from '../../../pages/api/ws/pixel/multimodal-stream'
-
 interface Probe {
   method: string
   path: string
@@ -96,9 +94,7 @@ const MOCK_MARKER_PATTERN =
 const MOCK_FILENAME_PATTERN = /mock/i
 const SOURCE_EXTENSION = /\.(astro|ts|tsx)$/
 
-const unconditionalGatedModules: Record<string, Record<string, unknown>> = {
-  'apps/web/src/pages/api/ws/pixel/multimodal-stream.ts': multimodalStream,
-}
+const unconditionalGatedModules: Record<string, Record<string, unknown>> = {}
 
 const DELETED_BACKUP_TABS = [
   'apps/web/src/components/admin/backup/BackupStatusTab.tsx',

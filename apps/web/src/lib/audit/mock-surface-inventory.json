@@ -1473,11 +1473,10 @@
       "path": "apps/web/src/pages/api/ws/pixel/multimodal-stream.ts",
       "auth": "authenticated",
       "risk": "medium",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "PIXEL_MULTIMODAL_STREAM_API_GONE",
-      "note": "simulated transcription/scoring",
+      "treatment": "remove",
+      "disposition": "removed",
+      "state": "removed-404",
+      "note": "removed; replaced by HTTP multimodal upload/transcribe/fuse flow (migration 039)",
       "probes": [
         {
           "method": "GET",

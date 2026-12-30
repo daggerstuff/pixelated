@@ -66,6 +66,52 @@ describe('redactAuditMetadata', () => {
     expect(redacted).toEqual({ runId: 'run-123', kind: 'auth0_config' })
   })
 
+  it('keeps multimodal metadata allowlists and drops transcript text and storage keys', () => {
+    const uploaded = redactAuditMetadata('MULTIMODAL_RECORDING_UPLOADED', {
+      recordingId: 'rec-123',
+      sessionId: 'session-123',
+      sizeBytes: 1024,
+      storagePath: 'audio/ws/rec-123.webm',
+      transcript: 'client said...',
+      unexpected: 'not allowed for this action',
+    })
+    expect(uploaded).toEqual({
+      recordingId: 'rec-123',
+      sessionId: 'session-123',
+      sizeBytes: 1024,
+    })
+
+    const transcribed = redactAuditMetadata(
+      'MULTIMODAL_TRANSCRIPTION_COMPLETED',
+      {
+        recordingId: 'rec-123',
+        transcriptionId: 'tr-123',
+        language: 'en',
+        confidence: 0.9,
+        transcript: 'client said...',
+        content: 'client said...',
+      },
+    )
+    expect(transcribed).toEqual({
+      recordingId: 'rec-123',
+      transcriptionId: 'tr-123',
+      language: 'en',
+      confidence: 0.9,
+    })
+
+    const fused = redactAuditMetadata('MULTIMODAL_FUSION_COMPLETED', {
+      recordingId: 'rec-123',
+      fusionId: 'fusion-123',
+      sessionId: 'session-123',
+      textEmotion: { valence: -0.4 },
+    })
+    expect(fused).toEqual({
+      recordingId: 'rec-123',
+      fusionId: 'fusion-123',
+      sessionId: 'session-123',
+    })
+  })
+
   it('drops sensitive keys and values at top level and in nested objects', () => {
     const redacted = redactAuditMetadata('AUDIT_LOGS_READ', {
       limit: 50,
