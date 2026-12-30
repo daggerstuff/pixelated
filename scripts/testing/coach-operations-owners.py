@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-EXPECTED_RELEASE = "215acb97b154c55ce7132a28c579a66f2b147faad38d7d44a32cc5e151f8dcf0"
+EXPECTED_RELEASE = "d63dd0a1ad716382eafba3be01a965c0a366ab18cba9208f5aa31266b0435b2b"
 EXPECTED_CANDIDATE = "interactive-v34-feedback"
 PEOPLE = ("alert_recipient", "incident_owner", "backup")
 PERSON_FIELDS = ("name", "role", "contact_route")
