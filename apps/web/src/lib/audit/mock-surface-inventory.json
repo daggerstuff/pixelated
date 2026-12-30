@@ -1,17 +1,13 @@
 {
   "schemaVersion": 1,
-  "inventory": "pilot-truth mock-surface inventory (62 surfaces)",
+  "inventory": "pilot-truth mock-surface inventory (66 surfaces)",
   "source": "library/mock-inventory.md (from /tmp/pilot-truth-research/surfaces-compact.json)",
-  "allowedDispositions": ["real", "gated", "removed", "honest-empty"],
+  "allowedDispositions": ["real", "removed", "honest-empty"],
   "allowedTreatments": [
     "remove",
-    "gate-410",
-    "auth+gate-410",
-    "auth+label",
     "auth+real",
     "auth+empty",
     "empty",
-    "label",
     "real"
   ],
   "sweptScopes": [
@@ -29,6 +25,8 @@
     "apps/web/src/pages/api/psychology/",
     "apps/web/src/pages/api/ws/",
     "apps/web/src/pages/api/demos/bias-detection/",
+    "apps/web/src/pages/api/pixel/",
+    "apps/web/src/pages/api/session/",
     "apps/web/src/pages/admin/",
     "apps/web/src/pages/analytics/",
     "apps/web/src/pages/dashboard/",
@@ -375,6 +373,10 @@
     {
       "path": "apps/web/src/pages/nightmare-fuel-demo.astro",
       "reason": "existing non-inventory page outside the 56-surface inventory scope; retains legacy demo/random marker"
+    },
+    {
+      "path": "apps/web/src/pages/api/session/_legacy-surface.ts",
+      "reason": "shared response helper imported by the registered api/session/* surfaces; not a route surface"
     }
   ],
   "surfaces": [
@@ -422,7 +424,7 @@
       "path": "apps/web/src/pages/api/patient-rights/create-export.ts",
       "auth": "authenticated",
       "risk": "medium",
-      "treatment": "gate-410",
+      "treatment": "remove",
       "disposition": "removed",
       "state": "removed-404",
       "note": "201 exportId never persisted; real IDOR guard keep",
@@ -460,7 +462,7 @@
       "path": "apps/web/src/pages/api/patient-rights/download-export.ts",
       "auth": "authenticated",
       "risk": "high",
-      "treatment": "remove",
+      "treatment": "auth+real",
       "disposition": "real",
       "state": "rebuilt-real-postgres",
       "note": "fabricated Jane Doe PHI, mock-dummy-token",
@@ -479,7 +481,7 @@
       "path": "apps/web/src/pages/api/patient-rights/get-export-status.ts",
       "auth": "authenticated",
       "risk": "low",
-      "treatment": "gate-410",
+      "treatment": "auth+real",
       "disposition": "real",
       "state": "rebuilt-real-postgres",
       "note": "Mongo-backed, unreachable on Worker",
@@ -498,7 +500,7 @@
       "path": "apps/web/src/pages/api/patient-rights/export-request.ts",
       "auth": "authenticated",
       "risk": "low",
-      "treatment": "gate-410",
+      "treatment": "remove",
       "disposition": "removed",
       "state": "removed-404",
       "note": "Mongo-backed, unreachable on Worker",
@@ -517,7 +519,7 @@
       "path": "apps/web/src/pages/api/patient-rights/cancel-export.ts",
       "auth": "authenticated",
       "risk": "low",
-      "treatment": "gate-410",
+      "treatment": "auth+real",
       "disposition": "real",
       "state": "rebuilt-real-postgres",
       "note": "Mongo-backed, unreachable on Worker",
@@ -537,7 +539,7 @@
       "path": "apps/web/src/pages/admin/patient-rights.astro",
       "auth": "admin",
       "risk": "medium",
-      "treatment": "empty",
+      "treatment": "auth+real",
       "disposition": "real",
       "state": "rebuilt-real-admin-page",
       "note": "hardcoded statusData/quickStats + fake accessRequests; M1 real rebuild",
@@ -581,7 +583,7 @@
       "path": "apps/web/src/pages/api/analytics/demo-tracking.ts",
       "auth": "public",
       "risk": "high",
-      "treatment": "auth+label",
+      "treatment": "auth+empty",
       "disposition": "honest-empty",
       "state": "auth-labeled-simulated-demo",
       "honestMarkers": ["simulated"],
@@ -655,6 +657,7 @@
       "treatment": "auth+real",
       "disposition": "real",
       "state": "auth-real",
+      "allowed503Codes": ["CLINICAL_VALIDITY_RUNNER_NOT_CONFIGURED"],
       "note": "Workspace-scoped clinical validity runs from Postgres; POST runs enqueues a run scored by scripts/clinical-validity/run-scorer.mjs",
       "probes": [
         {
@@ -752,7 +755,7 @@
       "path": "apps/web/src/pages/api/dashboard.ts",
       "auth": "authenticated",
       "risk": "medium",
-      "treatment": "remove",
+      "treatment": "auth+real",
       "disposition": "real",
       "state": "rebuilt-real-postgres",
       "note": "mockData beta launch; M1 real rebuild (keep real)",
@@ -775,6 +778,7 @@
       "disposition": "honest-empty",
       "state": "auth-unavailable-503",
       "honestMarkers": ["available: false", "503"],
+      "allowed503Markers": ["\"available\":false", "Agent stats backend is unavailable"],
       "note": "200 hardcoded metrics on backend failure",
       "probes": [
         {
@@ -1125,6 +1129,7 @@
       "treatment": "auth+real",
       "disposition": "real",
       "state": "auth-real",
+      "allowed503Codes": ["BACKUP_NOT_CONFIGURED"],
       "note": "Admin workspace-scoped backup_runs read; POST enqueues a backup run processed by scripts/backup/db-backup.mjs; honest configured:false and 503 BACKUP_NOT_CONFIGURED when storage/encryption key is unset",
       "probes": [
         {
@@ -1150,6 +1155,10 @@
       "treatment": "auth+real",
       "disposition": "real",
       "state": "auth-real",
+      "allowed503Codes": [
+        "RECOVERY_TEST_ENVIRONMENT_UNAVAILABLE",
+        "AUTH0_RECOVERY_NOT_CONFIGURED"
+      ],
       "note": "Admin workspace-scoped recovery_test_runs read; POST enqueues a database restore or folded auth0_config recovery test processed by scripts/backup/recovery-test.mjs; honest 503 RECOVERY_TEST_ENVIRONMENT_UNAVAILABLE when restore capability is absent and 503 AUTH0_RECOVERY_NOT_CONFIGURED for kind=auth0_config when Auth0 recovery env is unset",
       "probes": [
         {
@@ -1355,6 +1364,7 @@
       "disposition": "honest-empty",
       "state": "honest-503-unavailable",
       "honestMarkers": ["UNAVAILABLE", "503"],
+      "allowed503Codes": ["EMBEDDING_AGENT_UNAVAILABLE"],
       "note": "200 fake vectors when agent down",
       "probes": [
         {
@@ -1394,6 +1404,7 @@
       "disposition": "honest-empty",
       "state": "honest-503-unavailable",
       "honestMarkers": ["status: 503", "unavailable"],
+      "allowed503Markers": ["\"status\":\"unhealthy\"", "\"modelLoaded\":false"],
       "note": "already honest 503; keep",
       "probes": [
         {
@@ -1432,6 +1443,7 @@
       "treatment": "real",
       "disposition": "real",
       "state": "real-config-gated-503",
+      "allowed503Codes": ["LLM_NOT_CONFIGURED"],
       "note": "dummy-key placeholders; fail 503 cleanly",
       "probes": [
         {
@@ -1494,6 +1506,7 @@
       "disposition": "real",
       "state": "real-service-adapter",
       "code": "BIAS_SERVICE_UNAVAILABLE",
+      "allowed503Codes": ["BIAS_SERVICE_UNAVAILABLE"],
       "note": "real bias-service adapter; 503 BIAS_SERVICE_UNAVAILABLE when BIAS_DETECTION_SERVICE_URL is unset or unreachable; demo websocket removed",
       "probes": [
         {
@@ -1678,6 +1691,88 @@
         {
           "method": "GET",
           "path": "/api/session/snapshots",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 63,
+      "kind": "api",
+      "route": "POST /api/pixel/multimodal/uploads",
+      "path": "apps/web/src/pages/api/pixel/multimodal/uploads.ts",
+      "auth": "authenticated",
+      "risk": "high",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-multimodal-http",
+      "allowed503Codes": ["AUDIO_STORAGE_NOT_CONFIGURED"],
+      "note": "Multimodal HTTP audio upload: session auth, multipart validation, workspace-scoped audio_recordings persistence; honest 503 AUDIO_STORAGE_NOT_CONFIGURED when storage is unset",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/pixel/multimodal/uploads",
+          "body": {},
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 64,
+      "kind": "api",
+      "route": "GET /api/pixel/multimodal/recordings",
+      "path": "apps/web/src/pages/api/pixel/multimodal/recordings/index.ts",
+      "auth": "authenticated",
+      "risk": "medium",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-multimodal-http",
+      "note": "Workspace-scoped multimodal audio recordings list with optional sessionId UUID filter",
+      "probes": [
+        {
+          "method": "GET",
+          "path": "/api/pixel/multimodal/recordings",
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 65,
+      "kind": "api",
+      "route": "POST /api/pixel/multimodal/recordings/[id]/transcribe",
+      "path": "apps/web/src/pages/api/pixel/multimodal/recordings/[id]/transcribe.ts",
+      "auth": "authenticated",
+      "risk": "high",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-multimodal-http",
+      "allowed503Codes": ["STT_NOT_CONFIGURED"],
+      "note": "Multimodal HTTP transcription: UUID validation, workspace ownership, STT call and transcription persistence; honest 503 STT_NOT_CONFIGURED when STT_ENDPOINT is unset",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/pixel/multimodal/recordings/sweep-recording/transcribe",
+          "body": {},
+          "auth": "required"
+        }
+      ]
+    },
+    {
+      "i": 66,
+      "kind": "api",
+      "route": "POST /api/pixel/multimodal/recordings/[id]/fuse",
+      "path": "apps/web/src/pages/api/pixel/multimodal/recordings/[id]/fuse.ts",
+      "auth": "authenticated",
+      "risk": "high",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real-multimodal-http",
+      "allowed503Codes": ["TEXT_EMOTION_NOT_CONFIGURED"],
+      "note": "Multimodal HTTP emotion fusion: requires completed transcription (409) and workspace ownership; honest 503 TEXT_EMOTION_NOT_CONFIGURED when the text-emotion source is unset",
+      "probes": [
+        {
+          "method": "POST",
+          "path": "/api/pixel/multimodal/recordings/sweep-recording/fuse",
+          "body": {},
           "auth": "required"
         }
       ]

@@ -15,7 +15,8 @@
  *      counts, payload section lengths, and source-table counts.
  *   4. The mock-surface inventory sweep
  *      (scripts/testing/sweep-mock-surfaces.mjs): every surface classified as
- *      real, gated, removed, or honest-empty, with no fabricated 200.
+ *      real, removed, or honest-empty, with gated=0 (no 410) and no fabricated
+ *      200; any 503 is limited to declared unconfigured external dependencies.
  *
  * Usage:
  *   node scripts/testing/reconcile-l05-truth.mjs \
@@ -25,8 +26,9 @@
  *     [--prepare] [--help]
  *
  * `--prepare` drives the seeded W2 journey through the real HTTP API (session
- * create, message with scripted client reply, system feedback, retry, message,
- * faculty feedback) and requests a JSON export for the W3 subject, then exits.
+ * create, message with model-backed client reply, system feedback, retry,
+ * message, faculty feedback) and requests a JSON export for the W3 subject,
+ * then exits.
  * Without `--prepare` the script is read-only apart from the surfaces' own
  * audit rows and the sweep probes.
  *
@@ -1186,13 +1188,14 @@ function runInventorySweep(ctx) {
   const observed = passLines
     .map((line) => line.match(/^\[\d+\] PASS (\S+)/)?.[1])
     .filter(Boolean)
-  const allowed = new Set(['real', 'gated', 'removed', 'honest-empty'])
+  const allowed = new Set(['real', 'removed', 'honest-empty'])
   const counts = {}
   for (const disposition of observed) {
     counts[disposition] = (counts[disposition] ?? 0) + 1
   }
   check(
-    observed.every((disposition) => allowed.has(disposition)),
+    observed.every((disposition) => allowed.has(disposition)) &&
+      (counts.gated ?? 0) === 0,
     'sweep.dispositions',
     `real=${counts.real ?? 0} gated=${counts.gated ?? 0} removed=${counts.removed ?? 0} honest-empty=${counts['honest-empty'] ?? 0}`,
   )
@@ -1204,6 +1207,17 @@ function runInventorySweep(ctx) {
     failedMatch?.[1] === '0',
     'sweep.summary',
     summaryLine ?? 'missing summary line',
+  )
+  const gatedMatch = summaryLine?.match(/gated=(\d+)/)
+  check(
+    gatedMatch?.[1] === '0',
+    'sweep.gated-zero',
+    summaryLine ?? 'missing summary line',
+  )
+  check(
+    !/\b410\b/.test(lines.join('\n')),
+    'sweep.no-410',
+    'no surface observed HTTP 410',
   )
   check(
     !/fabricated/i.test(lines.join('\n')),

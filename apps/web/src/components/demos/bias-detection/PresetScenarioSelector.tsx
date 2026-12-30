@@ -356,5 +356,3 @@ export const PresetScenarioSelector: FC<PresetScenarioSelectorProps> = ({
     </div>
   )
 }
-
-export default PresetScenarioSelector

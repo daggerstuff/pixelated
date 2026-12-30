@@ -22,6 +22,8 @@ interface InventorySurface {
   disposition: 'real' | 'gated' | 'removed' | 'honest-empty'
   state: string
   code?: string
+  allowed503Codes?: string[]
+  allowed503Markers?: string[]
   honestMarkers?: string[]
   markerPaths?: string[]
   allowNotFound?: boolean
@@ -40,8 +42,6 @@ interface InventoryRegistry {
   surfaces: InventorySurface[]
 }
 
-type Handler = (context: unknown) => Response | Promise<Response>
-
 const repoRoot = process.cwd()
 const registryPath = path.join(
   repoRoot,
@@ -51,22 +51,25 @@ const registry = JSON.parse(
   readFileSync(registryPath, 'utf8'),
 ) as InventoryRegistry
 
-const ALLOWED_DISPOSITIONS = [
-  'real',
-  'gated',
-  'removed',
-  'honest-empty',
-] as const
+const ALLOWED_DISPOSITIONS = ['real', 'removed', 'honest-empty'] as const
 const ALLOWED_TREATMENTS = new Set([
   'remove',
-  'gate-410',
-  'auth+gate-410',
-  'auth+label',
   'auth+real',
   'auth+empty',
   'empty',
-  'label',
   'real',
+])
+const EXTERNAL_DEPENDENCY_503_CODES = new Set([
+  'BACKUP_NOT_CONFIGURED',
+  'RECOVERY_TEST_ENVIRONMENT_UNAVAILABLE',
+  'AUTH0_RECOVERY_NOT_CONFIGURED',
+  'CLINICAL_VALIDITY_RUNNER_NOT_CONFIGURED',
+  'AUDIO_STORAGE_NOT_CONFIGURED',
+  'STT_NOT_CONFIGURED',
+  'TEXT_EMOTION_NOT_CONFIGURED',
+  'BIAS_SERVICE_UNAVAILABLE',
+  'LLM_NOT_CONFIGURED',
+  'EMBEDDING_AGENT_UNAVAILABLE',
 ])
 const FABRICATED_FLAGS = [
   'returnsFabricatedData',
@@ -93,8 +96,6 @@ const MOCK_MARKER_PATTERN =
   /mockData|mockMetrics|mockEvents|mockStats|mockBackups|mockPolyfillData|demoPending|demoAudit|demoOverrides|SAMPLE DATA|DEMO ONLY|mock-dummy-token|Jane Doe|jane\.doe@example\.com|Math\.random\(/
 const MOCK_FILENAME_PATTERN = /mock/i
 const SOURCE_EXTENSION = /\.(astro|ts|tsx)$/
-
-const unconditionalGatedModules: Record<string, Record<string, unknown>> = {}
 
 const DELETED_BACKUP_TABS = [
   'apps/web/src/components/admin/backup/BackupStatusTab.tsx',
@@ -141,10 +142,10 @@ const allowedUnregistered = new Set(
 )
 
 describe('mock-surface inventory registry', () => {
-  it('registers exactly the 62 inventory surfaces with unique paths and routes', () => {
-    expect(registry.surfaces).toHaveLength(62)
+  it('registers exactly the 66 inventory surfaces with unique paths and routes', () => {
+    expect(registry.surfaces).toHaveLength(66)
     expect(registry.surfaces.map((s) => s.i).sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 62 }, (_, index) => index + 1),
+      Array.from({ length: 66 }, (_, index) => index + 1),
     )
 
     const paths = registry.surfaces.flatMap((s) => [
@@ -168,7 +169,11 @@ describe('mock-surface inventory registry', () => {
     }
   })
 
-  it('classifies every surface as real, gated, removed, or honest-empty and never as fabricated', () => {
+  it('classifies every surface as real, removed, or honest-empty and never as fabricated', () => {
+    expect(registry.surfaces.filter((s) => s.disposition === 'gated')).toEqual(
+      [],
+    )
+    expect(registry.allowedDispositions).not.toContain('gated')
     for (const surface of registry.surfaces) {
       expect(
         ALLOWED_DISPOSITIONS,
@@ -213,51 +218,85 @@ describe('mock-surface inventory registry', () => {
     }
   })
 
-  it('keeps gated surfaces on stable 410 refusals with no mock bypass', async () => {
+  it('keeps gated and 410 refusals at zero across the registry and sources', () => {
+    const gated = registry.surfaces.filter(
+      (surface) =>
+        surface.disposition === 'gated' ||
+        surface.treatment.includes('gate-410') ||
+        surface.treatment === 'label' ||
+        surface.treatment === 'auth+label',
+    )
+    expect(gated).toEqual([])
+
     for (const surface of registry.surfaces) {
-      if (surface.disposition !== 'gated') continue
-      const source = readSource(surface.path)
-
-      expect(source).not.toMatch(/Math\.random/)
-      expect(source).not.toMatch(/searchParams\.get\(['"]mock['"]\)/)
-      expect(source).not.toMatch(/\?mock=true/)
-
-      if (surface.kind === 'page') {
-        expect(source).toContain('Astro.response.status = 410')
-        for (const marker of surface.honestMarkers ?? []) {
-          expect(source).toContain(marker)
-        }
-        continue
+      if (surface.disposition === 'removed') continue
+      const files = [surface.path, ...(surface.additionalPaths ?? [])]
+      for (const file of files) {
+        const source = readSource(file)
+        expect(source).not.toMatch(/Math\.random/)
+        expect(source).not.toMatch(/searchParams\.get\(['"]mock['"]\)/)
+        expect(source).not.toMatch(/\?mock=true/)
+        expect(source).not.toMatch(/Astro\.response\.status\s*=\s*410/)
+        expect(source).not.toContain('goneSurfaceResponse')
+        expect(source).not.toContain('legacySessionSurfaceResponse')
       }
+    }
+  })
 
-      expect(surface.code).toBeTypeOf('string')
-      expect(source).toContain('goneSurfaceResponse')
-      expect(source).toContain(surface.code as string)
-
-      const module = unconditionalGatedModules[surface.path]
-      if (!module) continue
-      const handler = module['ALL'] as Handler | undefined
-      expect(handler).toBeTypeOf('function')
-      for (const method of ['GET', 'POST']) {
-        for (const query of ['', '?mock=true']) {
-          const url = new URL(
-            `http://localhost${surface.probes[0].path}${query}`,
-          )
-          const response = await (handler as Handler)({
-            request: new Request(url.toString(), { method }),
-            url,
-          })
-          expect(response.status).toBe(410)
-          const body = (await response.json()) as Record<string, unknown>
-          expect(body).toEqual({
-            error: expect.any(String),
-            code: surface.code,
-          })
-          expect(body).not.toHaveProperty('mockData')
-          expect(body).not.toHaveProperty('data')
-          expect(body).not.toHaveProperty('available')
+  it('allows 503 only for declared unconfigured external-dependency codes or markers', () => {
+    for (const surface of registry.surfaces) {
+      const codes = surface.allowed503Codes
+      const markers = surface.allowed503Markers
+      if (codes !== undefined) {
+        expect(
+          Array.isArray(codes) && codes.length > 0,
+          `surface #${surface.i} has empty allowed503Codes`,
+        ).toBe(true)
+        for (const code of codes ?? []) {
+          expect(
+            EXTERNAL_DEPENDENCY_503_CODES.has(code),
+            `surface #${surface.i} declares non-external 503 code ${code}`,
+          ).toBe(true)
         }
       }
+      if (markers !== undefined) {
+        expect(
+          Array.isArray(markers) && markers.length > 0,
+          `surface #${surface.i} has empty allowed503Markers`,
+        ).toBe(true)
+        for (const marker of markers ?? []) {
+          expect(
+            typeof marker === 'string' && marker.length > 0,
+            `surface #${surface.i} has invalid allowed503 marker`,
+          ).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('represents every production-grade rebuilt and multimodal surface', () => {
+    const paths = new Set(
+      registry.surfaces.flatMap((surface) => [
+        surface.path,
+        ...(surface.additionalPaths ?? []),
+      ]),
+    )
+    for (const required of [
+      'apps/web/src/pages/api/analytics/dashboard.ts',
+      'apps/web/src/pages/api/security/events.ts',
+      'apps/web/src/pages/api/bias-detection/metrics.ts',
+      'apps/web/src/pages/api/export/conversation.ts',
+      'apps/web/src/pages/api/v1/production-readiness.ts',
+      'apps/web/src/pages/api/dashboard/clinical-validity.ts',
+      'apps/web/src/pages/api/security/backup/index.ts',
+      'apps/web/src/pages/api/security/backup/recovery-tests.ts',
+      'apps/web/src/pages/api/demos/bias-detection/analyze.ts',
+      'apps/web/src/pages/api/pixel/multimodal/uploads.ts',
+      'apps/web/src/pages/api/pixel/multimodal/recordings/index.ts',
+      'apps/web/src/pages/api/pixel/multimodal/recordings/[id]/transcribe.ts',
+      'apps/web/src/pages/api/pixel/multimodal/recordings/[id]/fuse.ts',
+    ]) {
+      expect(paths.has(required), `missing surface ${required}`).toBe(true)
     }
   })
 

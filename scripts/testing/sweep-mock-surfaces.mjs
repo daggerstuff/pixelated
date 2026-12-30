@@ -4,8 +4,10 @@
  *
  * Reads `apps/web/src/lib/audit/mock-surface-inventory.json`, probes every
  * registered route on a running Astro server, and classifies each response as
- * real, gated, removed, or honest-empty. Exits non-zero if any surface
- * mismatches its registered disposition or returns fabricated data.
+ * real, removed, or honest-empty. Exits non-zero if any surface is unregistered,
+ * mismatches its disposition, returns 410, returns fabricated data, or returns
+ * an undeclared 503 (503 is allowed only for declared unconfigured external
+ * dependencies).
  *
  * Usage:
  *   node scripts/testing/sweep-mock-surfaces.mjs \
@@ -17,7 +19,7 @@
  * SWEEP_ADMIN_TOKEN/SWEEP_TRAINEE_TOKEN. Token values are never printed.
  */
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -30,6 +32,11 @@ const registryPath = path.join(
 
 const BROWSER_USER_AGENT =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+const ALLOWED_DISPOSITIONS = new Set(['real', 'removed', 'honest-empty'])
+const SOURCE_EXTENSION = /\.(astro|ts|tsx)$/
+const MOCK_FILENAME_PATTERN = /mock/i
+const MOCK_MARKER_PATTERN =
+  /mockData|mockMetrics|mockEvents|mockStats|mockBackups|mockPolyfillData|demoPending|demoAudit|demoOverrides|SAMPLE DATA|DEMO ONLY|mock-dummy-token|Jane Doe|jane\.doe@example\.com|Math\.random\(/
 const FABRICATED_LITERALS = [
   'Jane Doe',
   'jane.doe@example.com',
@@ -183,18 +190,50 @@ async function probeSurface(surface, options) {
   return results
 }
 
+function normalizeLocation(location) {
+  if (!location) return ''
+  if (location.startsWith('http://') || location.startsWith('https://')) {
+    try {
+      const parsed = new URL(location)
+      return `${parsed.pathname}${parsed.search}`
+    } catch {
+      return location
+    }
+  }
+  return location
+}
+
 function matchesProbe(probe, result) {
-  return result.status === probe.expectedStatus &&
-    (probe.expectedLocation === undefined || result.location === probe.expectedLocation)
+  return (
+    result.status === probe.expectedStatus &&
+    (probe.expectedLocation === undefined ||
+      normalizeLocation(result.location) === probe.expectedLocation)
+  )
+}
+
+function isHonestExternal503(surface, result) {
+  if (result.status !== 503) return true
+  const codes = surface.allowed503Codes ?? []
+  const markers = surface.allowed503Markers ?? []
+  if (codes.length === 0 && markers.length === 0) return false
+  const responseCode =
+    result.json && typeof result.json.code === 'string'
+      ? result.json.code
+      : null
+  if (codes.length > 0) {
+    if (responseCode !== null) return codes.includes(responseCode)
+    return markers.some((marker) => result.text.includes(marker))
+  }
+  return markers.some((marker) => result.text.includes(marker))
 }
 
 function classifySurface(surface, results) {
   if (results.some((result) => result.fabricated)) return 'fabricated'
   if (results.some((result) => result.status === 0)) return 'unreachable'
+  if (results.some((result) => result.status === 410)) return 'gated'
   if (results.every((result) => [404, 405].includes(result.status))) {
     return 'removed'
   }
-  if (results.every((result) => result.status === 410)) return 'gated'
   const successes = results.filter(
     (result) => result.status >= 200 && result.status < 300,
   )
@@ -206,7 +245,7 @@ function classifySurface(surface, results) {
     return 'honest-empty'
   }
   if (results.every((result) => authRefusal(result))) {
-    return surface.disposition === 'gated' ? 'gated' : 'real'
+    return surface.disposition === 'real' ? 'real' : 'honest-empty'
   }
   if (surface.disposition === 'real') {
     if (surface.probes.every((probe, index) => matchesProbe(probe, results[index]))) {
@@ -251,8 +290,18 @@ function authRefusal(result) {
 }
 
 function surfacePasses(surface, results) {
+  if (!ALLOWED_DISPOSITIONS.has(surface.disposition)) return false
+  if (surface.treatment.includes('gate-410')) return false
+  if (results.some((result) => result.status === 410)) return false
   if (results.some((result) => result.fabricated)) return false
   if (results.some((result) => result.status === 0)) return false
+  if (
+    results.some(
+      (result) => result.status === 503 && !isHonestExternal503(surface, result),
+    )
+  ) {
+    return false
+  }
   if (surface.probes.some((probe, index) =>
     probe.expectedStatus !== undefined && !matchesProbe(probe, results[index]),
   )) return false
@@ -262,26 +311,11 @@ function surfacePasses(surface, results) {
   switch (surface.disposition) {
     case 'removed':
       return results.every((result) => [404, 405].includes(result.status))
-    case 'gated':
-      return results.every((result) => {
-        if (result.status === 410) {
-          if (surface.code && result.json?.code !== surface.code) return false
-          if (
-            surface.honestMarkers?.length &&
-            !surface.honestMarkers.some((marker) =>
-              result.text.includes(marker),
-            )
-          ) {
-            return false
-          }
-          return true
-        }
-        return needsAuth && authRefusal(result)
-      })
     case 'honest-empty':
       return results.every((result) => {
+        if (result.status === 503) return isHonestExternal503(surface, result)
         if (authRefusal(result)) return needsAuth
-        if ([400, 409, 422, 503].includes(result.status)) return true
+        if ([400, 409, 422].includes(result.status)) return true
         if (result.status === 426) {
           return /"simulated"\s*:\s*true/.test(result.text)
         }
@@ -298,8 +332,9 @@ function surfacePasses(surface, results) {
     case 'real':
       return results.every((result, index) => {
         if (surface.probes[index].expectedStatus !== undefined) return true
+        if (result.status === 503) return isHonestExternal503(surface, result)
         if (authRefusal(result)) return needsAuth
-        if ([400, 409, 422, 503].includes(result.status)) return true
+        if ([400, 409, 422].includes(result.status)) return true
         if ([404, 405].includes(result.status)) {
           return surface.allowNotFound === true
         }
@@ -315,6 +350,51 @@ function formatStatuses(results) {
   return unique.map((status) => (status === 0 ? 'ERR' : String(status))).join(',')
 }
 
+function listSourceFiles(relativeDir) {
+  const root = path.join(repoRoot, relativeDir)
+  if (!existsSync(root)) return []
+  const files = []
+  for (const entry of readdirSync(root)) {
+    const full = path.join(root, entry)
+    if (statSync(full).isDirectory()) {
+      if (entry === '__tests__' || entry === 'node_modules') continue
+      files.push(...listSourceFiles(path.join(relativeDir, entry)))
+      continue
+    }
+    if (!SOURCE_EXTENSION.test(entry)) continue
+    if (/\.(test|spec)\.(ts|tsx)$/.test(entry)) continue
+    files.push(path.relative(repoRoot, full))
+  }
+  return files
+}
+
+function findUnregisteredSurfaces(registry) {
+  const registered = new Set()
+  for (const surface of registry.surfaces ?? []) {
+    registered.add(surface.path)
+    for (const extra of surface.additionalPaths ?? []) registered.add(extra)
+  }
+  const allowed = new Set(
+    (registry.allowedUnregisteredFiles ?? []).map((entry) => entry.path),
+  )
+  const offenders = []
+  for (const scope of registry.sweptScopes ?? []) {
+    for (const file of listSourceFiles(scope)) {
+      if (registered.has(file) || allowed.has(file)) continue
+      offenders.push(`unregistered file under swept path: ${file}`)
+    }
+  }
+  for (const file of listSourceFiles('apps/web/src/pages')) {
+    if (registered.has(file) || allowed.has(file)) continue
+    const source = readFileSync(path.join(repoRoot, file), 'utf8')
+    const name = path.basename(file)
+    if (MOCK_FILENAME_PATTERN.test(name) || MOCK_MARKER_PATTERN.test(source)) {
+      offenders.push(`unregistered mock surface: ${file}`)
+    }
+  }
+  return offenders
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2))
   const registry = JSON.parse(readFileSync(registryPath, 'utf8'))
@@ -325,20 +405,39 @@ async function main() {
     `Sweep target: ${options.baseUrl} (${surfaces.length} inventory surfaces)`,
   )
 
+  if ((registry.allowedDispositions ?? []).includes('gated')) {
+    console.error('Sweep failed: registry allows gated surfaces (410 is forbidden)')
+    process.exit(1)
+  }
+  const unregistered = findUnregisteredSurfaces(registry)
+  if (unregistered.length > 0) {
+    console.error(`Sweep failed: ${unregistered.length} unregistered surface(s)`)
+    for (const offender of unregistered) console.error(`  ${offender}`)
+    process.exit(1)
+  }
+
   for (const surface of surfaces) {
     const results = await probeSurface(surface, options)
     const observed = classifySurface(surface, results)
-    const passed = surfacePasses(surface, results)
+    let passed = surfacePasses(surface, results)
+    if (observed === 'gated' || results.some((result) => result.status === 410)) {
+      passed = false
+      counts.gated += 1
+    }
     if (passed) {
       counts[observed] = (counts[observed] ?? 0) + 1
     } else {
       counts.failed += 1
     }
+    const markers = [
+      ...(surface.honestMarkers ?? []),
+      ...(surface.allowed503Markers ?? []),
+    ]
     const detail =
       surface.code && observed === 'gated'
         ? ` code=${surface.code}`
-        : surface.honestMarkers?.length && observed === 'honest-empty'
-          ? ` marker=${surface.honestMarkers.find((marker) =>
+        : markers.length && observed === 'honest-empty'
+          ? ` marker=${markers.find((marker) =>
               results.some((result) => result.text.includes(marker)),
             ) ?? 'none'}`
           : ''
