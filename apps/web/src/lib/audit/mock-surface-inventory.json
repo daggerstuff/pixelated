@@ -1400,17 +1400,17 @@
       "kind": "api",
       "route": "GET /api/v1/production-readiness",
       "path": "apps/web/src/pages/api/v1/production-readiness.ts",
-      "auth": "authenticated",
+      "auth": "admin",
       "risk": "medium",
-      "treatment": "gate-410",
-      "disposition": "gated",
-      "state": "gated-410",
-      "code": "PRODUCTION_READINESS_API_GONE",
-      "note": "simulated accuracy/throughput",
+      "treatment": "auth+real",
+      "disposition": "real",
+      "state": "auth-real",
+      "note": "admin runtime probes: DB ping, schema_migrations state, env-name presence, uptime, build manifest",
       "probes": [
         {
           "method": "GET",
-          "path": "/api/v1/production-readiness"
+          "path": "/api/v1/production-readiness",
+          "auth": "required"
         }
       ]
     },

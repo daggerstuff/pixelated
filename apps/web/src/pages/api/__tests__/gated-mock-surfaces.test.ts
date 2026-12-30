@@ -8,7 +8,6 @@ import * as auth0RecoveryTests from '../auth/auth0-recovery-tests'
 import * as clinicalValidity from '../dashboard/clinical-validity'
 import * as backupIndex from '../security/backup/index'
 import * as backupRecoveryTests from '../security/backup/recovery-tests'
-import * as productionReadiness from '../v1/production-readiness'
 import * as multimodalStream from '../ws/pixel/multimodal-stream'
 
 type Handler = (context: unknown) => Response | Promise<Response>
@@ -56,14 +55,6 @@ const gatedRoutes: GatedRoute[] = [
     code: 'AUTH0_RECOVERY_TESTS_API_GONE',
     error: 'Auth0 recovery test API is not available',
     module: auth0RecoveryTests as unknown as Record<string, unknown>,
-  },
-  {
-    name: 'v1/production-readiness',
-    file: 'v1/production-readiness.ts',
-    path: '/api/v1/production-readiness',
-    code: 'PRODUCTION_READINESS_API_GONE',
-    error: 'Production readiness API is not available',
-    module: productionReadiness as unknown as Record<string, unknown>,
   },
   {
     name: 'ws/pixel/multimodal-stream',

@@ -214,8 +214,8 @@ describe('GET /api/bias-detection/metrics', () => {
         latencyScope: 'isolate',
       },
     })
-    expect(typeof body.timestamp).toBe('string')
-    expect(Number.isNaN(Date.parse(String(body.timestamp)))).toBe(false)
+    expect(typeof body['timestamp']).toBe('string')
+    expect(Number.isNaN(Date.parse(String(body['timestamp'])))).toBe(false)
 
     const aggregateCall = mocks.query.mock.calls.find(([sql]) =>
       String(sql).includes('FROM bias_analyses'),
