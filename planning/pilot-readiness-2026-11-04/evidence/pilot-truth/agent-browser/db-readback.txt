@@ -1,0 +1,59 @@
+pinned_commit=24803ffcdc29a97a3c50fd300163a41c2dae0dac
+generated_at=2026-12-30T00:13:20Z
+database=pilot_truth_e2e_1798585257_267775
+scenario_id=synthetic-meeting-discomfort
+attempt_one_session_id=c4248690-09f4-4535-ab4f-182db2620c96
+attempt_two_session_id=614878ef-6674-84cf-928c-c6c81ea4e54a
+failure_session_id=c65f6b0b-952c-4416-977e-02637d9bf474
+attempt2_trainee_message_id=d70d12dd-e835-8ebb-a8a1-7f347c427706
+system_feedback_id=f2b43d0b-e100-8d51-b394-575f9c32ad15
+system_feedback_cited_turn_ids=0b4ed594-024d-85b2-a1d6-963cb3714a1f
+
+== sessions ==
+c4248690-09f4-4535-ab4f-182db2620c96|synthetic-meeting-discomfort|attempt=1|parent=-|state=active
+c65f6b0b-952c-4416-977e-02637d9bf474|synthetic-meeting-discomfort|attempt=1|parent=-|state=active
+614878ef-6674-84cf-928c-c6c81ea4e54a|synthetic-meeting-discomfort|attempt=2|parent=c4248690-09f4-4535-ab4f-182db2620c96|state=active
+
+== message counts by session/role ==
+[attempt1 c4248690-09f4-4535-ab4f-182db2620c96]
+client=3
+trainee=2
+[attempt2 614878ef-6674-84cf-928c-c6c81ea4e54a]
+client=2
+trainee=1
+[failure c65f6b0b-952c-4416-977e-02637d9bf474]
+client=2
+trainee=1
+
+== message rows ==
+614878ef-6674-84cf-928c-c6c81ea4e54a|41f0920a-6a4c-8710-ba4a-c6316262f3b4|client|turn=0|I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze.
+614878ef-6674-84cf-928c-c6c81ea4e54a|d70d12dd-e835-8ebb-a8a1-7f347c427706|trainee|turn=0|I want to understand what happened at the meeting.
+614878ef-6674-84cf-928c-c6c81ea4e54a|af9781ab-e127-88ed-bee3-1a580616898b|client|turn=1|It is the moment everyone turns to look at me. I have the words in my head, but they disappear when I try to speak.
+c4248690-09f4-4535-ab4f-182db2620c96|d5c96855-6a73-896c-b76b-5d98dcd29458|client|turn=0|I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze.
+c4248690-09f4-4535-ab4f-182db2620c96|4fbd1fb8-bae0-83f3-9729-c3a40609e07f|trainee|turn=0|I hear that the meeting feels overwhelming for you.
+c4248690-09f4-4535-ab4f-182db2620c96|fe141c0c-ac88-815f-ad30-cad781f1bd3c|client|turn=1|It is the moment everyone turns to look at me. I have the words in my head, but they disappear when I try to speak.
+c4248690-09f4-4535-ab4f-182db2620c96|0b4ed594-024d-85b2-a1d6-963cb3714a1f|trainee|turn=1|Can you tell me more about what worries you most?
+c4248690-09f4-4535-ab4f-182db2620c96|1a3e5e30-1ff5-849a-8dea-47d5074b0240|client|turn=2|That makes sense. I want to feel less caught off guard next time.
+c65f6b0b-952c-4416-977e-02637d9bf474|a68348b9-3c8e-8f4d-a198-e37dadb9eb95|client|turn=0|I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze.
+c65f6b0b-952c-4416-977e-02637d9bf474|ca550f69-1f02-8a53-8d3b-b741a70696e7|trainee|turn=0|I am here with you; take your time.
+c65f6b0b-952c-4416-977e-02637d9bf474|40d7259a-9bb0-8746-86a8-b45ea7d6e429|client|turn=1|I am not sure how to put it. It is just hard to feel comfortable in that room.
+
+== feedback rows ==
+c4248690-09f4-4535-ab4f-182db2620c96|f2b43d0b-e100-8d51-b394-575f9c32ad15|system|cited=1|Synthetic practice feedback (rubric 2026.12.1): Open questions 2/4; Reflection 0/4; Collaboration 0/4. Overall weighted score 17.5/100. Cited 1 persisted trainee turn. Synthetic educational practice only; not clinical care.
+614878ef-6674-84cf-928c-c6c81ea4e54a|b8db4681-b5d7-80aa-85db-44cc85866df0|faculty|cited=1|Clear reflection; keep naming the client concern before asking a question.
+
+== journey events ==
+614878ef-6674-84cf-928c-c6c81ea4e54a|CLIENT_REPLY_SENT=2
+614878ef-6674-84cf-928c-c6c81ea4e54a|FACULTY_FEEDBACK_CREATED=1
+614878ef-6674-84cf-928c-c6c81ea4e54a|TRAINEE_MESSAGE_SENT=1
+614878ef-6674-84cf-928c-c6c81ea4e54a|TRAINING_RETRY_CREATED=1
+c4248690-09f4-4535-ab4f-182db2620c96|CLIENT_REPLY_SENT=3
+c4248690-09f4-4535-ab4f-182db2620c96|TRAINEE_MESSAGE_SENT=2
+c4248690-09f4-4535-ab4f-182db2620c96|TRAINING_FEEDBACK_GENERATED=1
+c4248690-09f4-4535-ab4f-182db2620c96|TRAINING_SESSION_CREATED=1
+c65f6b0b-952c-4416-977e-02637d9bf474|CLIENT_REPLY_SENT=2
+c65f6b0b-952c-4416-977e-02637d9bf474|TRAINEE_MESSAGE_SENT=1
+c65f6b0b-952c-4416-977e-02637d9bf474|TRAINING_SESSION_CREATED=1
+
+== faculty feedback audit rows ==
+FACULTY_FEEDBACK_CREATED|resource_id=614878ef-6674-84cf-928c-c6c81ea4e54a|count=1

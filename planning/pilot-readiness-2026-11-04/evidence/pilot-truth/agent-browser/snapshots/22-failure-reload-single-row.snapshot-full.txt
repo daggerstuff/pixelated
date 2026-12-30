@@ -1,0 +1,135 @@
+- link "Skip to main content" [ref=e504]
+- banner
+  - navigation "Primary navigation" [ref=e505]
+    - link "Pixelated Empathy" [ref=e507]
+      - StaticText "Pixelated Empathy"
+    - link "Home" [ref=e508]
+    - link "Features" [ref=e509]
+    - link "Trust" [ref=e510]
+    - link "About" [ref=e511]
+    - link "Contact" [ref=e512]
+    - button "Search (Ctrl/K)" [ref=e513]
+    - button "Toggle color theme" [ref=e514]
+- main
+  - main
+    - sectionheader
+      - button "Back to Training" [ref=e518]
+        - image
+        - StaticText "Back to Training"
+      - heading "Training Session: Jordan" [level=1, ref=e519]
+      - paragraph
+        - StaticText "Reserved and thoughtful, slow to warm up • Level beginner"
+      - image
+      - StaticText "00:01"
+      - button "Exit Session" [ref=e520]
+      - status
+        - StaticText "Messages save to this synthetic session with scripted client replies. Coaching analysis and supervisor alerts are not active."
+      - StaticText "ATTEMPT 1"
+      - navigation "Attempt history" [ref=e521]
+        - link "Attempt 1" [ref=e534]
+      - button "Retry session" [ref=e522]
+      - status
+    - complementary
+      - heading "Client Information" [level=2, ref=e523]
+      - LabelText
+        - StaticText "Demographics"
+      - paragraph
+        - StaticText "29 year old woman"
+      - LabelText
+        - StaticText "Presenting Problem"
+      - paragraph
+        - StaticText "Feels uncomfortable speaking up in team meetings and worries about being judged"
+      - LabelText
+        - StaticText "Key Triggers"
+      - StaticText "group meetings"
+      - StaticText "being interrupted"
+      - LabelText
+        - StaticText "Strengths"
+      - StaticText "observant"
+      - StaticText "articulate one-to-one"
+      - heading "Client State" [level=3, ref=e524]
+      - StaticText "😐"
+      - StaticText "neutral"
+      - StaticText "Trust Level"
+      - StaticText "10%"
+      - StaticText "Resistance Level"
+      - StaticText "50%"
+      - StaticText "Crisis Risk"
+      - StaticText "10%"
+      - heading "Nonverbal Cues" [level=3, ref=e525]
+      - generic
+        - StaticText "Body Language:"
+        - StaticText "Neutral posture"
+      - generic
+        - StaticText "Voice Tone:"
+        - StaticText "Normal tone"
+      - generic
+        - StaticText "Eye Contact:"
+        - StaticText "Appropriate"
+    - generic
+      - StaticText "CLIENT"
+      - paragraph
+        - StaticText "I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze."
+      - StaticText "2026-12-30 00:13 UTC"
+      - StaticText "TRAINEE"
+      - paragraph
+        - StaticText "I am here with you; take your time."
+      - StaticText "2026-12-30 00:13 UTC"
+      - StaticText "CLIENT"
+      - paragraph
+        - StaticText "I am not sure how to put it. It is just hard to feel comfortable in that room."
+      - StaticText "2026-12-30 00:13 UTC"
+    - LabelText
+      - StaticText "Response Type:"
+    - combobox [expanded=false, ref=e515] hint="id:intervention-type": Reflection
+      - MenuListPopup
+        - option "Reflection" [selected, ref=e535]
+        - option "Empathy" [ref=e536]
+        - option "Open-ended Question" [ref=e537]
+        - option "Clarification" [ref=e538]
+        - option "Interpretation" [ref=e539]
+        - option "Therapeutic Confrontation" [ref=e540]
+    - textbox "Type your therapeutic response..." [ref=e516]
+    - StaticText "0/1000"
+    - status
+      - paragraph
+        - StaticText "SYNTHETIC CLIENT REPLIES"
+      - paragraph
+        - StaticText "Replies are scripted from the approved scenario: Discomfort in a team meeting."
+      - paragraph
+        - StaticText "Sending a message stores your turn and the scripted client reply together. Reloading keeps both turns."
+    - button [disabled, ref=e517] hint="id:send-message"
+      - image
+    - complementary
+      - heading "Real-time Guidance" [level=2, ref=e526]
+      - StaticText "Rapport Building"
+      - StaticText "0.0/5"
+      - StaticText "Active Listening"
+      - StaticText "0.0/5"
+      - StaticText "Empathy"
+      - StaticText "0.0/5"
+      - heading "Session status" [level=3, ref=e527]
+      - generic
+        - StaticText "Session message service is ready"
+        - paragraph
+          - StaticText "No status updates."
+      - heading "Session coaching" [level=3, ref=e528]
+      - paragraph
+        - StaticText "Coaching feedback is not yet available"
+      - paragraph
+        - StaticText "Owner: Clinical content owner"
+      - paragraph
+        - StaticText "3messages in this transcript · 1 blockers"
+      - paragraph
+        - StaticText "Blocker coaching-feedback-unavailable"
+      - link "Open coaching" [ref=e529]
+      - heading "Feedback" [level=3, ref=e530]
+      - button "Request feedback" [ref=e531]
+      - paragraph
+        - StaticText "No feedback has been requested for this session yet."
+      - status
+      - heading "Session Notes" [level=3, ref=e532]
+      - textbox "Add your reflections and observations..." [ref=e533]
+- contentinfo
+  - StaticText "© 2026 Pixelated Empathy · Founder-led · United States ·"
+  - link "info@pixelatedempathy.com" [ref=e506]

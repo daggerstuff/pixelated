@@ -1,0 +1,93 @@
+pinned_commit=24803ffcdc29a97a3c50fd300163a41c2dae0dac
+base_url=http://127.0.0.1:18735
+database=pilot_truth_e2e_1798585257_267775
+scenario_id=synthetic-meeting-discomfort
+trainee_session_name=pilot-truth-evidence-20261230T001150Z-351716-trainee
+faculty_session_name=pilot-truth-evidence-20261230T001150Z-351716-faculty
+step 1: trainee sign-in
+captured 01-login-page
+captured 02-training-scenarios
+OK trainee signed in and /training loaded
+step 2: select scenario and create session
+captured 03-session-created-opening
+OK attempt1 session scenario/attempt=synthetic-meeting-discomfort|1
+OK attempt1 initial client rows=1
+step 3: send two trainee messages and observe scripted client replies
+captured 04-message-one-client-reply
+captured 05-message-two-client-reply
+OK attempt1 trainee rows after two sends=2
+OK attempt1 client rows after two replies=3
+step 4: reload mid-session (transcript persistence)
+captured 06-reload-persisted-transcript
+OK reload persisted 2 trainee + 3 client messages with server message ids
+step 5: request feedback and verify cited trainee turns
+OK system feedback cites persisted trainee turns: 0b4ed594-024d-85b2-a1d6-963cb3714a1f
+captured 07-system-feedback-cited-turns
+OK attempt1 system feedback rows=1
+step 6: retry to attempt 2 (copied opening)
+OK attempt badge=Attempt 2
+OK copied opening=I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze.
+OK attempt history link count=2
+captured 08-retry-attempt2-copied-opening
+OK attempt2 parent/attempt=c4248690-09f4-4535-ab4f-182db2620c96|2
+OK attempt2 opening client rows=1
+OK attempt2 retry journey event=1
+step 7: send message in attempt 2 and reload
+captured 09-attempt2-message-sent
+captured 10-attempt2-reload
+OK attempt 2 reload kept 1 trainee + 2 client messages (trainee id=d70d12dd-e835-8ebb-a8a1-7f347c427706)
+step 8: faculty separate session reviews transcript and posts feedback
+captured 11-faculty-review-list
+OK faculty transcript trainee bubbles=1
+OK faculty transcript client bubbles=2
+captured 12-faculty-transcript
+OK faculty posted feedback contains expected text
+captured 13-faculty-feedback-posted
+OK attempt2 faculty feedback rows=1
+OK faculty feedback audit rows=1
+step 9: trainee reloads and sees faculty feedback
+OK trainee sees faculty feedback contains expected text
+OK trainee sees faculty citation of attempt 2 trainee turn
+captured 14-trainee-sees-faculty-feedback
+step 10: reconnect — cleared cookie redirect
+OK cleared-cookie login redirect=/training/session/614878ef-6674-84cf-928c-c6c81ea4e54a
+captured 15-reconnect-cleared-cookie-login
+step 10: reconnect — re-authenticate after cleared cookie
+OK re-auth restored faculty feedback after cleared cookie contains expected text
+captured 16-reconnect-reauth-session-restored
+step 10: reconnect — expired token redirect
+OK expired-token login redirect=/training/session/614878ef-6674-84cf-928c-c6c81ea4e54a
+captured 17-reconnect-expired-token-login
+step 10: reconnect — re-authenticate after expired token
+OK re-auth restored faculty feedback after expired token contains expected text
+captured 18-reconnect-reauth-after-expired
+OK attempt2 messages after reconnect=3
+OK attempt2 feedback rows after reconnect=1
+step 11: failure/retry — create a fresh session
+captured 19-failure-session-created
+step 11: failure/retry — inject post-persist 503 once, send, observe retryable error
+OK retryable send error contains expected text
+OK retained input after failed send=I am here with you; take your time.
+OK post-persist failure trainee row count before retry=1
+captured 20-failure-send-error-retryable
+step 11: failure/retry — retry reuses submission identity and yields one trainee row
+OK first send upstream status=201
+OK first send upstream idempotentReplay=false
+OK retry send status=201
+OK retry send idempotentReplay=true
+OK failure session trainee row count after retry=1
+OK failure session trainee row content=I am here with you; take your time.
+OK failure session client rows after retry=2
+OK failure session trainee journey events=1
+OK failure session client reply journey events=2
+captured 21-failure-retry-single-row
+step 11: failure/retry — reload confirms one trainee row persisted
+OK failure session trainee rows after reload=1
+OK failure session total rows after reload=3
+captured 22-failure-reload-single-row
+OK page errors empty and no unexpected console errors across captured steps
+OK attempt1+attempt2 total messages=8
+OK attempt1+attempt2 journey event aggregate=CLIENT_REPLY_SENT:5|FACULTY_FEEDBACK_CREATED:1|TRAINEE_MESSAGE_SENT:3|TRAINING_FEEDBACK_GENERATED:1|TRAINING_RETRY_CREATED:1|TRAINING_SESSION_CREATED:1
+evidence complete: /home/vivi/pixelated/.worktrees/pix-5255-memory-research-merge/planning/pilot-readiness-2026-11-04/evidence/pilot-truth/agent-browser
+screenshots=22
+snapshots=44

@@ -1,0 +1,41 @@
+- link "Skip to main content" [ref=e403]
+- banner
+  - navigation "Primary navigation" [ref=e404]
+    - link "Pixelated Empathy" [ref=e409]
+      - StaticText "Pixelated Empathy"
+    - link "Home" [ref=e410]
+    - link "Features" [ref=e411]
+    - link "Trust" [ref=e412]
+    - link "About" [ref=e413]
+    - link "Contact" [ref=e414]
+    - button "Search (Ctrl/K)" [ref=e415]
+    - button "Toggle color theme" [ref=e416]
+- main
+  - sectionheader
+    - StaticText "ACCOUNT"
+    - heading "Welcome back" [level=1, ref=e417]
+    - paragraph
+      - StaticText "Log in to continue to your therapy space."
+  - heading "Sign In" [level=2, ref=e405]
+  - form
+    - LabelText
+      - StaticText "EMAIL"
+    - textbox "EMAIL" [ref=e421]
+    - LabelText
+      - StaticText "PASSWORD"
+    - textbox "PASSWORD" [ref=e422]
+    - LabelText [ref=e418] clickable [cursor:pointer]
+      - checkbox "Remember me" [checked=false, ref=e423]
+      - StaticText "Remember me"
+    - button "SIGN IN" [ref=e419]
+      - StaticText "SIGN IN"
+  - separator
+  - button "Sign in with Google" [ref=e406]
+    - StaticText "CONTINUE WITH GOOGLE"
+  - button "Forgot your password?" [ref=e407]
+  - paragraph
+    - StaticText "No account yet?"
+    - link "Create one" [ref=e420]
+- contentinfo
+  - StaticText "© 2026 Pixelated Empathy · Founder-led · United States ·"
+  - link "info@pixelatedempathy.com" [ref=e408]
