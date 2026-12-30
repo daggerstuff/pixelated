@@ -30,7 +30,7 @@ const people = [
   ['dash-trainee-a', 'therapist', 6],
   ['dash-trainee-b', 'therapist', 6],
   ['dash-empty', 'therapist', 6],
-  ['export-browser-subject', 'patient', 5],
+  ['export-browser-subject', 'therapist', 5],
 ]
 
 function integerEnv(name, fallback, maximum) {
