@@ -128,7 +128,7 @@ const createRequestContext = (request: Request): APIContext => ({
   site: undefined,
   generator: 'test',
   clientAddress: '127.0.0.1',
-  cookies: new AstroCookies(request),
+  cookies: new AstroCookies(request, { warn: () => undefined }),
   session: undefined,
   cache: {
     enabled: false,

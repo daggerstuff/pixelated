@@ -5,7 +5,7 @@ import { getSession } from '../../../lib/auth/session'
 import { GET, POST } from '../../../pages/api/session/comparison'
 
 const state = vi.hoisted(() => {
-  process.env.DATABASE_URL ??= 'postgres://test:test@localhost/test'
+  process.env['DATABASE_URL'] ??= 'postgres://test:test@localhost/test'
   return {
     writes: [] as unknown[][],
     comparisonId: 42 as number | string,

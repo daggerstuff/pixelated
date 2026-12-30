@@ -1,3 +1,4 @@
+import type { APIRoute } from 'astro'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
@@ -42,10 +43,8 @@ const SESSION_ID = 'bb682d68-2338-48f0-8ac5-e0243b1346d2'
 
 const createClient = () => ({ query: mockQuery, release: mockRelease })
 
-const invoke = (
-  handler: (context: never) => Promise<Response>,
-  context: object,
-) => (handler as unknown as (value: object) => Promise<Response>)(context)
+const invoke = (handler: APIRoute, context: object) =>
+  (handler as unknown as (value: object) => Promise<Response>)(context)
 
 const createRequest = (url: string, body?: unknown): Request =>
   new Request(url, {

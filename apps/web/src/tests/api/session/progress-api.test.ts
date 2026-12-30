@@ -1,6 +1,8 @@
 /* @vitest-environment node */
+import type { APIContext } from 'astro'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { AstroCookies } from '../../../../../../node_modules/astro/dist/core/cookies/cookies.js'
 import { initializeDatabase } from '../../../lib/db'
 import { GET, POST } from '../../../pages/api/session/progress'
 
@@ -198,15 +200,54 @@ const createPostRequest = (
   },
 })
 
-const createGetRequest = (
-  url: string,
-): {
-  request: { url: string }
-} => ({
-  request: {
-    url,
+const createRequestContext = (request: Request): APIContext => ({
+  site: undefined,
+  generator: 'test',
+  clientAddress: '127.0.0.1',
+  cookies: new AstroCookies(request, { warn: () => undefined }),
+  session: undefined,
+  cache: {
+    enabled: false,
+    set: () => undefined,
+    tags: [],
+    options: {},
+    invalidate: async () => undefined,
   },
+  request,
+  url: new URL(request.url),
+  originPathname: new URL(request.url).pathname,
+  getActionResult: () => {
+    throw new Error('not implemented in tests')
+  },
+  callAction: async () => {
+    throw new Error('not implemented in tests')
+  },
+  params: {},
+  props: {},
+  redirect: (path: string, status = 302) =>
+    new Response(null, { status, headers: { Location: path } }),
+  rewrite: async () => new Response(null),
+  locals: {
+    requestId: 'test-request',
+    timestamp: new Date().toISOString(),
+    user: null,
+    session: null,
+  },
+  preferredLocale: undefined,
+  preferredLocaleList: undefined,
+  currentLocale: undefined,
+  isPrerendered: false,
+  csp: undefined,
+  logger: {
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+  },
+  routePattern: '/api/session/progress',
 })
+
+const createGetRequest = (url: string): APIContext =>
+  createRequestContext(new Request(url))
 
 describe('Session Progress API', () => {
   beforeEach(() => {

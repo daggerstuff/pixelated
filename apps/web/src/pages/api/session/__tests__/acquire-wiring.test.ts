@@ -84,7 +84,7 @@ const { FakePool, hooks, mockGetSession, mockResolveInternalUserId } =
         FakePool.instances.push(this)
       }
 
-      on(event: string, listener: (arg: never) => void): this {
+      on(event: string, listener: (err: unknown) => void): this {
         if (event === 'connect') this.connectListener = listener
         return this
       }
