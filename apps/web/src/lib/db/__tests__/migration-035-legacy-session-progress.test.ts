@@ -35,6 +35,9 @@ const LEGACY_TABLES = [
   'session_comparisons',
 ] as const
 
+const EVALUATIONS_OWNERSHIP_MARKER =
+  'pixelated:migration-035:legacy_session_progress'
+
 describe('migration 035 legacy session progress artifacts', () => {
   it('creates the progress columns and every legacy session-progress table', () => {
     const sql = readMigration()
@@ -64,6 +67,18 @@ describe('migration 035 legacy session progress artifacts', () => {
     expect(sql).toMatch(/GRANT USAGE, SELECT ON SEQUENCE/)
   })
 
+  it('records migration ownership on evaluations only when 035 creates it', () => {
+    const sql = readMigration()
+
+    expect(sql).toContain(
+      `COMMENT ON TABLE evaluations IS '${EVALUATIONS_OWNERSHIP_MARKER}'`,
+    )
+    expect(sql).toMatch(/IF to_regclass\('evaluations'\) IS NULL THEN/)
+    expect(
+      sql.indexOf("IF to_regclass('evaluations') IS NULL THEN"),
+    ).toBeLessThan(sql.indexOf('COMMENT ON TABLE evaluations IS'))
+  })
+
   it('rolls back every table, index, and column added by migration 035', () => {
     const rollback = readRollback()
 
@@ -76,6 +91,17 @@ describe('migration 035 legacy session progress artifacts', () => {
     expect(rollback).toContain('DROP COLUMN IF EXISTS progress_metrics')
     expect(rollback).toContain('DROP COLUMN IF EXISTS progress_snapshots')
     expect(rollback).toContain('DROP COLUMN IF EXISTS skill_scores')
+  })
+
+  it('gates the evaluations rollback drop on the migration ownership marker', () => {
+    const rollback = readRollback()
+
+    expect(rollback).toContain(EVALUATIONS_OWNERSHIP_MARKER)
+    expect(rollback).toMatch(/obj_description\(/)
+    const markerIndex = rollback.indexOf(EVALUATIONS_OWNERSHIP_MARKER)
+    const dropIndex = rollback.indexOf('DROP TABLE IF EXISTS evaluations;')
+    expect(markerIndex).toBeGreaterThanOrEqual(0)
+    expect(dropIndex).toBeGreaterThan(markerIndex)
   })
 
   it('keeps db/session-progress.sql syntactically balanced', () => {
@@ -99,6 +125,7 @@ describe('migration 035 legacy session progress artifacts', () => {
         new RegExp(`CREATE TABLE IF NOT EXISTS ${table}\\b`),
       )
     }
+    expect(schema).not.toContain(EVALUATIONS_OWNERSHIP_MARKER)
   })
 })
 
@@ -150,6 +177,25 @@ describe.skipIf(!sqlTestEnabled)(
         expect(tables.rows.map((row) => row.table_name)).toEqual(
           [...LEGACY_TABLES].sort(),
         )
+
+        const evaluationsOwnership = await client.query<{
+          table_name: string
+          comment: string | null
+        }>(
+          `SELECT c.relname AS table_name,
+                  obj_description(c.oid, 'pg_class') AS comment
+             FROM pg_class c
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = $1
+              AND c.relname = 'evaluations'`,
+          [schema],
+        )
+        expect(evaluationsOwnership.rows).toEqual([
+          {
+            table_name: 'evaluations',
+            comment: EVALUATIONS_OWNERSHIP_MARKER,
+          },
+        ])
 
         const progressColumns = await client.query<{
           column_name: string
@@ -347,10 +393,106 @@ describe.skipIf(!sqlTestEnabled)(
           [schema],
         )
         expect(reapplied.rows).toHaveLength(1)
+        const reappliedEvaluations = await client.query<{
+          table_name: string
+          comment: string | null
+        }>(
+          `SELECT c.relname AS table_name,
+                  obj_description(c.oid, 'pg_class') AS comment
+             FROM pg_class c
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = $1
+              AND c.relname = 'evaluations'`,
+          [schema],
+        )
+        expect(reappliedEvaluations.rows).toEqual([
+          {
+            table_name: 'evaluations',
+            comment: EVALUATIONS_OWNERSHIP_MARKER,
+          },
+        ])
       } finally {
         await client.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
         await client.end()
       }
     })
+
+    it('preserves bootstrap-created evaluations and rows on rollback', async () => {
+      const { Client } = await import('pg')
+      const client = new Client({
+        host: process.env['DB_HOST'] ?? '/var/run/postgresql',
+        port: Number(process.env['DB_PORT'] ?? '5432'),
+        database: process.env['DB_NAME'] ?? 'postgres',
+        ...(process.env['DB_USER'] ? { user: process.env['DB_USER'] } : {}),
+        ...(process.env['DB_PASSWORD']
+          ? { password: process.env['DB_PASSWORD'] }
+          : {}),
+      })
+      const schema = `mig035boot_${randomUUID().replaceAll('-', '')}`
+      await client.connect()
+      try {
+        await client.query(`CREATE SCHEMA ${schema}`)
+        await client.query(`SET search_path TO ${schema}`)
+        await client.query(readSessionSchema())
+        await client.query(
+          `INSERT INTO evaluations (feedback, rating, feedback_type)
+           VALUES ('bootstrap-owned evaluation', 4, 'general')`,
+        )
+
+        const migrationSql = readMigration()
+        await client.query(migrationSql)
+        await client.query(migrationSql)
+
+        const bootstrapEvaluations = await client.query<{
+          table_name: string
+          comment: string | null
+        }>(
+          `SELECT c.relname AS table_name,
+                  obj_description(c.oid, 'pg_class') AS comment
+             FROM pg_class c
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = $1
+              AND c.relname = 'evaluations'`,
+          [schema],
+        )
+        expect(bootstrapEvaluations.rows).toEqual([
+          { table_name: 'evaluations', comment: null },
+        ])
+        const rowsBeforeRollback = await client.query<{
+          feedback: string
+          rating: number
+        }>(`SELECT feedback, rating FROM evaluations ORDER BY id`)
+        expect(rowsBeforeRollback.rows).toEqual([
+          { feedback: 'bootstrap-owned evaluation', rating: 4 },
+        ])
+
+        await client.query(readRollback())
+
+        const rowsAfterRollback = await client.query<{
+          feedback: string
+          rating: number
+        }>(`SELECT feedback, rating FROM evaluations ORDER BY id`)
+        expect(rowsAfterRollback.rows).toEqual([
+          { feedback: 'bootstrap-owned evaluation', rating: 4 },
+        ])
+        const remainingTables = await client.query<{ table_name: string }>(
+          `SELECT table_name
+             FROM information_schema.tables
+            WHERE table_schema = $1
+              AND table_name = ANY($2::text[])
+            ORDER BY table_name`,
+          [schema, [...LEGACY_TABLES]],
+        )
+        expect(remainingTables.rows.map((row) => row.table_name)).toEqual([
+          'evaluations',
+        ])
+      } finally {
+        await client.query('SET search_path TO public').catch(() => undefined)
+        await client
+          .query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
+          .catch(() => undefined)
+        await client.end()
+      }
+    }, 60000)
   },
 )

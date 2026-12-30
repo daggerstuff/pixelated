@@ -18,16 +18,25 @@ CREATE INDEX IF NOT EXISTS idx_sessions_therapist_progress
     ON sessions (therapist_id, started_at)
     WHERE progress_metrics IS NOT NULL;
 
-CREATE TABLE IF NOT EXISTS evaluations (
-    id SERIAL PRIMARY KEY,
-    session_id UUID REFERENCES sessions(id) ON DELETE CASCADE,
-    therapist_id UUID REFERENCES users(id) ON DELETE CASCADE,
-    feedback TEXT NOT NULL,
-    rating INTEGER CHECK (rating >= 1 AND rating <= 5),
-    feedback_type VARCHAR(50) DEFAULT 'general',
-    is_anonymous BOOLEAN DEFAULT false,
-    created_at TIMESTAMP DEFAULT NOW()
-);
+-- evaluations predates this migration in bootstrap databases (db/session.sql).
+-- Only claim ownership when 035 creates the table so rollback leaves a
+-- bootstrap-owned evaluations table and its rows intact.
+DO $$
+BEGIN
+    IF to_regclass('evaluations') IS NULL THEN
+        CREATE TABLE IF NOT EXISTS evaluations (
+            id SERIAL PRIMARY KEY,
+            session_id UUID REFERENCES sessions(id) ON DELETE CASCADE,
+            therapist_id UUID REFERENCES users(id) ON DELETE CASCADE,
+            feedback TEXT NOT NULL,
+            rating INTEGER CHECK (rating >= 1 AND rating <= 5),
+            feedback_type VARCHAR(50) DEFAULT 'general',
+            is_anonymous BOOLEAN DEFAULT false,
+            created_at TIMESTAMP DEFAULT NOW()
+        );
+        COMMENT ON TABLE evaluations IS 'pixelated:migration-035:legacy_session_progress';
+    END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS session_analytics (
     id SERIAL PRIMARY KEY,

@@ -208,7 +208,10 @@ CREATE TABLE IF NOT EXISTS bias_analysis_history (
   created_at TIMESTAMP DEFAULT NOW()
 );
 
--- Evaluation feedback table (mirrors migration 035)
+-- Evaluation feedback table (pre-existing bootstrap table; mirrors migration 035).
+-- Migration 035 only marks evaluations as migration-owned when it creates the
+-- table itself, so rolling back 035 preserves a bootstrap-created evaluations
+-- table and its rows.
 CREATE TABLE IF NOT EXISTS evaluations (
   id SERIAL PRIMARY KEY,
   session_id UUID REFERENCES sessions(id) ON DELETE CASCADE,
