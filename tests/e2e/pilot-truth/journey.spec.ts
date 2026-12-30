@@ -2202,7 +2202,11 @@ test.describe('pilot-truth browser journey', () => {
       bytes: Uint8Array = audioBytes,
     ): FormData => {
       const form = new FormData()
-      form.append('file', new Blob([bytes], { type: 'audio/wav' }), filename)
+      form.append(
+        'file',
+        new Blob([new Uint8Array(bytes)], { type: 'audio/wav' }),
+        filename,
+      )
       form.append('sessionId', audioSessionId)
       return form
     }
