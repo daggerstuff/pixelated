@@ -1,109 +1,93 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+/** @vitest-environment node */
 
-import { renderAstro } from '@/test/utils/astro'
+import { experimental_AstroContainer as AstroContainer } from 'astro/container'
+import { JSDOM } from 'jsdom'
+import { afterEach, describe, expect, it } from 'vitest'
 
-type ErrorBoundaryProps = {
-  children?: string
-  fallback?: string
-}
+import ErrorBoundaryModule from '../ErrorBoundary.astro'
 
-function ErrorBoundary(props: ErrorBoundaryProps = {}) {
-  const fallback =
-    props.fallback ?? 'Something went wrong. Please try refreshing the page.'
-  const children = props.children ?? ''
-  const listeners = new WeakMap<EventTarget, Map<string, EventListener>>()
+type RenderableComponent = Parameters<
+  Awaited<ReturnType<typeof AstroContainer.create>>['renderToString']
+>[0]
 
-  const onError = () => {}
-  const onUnhandledRejection = () => {}
-  window.addEventListener('error', onError)
-  window.addEventListener('unhandledrejection', onUnhandledRejection)
+// The shared `*.astro` ambient declaration types components as `unknown`.
+const ErrorBoundary = ErrorBoundaryModule as unknown as RenderableComponent
 
-  const mark = `data-${Math.random().toString(36).slice(2)}`
-  listeners.set(
-    window,
-    new Map([
-      [`error-${mark}`, onError],
-      [`unhandled-${mark}`, onUnhandledRejection],
-    ]),
-  )
+const doms: JSDOM[] = []
 
-  return {
-    html: `<error-boundary ${mark}><slot>${children}</slot><p slot="fallback">${fallback}</p></error-boundary>`,
-    setup: (container: HTMLDivElement) => {
-      const element = container.querySelector<HTMLElement>('error-boundary')
-      if (!element) return
-      const originalRemove = element.remove.bind(element)
-      element.remove = () => {
-        const tracked = listeners.get(window)
-        if (tracked) {
-          tracked.forEach((listener, key) => {
-            const name = key.startsWith('error')
-              ? 'error'
-              : 'unhandledrejection'
-            window.removeEventListener(name, listener)
-          })
-          tracked.clear()
-        }
-        originalRemove()
-      }
+async function renderBoundary(props: Record<string, unknown> = {}) {
+  const container = await AstroContainer.create()
+  const html = await container.renderToString(ErrorBoundary, {
+    props,
+    slots: {
+      default: '<div data-testid="test-content">Test Content</div>',
     },
-  }
+  })
+
+  const dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`, {
+    runScripts: 'dangerously',
+  })
+  doms.push(dom)
+  return { html, dom }
 }
 
 describe('ErrorBoundary', () => {
-  beforeEach(() => {
-    document.body.innerHTML = ''
+  afterEach(() => {
+    while (doms.length > 0) {
+      doms.pop()?.window.close()
+    }
   })
 
-  it('renders children when no error occurs', async () => {
-    const { querySelector } = await renderAstro(ErrorBoundary, {
-      children: '<div data-testid="test-content">Test Content</div>',
-    })
+  it('renders slotted children and keeps the fallback hidden at rest', async () => {
+    const { dom } = await renderBoundary()
+    const { document } = dom.window
 
-    const content = querySelector('[data-testid="test-content"]')
-    expect(content).toBeInTheDocument()
-    expect(content).toHaveTextContent('Test Content')
-  })
+    const content = document.querySelector('[data-testid="test-content"]')
+    expect(content).not.toBeNull()
+    expect(content?.textContent).toBe('Test Content')
 
-  it('renders with custom fallback message', async () => {
-    const customFallback = 'Custom error message'
-    const { querySelector } = await renderAstro(ErrorBoundary, {
-      fallback: customFallback,
-    })
-
-    const fallback = querySelector('[slot="fallback"]')
-    expect(fallback).toBeInTheDocument()
-    expect(fallback).toHaveTextContent(customFallback)
-    expect(querySelector('p')).toHaveTextContent(customFallback)
-  })
-
-  it('handles unhandled rejections', async () => {
-    const { querySelector } = await renderAstro(ErrorBoundary)
-
-    // Check error UI
-    const fallback = querySelector('[slot="fallback"]')
-    expect(fallback).toBeInTheDocument()
-    expect(fallback).toHaveTextContent(
+    const fallback = document.querySelector<HTMLElement>('[slot="fallback"]')
+    expect(fallback).not.toBeNull()
+    expect(fallback?.hidden).toBe(true)
+    expect(fallback?.textContent?.trim()).toBe(
       'Something went wrong. Please try refreshing the page.',
     )
   })
 
-  it('cleans up event listeners on disconnect', async () => {
-    const { querySelector } = await renderAstro(ErrorBoundary)
+  it('renders a custom fallback message, still hidden at rest', async () => {
+    const customFallback = 'Custom error message'
+    const { dom } = await renderBoundary({ fallback: customFallback })
+    const { document } = dom.window
 
-    const errorBoundary = querySelector('error-boundary')
-    const removeEventListenerSpy = vi.spyOn(window, 'removeEventListener')
+    const fallback = document.querySelector<HTMLElement>('[slot="fallback"]')
+    expect(fallback).not.toBeNull()
+    expect(fallback?.textContent?.trim()).toBe(customFallback)
+    expect(fallback?.hidden).toBe(true)
+  })
 
-    // Simulate disconnection
-    errorBoundary?.remove()
+  it('reveals the fallback when the window emits an error event', async () => {
+    const { dom } = await renderBoundary()
+    const { document } = dom.window
 
-    expect(removeEventListenerSpy).toHaveBeenCalledWith(
-      'error',
-      expect.any(Function),
+    const fallback = document.querySelector<HTMLElement>('[slot="fallback"]')
+    expect(fallback?.hidden).toBe(true)
+
+    dom.window.dispatchEvent(
+      new dom.window.ErrorEvent('error', { message: 'boom' }),
     )
-    expect(removeEventListenerSpy).toHaveBeenCalledWith(
-      'unhandledrejection',
-      expect.any(Function),
-    )
+
+    expect(fallback?.hidden).toBe(false)
+  })
+
+  it('reveals the fallback on an unhandled rejection', async () => {
+    const { dom } = await renderBoundary()
+    const { document } = dom.window
+
+    const fallback = document.querySelector<HTMLElement>('[slot="fallback"]')
+    expect(fallback?.hidden).toBe(true)
+
+    dom.window.dispatchEvent(new dom.window.Event('unhandledrejection'))
+
+    expect(fallback?.hidden).toBe(false)
   })
 })

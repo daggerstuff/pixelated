@@ -9,23 +9,23 @@ browser installation.
 ### Run all E2E tests
 
 ```bash
-pnpm test:e2e:docker
+pnpm e2e:docker
 ```
 
 ### Run tests with UI mode
 
 ```bash
-pnpm test:e2e:docker:ui
+pnpm e2e:docker:ui
 ```
 
 ### Run specific test suites
 
 ```bash
 # Run smoke tests
-docker-compose -f docker/docker-compose.playwright.yml run --rm playwright pnpm test:smoke
+docker-compose -f infra/docker/docker-compose.playwright.yml run --rm playwright pnpm e2e:smoke
 
 # Run browser compatibility tests
-docker-compose -f docker/docker-compose.playwright.yml run --rm playwright pnpm test:e2e:browser-compat
+docker-compose -f infra/docker/docker-compose.playwright.yml run --rm playwright pnpm e2e:browser
 ```
 
 ## Benefits

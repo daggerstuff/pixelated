@@ -203,9 +203,13 @@ function getRouteConfig(request: Request): RouteConfig | null {
  * `/login`" or renders them signed out. A provider outage must not be rendered
  * as a logout on these surfaces (diagnosis D1, GAP-34).
  */
+function isAdminPath(pathname: string): boolean {
+  return pathname === '/admin' || pathname.startsWith('/admin/')
+}
+
 function isSessionRequiredPage(pathname: string): boolean {
   return (
-    pathname.startsWith('/admin') ||
+    isAdminPath(pathname) ||
     pathname === '/training' ||
     pathname.startsWith('/training/') ||
     pathname === '/dashboard' ||
@@ -440,7 +444,7 @@ const projectAuthMiddleware: MiddlewareHandler = defineMiddleware(
       // Middleware runs before any component rendering, so a redirect here avoids
       // the "Response has already been sent" crash seen in PIXEL-ASTRO-S.
       try {
-        if (pathname.startsWith('/admin')) {
+        if (isAdminPath(pathname)) {
           const sessionUser = context.locals.user
           const sessionData = context.locals.session
           if (!sessionUser || !sessionData) {
@@ -451,6 +455,14 @@ const projectAuthMiddleware: MiddlewareHandler = defineMiddleware(
             return new Response(null, {
               status: 302,
               headers: { Location: redirectPath },
+            })
+          }
+          // An authenticated non-admin must not bounce through /login: the
+          // login page redirects signed-in users back to `redirect`, looping.
+          if (sessionUser.role !== 'admin') {
+            return new Response('Forbidden: admin access required', {
+              status: 403,
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
             })
           }
         }
