@@ -297,11 +297,6 @@ describe('Demo Helpers', () => {
           trendDirection: 'Stable →',
         },
       )
-      const click = vi.fn()
-      const anchor = { href: '', download: '', click }
-      const createElementMock = vi.fn((_tag: string) => anchor)
-      const appendChild = vi.fn()
-      const removeChild = vi.fn()
       const createObjectURL = vi.fn(
         (_blob: Blob | MediaSource) => 'blob:mock-export',
       )
@@ -314,26 +309,34 @@ describe('Demo Helpers', () => {
         URL,
         'revokeObjectURL',
       )
-      vi.stubGlobal('document', {
-        createElement: createElementMock,
-        body: { appendChild, removeChild },
-      })
       URL.createObjectURL = createObjectURL
       URL.revokeObjectURL = revokeObjectURL
+      const clickedAnchors: HTMLAnchorElement[] = []
+      let attachedAtClick = false
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(function (this: HTMLAnchorElement) {
+          clickedAnchors.push(this)
+          attachedAtClick = document.body.contains(this)
+        })
 
       try {
         downloadExportData(exportData)
+
         expect(createObjectURL).toHaveBeenCalledTimes(1)
         expect(createObjectURL.mock.calls[0]?.[0]).toBeInstanceOf(Blob)
-        expect(createElementMock).toHaveBeenCalledWith('a')
-        expect(anchor.href).toBe('blob:mock-export')
-        expect(anchor.download).toMatch(/^bias-analysis-download-123-.*\.json$/)
-        expect(click).toHaveBeenCalledTimes(1)
-        expect(appendChild).toHaveBeenCalledWith(anchor)
-        expect(removeChild).toHaveBeenCalledWith(anchor)
+        expect(clickedAnchors).toHaveLength(1)
+        const clicked = clickedAnchors[0]
+        expect(clicked).toBeInstanceOf(HTMLAnchorElement)
+        expect(clicked.href).toBe('blob:mock-export')
+        expect(clicked.download).toMatch(
+          /^bias-analysis-download-123-.*\.json$/,
+        )
+        expect(attachedAtClick).toBe(true)
         expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-export')
+        expect(document.body.contains(clicked)).toBe(false)
       } finally {
-        vi.unstubAllGlobals()
+        click.mockRestore()
         if (originalCreateObjectURLDescriptor) {
           Object.defineProperty(
             URL,
@@ -352,10 +355,6 @@ describe('Demo Helpers', () => {
         } else {
           Reflect.deleteProperty(URL, 'revokeObjectURL')
         }
-        click.mockReset()
-        createElementMock.mockReset()
-        appendChild.mockReset()
-        removeChild.mockReset()
         createObjectURL.mockReset()
         revokeObjectURL.mockReset()
       }

@@ -86,6 +86,10 @@ const targetedTestGlobs = process.env['VITEST_TARGET_TESTS']
 // act() suites that need jsdom; without this pin the /lib/ heuristic routed
 // them to node, where jsdom-dependent singletons are null (79 bucket failures).
 const targetedJsdomLibGlobs = ['/lib/providers/', '/lib/hooks/']
+// File-level override for DOM-dependent lib tests that live beside node-only
+// tests (e.g. lib/utils/image-optimizer.test.ts must stay on the node project),
+// so the directory-level /lib/ routing cannot be widened for the whole folder.
+const targetedJsdomLibFiles = ['apps/web/src/lib/utils/demo-helpers.test.ts']
 
 const globToRegExp = (glob: string): RegExp => {
   let out = '^'
@@ -124,6 +128,9 @@ const globToRegExp = (glob: string): RegExp => {
 const nodeGlobMatchers = nodeTestGlobs.map((glob) => globToRegExp(glob))
 const matchesNodeGlob = (entry: string) =>
   nodeGlobMatchers.some((pattern) => pattern.test(entry))
+const activeJsdomLibFiles = targetedJsdomLibFiles.filter((file) =>
+  targetedTestGlobs.some((entry) => globToRegExp(entry).test(file)),
+)
 
 const targetedNodeTestGlobs = targetedTestGlobs.filter(
   (entry) =>
@@ -306,7 +313,7 @@ export default defineConfig({
           name: 'jsdom',
           include:
             targetedTestGlobs.length > 0
-              ? targetedJsdomTestGlobs
+              ? [...targetedJsdomTestGlobs, ...activeJsdomLibFiles]
               : [
                   'apps/web/src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
                   'tests/integration/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
@@ -322,7 +329,12 @@ export default defineConfig({
           exclude: [
             '**/node_modules/**',
             ...nodeTestGlobs,
-            ...targetedNodeTestGlobs,
+            ...targetedNodeTestGlobs.filter(
+              (entry) =>
+                !activeJsdomLibFiles.some((file) =>
+                  globToRegExp(entry).test(file),
+                ),
+            ),
             'apps/web/src/lib/security/__tests__/**/*.test.ts',
             'apps/web/src/lib/ai/bias-detection/__tests__/**/*.test.ts',
             'apps/web/src/lib/security/threat-detection/**/*.test.ts',
@@ -390,6 +402,7 @@ export default defineConfig({
             'ai/.venv/**',
             ...cpuBoundNodeTestExcludes,
             ...targetedJsdomTestGlobs,
+            ...activeJsdomLibFiles,
           ],
           environment: 'node',
           isolate: true,
