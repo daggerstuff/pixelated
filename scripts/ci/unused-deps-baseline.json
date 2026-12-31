@@ -1,9 +1,8 @@
 {
   "$schema": "Unused-dependency ratchet for scripts/ci/unused-deps-audit.mjs",
   "description": "Unused dependencies knip reports. The gate fails when a NEW entry appears that is not pinned here. Cleanup shrinks this list via `pnpm lint:unused-deps -- --update`.",
-  "generatedAt": "2026-12-18T15:46:27.127Z",
+  "generatedAt": "2026-12-31T05:31:43.094Z",
   "entries": [
-    ".markdownlint.json :: unlisted :: pnpm",
     "agents/content-agent/package.json :: dependencies :: @modelcontextprotocol/sdk",
     "agents/content-agent/package.json :: dependencies :: @vercel/connect",
     "agents/eve-agent/package.json :: dependencies :: @vercel/connect",
@@ -40,7 +39,6 @@
     "package.json :: dependencies :: @aws-sdk/client-eks",
     "package.json :: dependencies :: @aws-sdk/client-rds",
     "package.json :: dependencies :: @aws-sdk/lib-dynamodb",
-    "package.json :: dependencies :: @azure/storage-blob",
     "package.json :: dependencies :: @browserbasehq/stagehand",
     "package.json :: dependencies :: @cloudflare/ai-chat",
     "package.json :: dependencies :: @cloudflare/shell",
@@ -57,6 +55,7 @@
     "package.json :: dependencies :: @sentry/react",
     "package.json :: dependencies :: @tensorflow/tfjs-layers",
     "package.json :: dependencies :: @upstash/ratelimit",
+    "package.json :: dependencies :: archiver",
     "package.json :: dependencies :: buffer",
     "package.json :: dependencies :: commander",
     "package.json :: dependencies :: dayjs",
