@@ -20,5 +20,6 @@ if APPS_WEB_STR not in sys.path:
 
 # In CI and local test runs we keep expensive local ML/model stacks disabled by default.
 os.environ.setdefault("AI_DISABLE_SAFETY_ML_MODELS", "1")
+os.environ.setdefault("AI_DISABLE_SENTRY", "1")
 os.environ.setdefault("BIAS_DETECTION_DISABLE_LOCAL_ML_SERVICES", "1")
 os.environ.setdefault("BIAS_DETECTION_DISABLE_SENTRY", "1")
