@@ -297,28 +297,67 @@ describe('Demo Helpers', () => {
           trendDirection: 'Stable →',
         },
       )
+      const click = vi.fn()
+      const anchor = { href: '', download: '', click }
+      const createElementMock = vi.fn((_tag: string) => anchor)
+      const appendChild = vi.fn()
+      const removeChild = vi.fn()
       const createObjectURL = vi.fn(
         (_blob: Blob | MediaSource) => 'blob:mock-export',
       )
       const revokeObjectURL = vi.fn()
-      const originalCreateObjectURL = URL.createObjectURL.bind(URL)
-      const originalRevokeObjectURL = URL.revokeObjectURL.bind(URL)
+      const originalCreateObjectURLDescriptor = Object.getOwnPropertyDescriptor(
+        URL,
+        'createObjectURL',
+      )
+      const originalRevokeObjectURLDescriptor = Object.getOwnPropertyDescriptor(
+        URL,
+        'revokeObjectURL',
+      )
+      vi.stubGlobal('document', {
+        createElement: createElementMock,
+        body: { appendChild, removeChild },
+      })
       URL.createObjectURL = createObjectURL
       URL.revokeObjectURL = revokeObjectURL
-      const click = vi
-        .spyOn(HTMLAnchorElement.prototype, 'click')
-        .mockImplementation(() => {})
 
       try {
         downloadExportData(exportData)
         expect(createObjectURL).toHaveBeenCalledTimes(1)
         expect(createObjectURL.mock.calls[0]?.[0]).toBeInstanceOf(Blob)
+        expect(createElementMock).toHaveBeenCalledWith('a')
+        expect(anchor.href).toBe('blob:mock-export')
+        expect(anchor.download).toMatch(/^bias-analysis-download-123-.*\.json$/)
         expect(click).toHaveBeenCalledTimes(1)
+        expect(appendChild).toHaveBeenCalledWith(anchor)
+        expect(removeChild).toHaveBeenCalledWith(anchor)
         expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-export')
       } finally {
-        click.mockRestore()
-        URL.createObjectURL = originalCreateObjectURL
-        URL.revokeObjectURL = originalRevokeObjectURL
+        vi.unstubAllGlobals()
+        if (originalCreateObjectURLDescriptor) {
+          Object.defineProperty(
+            URL,
+            'createObjectURL',
+            originalCreateObjectURLDescriptor,
+          )
+        } else {
+          Reflect.deleteProperty(URL, 'createObjectURL')
+        }
+        if (originalRevokeObjectURLDescriptor) {
+          Object.defineProperty(
+            URL,
+            'revokeObjectURL',
+            originalRevokeObjectURLDescriptor,
+          )
+        } else {
+          Reflect.deleteProperty(URL, 'revokeObjectURL')
+        }
+        click.mockReset()
+        createElementMock.mockReset()
+        appendChild.mockReset()
+        removeChild.mockReset()
+        createObjectURL.mockReset()
+        revokeObjectURL.mockReset()
       }
     })
   })
