@@ -5,12 +5,9 @@ import { acquireClient, isDatabaseUnavailableError } from '@/lib/db'
 import { getSession } from '../../../lib/auth/session'
 import {
   isLegacySessionId,
-  isMissingLegacySchema,
   isQueryTimeout,
-  legacySessionExcludedInvalidIdResponse,
   legacySessionInvalidRequestResponse,
   legacySessionRetryableResponse,
-  legacySessionSurfaceResponse,
   resolveLegacyTherapistId,
 } from './_legacy-surface'
 
@@ -63,15 +60,15 @@ export const POST: APIRoute = async ({ request }) => {
     // A present-but-malformed identifier can never name a session, so it is
     // classified before the rest of the payload is judged. Both values reach a
     // uuid column: an unvalidated one raises `22P02` inside the ownership
-    // SELECT below, before parse analysis resolves the absent legacy relation,
-    // and used to surface as a `500`. The route is excluded from the pilot
-    // surface regardless of body shape, so this is answered with the existing
-    // `410`. An empty string is left to the required-field check below, except
-    // for `previousSessionId`, which means "none" when absent but reaches the
-    // uuid column when empty — the second guard below covers that.
+    // SELECT below and would surface as a `500`. An empty string is left to the
+    // required-field check below, except for `previousSessionId`, which means
+    // "none" when absent but reaches the uuid column when empty — the second
+    // guard below covers that.
     for (const id of [currentSessionId, previousSessionId]) {
       if (typeof id === 'string' && id !== '' && !isLegacySessionId(id)) {
-        return legacySessionExcludedInvalidIdResponse()
+        return legacySessionInvalidRequestResponse(
+          'Invalid sessionId: expected a UUID',
+        )
       }
     }
 
@@ -93,7 +90,9 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     if (previousSessionId != null && !isLegacySessionId(previousSessionId)) {
-      return legacySessionExcludedInvalidIdResponse()
+      return legacySessionInvalidRequestResponse(
+        'Invalid sessionId: expected a UUID',
+      )
     }
 
     const client = await acquireClient()
@@ -132,7 +131,7 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(
         JSON.stringify({
           success: true,
-          comparisonId: (result.rows[0] as { id: string }).id,
+          comparisonId: (result.rows[0] as { id: number | string }).id,
           therapistId,
           currentSessionId,
         }),
@@ -142,7 +141,6 @@ export const POST: APIRoute = async ({ request }) => {
       client.release()
     }
   } catch (error: unknown) {
-    if (isMissingLegacySchema(error)) return legacySessionSurfaceResponse()
     if (isQueryTimeout(error) || isDatabaseUnavailableError(error))
       return legacySessionRetryableResponse({
         advertiseRetry: false,
@@ -198,7 +196,9 @@ export const GET: APIRoute = async ({ request }) => {
     // through to the therapist branch; only a present, malformed id is
     // rejected.
     if (sessionId && !isLegacySessionId(sessionId)) {
-      return legacySessionExcludedInvalidIdResponse()
+      return legacySessionInvalidRequestResponse(
+        'Invalid sessionId: expected a UUID',
+      )
     }
 
     const client = await acquireClient()
@@ -269,7 +269,7 @@ export const GET: APIRoute = async ({ request }) => {
           ? (JSON.parse(v || '{}') as Record<string, unknown>)
           : ((v as Record<string, unknown>) ?? {})
       interface ComparisonRow {
-        id: string
+        id: number | string
         therapist_id: string
         current_session_id: string
         previous_session_id: string | null
@@ -309,7 +309,6 @@ export const GET: APIRoute = async ({ request }) => {
       client.release()
     }
   } catch (error: unknown) {
-    if (isMissingLegacySchema(error)) return legacySessionSurfaceResponse()
     if (isQueryTimeout(error) || isDatabaseUnavailableError(error))
       return legacySessionRetryableResponse()
     console.error('Error fetching session comparisons:', error)

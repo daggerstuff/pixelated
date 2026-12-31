@@ -1,3 +1,4 @@
+import type { APIRoute } from 'astro'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
@@ -39,14 +40,11 @@ const AUTH0_SUB = 'auth0|snapshots-caller'
 /** The internal `users.id` UUID that `therapist_id` compares against. */
 const USER_ID = '6cf52d73-8188-487f-a1c6-4ebc014328c0'
 const SESSION_ID = 'bb682d68-2338-48f0-8ac5-e0243b1346d2'
-const LEGACY_SURFACE_CODE = 'LEGACY_SESSION_API_UNAVAILABLE'
 
 const createClient = () => ({ query: mockQuery, release: mockRelease })
 
-const invoke = (
-  handler: (context: never) => Promise<Response>,
-  context: object,
-) => (handler as unknown as (value: object) => Promise<Response>)(context)
+const invoke = (handler: APIRoute, context: object) =>
+  (handler as unknown as (value: object) => Promise<Response>)(context)
 
 const createRequest = (url: string, body?: unknown): Request =>
   new Request(url, {
@@ -120,11 +118,12 @@ describe('session snapshots authorization', () => {
 
   it('resolves the principal before the ownership comparison and scopes writes to the internal uuid', async () => {
     mockQuery
-      .mockResolvedValueOnce({ rowCount: 1, rows: [] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] }) // BEGIN
       .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: SESSION_ID }] })
-      .mockResolvedValueOnce({ rowCount: 1, rows: [] })
-      .mockResolvedValueOnce({ rowCount: 1, rows: [] })
-      .mockResolvedValueOnce({ rowCount: 0, rows: [] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] }) // UPDATE sessions
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] }) // DELETE milestones
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] }) // INSERT milestones
+      .mockResolvedValueOnce({ rowCount: 0, rows: [] }) // COMMIT
 
     const response = await invoke(POST, {
       request: createRequest('http://localhost/api/session/snapshots', {
@@ -147,6 +146,14 @@ describe('session snapshots authorization', () => {
       SESSION_ID,
       USER_ID,
     ])
+    expect(mockQuery.mock.calls[3]?.[0]).toContain(
+      'DELETE FROM session_milestones',
+    )
+    expect(mockQuery.mock.calls[3]?.[0]).toContain('starts_with(milestone_name')
+    expect(mockQuery.mock.calls[3]?.[1]).toEqual([SESSION_ID])
+    expect(mockQuery.mock.calls[4]?.[0]).toContain(
+      'INSERT INTO session_milestones',
+    )
     // The raw Auth0 subject must never reach the uuid column.
     expect(
       mockQuery.mock.calls.some((call) =>
@@ -154,6 +161,45 @@ describe('session snapshots authorization', () => {
       ),
     ).toBe(false)
     expect(mockQuery.mock.calls.at(-1)?.[0]).toBe('COMMIT')
+  })
+
+  it('replaces progress milestones on every POST instead of appending duplicates', async () => {
+    const statements: string[] = []
+    mockQuery.mockImplementation(async (sql: string) => {
+      statements.push(sql)
+      if (sql.includes('FOR UPDATE')) {
+        return { rowCount: 1, rows: [{ id: SESSION_ID }] }
+      }
+      return { rowCount: 1, rows: [] }
+    })
+
+    const payload = {
+      sessionId: SESSION_ID,
+      snapshots: [{ timestamp: '2026-11-04T00:00:00.000Z', value: 25 }],
+    }
+    const first = await invoke(POST, {
+      request: createRequest('http://localhost/api/session/snapshots', payload),
+    })
+    const second = await invoke(POST, {
+      request: createRequest('http://localhost/api/session/snapshots', payload),
+    })
+
+    expect(first.status).toBe(200)
+    expect(second.status).toBe(200)
+    const deleteIndexes = statements
+      .map((sql, index) =>
+        sql.includes('DELETE FROM session_milestones') ? index : -1,
+      )
+      .filter((index) => index >= 0)
+    const insertIndexes = statements
+      .map((sql, index) =>
+        sql.includes('INSERT INTO session_milestones') ? index : -1,
+      )
+      .filter((index) => index >= 0)
+    expect(deleteIndexes).toHaveLength(2)
+    expect(insertIndexes).toHaveLength(2)
+    expect(deleteIndexes[0]).toBeLessThan(insertIndexes[0] ?? -1)
+    expect(deleteIndexes[1]).toBeLessThan(insertIndexes[1] ?? -1)
   })
 
   it('conceals snapshots owned by another user', async () => {
@@ -198,8 +244,8 @@ describe('session snapshots authorization', () => {
 describe('session snapshots with malformed input', () => {
   /**
    * Stable shape for a request that cannot be understood. Distinct from the
-   * `410` exclusion code and from the retryable `503` code, so a caller can
-   * tell malformed input apart from a gone surface and from a retryable failure.
+   * retryable `503` code so a caller can tell malformed input apart from a
+   * retryable failure.
    */
   const INVALID_REQUEST_CODE = 'LEGACY_SESSION_INVALID_REQUEST'
 
@@ -308,7 +354,7 @@ describe('session snapshots with malformed input', () => {
 })
 
 describe('session snapshots on absent schema', () => {
-  it('returns the documented 410 exclusion when sessions.progress_snapshots is absent', async () => {
+  it('returns 500 when sessions.progress_snapshots is absent', async () => {
     mockQuery.mockRejectedValue(schemaError('42703'))
 
     const response = await invoke(GET, {
@@ -317,15 +363,12 @@ describe('session snapshots on absent schema', () => {
       ),
     })
 
-    expect(response.status).toBe(410)
-    expect(response.headers.get('Deprecation')).toBe('true')
-    expect(await response.json()).toEqual({
-      error: 'Legacy session analytics are not available',
-      code: LEGACY_SURFACE_CODE,
-    })
+    expect(response.status).toBe(500)
+    expect(response.headers.get('Deprecation')).toBeNull()
+    expect(await response.json()).toEqual({ error: 'Internal server error' })
   })
 
-  it('returns the documented 410 exclusion when a snapshot write hits absent schema', async () => {
+  it('returns 500 when a snapshot write hits absent schema', async () => {
     mockQuery.mockImplementation(async (sql: string) => {
       if (sql === 'BEGIN' || sql === 'ROLLBACK')
         return { rowCount: 0, rows: [] }
@@ -342,12 +385,12 @@ describe('session snapshots on absent schema', () => {
       }),
     })
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({ error: 'Internal server error' })
     expect(mockQuery.mock.calls.at(-1)?.[0]).toBe('ROLLBACK')
   })
 
-  it('returns the documented 410 exclusion when session_milestones is absent', async () => {
+  it('returns 500 when session_milestones is absent', async () => {
     mockQuery
       .mockResolvedValueOnce({
         rowCount: 1,
@@ -361,8 +404,8 @@ describe('session snapshots on absent schema', () => {
       ),
     })
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({ error: 'Internal server error' })
   })
 
   it('still surfaces genuine non-availability infrastructure errors as 500', async () => {
@@ -473,7 +516,7 @@ describe('session snapshots when a statement hits the query bound', () => {
     )
   })
 
-  it('POST keeps 410 for absent schema even when the rollback fails', async () => {
+  it('POST keeps 500 for absent schema even when the rollback fails', async () => {
     mockQuery.mockImplementation(async (sql: string) => {
       if (sql === 'BEGIN') return { rowCount: 0, rows: [] }
       if (sql === 'ROLLBACK') {
@@ -492,8 +535,8 @@ describe('session snapshots when a statement hits the query bound', () => {
       }),
     })
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({ error: 'Internal server error' })
     expect(mockQuery).toHaveBeenCalledWith('ROLLBACK')
     expect(mockRelease).toHaveBeenCalledWith(true)
   })

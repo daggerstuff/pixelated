@@ -2,6 +2,7 @@ export const prerender = false
 import { z } from 'zod'
 
 import { AuditEventType, createAuditLog } from '../../../lib/audit'
+import { resolveAuditActor, writeAuditEvent } from '../../../lib/audit/postgres'
 import {
   rateLimitMiddleware,
   csrfProtection,
@@ -119,9 +120,9 @@ export const POST = async ({
       request,
       signinSchema,
     )
-    if (validationError) {
+    if (validationError || !body) {
       const firstError =
-        Object.values(validationError.details)[0] ??
+        Object.values(validationError?.details ?? {})[0] ??
         'Email and password are required'
       return new Response(JSON.stringify({ error: firstError }), {
         status: 400,
@@ -149,6 +150,13 @@ export const POST = async ({
       'Set-Cookie',
       `auth-token=${token}; Path=/; HttpOnly; Secure=${isProd}; SameSite=Lax; Max-Age=3600`,
     )
+    // A stale/expired legacy auth_token cookie would otherwise shadow the new
+    // session cookie because token extraction accepts both names and takes the
+    // first match.
+    headers.append(
+      'Set-Cookie',
+      `auth_token=; Path=/; HttpOnly; Secure=${isProd}; SameSite=Lax; Max-Age=0`,
+    )
 
     // Set refresh token cookie if available
     if (refreshToken) {
@@ -168,8 +176,27 @@ export const POST = async ({
 
     // Log for audit/compliance
     await createAuditLog(AuditEventType.LOGIN, 'auth.signin', user.id, 'auth', {
+      role: user.role,
+    })
+
+    const actor = await resolveAuditActor({
+      id: user.id,
       email: user.email,
       role: user.role,
+    })
+    await writeAuditEvent({
+      action: 'AUTH_SUCCESS',
+      userId: actor.userId,
+      workspaceId: actor.workspaceId,
+      severity: 'LOW',
+      resourceType: 'auth',
+      resourceId: actor.userId,
+      status: 'success',
+      metadata: {
+        method: 'signin',
+        provider: 'auth0',
+        role: user.role,
+      },
     })
 
     return new Response(
@@ -194,6 +221,22 @@ export const POST = async ({
       error: error instanceof Error ? error.message : 'Unknown error',
       clientInfo,
       timestamp: Date.now(),
+    })
+
+    await writeAuditEvent({
+      action: 'AUTH_FAILURE',
+      userId: null,
+      workspaceId: null,
+      severity: 'MEDIUM',
+      resourceType: 'auth',
+      status: 'failure',
+      metadata: {
+        method: 'signin',
+        provider: 'auth0',
+        reason: 'authentication_failed',
+        errorCode: 'SIGN_IN_FAILED',
+        status: '401',
+      },
     })
 
     return new Response(

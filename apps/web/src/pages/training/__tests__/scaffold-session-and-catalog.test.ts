@@ -1,19 +1,12 @@
 /** @vitest-environment node */
 
 /**
- * Session creation and the scenario catalog are structure, and the content is
- * deliberately absent (VAL-SCAF-001, VAL-SCAF-002).
+ * The scenario catalog and session-creation surfaces now read the approved
+ * catalog v2 artifact (VAL-CATALOG-001, VAL-CATALOG-003).
  *
- * The 2026-11-11 grant allows these two journey surfaces to be built as real
- * routes with real data access, and forbids authoring the content they depend
- * on: no scenario name, vignette, difficulty taxonomy, or learning objective.
- * There is no approved catalog, so every content-dependent element must render
- * an explicit not-yet-approved state naming the owner.
- *
- * The repository already carries an authored clinical scenario list
- * (`src/data/scenarios.ts`) that the simulator consumes. It is not an approval,
- * and the scaffold must not present it as one, so this suite also asserts that
- * none of its entries leak into the new surfaces.
+ * The legacy authored clinical scenario list (`src/data/scenarios.ts`) that the
+ * simulator consumes is not an approval and is deliberately not promoted into
+ * these surfaces; this suite asserts none of its entries leak in.
  *
  * Astro pages have no component test runner in this repository (see
  * `trainee-error-surface.test.ts`), so the page half is a structural guard over
@@ -29,9 +22,11 @@ import { describe, expect, it } from 'vitest'
 import {
   SCENARIO_CATALOG_BLOCKER,
   SCENARIO_NOT_SELECTED_BLOCKER,
-  SCENARIO_SESSION_TEMPLATE_BLOCKER,
 } from '../_scaffold-blockers'
-import { loadApprovedScenarioCatalog } from '../_scenario-catalog'
+import {
+  loadApprovedScenarioCatalog,
+  selectApprovedScenario,
+} from '../_scenario-catalog'
 import {
   planTrainingSessionCreation,
   readSubmittedScenarioId,
@@ -43,157 +38,150 @@ const readFile = (relativePath: string): string =>
 const catalogPage = readFile('../scenarios/index.astro')
 const creationPage = readFile('../sessions/new.astro')
 const indexPage = readFile('../index.astro')
+const pickerComponent = readFile('../_ScenarioPicker.astro')
+const historyComponent = readFile('../_SessionHistory.astro')
 const sessionPage = readFile('../session/[sessionId].astro')
 
 const catalogModule = readFile('../_scenario-catalog.ts')
 const creationModule = readFile('../_session-creation.ts')
 const blockerModule = readFile('../_scaffold-blockers.ts')
-const catalogSource = readFile('../_scenario-catalog.source.json')
+const catalogArtifact = readFile('../../../data/scenarios/catalog.v2.json')
 
-/** An owner-approved catalog, used only to exercise the approved branch. */
-const approvedFixture = {
-  approval: {
-    approvedBy: 'Fixture approver',
-    approvedAt: '2026-01-01T00:00:00.000Z',
-  },
-  scenarios: [{ id: 'fixture-scenario', label: 'Fixture label' }],
-}
+/** A valid v2 artifact used to exercise the approved branch and mutations. */
+const approvedFixture = JSON.parse(catalogArtifact) as Record<string, unknown>
+
+const cloneFixture = (): Record<string, unknown> =>
+  structuredClone(approvedFixture)
 
 const chromaticChrome =
   /\b(?:bg|text|border|ring)-(?:emerald|indigo|red|green|blue|amber|purple|slate|gray|neutral|teal|pink|rose|cyan|yellow|orange)-/
 
 const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u
 
-describe('the approved scenario catalog does not exist', () => {
-  it('loads the shipped artefact as an explicit not-approved state', () => {
+describe('the shipped catalog loads as approved', () => {
+  it('loads the shipped artefact as an approved catalog with the three scenarios', () => {
     const snapshot = loadApprovedScenarioCatalog()
 
-    expect(snapshot.status).toBe('not-approved')
-    expect(snapshot.scenarios).toEqual([])
-    expect(snapshot).toMatchObject({ blocker: SCENARIO_CATALOG_BLOCKER })
+    expect(snapshot.status).toBe('approved')
+    if (snapshot.status !== 'approved') return
+
+    expect(snapshot.scenarios.map((scenario) => scenario.id)).toEqual([
+      'synthetic-meeting-discomfort',
+      'synthetic-missed-goal',
+      'synthetic-asking-help',
+    ])
+    expect(snapshot.approval.version).toBe('2.0.0')
+    expect(snapshot.approval.rubricVersion).toBe('2026.12.1')
+    expect(snapshot.approval.approvedBy.trim()).not.toBe('')
+    expect(snapshot.approval.scope.trim()).not.toBe('')
+    expect(Number.isNaN(Date.parse(snapshot.approval.approvedAt))).toBe(false)
+    expect(snapshot.disclaimer).toMatch(/synthetic/i)
   })
 
-  it('names the approval and the owner in the blocker', () => {
-    expect(SCENARIO_CATALOG_BLOCKER.headline).toMatch(
-      /awaiting the approved scenario catalog/i,
-    )
-    expect(SCENARIO_CATALOG_BLOCKER.owner).toMatch(/clinical content owner/i)
-    expect(SCENARIO_CATALOG_BLOCKER.detail).toMatch(
-      /no approved scenario catalog/i,
-    )
+  it('ships synthetic-only content with no clinical claim', () => {
+    const parsed = JSON.parse(catalogArtifact) as Record<string, unknown>
+
+    expect(parsed['contentClass']).toBe('synthetic-training-only')
+    expect(parsed['clinicalClaim']).toBe(false)
+    expect(parsed['disclaimer']).toMatch(/synthetic/i)
   })
 
-  it('ships an artefact with no entries and no approval record', () => {
-    const parsed = JSON.parse(catalogSource) as {
-      approval: unknown
-      scenarios: unknown
-    }
+  it('selects an approved scenario by id and refuses unknown ids', () => {
+    const catalog = loadApprovedScenarioCatalog()
 
-    expect(parsed.approval).toBeNull()
-    expect(parsed.scenarios).toEqual([])
-  })
-
-  it('authors no clinical vocabulary in the artefact', () => {
-    // The absence is recorded; the content it would hold is not.
-    for (const key of [
-      'vignette',
-      'difficulty',
-      'learningObjectives',
-      'persona',
-      'systemMessage',
-      'clientProfile',
-    ]) {
-      expect(catalogSource).not.toMatch(new RegExp(`"${key}"`))
-    }
+    const scenario = selectApprovedScenario(catalog, 'synthetic-missed-goal')
+    expect(scenario?.id).toBe('synthetic-missed-goal')
+    expect(scenario?.difficulty).toBe('intermediate')
+    expect(selectApprovedScenario(catalog, 'not-in-the-catalog')).toBeNull()
+    expect(selectApprovedScenario(catalog, null)).toBeNull()
   })
 })
 
 describe('the catalog loader fails closed', () => {
   it('refuses a source that is not an object', () => {
-    expect(loadApprovedScenarioCatalog(null).status).toBe('not-approved')
-    expect(loadApprovedScenarioCatalog([]).status).toBe('not-approved')
-    expect(loadApprovedScenarioCatalog('approved').status).toBe('not-approved')
+    for (const source of [null, [], 'approved', 42]) {
+      const snapshot = loadApprovedScenarioCatalog(source)
+
+      expect(snapshot.status).toBe('not-approved')
+      expect(snapshot.scenarios).toEqual([])
+      expect(snapshot).toMatchObject({ blocker: SCENARIO_CATALOG_BLOCKER })
+    }
   })
 
-  it('refuses an approval with no approver', () => {
-    const snapshot = loadApprovedScenarioCatalog({
-      approval: { approvedBy: '', approvedAt: '2026-01-01T00:00:00.000Z' },
-      scenarios: [],
-    })
+  it('refuses a clinical claim other than false', () => {
+    const claimed = cloneFixture()
+    claimed['clinicalClaim'] = true
 
-    expect(snapshot.status).toBe('not-approved')
-  })
-
-  it('refuses an approval with an unparseable date', () => {
-    const snapshot = loadApprovedScenarioCatalog({
-      approval: { approvedBy: 'Fixture approver', approvedAt: 'not-a-date' },
-      scenarios: [],
-    })
-
-    expect(snapshot.status).toBe('not-approved')
-  })
-
-  it('refuses a malformed entry rather than rendering a partial catalog', () => {
-    const snapshot = loadApprovedScenarioCatalog({
-      approval: approvedFixture.approval,
-      scenarios: [{ id: 'fixture-scenario' }],
-    })
+    const snapshot = loadApprovedScenarioCatalog(claimed)
 
     expect(snapshot.status).toBe('not-approved')
     expect(snapshot.scenarios).toEqual([])
   })
 
+  it('refuses missing approval metadata', () => {
+    const missing = cloneFixture()
+    const approval = missing['approval'] as Record<string, unknown>
+    delete approval['approvedBy']
+
+    expect(loadApprovedScenarioCatalog(missing).status).toBe('not-approved')
+  })
+
+  it('refuses a malformed rubric', () => {
+    const malformedRubric = cloneFixture()
+    const rubricScenarios = malformedRubric['scenarios'] as Record<
+      string,
+      unknown
+    >[]
+    const rubricScenario = rubricScenarios[0]
+    const rubric = rubricScenario['rubric'] as Record<string, unknown>
+    rubric['dimensions'] = []
+    expect(loadApprovedScenarioCatalog(malformedRubric).status).toBe(
+      'not-approved',
+    )
+  })
+
   it('accepts an approved catalog with well-formed entries', () => {
-    const snapshot = loadApprovedScenarioCatalog(approvedFixture)
+    const snapshot = loadApprovedScenarioCatalog(cloneFixture())
 
     expect(snapshot.status).toBe('approved')
-    expect(snapshot.scenarios).toEqual([
-      { id: 'fixture-scenario', label: 'Fixture label' },
-    ])
+    expect(snapshot.scenarios).toHaveLength(3)
   })
 })
 
 describe('session creation stops at named blockers', () => {
   it('cannot create a session while the catalog is unapproved', () => {
     const plan = planTrainingSessionCreation(
-      loadApprovedScenarioCatalog(),
+      loadApprovedScenarioCatalog(null),
       null,
     )
 
     expect(plan.scenario).toBeNull()
-    expect(plan.blockers).toEqual([
-      SCENARIO_CATALOG_BLOCKER,
-      SCENARIO_SESSION_TEMPLATE_BLOCKER,
-    ])
-    expect(plan.blockers).not.toHaveLength(0)
+    expect(plan.blockers).toEqual([SCENARIO_CATALOG_BLOCKER])
   })
 
   it('asks for an approved selection once the catalog is approved', () => {
-    const catalog = loadApprovedScenarioCatalog(approvedFixture)
+    const catalog = loadApprovedScenarioCatalog()
 
     for (const scenarioId of [null, 'not-in-the-catalog']) {
       const plan = planTrainingSessionCreation(catalog, scenarioId)
 
       expect(plan.scenario).toBeNull()
-      expect(plan.blockers).toEqual([
-        SCENARIO_NOT_SELECTED_BLOCKER,
-        SCENARIO_SESSION_TEMPLATE_BLOCKER,
-      ])
+      expect(plan.blockers).toEqual([SCENARIO_NOT_SELECTED_BLOCKER])
     }
   })
 
-  it('keeps the scenario-to-session decision as the last blocker', () => {
-    const catalog = loadApprovedScenarioCatalog(approvedFixture)
-    const plan = planTrainingSessionCreation(catalog, 'fixture-scenario')
+  it('clears the scenario-to-session template blocker for an approved scenario', () => {
+    const catalog = loadApprovedScenarioCatalog()
+    const plan = planTrainingSessionCreation(
+      catalog,
+      'synthetic-meeting-discomfort',
+    )
 
-    expect(plan.scenario).toEqual({
-      id: 'fixture-scenario',
-      label: 'Fixture label',
-    })
-    // An approved scenario is not yet a session: the mapping is still the
-    // product owner's decision, so the plan never clears.
-    expect(plan.blockers).toEqual([SCENARIO_SESSION_TEMPLATE_BLOCKER])
-    expect(SCENARIO_SESSION_TEMPLATE_BLOCKER.owner).toMatch(/product owner/i)
+    expect(plan.scenario?.id).toBe('synthetic-meeting-discomfort')
+    expect(plan.scenario?.openingClientTurn.content.trim()).not.toBe('')
+    // The catalog supplies the profile and opening turn; no unconditional
+    // template blocker remains.
+    expect(plan.blockers).toEqual([])
   })
 
   it('performs no write', () => {
@@ -207,9 +195,9 @@ describe('session creation stops at named blockers', () => {
   it('treats an unparseable submission as no selection, not a failure', async () => {
     const valid = new Request('http://localhost/training/sessions/new', {
       method: 'POST',
-      body: new URLSearchParams({ scenario: 'fixture-scenario' }),
+      body: new URLSearchParams({ scenario: 'synthetic-missed-goal' }),
     })
-    expect(await readSubmittedScenarioId(valid)).toBe('fixture-scenario')
+    expect(await readSubmittedScenarioId(valid)).toBe('synthetic-missed-goal')
 
     const missing = new Request('http://localhost/training/sessions/new', {
       method: 'POST',
@@ -234,9 +222,14 @@ describe('the scenario catalog surface', () => {
     expect(catalogPage).toMatch(/No approved scenarios are listed/)
   })
 
-  it('renders rows only from an approved catalog', () => {
+  it('renders rows only from an approved catalog with metadata and disclaimer', () => {
     expect(catalogPage).toMatch(/catalog\.scenarios\.map\(/)
-    expect(catalogPage).toMatch(/scenario\.label/)
+    expect(catalogPage).toMatch(/scenario\.title/)
+    expect(catalogPage).toMatch(/scenario\.difficulty/)
+    expect(catalogPage).toMatch(/scenario\.disclaimer/)
+    expect(catalogPage).toMatch(/catalog\.disclaimer/)
+    expect(catalogPage).toMatch(/catalog\.approval\.version/)
+    expect(catalogPage).toMatch(/catalog\.approval\.rubricVersion/)
     expect(catalogPage).toMatch(/\/training\/sessions\/new\?scenario=/)
   })
 
@@ -276,17 +269,23 @@ describe('the session creation surface', () => {
     expect(creationPage).toMatch(/blocker\.owner/)
   })
 
-  it('posts to the creation path and reports its refusal', () => {
+  it('posts to the real creation path and reports a refusal only when blocked', () => {
     expect(creationPage).toMatch(/method="post"/)
     expect(creationPage).toMatch(/readSubmittedScenarioId\(Astro\.request\)/)
+    expect(creationPage).toMatch(/searchParams\.get\('scenario'\)/)
     expect(creationPage).toMatch(/No training session was created/)
-    expect(creationPage).toMatch(/Astro\.response\.status\s*=\s*409/)
+    expect(creationPage).toMatch(/createTrainingSessionResponse\(/)
+    expect(creationPage).toMatch(/Astro\.response\.status = 409/)
+    // The unconditional 409/501 blocker that refused every write is gone.
+    expect(creationPage).not.toMatch(
+      /status = plan\.blockers\.length > 0 \? 409 : 501/,
+    )
+    expect(creationPage).not.toMatch(/Session creation is not yet available/)
   })
 
-  it('never presents a working control while creation is blocked', () => {
-    // `canCreate` is false for every state the shipped artefact can produce.
+  it('enables the form when the catalog is approved and the viewer may create', () => {
     expect(creationPage).toMatch(
-      /const canCreate = plan\.blockers\.length === 0/,
+      /const canCreate = catalog\.status === 'approved' && isTrainee/,
     )
     expect(creationPage).toMatch(/disabled=\{!canCreate\}/)
   })
@@ -313,10 +312,21 @@ describe('the session creation surface', () => {
 })
 
 describe('the surfaces are reachable through normal navigation', () => {
-  it('links both surfaces from the training portal', () => {
-    expect(indexPage).toContain('href="/training/scenarios"')
-    expect(indexPage).toContain('href="/training/sessions/new"')
-    expect(indexPage).toMatch(/training scenario/i)
+  it('renders the real picker and history on the training portal', () => {
+    expect(indexPage).toContain('<ScenarioPicker')
+    expect(indexPage).toContain('<SessionHistory')
+    expect(pickerComponent).toContain('href="/training/scenarios"')
+    expect(pickerComponent).toContain('href="/training/sessions/new"')
+    expect(pickerComponent).toMatch(/approved synthetic\s+training scenarios/)
+  })
+
+  it('removes the hardcoded empty arrays and the dead trainee branch', () => {
+    expect(indexPage).not.toContain('const activeTrainingSessions')
+    expect(indexPage).not.toContain('const trainingPrograms')
+    expect(indexPage).not.toContain('Pilot enrollment is not open')
+    for (const fabricated of ['8,000+', '98%', 'Training Effectiveness']) {
+      expect(indexPage).not.toContain(fabricated)
+    }
   })
 
   it('links back to the portal from both surfaces', () => {
@@ -326,13 +336,15 @@ describe('the surfaces are reachable through normal navigation', () => {
   })
 })
 
-describe('no clinical content is authored', () => {
+describe('the legacy authored scenario list is not promoted', () => {
   it('does not consume the unapproved authored scenario list', () => {
     // Naming the file to explain why it is *not* read is fine; importing it is
     // what would present unapproved clinical content as the catalog.
     for (const source of [
       catalogPage,
       creationPage,
+      pickerComponent,
+      historyComponent,
       catalogModule,
       creationModule,
       blockerModule,
@@ -354,10 +366,12 @@ describe('no clinical content is authored', () => {
       catalogPage,
       creationPage,
       indexPage,
+      pickerComponent,
+      historyComponent,
       catalogModule,
       creationModule,
       blockerModule,
-      catalogSource,
+      catalogArtifact,
     ].join('\n')
 
     for (const name of names) {

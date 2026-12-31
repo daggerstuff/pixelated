@@ -1,82 +1,70 @@
 export const prerender = false
 
-import type { AuthenticatedRequest } from '@/lib/auth/auth0-middleware'
+import type { APIRoute } from 'astro'
+
+import { resolveInternalUserId } from '@/lib/auth/internal-identity'
+import { getSession } from '@/lib/auth/session'
+import { readDashboardSnapshot } from '@/lib/dashboard/read'
+import { isDatabaseUnavailableError } from '@/lib/db'
 
 import { createBuildSafeLogger } from '../../lib/logging/build-safe-logger'
-import { verifyAuthToken } from '../../utils/auth'
 
 const logger = createBuildSafeLogger('default')
+const RETRY_AFTER_SECONDS = '1'
 
-export const GET = async ({ request }: { request: AuthenticatedRequest }) => {
+function dashboardJsonResponse(
+  body: unknown,
+  status = 200,
+  extraHeaders: Record<string, string> = {},
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      ...extraHeaders,
+    },
+  })
+}
+
+export const GET: APIRoute = async ({ request }) => {
+  const session = await getSession(request)
+  if (!session?.user) {
+    return dashboardJsonResponse({ error: 'Authentication required' }, 401)
+  }
+
   try {
-    const authHeader = request.headers.get('Authorization')
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: 'Authorization header required' }),
-        {
-          status: 401,
-          headers: { 'Content-Type': 'application/json' },
-        },
-      )
+    const therapistId = await resolveInternalUserId(session.user, {
+      propagateDatabaseErrors: true,
+    })
+    if (!therapistId) {
+      return dashboardJsonResponse({ error: 'User identity not resolved' }, 403)
     }
 
-    const token = authHeader.startsWith('Bearer ')
-      ? authHeader.slice(7)
-      : authHeader
+    const snapshot = await readDashboardSnapshot(therapistId)
 
-    let user
-    try {
-      user = await verifyAuthToken(token)
-    } catch (error) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid or expired token' }),
-        {
-          status: 401,
-          headers: { 'Content-Type': 'application/json' },
-        },
-      )
-    }
-
-    // Using mock data for beta launch - replace with database integration post-beta
-    const mockData = {
-      stats: {
-        sessionsThisWeek: 3,
-        totalPracticeHours: 12.5,
-        progressScore: 85,
-      },
-      recentSessions: [
-        {
-          id: 'session-1',
-          type: 'chat',
-          timestamp: new Date(),
-          title: 'Mental Health Chat',
-        },
-        {
-          id: 'session-2',
-          type: 'simulator',
-          timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000),
-          title: 'Practice Session: Anxiety Management',
-        },
-      ],
-      securityLevel: 'hipaa',
+    return dashboardJsonResponse({
+      ...snapshot,
       user: {
-        id: user.userId,
-        email: user.email,
-        role: user.role,
+        id: therapistId,
+        email: session.user.email ?? null,
+        role: session.user.role,
       },
-    }
-
-    return new Response(JSON.stringify(mockData), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
     })
   } catch (error: unknown) {
-    logger.error('Dashboard API error:', {
-      error: error instanceof Error ? String(error) : String(error),
+    if (isDatabaseUnavailableError(error)) {
+      logger.error('Dashboard database unavailable', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return dashboardJsonResponse(
+        { error: 'Dashboard is temporarily unavailable' },
+        503,
+        { 'Retry-After': RETRY_AFTER_SECONDS },
+      )
+    }
+    logger.error('Dashboard API error', {
+      error: error instanceof Error ? error.message : String(error),
     })
-    return new Response(JSON.stringify({ error: 'Internal server error' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    return dashboardJsonResponse({ error: 'Internal server error' }, 500)
   }
 }

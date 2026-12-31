@@ -1,180 +1,194 @@
 import type { APIRoute } from 'astro'
-// Define audit log types
-interface AuditLog {
-  id: string
-  timestamp: Date
-  action: string
-  userId?: string
-  resource?: string
-  details?: Record<string, unknown>
-  ipAddress?: string
-  userAgent?: string
+
+import { resolveAuditActor, writeAuditEvent } from '@/lib/audit/postgres'
+import {
+  AUDIT_RETRY_AFTER_SECONDS,
+  auditJsonResponse,
+  hasAdminRole,
+  toIsoTimestamp,
+} from '@/lib/audit/route-support'
+import { getSession } from '@/lib/auth/session'
+import { isDatabaseUnavailableError, query } from '@/lib/db'
+
+const AUDIT_METRICS_INTERVALS = ['hour', 'day', 'week', 'month'] as const
+type AuditMetricsInterval = (typeof AUDIT_METRICS_INTERVALS)[number]
+
+const AUDIT_METRICS_BUCKET_CAP = 1000
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const ISO_DATETIME_PATTERN =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})$/
+
+const METRICS_AGGREGATE_SQL = `SELECT
+  date_trunc($2, created_at, 'UTC') AS bucket,
+  count(*)::int AS event_count,
+  count(*) FILTER (WHERE severity = 'LOW')::int AS low,
+  count(*) FILTER (WHERE severity = 'MEDIUM')::int AS medium,
+  count(*) FILTER (WHERE severity = 'HIGH')::int AS high
+FROM audit_logs
+WHERE workspace_id = $1
+  AND created_at >= $3
+  AND created_at <= $4
+GROUP BY 1
+ORDER BY 1 ASC
+LIMIT ${AUDIT_METRICS_BUCKET_CAP}`
+
+interface MetricsBucketRow {
+  bucket: Date | string
+  event_count: number | string
+  low: number | string | null
+  medium: number | string | null
+  high: number | string | null
 }
 
-interface UnusualPattern {
-  type:
-    | 'high_frequency'
-    | 'unusual_time'
-    | 'failed_attempts'
-    | 'suspicious_access'
-  description: string
-  severity: 'low' | 'medium' | 'high'
+interface MetricsBucket {
+  bucket: string
   count: number
-  timeframe: string
+  severity: {
+    LOW: number
+    MEDIUM: number
+    HIGH: number
+  }
 }
 
-// Mock audit logs function (replace with actual database call)
-async function getAuditLogs(): Promise<AuditLog[]> {
-  // In a real implementation, this would fetch from your database
-  // For now, returning mock data to demonstrate the structure
-  return [
-    {
-      id: '1',
-      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-      action: 'login',
-      userId: 'user1',
-      resource: '/auth/login',
-      ipAddress: '192.168.1.1',
-    },
-    {
-      id: '2',
-      timestamp: new Date(Date.now() - 60 * 60 * 1000), // 1 hour ago
-      action: 'page_view',
-      userId: 'user1',
-      resource: '/dashboard',
-      ipAddress: '192.168.1.1',
-    },
-    // Add more mock data as needed
-  ]
-}
+function parseIsoTimestamp(raw: string | null): Date | null {
+  if (!raw) return null
+  const value = raw.trim()
+  if (value.length === 0) return null
 
-// Detect unusual patterns in audit logs
-function detectUnusualPatterns(logs: AuditLog[]): UnusualPattern[] {
-  const patterns: UnusualPattern[] = []
-
-  // High frequency access detection
-  const actionCounts = new Map<string, number>()
-  logs.forEach((log: AuditLog) => {
-    actionCounts.set(log.action, (actionCounts.get(log.action) ?? 0) + 1)
-  })
-
-  actionCounts.forEach((count, action) => {
-    if (count > 10) {
-      // Threshold for high frequency
-      patterns.push({
-        type: 'high_frequency',
-        description: `High frequency ${action} actions detected`,
-        severity: count > 20 ? 'high' : 'medium',
-        count,
-        timeframe: '24 hours',
-      })
-    }
-  })
-
-  // Failed login attempts
-  const failedLogins = logs.filter(
-    (log: AuditLog) =>
-      log.action === 'login_failed' || log.action === 'authentication_failed',
-  )
-
-  if (failedLogins.length > 5) {
-    patterns.push({
-      type: 'failed_attempts',
-      description: 'Multiple failed login attempts detected',
-      severity: failedLogins.length > 10 ? 'high' : 'medium',
-      count: failedLogins.length,
-      timeframe: '24 hours',
-    })
+  let normalized: string
+  if (ISO_DATE_PATTERN.test(value)) {
+    normalized = `${value}T00:00:00.000Z`
+  } else if (ISO_DATETIME_PATTERN.test(value)) {
+    normalized = value
+  } else {
+    return null
   }
 
-  return patterns
+  const parsed = new Date(normalized)
+  if (Number.isNaN(parsed.getTime())) return null
+
+  if (normalized.endsWith('Z')) {
+    const [datePart] = normalized.split('T')
+    const [year, month, day] = (datePart ?? '').split('-').map(Number)
+    if (!year || !month || !day) return null
+    const check = new Date(Date.UTC(year, month - 1, day))
+    if (
+      check.getUTCFullYear() !== year ||
+      check.getUTCMonth() !== month - 1 ||
+      check.getUTCDate() !== day
+    ) {
+      return null
+    }
+  }
+
+  return parsed
 }
 
-export const GET: APIRoute = async () => {
-  try {
-    // Get all audit logs and filter by date in memory
-    // since getAuditLogs doesn't support date filtering directly
-    const now = new Date()
-    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
-    const allLogs = await getAuditLogs()
-    const logs = allLogs.filter(
-      (log: AuditLog) => log.timestamp >= yesterday && log.timestamp <= now,
+function parseInterval(raw: string | null): AuditMetricsInterval | null {
+  if (raw === null) return 'day'
+  const normalized = raw.trim().toLowerCase()
+  return AUDIT_METRICS_INTERVALS.includes(normalized as AuditMetricsInterval)
+    ? (normalized as AuditMetricsInterval)
+    : null
+}
+
+function toCount(value: number | string | null | undefined): number {
+  const count = Number(value ?? 0)
+  return Number.isFinite(count) ? count : 0
+}
+
+export const GET: APIRoute = async ({ request }) => {
+  const session = await getSession(request)
+  if (!session) {
+    return auditJsonResponse({ error: 'Authentication required' }, 401)
+  }
+  if (!hasAdminRole(session)) {
+    return auditJsonResponse({ error: 'Forbidden' }, 403)
+  }
+
+  const url = new URL(request.url)
+  const startTime = parseIsoTimestamp(url.searchParams.get('startTime'))
+  const endTime = parseIsoTimestamp(url.searchParams.get('endTime'))
+  if (!startTime || !endTime) {
+    return auditJsonResponse(
+      {
+        error: 'Invalid startTime or endTime; ISO 8601 timestamps are required',
+      },
+      400,
     )
+  }
+  if (startTime.getTime() > endTime.getTime()) {
+    return auditJsonResponse(
+      { error: 'Invalid range; startTime must be before endTime' },
+      400,
+    )
+  }
 
-    // Process logs into time-based metrics (hourly intervals)
-    const hourlyAccess = Array.from({ length: 24 }, () => 0)
-    const accessTypes = new Map<string, number>()
+  const interval = parseInterval(url.searchParams.get('interval'))
+  if (!interval) {
+    return auditJsonResponse(
+      { error: 'Invalid interval; expected hour, day, week, or month' },
+      400,
+    )
+  }
 
-    logs.forEach((log: AuditLog) => {
-      // Increment hourly access count
-      const hour = new Date(log.timestamp).getHours()
-      hourlyAccess[hour] += 1
-
-      // Count access types using the action property
-      const type = log.action
-      accessTypes.set(type, (accessTypes.get(type) ?? 0) + 1)
+  try {
+    const actor = await resolveAuditActor(session, {
+      propagateDatabaseErrors: true,
     })
+    if (!actor.userId) {
+      return auditJsonResponse({ error: 'User identity not resolved' }, 403)
+    }
+    if (!actor.workspaceId) {
+      return auditJsonResponse({ error: 'Workspace not resolved' }, 403)
+    }
 
-    // Detect unusual patterns
-    const unusualPatterns = detectUnusualPatterns(logs)
+    const startIso = startTime.toISOString()
+    const endIso = endTime.toISOString()
+    const result = await query<MetricsBucketRow>(METRICS_AGGREGATE_SQL, [
+      actor.workspaceId,
+      interval,
+      startIso,
+      endIso,
+    ])
 
-    // Convert access types map to object for JSON serialization
-    const accessTypesObject = Object.fromEntries(accessTypes)
-
-    // Transform logs for client consumption (remove sensitive data)
-    const transformedLogs = logs.map((log: AuditLog) => ({
-      id: log.id,
-      timestamp: log.timestamp,
-      action: log.action,
-      resource: log.resource,
-      // Exclude sensitive fields like userId, ipAddress for security
+    const buckets: MetricsBucket[] = result.rows.map((row) => ({
+      bucket: toIsoTimestamp(row.bucket),
+      count: toCount(row.event_count),
+      severity: {
+        LOW: toCount(row.low),
+        MEDIUM: toCount(row.medium),
+        HIGH: toCount(row.high),
+      },
     }))
 
-    // Return metrics summary
-    return new Response(
-      JSON.stringify({
-        success: true,
-        data: {
-          timeRange: {
-            start: yesterday.toISOString(),
-            end: now.toISOString(),
-          },
-          summary: {
-            totalEvents: logs.length,
-            uniqueActions: accessTypes.size,
-            unusualPatternsCount: unusualPatterns.length,
-          },
-          metrics: {
-            hourlyAccess,
-            accessTypes: accessTypesObject,
-            unusualPatterns,
-          },
-          recentLogs: transformedLogs.slice(-10), // Last 10 logs
-        },
-      }),
-      {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-        },
+    await writeAuditEvent({
+      action: 'AUDIT_METRICS_READ',
+      userId: actor.userId,
+      workspaceId: actor.workspaceId,
+      severity: 'LOW',
+      resourceType: 'audit_metrics',
+      status: 'success',
+      metadata: {
+        interval,
+        startTime: startIso,
+        endTime: endIso,
+        count: buckets.reduce((sum, bucket) => sum + bucket.count, 0),
       },
-    )
-  } catch (error: unknown) {
-    console.error('Error generating audit metrics:', error)
+    })
 
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: 'Failed to generate audit metrics',
-        message: error instanceof Error ? error.message : 'Unknown error',
-      }),
-      {
-        status: 500,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      },
-    )
+    return auditJsonResponse(buckets, 200)
+  } catch (error: unknown) {
+    if (isDatabaseUnavailableError(error)) {
+      console.error('Audit metrics database unavailable:', error)
+      return auditJsonResponse(
+        { error: 'Audit metrics are temporarily unavailable' },
+        503,
+        { 'Retry-After': AUDIT_RETRY_AFTER_SECONDS },
+      )
+    }
+    console.error('Error generating audit metrics:', error)
+    return auditJsonResponse({ error: 'Internal server error' }, 500)
   }
 }

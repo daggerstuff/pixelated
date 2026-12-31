@@ -1,0 +1,45 @@
+{
+  "stats": {
+    "total": 6,
+    "last24h": 2,
+    "last7d": 6,
+    "bySeverity": {
+      "critical": 0,
+      "high": 1,
+      "medium": 1,
+      "low": 4
+    }
+  },
+  "events": [
+    {
+      "id": "0e211734-5a2b-49c6-91e1-37b1d05927e2",
+      "action": "ANALYTICS_DASHBOARD_READ",
+      "severity": "low",
+      "type": "access"
+    },
+    {
+      "id": "fd6ca144-4966-46ca-a95c-c40252cf81ec",
+      "action": "ANALYTICS_DASHBOARD_READ",
+      "severity": "low",
+      "type": "access"
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000b0202",
+      "action": "TRAINING_SESSION_READ",
+      "severity": "medium",
+      "type": "access"
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000b0201",
+      "action": "AUTH_SUCCESS",
+      "severity": "low",
+      "type": "login"
+    },
+    {
+      "id": "00000000-0000-4000-8000-0000000b0203",
+      "action": "AUTH_FAILURE",
+      "severity": "high",
+      "type": "login"
+    }
+  ]
+}

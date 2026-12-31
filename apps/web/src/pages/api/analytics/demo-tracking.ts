@@ -1,3 +1,5 @@
+import { getSession, getUserRoles } from '@/lib/auth/session'
+
 import type {
   DemoAnalyticsEvent,
   EnrichedAnalyticsEvent,
@@ -5,19 +7,30 @@ import type {
   DemoAnalyticsGetResponse,
   AnalyticsSummary,
   AnalyticsError,
+  AnalyticsValidationError,
   GA4Event,
   MixpanelEvent,
 } from './types'
 
+export const prerender = false
+
 // In-memory storage for demo (replace with database in production)
 const analyticsData: EnrichedAnalyticsEvent[] = []
 
-export const POST = async ({ request }) => {
+export const POST = async ({ request }: { request: Request }) => {
+  const session = await getSession(request)
+  if (!session?.user) {
+    return new Response(JSON.stringify({ error: 'Authentication required' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
   try {
     const eventData = (await request.json()) as DemoAnalyticsEvent
 
     // Validate required fields
-    const validationErrors: AnalyticsError['details'] = []
+    const validationErrors: AnalyticsValidationError['details'] = []
     if (!eventData.event) {
       validationErrors.push({
         field: 'event',
@@ -50,7 +63,7 @@ export const POST = async ({ request }) => {
       })
     }
 
-    // Add server-side timestamp and IP
+    // Add server-side timestamp and IP; label events as session-local demo data
     const enrichedEvent: EnrichedAnalyticsEvent = {
       ...eventData,
       server_timestamp: Date.now(),
@@ -59,6 +72,8 @@ export const POST = async ({ request }) => {
         request.headers.get('x-real-ip') ??
         'unknown',
       user_agent: request.headers.get('user-agent') ?? eventData.user_agent,
+      simulated: true,
+      session_local: true,
     }
 
     // Store the event (in production, save to database)
@@ -90,6 +105,8 @@ export const POST = async ({ request }) => {
     const response: DemoAnalyticsSuccessResponse = {
       success: true,
       event_id: enrichedEvent.session_id + '_' + enrichedEvent.timestamp,
+      simulated: true,
+      session_local: true,
     }
 
     return new Response(JSON.stringify(response), {
@@ -113,7 +130,21 @@ export const POST = async ({ request }) => {
   }
 }
 
-export const GET = async ({ url }) => {
+export const GET = async ({ request, url }: { request: Request; url: URL }) => {
+  const session = await getSession(request)
+  if (!session?.user) {
+    return new Response(JSON.stringify({ error: 'Authentication required' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+  if (!getUserRoles(session).includes('admin')) {
+    return new Response(JSON.stringify({ error: 'Forbidden' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
   try {
     const { searchParams } = new URL(url)
     const sessionId = searchParams.get('session_id')
@@ -146,6 +177,8 @@ export const GET = async ({ url }) => {
       total_events: filteredData.length,
       events: filteredData.slice(-100), // Return last 100 events
       summary,
+      simulated: true,
+      session_local: true,
     }
 
     return new Response(JSON.stringify(response), {

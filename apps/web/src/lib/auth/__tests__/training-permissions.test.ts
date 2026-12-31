@@ -1,15 +1,17 @@
 /**
  * Training RBAC Permissions — PIX-3938
  *
- * Matrix snapshot test for the 8 training-specific permissions:
+ * Matrix snapshot test for the 9 training-specific permissions:
  *   manage:fine_tuning, start:training_jobs, read:training_jobs,
  *   cancel:training_jobs, manage:training_sessions, read:own_training_sessions,
- *   write:training_feedback, manage:training_data
+ *   write:training_feedback, manage:training_data, review:training_sessions
  *
  * Each role's grant/revoke matrix must be verified:
  *   admin → full set (wildcard)
+ *   faculty → review:training_sessions, write:training_feedback
  *   researcher → start:training_jobs, read:training_jobs, manage:training_data
  *   therapist → read:own_training_sessions, write:training_feedback
+ *   trainee → read:own_training_sessions
  *   patient/support/guest → none
  *
  * Regression: existing (non-training) permissions remain unchanged.
@@ -33,6 +35,7 @@ const TRAINING_PERMISSIONS = [
   'read:own_training_sessions',
   'write:training_feedback',
   'manage:training_data',
+  'review:training_sessions',
 ] as const
 
 // ── Admin: wildcard grants everything ─────────────────────────────────
@@ -94,10 +97,61 @@ describe('therapist — training permissions', () => {
     'cancel:training_jobs',
     'manage:training_sessions',
     'manage:training_data',
+    'review:training_sessions',
   ] as const
   for (const perm of DENIED_THERAPIST) {
     it(`is denied "${perm}"`, () => {
       expect(hasPermission('therapist', perm)).toBe(false)
+    })
+  }
+})
+
+// ── Faculty: review sessions and write feedback ───────────────────────
+
+describe('faculty — training permissions', () => {
+  it('has "review:training_sessions"', () => {
+    expect(hasPermission('faculty', 'review:training_sessions')).toBe(true)
+  })
+  it('has "write:training_feedback"', () => {
+    expect(hasPermission('faculty', 'write:training_feedback')).toBe(true)
+  })
+
+  const DENIED_FACULTY = [
+    'manage:fine_tuning',
+    'start:training_jobs',
+    'read:training_jobs',
+    'cancel:training_jobs',
+    'manage:training_sessions',
+    'read:own_training_sessions',
+    'manage:training_data',
+  ] as const
+  for (const perm of DENIED_FACULTY) {
+    it(`is denied "${perm}"`, () => {
+      expect(hasPermission('faculty', perm)).toBe(false)
+    })
+  }
+})
+
+// ── Trainee: own training sessions only ───────────────────────────────
+
+describe('trainee — training permissions', () => {
+  it('has "read:own_training_sessions"', () => {
+    expect(hasPermission('trainee', 'read:own_training_sessions')).toBe(true)
+  })
+
+  const DENIED_TRAINEE = [
+    'manage:fine_tuning',
+    'start:training_jobs',
+    'read:training_jobs',
+    'cancel:training_jobs',
+    'manage:training_sessions',
+    'write:training_feedback',
+    'manage:training_data',
+    'review:training_sessions',
+  ] as const
+  for (const perm of DENIED_TRAINEE) {
+    it(`is denied "${perm}"`, () => {
+      expect(hasPermission('trainee', perm)).toBe(false)
     })
   }
 })

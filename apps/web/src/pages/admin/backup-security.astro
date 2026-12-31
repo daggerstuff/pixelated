@@ -1,58 +1,26 @@
 ---
 export const prerender = false
-// Frontmatter section (add imports and scripts here)
+import BackupSecurityManager from '@/components/admin/BackupSecurityManager.astro'
 import AdminLayout from '@/layouts/AdminLayout.astro'
 
-import BackupSecurityManager from '../../components/admin/BackupSecurityManager.astro'
-
-// Page metadata
-const title = 'Backup Security'
-const description = 'Secure backup management and recovery testing'
-
-// Verify user has proper permissions (would use actual auth check in production)
-const isAuthorized = true // Replace with actual authorization check
+// AdminLayout redirects any unauthorized caller to /login, which loops for an
+// authenticated non-admin (the login page bounces signed-in users back to the
+// redirect target). Answer authenticated non-admins with a plain 403 instead.
+const user = Astro.locals.user
+if (user && user.role !== 'admin') {
+  return new Response('Forbidden: admin access required', {
+    status: 403,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  })
+}
 ---
 
-<AdminLayout {title} {description} activeItem="backup-security">
-  <div class="py-4">
-    <div class="mb-6 flex flex-col gap-2">
-      <h1 class="text-2xl font-bold">Backup Security Management</h1>
-      <p class="text-muted-foreground">
-        Configure and monitor secure encrypted backups, verify integrity, and
-        test recovery procedures.
-      </p>
-    </div>
-
-    {isAuthorized ? (
-      <BackupSecurityManager />
-    ) : (
-      <div class="rounded-none border border-ring bg-card p-4">
-        <div class="flex">
-          <div class="flex-shrink-0">
-            <svg
-              class="h-5 w-5 text-foreground"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </div>
-          <div class="ml-3">
-            <h3 class="text-sm font-medium text-foreground">Access Denied</h3>
-            <div class="mt-2 text-sm text-muted-foreground">
-              <p>
-                You do not have permission to access the Backup Security
-                settings. Please contact your administrator if you believe this
-                is an error.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    )}
+<AdminLayout
+  title="Backup Security"
+  description="Backup status, configuration, and recovery verification"
+>
+  <div class="px-6 py-8">
+    <h1 class="mb-6 text-2xl font-bold text-foreground">Backup Security</h1>
+    <BackupSecurityManager />
   </div>
 </AdminLayout>

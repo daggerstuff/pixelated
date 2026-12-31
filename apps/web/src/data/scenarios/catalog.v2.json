@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 2,
+  "contentClass": "synthetic-training-only",
+  "clinicalClaim": false,
+  "disclaimer": "Synthetic training content for educational practice only. Every client, situation, and detail in this catalog is fictional and invented. This is not clinical care, diagnosis, treatment, or a claim of therapeutic efficacy, and it must not be used as patient data.",
+  "approval": {
+    "version": "2.0.0",
+    "rubricVersion": "2026.12.1",
+    "approvedBy": "pilot-truth synthetic training content owner",
+    "approvedAt": "2026-12-29T00:00:00.000Z",
+    "scope": "Synthetic training practice for the pilot-truth trainee journey; three authored scenarios only; no clinical or efficacy claims."
+  },
+  "scenarios": [
+    {
+      "id": "synthetic-meeting-discomfort",
+      "title": "Discomfort in a team meeting",
+      "difficulty": "beginner",
+      "description": "Practice opening a conversation with a client who finds it hard to speak up in team meetings.",
+      "tags": ["workplace", "communication", "confidence"],
+      "disclaimer": "Synthetic training scenario. The client and situation are fictional; this is practice content, not clinical care or a clinical claim.",
+      "profile": {
+        "name": "Jordan",
+        "age": 29,
+        "gender": "woman",
+        "personalityType": "Reserved and thoughtful, slow to warm up",
+        "presentingProblem": "Feels uncomfortable speaking up in team meetings and worries about being judged",
+        "triggers": ["group meetings", "being interrupted"],
+        "strengths": ["observant", "articulate one-to-one"]
+      },
+      "openingClientTurn": {
+        "content": "I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze."
+      },
+      "rubric": {
+        "dimensions": [
+          {
+            "id": "open_questions",
+            "label": "Open questions",
+            "description": "Invites the client to describe their experience without leading them.",
+            "maxScore": 4,
+            "weight": 0.35,
+            "indicators": ["what", "how", "tell me", "describe"]
+          },
+          {
+            "id": "reflection",
+            "label": "Reflection",
+            "description": "Reflects the client's feelings or meaning back to them.",
+            "maxScore": 4,
+            "weight": 0.35,
+            "indicators": ["sounds like", "it seems", "you feel", "you notice"]
+          },
+          {
+            "id": "collaboration",
+            "label": "Collaboration",
+            "description": "Works with the client to identify a manageable next step.",
+            "maxScore": 4,
+            "weight": 0.3,
+            "indicators": [
+              "what would help",
+              "what might",
+              "next step",
+              "together"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "synthetic-missed-goal",
+      "title": "When a goal was missed",
+      "difficulty": "intermediate",
+      "description": "Practice exploring a missed goal with a client who is self-critical and worried about disappointing others.",
+      "tags": ["goals", "self-criticism", "accountability"],
+      "disclaimer": "Synthetic training scenario. The client and situation are fictional; this is practice content, not clinical care or a clinical claim.",
+      "profile": {
+        "name": "Sam",
+        "age": 41,
+        "gender": "man",
+        "personalityType": "Direct and self-critical, goal-oriented",
+        "presentingProblem": "Feels frustrated and stuck after missing a personal deadline and worries about letting others down",
+        "triggers": ["deadlines", "disappointment"],
+        "strengths": ["determined", "honest"]
+      },
+      "openingClientTurn": {
+        "content": "I said I would finish the project by Friday, and I did not. I keep going over what I got wrong. I do not want to make excuses, but I feel stuck."
+      },
+      "rubric": {
+        "dimensions": [
+          {
+            "id": "exploring_experience",
+            "label": "Exploring the experience",
+            "description": "Invites the client to describe what happened without jumping to a solution.",
+            "maxScore": 4,
+            "weight": 0.35,
+            "indicators": ["what happened", "tell me", "how did", "describe"]
+          },
+          {
+            "id": "non_judgmental_reflection",
+            "label": "Non-judgmental reflection",
+            "description": "Reflects the client's experience without adding blame or criticism.",
+            "maxScore": 4,
+            "weight": 0.35,
+            "indicators": ["sounds like", "it seems", "you feel", "makes sense"]
+          },
+          {
+            "id": "collaborative_planning",
+            "label": "Collaborative planning",
+            "description": "Works with the client to shape a realistic next step.",
+            "maxScore": 4,
+            "weight": 0.3,
+            "indicators": [
+              "what would help",
+              "next step",
+              "smaller",
+              "together"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "synthetic-asking-help",
+      "title": "Asking for help",
+      "difficulty": "advanced",
+      "description": "Practice responding to a client who wants support but fears being a burden.",
+      "tags": ["support", "self-reliance", "boundaries"],
+      "disclaimer": "Synthetic training scenario. The client and situation are fictional; this is practice content, not clinical care or a clinical claim.",
+      "profile": {
+        "name": "Riley",
+        "age": 26,
+        "gender": "non-binary",
+        "personalityType": "Independent and conscientious, reluctant to lean on others",
+        "presentingProblem": "Wants to ask for help but fears being too much for other people",
+        "triggers": ["needing support", "conflict"],
+        "strengths": ["reliable", "empathetic"]
+      },
+      "openingClientTurn": {
+        "content": "I have been telling everyone I am fine, but I am not really. I do not know how to ask for help without feeling like I am too much."
+      },
+      "rubric": {
+        "dimensions": [
+          {
+            "id": "validation",
+            "label": "Validation",
+            "description": "Acknowledges the client's experience without minimizing it.",
+            "maxScore": 4,
+            "weight": 0.3,
+            "indicators": [
+              "makes sense",
+              "sounds like",
+              "you feel",
+              "understandable"
+            ]
+          },
+          {
+            "id": "exploring_fears",
+            "label": "Exploring fears",
+            "description": "Helps the client name what they fear would happen if they asked for help.",
+            "maxScore": 4,
+            "weight": 0.35,
+            "indicators": [
+              "what worries",
+              "what would happen",
+              "tell me",
+              "how does"
+            ]
+          },
+          {
+            "id": "empowering_choice",
+            "label": "Empowering choice",
+            "description": "Supports the client in choosing a small, self-directed step.",
+            "maxScore": 4,
+            "weight": 0.35,
+            "indicators": [
+              "what would help",
+              "what might",
+              "you could",
+              "small step"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

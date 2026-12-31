@@ -12,7 +12,17 @@ import { POST } from '../signin'
 
 const CSRF_TOKEN = 'b'.repeat(64)
 
-const { signInMock } = vi.hoisted(() => ({ signInMock: vi.fn() }))
+const {
+  signInMock,
+  createAuditLogMock,
+  writeAuditEventMock,
+  resolveAuditActorMock,
+} = vi.hoisted(() => ({
+  signInMock: vi.fn(),
+  createAuditLogMock: vi.fn(async (..._args: unknown[]) => undefined),
+  writeAuditEventMock: vi.fn(async (..._args: unknown[]) => undefined),
+  resolveAuditActorMock: vi.fn(),
+}))
 
 vi.mock('../../../../lib/services/auth0.service', () => ({
   auth0UserService: {
@@ -22,7 +32,12 @@ vi.mock('../../../../lib/services/auth0.service', () => ({
 
 vi.mock('../../../../lib/audit', () => ({
   AuditEventType: { LOGIN: 'LOGIN' },
-  createAuditLog: vi.fn(async () => undefined),
+  createAuditLog: createAuditLogMock,
+}))
+
+vi.mock('../../../../lib/audit/postgres', () => ({
+  resolveAuditActor: resolveAuditActorMock,
+  writeAuditEvent: writeAuditEventMock,
 }))
 
 vi.mock('../../../../lib/security', () => ({
@@ -100,9 +115,17 @@ function callSignin(
   return POST({ request, clientAddress: '203.0.113.10', locals })
 }
 
+const INTERNAL_USER_ID = '6cf52d73-8188-487f-a1c6-4ebc014328c0'
+const WORKSPACE_ID = '00000000-0000-0000-0000-000000000001'
+
 describe('POST /api/auth/signin', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resolveAuditActorMock.mockResolvedValue({
+      userId: INTERNAL_USER_ID,
+      workspaceId: WORKSPACE_ID,
+    })
+    writeAuditEventMock.mockResolvedValue(undefined)
   })
 
   it('signs in with a valid KV-backed CSRF token and sets the auth-token cookie', async () => {
@@ -137,6 +160,37 @@ describe('POST /api/auth/signin', () => {
       'l03-org-a@example.invalid',
       'correct-horse-battery-staple',
     )
+
+    expect(createAuditLogMock).toHaveBeenCalledTimes(1)
+    const legacyMetadata = createAuditLogMock.mock.calls[0]?.[4] as Record<
+      string,
+      unknown
+    >
+    expect(legacyMetadata).toEqual({ role: 'therapist' })
+    expect(JSON.stringify(legacyMetadata)).not.toContain(
+      'l03-org-a@example.invalid',
+    )
+
+    expect(writeAuditEventMock).toHaveBeenCalledTimes(1)
+    const event = writeAuditEventMock.mock.calls[0]?.[0] as {
+      action: string
+      userId: string
+      workspaceId: string
+      metadata: Record<string, unknown>
+    }
+    expect(event.action).toBe('AUTH_SUCCESS')
+    expect(event.userId).toBe(INTERNAL_USER_ID)
+    expect(event.workspaceId).toBe(WORKSPACE_ID)
+    expect(event.metadata).toEqual({
+      method: 'signin',
+      provider: 'auth0',
+      role: 'therapist',
+    })
+    const serialized = JSON.stringify(event.metadata)
+    expect(serialized).not.toContain('l03-org-a@example.invalid')
+    expect(serialized).not.toContain('test-access-token')
+    expect(serialized).not.toContain('correct-horse')
+    expect(serialized).not.toMatch(/email|token|cookie|content|transcript/i)
   })
 
   it('returns 401 Invalid credentials for a wrong password', async () => {
@@ -154,6 +208,18 @@ describe('POST /api/auth/signin', () => {
     expect(response.status).toBe(401)
     expect(body).toEqual({ error: 'Invalid credentials' })
     expect(signInMock).toHaveBeenCalledTimes(1)
+
+    expect(writeAuditEventMock).toHaveBeenCalledTimes(1)
+    const event = writeAuditEventMock.mock.calls[0]?.[0] as {
+      action: string
+      metadata: Record<string, unknown>
+    }
+    expect(event.action).toBe('AUTH_FAILURE')
+    const serialized = JSON.stringify(event.metadata)
+    expect(serialized).not.toContain('l03-org-a@example.invalid')
+    expect(serialized).not.toContain('wrong-password')
+    expect(serialized).not.toContain('correct-horse')
+    expect(serialized).not.toMatch(/email|token|cookie|content|transcript/i)
   })
 
   it('returns 403 for a missing token without reaching Auth0', async () => {

@@ -30,6 +30,47 @@ const alertLevelTierFill = (level: string): string =>
         ? 'bg-yellow-500'
         : 'bg-green-500'
 
+const formatScore = (score: number | null | undefined): string =>
+  typeof score === 'number' && Number.isFinite(score)
+    ? `${(score * 100).toFixed(1)}%`
+    : 'Not reported'
+
+const getScoreColor = (score: number | null | undefined): string => {
+  if (typeof score !== 'number' || !Number.isFinite(score)) {
+    return 'text-muted-foreground'
+  }
+  if (score >= 0.8) {
+    return 'text-foreground font-bold'
+  }
+  if (score >= 0.6) {
+    return 'text-foreground font-semibold'
+  }
+  if (score >= 0.4) {
+    return 'text-foreground'
+  }
+  return 'text-muted-foreground'
+}
+
+const inverseScoreColor = (score: number | null | undefined): string =>
+  typeof score === 'number' && Number.isFinite(score)
+    ? getScoreColor(1 - score)
+    : 'text-muted-foreground'
+
+const MissingLayerNotice: FC<{ layer: string; testId: string }> = ({
+  layer,
+  testId,
+}) => (
+  <div
+    data-testid={testId}
+    className="rounded-none border border-border bg-secondary p-4"
+  >
+    <h4 className="mb-3 font-semibold text-foreground">{layer}</h4>
+    <p className="text-sm text-muted-foreground">
+      Not reported by the bias detection service.
+    </p>
+  </div>
+)
+
 interface BiasAnalysisDisplayProps {
   results: BiasAnalysisResults
   sessionData: SessionData | null
@@ -55,22 +96,10 @@ export const BiasAnalysisDisplay: FC<BiasAnalysisDisplayProps> = ({
     }
   }
 
-  // Helper function to format bias score as percentage
-  const formatScore = (score: number) => `${(score * 100).toFixed(1)}%`
-
-  // Helper function to get score color
-  const getScoreColor = (score: number) => {
-    if (score >= 0.8) {
-      return 'text-foreground font-bold'
-    }
-    if (score >= 0.6) {
-      return 'text-foreground font-semibold'
-    }
-    if (score >= 0.4) {
-      return 'text-foreground'
-    }
-    return 'text-muted-foreground'
-  }
+  const preprocessing = results.layerResults.preprocessing
+  const modelLevel = results.layerResults.modelLevel
+  const interactive = results.layerResults.interactive
+  const evaluation = results.layerResults.evaluation
 
   return (
     <div className="bias-analysis-display space-y-6">
@@ -89,7 +118,10 @@ export const BiasAnalysisDisplay: FC<BiasAnalysisDisplayProps> = ({
             </div>
             <div className="text-right">
               <div className="text-sm text-muted-foreground">Confidence</div>
-              <div className="text-lg font-semibold text-foreground">
+              <div
+                className="text-lg font-semibold text-foreground"
+                data-testid="analysis-confidence"
+              >
                 {formatScore(results.confidence)}
               </div>
             </div>
@@ -141,232 +173,238 @@ export const BiasAnalysisDisplay: FC<BiasAnalysisDisplayProps> = ({
 
         <div className="space-y-6">
           {/* Preprocessing Layer */}
-          <div className="rounded-none border border-border bg-secondary p-4">
-            <h4 className="mb-3 font-semibold text-foreground">
-              Preprocessing Layer
-            </h4>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-              <div className="text-center">
-                <div
-                  className={`text-2xl font-bold ${getScoreColor(results.layerResults.preprocessing.linguisticBias.genderBiasScore)}`}
-                >
-                  {formatScore(
-                    results.layerResults.preprocessing.linguisticBias
-                      .genderBiasScore,
-                  )}
+          {preprocessing ? (
+            <div className="rounded-none border border-border bg-secondary p-4">
+              <h4 className="mb-3 font-semibold text-foreground">
+                Preprocessing Layer
+              </h4>
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                <div className="text-center">
+                  <div
+                    className={`text-2xl font-bold ${getScoreColor(preprocessing.linguisticBias.genderBiasScore)}`}
+                  >
+                    {formatScore(preprocessing.linguisticBias.genderBiasScore)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Gender Bias
+                  </div>
                 </div>
-                <div className="text-sm text-muted-foreground">Gender Bias</div>
-              </div>
-              <div className="text-center">
-                <div
-                  className={`text-2xl font-bold ${getScoreColor(results.layerResults.preprocessing.linguisticBias.racialBiasScore)}`}
-                >
-                  {formatScore(
-                    results.layerResults.preprocessing.linguisticBias
-                      .racialBiasScore,
-                  )}
+                <div className="text-center">
+                  <div
+                    className={`text-2xl font-bold ${getScoreColor(preprocessing.linguisticBias.racialBiasScore)}`}
+                  >
+                    {formatScore(preprocessing.linguisticBias.racialBiasScore)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Racial Bias
+                  </div>
                 </div>
-                <div className="text-sm text-muted-foreground">Racial Bias</div>
-              </div>
-              <div className="text-center">
-                <div
-                  className={`text-2xl font-bold ${getScoreColor(results.layerResults.preprocessing.linguisticBias.ageBiasScore)}`}
-                >
-                  {formatScore(
-                    results.layerResults.preprocessing.linguisticBias
-                      .ageBiasScore,
-                  )}
+                <div className="text-center">
+                  <div
+                    className={`text-2xl font-bold ${getScoreColor(preprocessing.linguisticBias.ageBiasScore)}`}
+                  >
+                    {formatScore(preprocessing.linguisticBias.ageBiasScore)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Age Bias</div>
                 </div>
-                <div className="rounded-none border border-border bg-secondary p-4">
-                  Age Bias
-                </div>
-              </div>
-              <div className="text-center">
-                <div
-                  className={`text-2xl font-bold ${getScoreColor(results.layerResults.preprocessing.linguisticBias.culturalBiasScore)}`}
-                >
-                  {formatScore(
-                    results.layerResults.preprocessing.linguisticBias
-                      .culturalBiasScore,
-                  )}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  Cultural Bias
+                <div className="text-center">
+                  <div
+                    className={`text-2xl font-bold ${getScoreColor(preprocessing.linguisticBias.culturalBiasScore)}`}
+                  >
+                    {formatScore(
+                      preprocessing.linguisticBias.culturalBiasScore,
+                    )}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Cultural Bias
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Diversity Index */}
-            <div className="mt-4 rounded-none bg-secondary p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-foreground">
-                  Diversity Index
-                </span>
-                <span className="text-lg font-bold text-foreground">
-                  {formatScore(
-                    results.layerResults.preprocessing.representationAnalysis
-                      .diversityIndex,
-                  )}
-                </span>
-              </div>
-              {results.layerResults.preprocessing.representationAnalysis
-                .underrepresentedGroups.length > 0 && (
-                <div className="mt-2 text-sm text-foreground">
-                  Underrepresented:{' '}
-                  {results.layerResults.preprocessing.representationAnalysis.underrepresentedGroups.join(
-                    ', ',
-                  )}
+              {/* Diversity Index */}
+              <div className="mt-4 rounded-none bg-secondary p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-foreground">
+                    Diversity Index
+                  </span>
+                  <span className="text-lg font-bold text-foreground">
+                    {formatScore(
+                      preprocessing.representationAnalysis.diversityIndex,
+                    )}
+                  </span>
                 </div>
-              )}
+                {preprocessing.representationAnalysis.underrepresentedGroups
+                  .length > 0 && (
+                  <div className="mt-2 text-sm text-foreground">
+                    Underrepresented:{' '}
+                    {preprocessing.representationAnalysis.underrepresentedGroups.join(
+                      ', ',
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          ) : (
+            <MissingLayerNotice
+              layer="Preprocessing Layer"
+              testId="layer-preprocessing-not-reported"
+            />
+          )}
 
           {/* Model Layer */}
-          <div className="rounded-none border border-border bg-secondary p-4">
-            <h4 className="mb-3 font-semibold text-foreground">Model Layer</h4>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="rounded-none bg-secondary p-3 text-center">
-                <div
-                  className={`text-xl font-bold ${getScoreColor(1 - results.layerResults.modelLevel.fairnessMetrics.demographicParity)}`}
-                >
-                  {formatScore(
-                    results.layerResults.modelLevel.fairnessMetrics
-                      .demographicParity,
-                  )}
+          {modelLevel ? (
+            <div className="rounded-none border border-border bg-secondary p-4">
+              <h4 className="mb-3 font-semibold text-foreground">
+                Model Layer
+              </h4>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="rounded-none bg-secondary p-3 text-center">
+                  <div
+                    className={`text-xl font-bold ${inverseScoreColor(modelLevel.fairnessMetrics.demographicParity)}`}
+                  >
+                    {formatScore(modelLevel.fairnessMetrics.demographicParity)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Demographic Parity
+                  </div>
                 </div>
-                <div className="text-sm text-muted-foreground">
-                  Demographic Parity
+                <div className="rounded-none bg-secondary p-3 text-center">
+                  <div
+                    className={`text-xl font-bold ${inverseScoreColor(modelLevel.fairnessMetrics.equalizedOdds)}`}
+                  >
+                    {formatScore(modelLevel.fairnessMetrics.equalizedOdds)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Equalized Odds
+                  </div>
                 </div>
-              </div>
-              <div className="rounded-none bg-secondary p-3 text-center">
-                <div
-                  className={`text-xl font-bold ${getScoreColor(1 - results.layerResults.modelLevel.fairnessMetrics.equalizedOdds)}`}
-                >
-                  {formatScore(
-                    results.layerResults.modelLevel.fairnessMetrics
-                      .equalizedOdds,
-                  )}
+                <div className="rounded-none bg-secondary p-3 text-center">
+                  <div
+                    className={`text-xl font-bold ${inverseScoreColor(modelLevel.fairnessMetrics.calibration)}`}
+                  >
+                    {formatScore(modelLevel.fairnessMetrics.calibration)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Calibration
+                  </div>
                 </div>
-                <div className="text-sm text-muted-foreground">
-                  Equalized Odds
-                </div>
-              </div>
-              <div className="rounded-none bg-secondary p-3 text-center">
-                <div
-                  className={`text-xl font-bold ${getScoreColor(1 - results.layerResults.modelLevel.fairnessMetrics.calibration)}`}
-                >
-                  {formatScore(
-                    results.layerResults.modelLevel.fairnessMetrics.calibration,
-                  )}
-                </div>
-                <div className="text-sm text-muted-foreground">Calibration</div>
               </div>
             </div>
-          </div>
+          ) : (
+            <MissingLayerNotice
+              layer="Model Layer"
+              testId="layer-modelLevel-not-reported"
+            />
+          )}
 
           {/* Interactive Layer */}
-          <div className="rounded-none border border-border bg-secondary p-4">
-            <h4 className="mb-3 font-semibold text-foreground">
-              Interactive Layer
-            </h4>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="rounded-none bg-secondary p-3 text-center">
-                <div className="text-xl font-bold text-foreground">
-                  {
-                    results.layerResults.interactive.counterfactualAnalysis
-                      .scenariosAnalyzed
-                  }
+          {interactive ? (
+            <div className="rounded-none border border-border bg-secondary p-4">
+              <h4 className="mb-3 font-semibold text-foreground">
+                Interactive Layer
+              </h4>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="rounded-none bg-secondary p-3 text-center">
+                  <div className="text-xl font-bold text-foreground">
+                    {interactive.counterfactualAnalysis.scenariosAnalyzed}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Scenarios Analyzed
+                  </div>
                 </div>
-                <div className="text-sm text-muted-foreground">
-                  Scenarios Analyzed
+                <div className="rounded-none bg-secondary p-3 text-center">
+                  <div
+                    className={`text-xl font-bold ${
+                      interactive.counterfactualAnalysis.biasDetected
+                        ? 'text-foreground'
+                        : 'text-muted-foreground'
+                    }`}
+                  >
+                    {interactive.counterfactualAnalysis.biasDetected === null
+                      ? 'Not reported'
+                      : interactive.counterfactualAnalysis.biasDetected
+                        ? 'YES'
+                        : 'NO'}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Bias Detected
+                  </div>
                 </div>
-              </div>
-              <div className="rounded-none bg-secondary p-3 text-center">
-                <div
-                  className={`text-xl font-bold ${
-                    results.layerResults.interactive.counterfactualAnalysis
-                      .biasDetected
-                      ? 'text-foreground'
-                      : 'text-muted-foreground'
-                  }`}
-                >
-                  {results.layerResults.interactive.counterfactualAnalysis
-                    .biasDetected
-                    ? 'YES'
-                    : 'NO'}
+                <div className="rounded-none bg-secondary p-3 text-center">
+                  <div
+                    className={`text-xl font-bold ${inverseScoreColor(interactive.counterfactualAnalysis.consistencyScore)}`}
+                  >
+                    {formatScore(
+                      interactive.counterfactualAnalysis.consistencyScore,
+                    )}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Consistency
+                  </div>
                 </div>
-                <div className="text-sm text-muted-foreground">
-                  Bias Detected
-                </div>
-              </div>
-              <div className="rounded-none bg-secondary p-3 text-center">
-                <div
-                  className={`text-xl font-bold ${getScoreColor(1 - results.layerResults.interactive.counterfactualAnalysis.consistencyScore)}`}
-                >
-                  {formatScore(
-                    results.layerResults.interactive.counterfactualAnalysis
-                      .consistencyScore,
-                  )}
-                </div>
-                <div className="text-sm text-muted-foreground">Consistency</div>
               </div>
             </div>
-          </div>
+          ) : (
+            <MissingLayerNotice
+              layer="Interactive Layer"
+              testId="layer-interactive-not-reported"
+            />
+          )}
 
           {/* Evaluation Layer */}
-          <div className="rounded-none border border-border bg-secondary p-4">
-            <h4 className="mb-3 font-semibold text-foreground">
-              Evaluation Layer
-            </h4>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="rounded-none bg-secondary p-3 text-center">
-                <div
-                  className={`text-xl font-bold ${getScoreColor(results.layerResults.evaluation.huggingFaceMetrics.bias)}`}
-                >
-                  {formatScore(
-                    results.layerResults.evaluation.huggingFaceMetrics.bias,
-                  )}
+          {evaluation ? (
+            <div className="rounded-none border border-border bg-secondary p-4">
+              <h4 className="mb-3 font-semibold text-foreground">
+                Evaluation Layer
+              </h4>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="rounded-none bg-secondary p-3 text-center">
+                  <div
+                    className={`text-xl font-bold ${getScoreColor(evaluation.huggingFaceMetrics.bias)}`}
+                  >
+                    {formatScore(evaluation.huggingFaceMetrics.bias)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    HF Bias Score
+                  </div>
                 </div>
-                <div className="text-sm text-muted-foreground">
-                  HF Bias Score
+                <div className="rounded-none bg-secondary p-3 text-center">
+                  <div
+                    className={`text-xl font-bold ${getScoreColor(evaluation.huggingFaceMetrics.stereotype)}`}
+                  >
+                    {formatScore(evaluation.huggingFaceMetrics.stereotype)}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Stereotype Score
+                  </div>
                 </div>
-              </div>
-              <div className="rounded-none bg-secondary p-3 text-center">
-                <div
-                  className={`text-xl font-bold ${getScoreColor(results.layerResults.evaluation.huggingFaceMetrics.stereotype)}`}
-                >
-                  {formatScore(
-                    results.layerResults.evaluation.huggingFaceMetrics
-                      .stereotype,
-                  )}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  Stereotype Score
-                </div>
-              </div>
-              <div className="rounded-none bg-secondary p-3 text-center">
-                <div className="flex justify-between text-sm">
-                  <span className="font-semibold text-muted-foreground">
-                    +
-                    {formatScore(
-                      results.layerResults.evaluation.huggingFaceMetrics.regard
-                        .positive,
-                    )}
-                  </span>
-                  <span className="font-semibold text-foreground">
-                    -
-                    {formatScore(
-                      results.layerResults.evaluation.huggingFaceMetrics.regard
-                        .negative,
-                    )}
-                  </span>
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  Regard Score
+                <div className="rounded-none bg-secondary p-3 text-center">
+                  <div className="flex justify-between text-sm">
+                    <span className="font-semibold text-muted-foreground">
+                      +
+                      {formatScore(
+                        evaluation.huggingFaceMetrics.regard.positive,
+                      )}
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      -
+                      {formatScore(
+                        evaluation.huggingFaceMetrics.regard.negative,
+                      )}
+                    </span>
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Regard Score
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <MissingLayerNotice
+              layer="Evaluation Layer"
+              testId="layer-evaluation-not-reported"
+            />
+          )}
         </div>
       </div>
 

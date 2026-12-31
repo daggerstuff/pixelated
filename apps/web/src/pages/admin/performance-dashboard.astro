@@ -1,23 +1,28 @@
 ---
+export const prerender = false
 import WebPerformanceDashboard from '@/components/monitoring/WebPerformanceDashboard.astro'
-import DashboardLayout from '@/layouts/DashboardLayout.astro'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+
+// AdminLayout redirects any unauthorized caller to /login, which loops for an
+// authenticated non-admin (the login page bounces signed-in users back to the
+// redirect target). Answer authenticated non-admins with a plain 403 instead.
+const user = Astro.locals.user
+if (user && user.role !== 'admin') {
+  return new Response('Forbidden: admin access required', {
+    status: 403,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  })
+}
 ---
 
-<DashboardLayout title="Performance Dashboard | Admin">
-  <div class="container mx-auto px-4 py-8">
-    <header class="mb-8">
-      <h1 class="text-2xl font-bold text-foreground">Performance Dashboard</h1>
-      <p class="mt-2 text-muted-foreground">
-        Monitor and analyze application performance metrics across all systems.
-      </p>
-    </header>
-
-    <div class="mb-8">
-      <WebPerformanceDashboard
-        title="Web Performance Metrics"
-        description="Core Web Vitals and performance metrics across the application"
-        refreshInterval={30000}
-      />
-    </div>
+<AdminLayout
+  title="Performance Dashboard"
+  description="Web performance and Core Web Vitals monitoring"
+>
+  <div class="px-6 py-8">
+    <h1 class="mb-6 text-2xl font-bold text-foreground">
+      Performance Dashboard
+    </h1>
+    <WebPerformanceDashboard />
   </div>
-</DashboardLayout>
+</AdminLayout>

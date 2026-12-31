@@ -1,0 +1,4 @@
+branch=feat/pilot-truth
+pinned_commit=b467be3ad14d18d239cf564e945fe26f2cd304a4
+files=README.md tests/e2e/README.md
+note=Docs-only change; no services, browser sessions, or database were used for this feature.

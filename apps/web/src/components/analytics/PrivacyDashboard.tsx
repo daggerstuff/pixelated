@@ -29,10 +29,8 @@ export function PrivacyDashboard() {
     privacyBudget: 1.0,
     anonymize: true,
   })
-  const [eventCount, setEventCount] = useState(
-    () => analytics.getEvents().length,
-  )
-  const [lastSync, setLastSync] = useState<Date | null>(() => new Date())
+  const [eventCount, setEventCount] = useState(0)
+  const [lastSync, setLastSync] = useState<Date | null>(null)
 
   const handleSettingChange = (
     key: keyof PrivacySettings,

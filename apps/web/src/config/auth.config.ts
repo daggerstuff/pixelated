@@ -6,7 +6,14 @@
  * and other auth-related settings.
  */
 
-export type AuthRole = 'admin' | 'staff' | 'therapist' | 'user' | 'guest'
+export type AuthRole =
+  | 'admin'
+  | 'faculty'
+  | 'staff'
+  | 'therapist'
+  | 'trainee'
+  | 'user'
+  | 'guest'
 
 export interface AuthConfig {
   /** Session duration in seconds (default: 1 week) */
@@ -87,7 +94,15 @@ export const authConfig: AuthConfig = {
 
   roles: {
     default: 'user',
-    hierarchy: ['admin', 'staff', 'therapist', 'user', 'guest'],
+    hierarchy: [
+      'admin',
+      'faculty',
+      'staff',
+      'therapist',
+      'trainee',
+      'user',
+      'guest',
+    ],
   },
 
   rateLimit: {
@@ -95,30 +110,3 @@ export const authConfig: AuthConfig = {
     lockoutDuration: 15 * 60, // 15 minutes in seconds
   },
 }
-
-/**
- * Check if a role has higher or equal privileges than another role
- *
- * @param userRole - The user's role
- * @param requiredRole - The required role for an action
- * @returns True if the user's role has sufficient privileges
- */
-export function hasRolePrivilege(
-  userRole: AuthRole,
-  requiredRole: AuthRole,
-): boolean {
-  const { hierarchy } = authConfig.roles
-
-  // Get the indices of both roles in the hierarchy
-  const userRoleIndex = hierarchy.indexOf(userRole)
-  const requiredRoleIndex = hierarchy.indexOf(requiredRole)
-
-  // Lower index means higher privilege (admin is 0)
-  return (
-    userRoleIndex !== -1 &&
-    requiredRoleIndex !== -1 &&
-    userRoleIndex <= requiredRoleIndex
-  )
-}
-
-export default authConfig

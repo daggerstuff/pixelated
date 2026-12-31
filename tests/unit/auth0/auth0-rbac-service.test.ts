@@ -66,7 +66,7 @@ describe('Auth0 RBAC Service', () => {
     it('should have correct role definitions', () => {
       expect(auth0RbacService.AUTH0_ROLE_DEFINITIONS).toBeDefined()
       expect(Object.keys(auth0RbacService.AUTH0_ROLE_DEFINITIONS)).toHaveLength(
-        6,
+        8,
       )
 
       // Check admin role
@@ -94,6 +94,27 @@ describe('Auth0 RBAC Service', () => {
       expect(patientRole.permissions).toContain('read:own_profile')
       expect(patientRole.isAssignable).toBe(true)
       expect(patientRole.requiresApproval).toBe(false)
+
+      // Check faculty role
+      const facultyRole = auth0RbacService.AUTH0_ROLE_DEFINITIONS.faculty
+      expect(facultyRole.name).toBe('faculty')
+      expect(facultyRole.displayName).toBe('Faculty Reviewer')
+      expect(facultyRole.hierarchyLevel).toBe(90)
+      expect(facultyRole.permissions).toEqual([
+        'review:training_sessions',
+        'write:training_feedback',
+      ])
+      expect(facultyRole.isAssignable).toBe(true)
+      expect(facultyRole.requiresApproval).toBe(true)
+
+      // Check trainee role
+      const traineeRole = auth0RbacService.AUTH0_ROLE_DEFINITIONS.trainee
+      expect(traineeRole.name).toBe('trainee')
+      expect(traineeRole.displayName).toBe('Trainee')
+      expect(traineeRole.hierarchyLevel).toBe(45)
+      expect(traineeRole.permissions).toEqual(['read:own_training_sessions'])
+      expect(traineeRole.isAssignable).toBe(true)
+      expect(traineeRole.requiresApproval).toBe(false)
     })
   })
 
@@ -126,8 +147,10 @@ describe('Auth0 RBAC Service', () => {
         'guest',
         'patient',
         'support',
+        'trainee',
         'researcher',
         'therapist',
+        'faculty',
         'admin',
       ])
     })

@@ -1,576 +1,281 @@
-import { existsSync, readFileSync } from 'node:fs'
-import * as path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import type { APIRoute } from 'astro'
 
-import { uptimeMonitor } from '../../../lib/services/uptime-monitor'
+import {
+  AUDIT_RETRY_AFTER_SECONDS,
+  auditJsonResponse,
+  hasAdminRole,
+  toIsoTimestamp,
+} from '@/lib/audit/route-support'
+import { getSession } from '@/lib/auth/session'
+import { isDatabaseUnavailableError, query } from '@/lib/db'
 
-// Astro's project root is the repo root with srcDir './apps/web/src', so
-// cwd-relative paths resolve differently between dev, build, and test
-// runners. Anchor every filesystem check to this module's real location.
-// This file lives at apps/web/src/pages/api/v1/.
-const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url))
-const SRC_DIR = path.resolve(MODULE_DIR, '../../..') // apps/web/src
-const REPO_ROOT = path.resolve(SRC_DIR, '../../..')
+export const prerender = false
 
-interface ProductionReadinessCheck {
-  id: string
+const SERVICE_NAME = 'pixelated-empathy-web'
+
+const ENV_VARIABLE_NAMES = [
+  'NODE_ENV',
+  'DATABASE_URL',
+  'DB_HOST',
+  'DB_PORT',
+  'DB_NAME',
+  'DB_USER',
+  'DB_PASSWORD',
+  'AUTH0_DOMAIN',
+  'AUTH0_AUDIENCE',
+  'AUTH0_CLIENT_ID',
+  'AUTH0_CLIENT_SECRET',
+  'AUTH0_MANAGEMENT_CLIENT_ID',
+  'AUTH0_MANAGEMENT_CLIENT_SECRET',
+  'REDIS_URL',
+  'SENTRY_DSN',
+  'TRAINING_LLM_BASE_URL',
+  'TRAINING_LLM_API_KEY',
+  'TRAINING_LLM_MODEL',
+  'LLM_BASE_URL',
+  'LLM_API_KEY',
+  'LLM_DEFAULT_MODEL',
+  'STT_ENDPOINT',
+  'TEXT_EMOTION_ENDPOINT',
+  'BIAS_DETECTION_SERVICE_URL',
+  'BACKUP_ENCRYPTION_KEY',
+  'BACKUP_STORAGE_PROVIDER',
+  'COACH_CANARY',
+  'COACH_RELEASE',
+  'COACH_LOCAL_KEY',
+] as const
+
+const SCHEMA_MIGRATIONS_STATE_SQL = `SELECT
+  (SELECT count(*)::int FROM schema_migrations) AS applied_count,
+  (SELECT name FROM schema_migrations ORDER BY executed_at DESC NULLS LAST, id DESC LIMIT 1) AS latest_migration,
+  (SELECT max(executed_at) FROM schema_migrations) AS latest_executed_at`
+
+interface SchemaMigrationStateRow {
+  applied_count: number | string | null
+  latest_migration: string | null
+  latest_executed_at: Date | string | null
+}
+
+type ProbeStatus = 'ok' | 'unavailable'
+
+interface DatabaseProbe {
+  status: ProbeStatus
+  latencyMs: number
+  checkedAt: string
+  code?: string
+}
+
+interface SchemaMigrationsProbe {
+  status: ProbeStatus
+  latencyMs: number
+  appliedCount: number | null
+  latestMigration: string | null
+  latestExecutedAt: string | null
+  code?: string
+}
+
+interface EnvironmentVariablePresence {
   name: string
-  status: 'pass' | 'fail' | 'warning'
-  score: number
-  target: number
-  message: string
-  details?: Record<string, unknown>
+  present: boolean
 }
 
-interface ProductionReadiness {
-  overallStatus: 'ready' | 'not-ready' | 'warning'
-  overallScore: number
-  timestamp: string
-  checks: ProductionReadinessCheck[]
-  summary: {
-    passed: number
-    failed: number
-    warnings: number
-    total: number
+interface EnvironmentProbe {
+  status: 'ok'
+  variables: EnvironmentVariablePresence[]
+  missing: string[]
+}
+
+interface BuildManifest {
+  service: string
+  version: string | null
+  release: string | null
+  commit: string | null
+  runtime: 'node'
+  nodeVersion: string
+  environment: string
+  platform: string
+  architecture: string
+}
+
+function toCount(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.trunc(value)
   }
-}
-
-export const GET = async () => {
-  try {
-    const checks: ProductionReadinessCheck[] = []
-
-    // Task 81: Crisis Detection Accuracy
-    checks.push(await checkCrisisDetection())
-
-    // Task 82: Test Coverage
-    checks.push(await checkTestCoverage())
-
-    // Task 83: Performance Standards
-    checks.push(await checkPerformanceStandards())
-
-    // Task 84: Reliability Standards
-    checks.push(await checkReliabilityStandards())
-
-    // Task 85: Security Standards
-    checks.push(await checkSecurityStandards())
-
-    // Task 86: Documentation Standards
-    checks.push(await checkDocumentationStandards())
-
-    // Task 87: Compliance Standards
-    checks.push(await checkComplianceStandards())
-
-    // Task 88: Usability Standards
-    checks.push(await checkUsabilityStandards())
-
-    // Tasks 89-100: Additional production checks
-    checks.push(...(await checkAdditionalProductionRequirements()))
-
-    // Calculate overall status
-    const passed = checks.filter((c) => c.status === 'pass').length
-    const failed = checks.filter((c) => c.status === 'fail').length
-    const warnings = checks.filter((c) => c.status === 'warning').length
-
-    const overallScore = (passed / checks.length) * 100
-    let overallStatus: 'ready' | 'not-ready' | 'warning' = 'ready'
-
-    if (failed > 0) {
-      overallStatus = 'not-ready'
-    } else if (warnings > 0) {
-      overallStatus = 'warning'
-    }
-
-    const result: ProductionReadiness = {
-      overallStatus,
-      overallScore: Math.round(overallScore * 100) / 100,
-      timestamp: new Date().toISOString(),
-      checks,
-      summary: {
-        passed,
-        failed,
-        warnings,
-        total: checks.length,
-      },
-    }
-
-    return new Response(JSON.stringify(result, null, 2), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-      },
-    })
-  } catch (error: unknown) {
-    return new Response(
-      JSON.stringify({
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Production readiness check failed',
-        timestamp: new Date().toISOString(),
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    )
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value)
+    if (Number.isFinite(parsed)) return Math.trunc(parsed)
   }
+  return 0
 }
 
-async function checkCrisisDetection(): Promise<ProductionReadinessCheck> {
-  try {
-    // Check if crisis detection service exists
-    if (
-      !existsSync(path.join(SRC_DIR, 'lib/ai/services/crisis-detection.ts'))
-    ) {
-      return {
-        id: 'crisis-detection',
-        name: 'Crisis Detection Accuracy',
-        status: 'fail',
-        score: 0,
-        target: 95,
-        message: 'Crisis detection service not found',
-      }
-    }
+function roundNumber(value: number): number {
+  return Math.round(value * 100) / 100
+}
 
-    // Simulate crisis detection accuracy check
-    // In production, this would run actual tests
-    const accuracy = 85 // Simulated accuracy
-
-    return {
-      id: 'crisis-detection',
-      name: 'Crisis Detection Accuracy',
-      status: 'warning',
-      score: accuracy,
-      target: 95,
-      message: `Crisis detection accuracy: ${accuracy}%`,
-      details: { target: '≥95%', current: `${accuracy}%` },
-    }
-  } catch (error: unknown) {
-    return {
-      id: 'crisis-detection',
-      name: 'Crisis Detection Accuracy',
-      status: 'fail',
-      score: 0,
-      target: 95,
-      message: `Crisis detection check failed: ${error instanceof Error ? String(error) : 'Unknown error'}`,
-    }
+function firstNonEmpty(values: Array<string | undefined>): string | null {
+  for (const value of values) {
+    const trimmed = value?.trim()
+    if (trimmed) return trimmed
   }
+  return null
 }
 
-async function checkTestCoverage(): Promise<ProductionReadinessCheck> {
-  try {
-    // Read actual coverage from vitest/coverage output
-    const coverageJsonPath = path.join(
-      REPO_ROOT,
-      'coverage',
-      'coverage-final.json',
-    )
-    const coberturaPath = path.join(
-      REPO_ROOT,
-      'coverage',
-      'cobertura-coverage.xml',
-    )
-    const coverageAuditPath = path.join(
-      REPO_ROOT,
-      'scripts/ci/coverage-audit-report.json',
-    )
-
-    let coverage = 0
-    let coverageDetails: Record<string, unknown> = {}
-
-    // Try to read coverage-final.json first
-    if (existsSync(coverageJsonPath)) {
-      const coverageData = JSON.parse(
-        readFileSync(coverageJsonPath, 'utf8'),
-      ) as Record<
-        string,
-        {
-          s?: Record<string, number>
-          f?: Record<string, number>
-          b?: Record<string, number[]>
-        }
-      >
-      const files = Object.keys(coverageData)
-
-      // Calculate coverage from the coverage-final.json format (vitest v8)
-      // Format: s = statements, f = functions, b = branches, with counts
-      let totalStatements = 0
-      let coveredStatements = 0
-      let totalFunctions = 0
-      let coveredFunctions = 0
-      let totalBranches = 0
-      let coveredBranches = 0
-
-      for (const file of files) {
-        const fileData = coverageData[file]
-        if (fileData) {
-          // Count statements
-          const statements = fileData.s ?? {}
-          const statementCounts = Object.values(statements)
-          totalStatements += statementCounts.length
-          coveredStatements += statementCounts.filter((c) => c > 0).length
-
-          // Count functions
-          const functions = fileData.f ?? {}
-          const functionCounts = Object.values(functions)
-          totalFunctions += functionCounts.length
-          coveredFunctions += functionCounts.filter((c) => c > 0).length
-
-          // Count branches
-          const branches = fileData.b ?? {}
-          for (const branchArr of Object.values(branches)) {
-            if (Array.isArray(branchArr)) {
-              totalBranches += branchArr.length
-              coveredBranches += branchArr.filter((c) => c > 0).length
-            }
-          }
-        }
-      }
-
-      // Calculate line coverage percentage (using statements as proxy)
-      if (totalStatements > 0) {
-        coverage = Math.min(100, (coveredStatements / totalStatements) * 100)
-        coverageDetails = {
-          filesCovered: files.length,
-          totalStatements,
-          coveredStatements,
-          totalFunctions,
-          coveredFunctions,
-          totalBranches,
-          coveredBranches,
-          coverageFile: coverageJsonPath,
-        }
-      }
-    } else if (existsSync(coberturaPath)) {
-      // Try to parse Cobertura XML as fallback
-      const xml = readFileSync(coberturaPath, 'utf8')
-      // Extract coverage percentage from XML
-      const coverageMatch = xml.match(/coverage="([^"]+)"/)
-      if (coverageMatch) {
-        coverage = parseFloat(coverageMatch[1])
-        coverageDetails = {
-          coberturaFile: coberturaPath,
-        }
-      }
-    }
-
-    // If no coverage data exists, return appropriate status
-    if (coverage === 0 && !existsSync(path.join(REPO_ROOT, 'coverage'))) {
-      coverageDetails = { message: 'No coverage data found - run tests first' }
-    }
-
-    if (existsSync(coverageAuditPath)) {
-      try {
-        const auditReport = JSON.parse(readFileSync(coverageAuditPath, 'utf8'))
-        coverageDetails['perModuleCoverage'] = auditReport['modules']
-        coverageDetails['auditTimestamp'] = auditReport['timestamp']
-      } catch {
-        // Audit report parse failure is non-fatal
-      }
-    }
-
+function probeEnvironment(): EnvironmentProbe {
+  const env = process.env
+  const variables = ENV_VARIABLE_NAMES.map((name) => {
+    const raw = env[name]
     return {
-      id: 'test-coverage',
-      name: 'Test Coverage',
-      status: coverage >= 70 ? 'pass' : coverage >= 55 ? 'warning' : 'fail',
-      score: Math.round(coverage),
-      target: 70,
-      message: `Test coverage: ${coverage.toFixed(1)}%`,
-      details: {
-        target: '≥70%',
-        current: `${coverage.toFixed(1)}%`,
-        ...coverageDetails,
-      },
+      name,
+      present: typeof raw === 'string' && raw.trim().length > 0,
     }
-  } catch (error: unknown) {
-    return {
-      id: 'test-coverage',
-      name: 'Test Coverage',
-      status: 'warning',
-      score: 0,
-      target: 70,
-      message: `Coverage check error: ${error instanceof Error ? String(error) : 'Unknown error'}`,
-    }
-  }
-}
-
-async function checkPerformanceStandards(): Promise<ProductionReadinessCheck> {
-  try {
-    // Check that the CI performance gates (test + build perf trackers) exist
-    const perfGates = ['test-perf-tracker.mjs', 'build-perf-tracker.mjs'].map(
-      (f) => existsSync(path.join(REPO_ROOT, 'scripts/ci', f)),
-    )
-    if (!perfGates.some(Boolean)) {
-      return {
-        id: 'performance',
-        name: 'Performance Standards',
-        status: 'fail',
-        score: 0,
-        target: 1000,
-        message:
-          'CI performance gates not found (scripts/ci/*-perf-tracker.mjs)',
-      }
-    }
-
-    // Simulate performance check
-    const conversationsPerMinute = 850 // Simulated performance
-
-    return {
-      id: 'performance',
-      name: 'Performance Standards',
-      status: 'warning',
-      score: conversationsPerMinute,
-      target: 1000,
-      message: `Performance: ${conversationsPerMinute} conversations/minute`,
-      details: {
-        target: '≥1000/min',
-        current: `${conversationsPerMinute}/min`,
-      },
-    }
-  } catch (error: unknown) {
-    return {
-      id: 'performance',
-      name: 'Performance Standards',
-      status: 'fail',
-      score: 0,
-      target: 1000,
-      message: `Performance check failed: ${error instanceof Error ? String(error) : 'Unknown error'}`,
-    }
-  }
-}
-
-async function checkReliabilityStandards(): Promise<ProductionReadinessCheck> {
-  try {
-    const uptimeStats = uptimeMonitor.getStats(24)
-    const { uptime } = uptimeStats
-
-    return {
-      id: 'reliability',
-      name: 'Reliability Standards',
-      status: uptime >= 99.9 ? 'pass' : uptime >= 99.0 ? 'warning' : 'fail',
-      score: uptime,
-      target: 99.9,
-      message: `Uptime: ${uptime}%`,
-      details: {
-        target: '≥99.9%',
-        current: `${uptime}%`,
-        period: '24h',
-        totalChecks: uptimeStats.totalChecks,
-      },
-    }
-  } catch (error: unknown) {
-    return {
-      id: 'reliability',
-      name: 'Reliability Standards',
-      status: 'fail',
-      score: 0,
-      target: 99.9,
-      message: `Reliability check failed: ${error instanceof Error ? String(error) : 'Unknown error'}`,
-    }
-  }
-}
-
-async function checkSecurityStandards(): Promise<ProductionReadinessCheck> {
-  try {
-    const securityChecks = [
-      existsSync(path.join(REPO_ROOT, '.github/workflows/security.yml')),
-      existsSync(path.join(REPO_ROOT, '.github/workflows/security-deep.yml')),
-      existsSync(path.join(REPO_ROOT, 'security-baseline.json')),
-      existsSync(path.join(SRC_DIR, 'lib/security')),
-    ]
-
-    const securityScore =
-      (securityChecks.filter(Boolean).length / securityChecks.length) * 100
-
-    return {
-      id: 'security',
-      name: 'Security Standards',
-      status:
-        securityScore >= 90 ? 'pass' : securityScore >= 70 ? 'warning' : 'fail',
-      score: securityScore,
-      target: 90,
-      message: `Security measures: ${securityScore}% implemented`,
-      details: {
-        target: '≥90%',
-        current: `${securityScore}%`,
-        checks: {
-          'Security Workflow': securityChecks[0],
-          'Security Baseline': securityChecks[1],
-          'Security Library': securityChecks[2],
-        },
-      },
-    }
-  } catch (error: unknown) {
-    return {
-      id: 'security',
-      name: 'Security Standards',
-      status: 'fail',
-      score: 0,
-      target: 90,
-      message: `Security check failed: ${error instanceof Error ? String(error) : 'Unknown error'}`,
-    }
-  }
-}
-
-async function checkDocumentationStandards(): Promise<ProductionReadinessCheck> {
-  try {
-    const docChecks = [
-      existsSync(path.join(REPO_ROOT, 'README.md')),
-      existsSync(
-        path.join(SRC_DIR, 'content-store/docs/development/overview.md'),
-      ),
-      existsSync(path.join(SRC_DIR, 'content-store/docs/api-overview.md')),
-      existsSync(path.join(SRC_DIR, 'pages/docs/index.astro')),
-    ]
-
-    const docScore = (docChecks.filter(Boolean).length / docChecks.length) * 100
-
-    return {
-      id: 'documentation',
-      name: 'Documentation Standards',
-      status: docScore >= 80 ? 'pass' : docScore >= 60 ? 'warning' : 'fail',
-      score: docScore,
-      target: 80,
-      message: `Documentation: ${docScore}% complete`,
-      details: { target: '≥80%', current: `${docScore}%` },
-    }
-  } catch (error: unknown) {
-    return {
-      id: 'documentation',
-      name: 'Documentation Standards',
-      status: 'fail',
-      score: 0,
-      target: 80,
-      message: `Documentation check failed: ${error instanceof Error ? String(error) : 'Unknown error'}`,
-    }
-  }
-}
-
-async function checkComplianceStandards(): Promise<ProductionReadinessCheck> {
-  try {
-    const complianceChecks = [
-      existsSync(path.join(REPO_ROOT, 'security-baseline.json')),
-      existsSync(path.join(SRC_DIR, 'docs/compliance')),
-      existsSync(path.join(SRC_DIR, 'pages/privacy.astro')),
-    ]
-
-    const complianceScore =
-      (complianceChecks.filter(Boolean).length / complianceChecks.length) * 100
-
-    return {
-      id: 'compliance',
-      name: 'Compliance Standards',
-      status:
-        complianceScore >= 70
-          ? 'pass'
-          : complianceScore >= 50
-            ? 'warning'
-            : 'fail',
-      score: complianceScore,
-      target: 70,
-      message: `Compliance: ${complianceScore}% documented`,
-      details: { target: '≥70%', current: `${complianceScore}%` },
-    }
-  } catch (error: unknown) {
-    return {
-      id: 'compliance',
-      name: 'Compliance Standards',
-      status: 'fail',
-      score: 0,
-      target: 70,
-      message: `Compliance check failed: ${error instanceof Error ? String(error) : 'Unknown error'}`,
-    }
-  }
-}
-
-async function checkUsabilityStandards(): Promise<ProductionReadinessCheck> {
-  try {
-    const usabilityChecks = [
-      existsSync(path.join(SRC_DIR, 'components')),
-      existsSync(path.join(SRC_DIR, 'pages')),
-      existsSync(path.join(SRC_DIR, 'layouts')),
-      existsSync(path.join(REPO_ROOT, 'uno.config.ts')),
-    ]
-
-    const usabilityScore =
-      (usabilityChecks.filter(Boolean).length / usabilityChecks.length) * 100
-
-    return {
-      id: 'usability',
-      name: 'Usability Standards',
-      status:
-        usabilityScore >= 75
-          ? 'pass'
-          : usabilityScore >= 50
-            ? 'warning'
-            : 'fail',
-      score: usabilityScore,
-      target: 75,
-      message: `Usability: ${usabilityScore}% components available`,
-      details: { target: '≥75%', current: `${usabilityScore}%` },
-    }
-  } catch (error: unknown) {
-    return {
-      id: 'usability',
-      name: 'Usability Standards',
-      status: 'fail',
-      score: 0,
-      target: 75,
-      message: `Usability check failed: ${error instanceof Error ? String(error) : 'Unknown error'}`,
-    }
-  }
-}
-
-async function checkAdditionalProductionRequirements(): Promise<
-  ProductionReadinessCheck[]
-> {
-  const checks: ProductionReadinessCheck[] = []
-
-  // Deployment readiness
-  const deploymentReady =
-    existsSync(path.join(REPO_ROOT, 'scripts')) &&
-    existsSync(path.join(REPO_ROOT, 'package.json'))
-  checks.push({
-    id: 'deployment',
-    name: 'Deployment Readiness',
-    status: deploymentReady ? 'pass' : 'fail',
-    score: deploymentReady ? 100 : 0,
-    target: 100,
-    message: deploymentReady
-      ? 'Deployment scripts available'
-      : 'Missing deployment configuration',
   })
+  return {
+    status: 'ok',
+    variables,
+    missing: variables
+      .filter((variable) => !variable.present)
+      .map((variable) => variable.name),
+  }
+}
 
-  // Monitoring systems
-  const healthEndpoint = existsSync(
-    path.join(SRC_DIR, 'pages/api/v1/health.ts'),
+function buildBuildManifest(): BuildManifest {
+  const env = process.env
+  const version = firstNonEmpty([
+    env['PUBLIC_APP_VERSION'],
+    env['npm_package_version'],
+  ])
+  const release = firstNonEmpty([
+    env['SENTRY_RELEASE'],
+    env['PUBLIC_SENTRY_RELEASE'],
+    version ?? undefined,
+  ])
+  const commit = firstNonEmpty([
+    env['VERCEL_GIT_COMMIT_SHA'],
+    env['RAILWAY_GIT_COMMIT_SHA'],
+    env['RENDER_GIT_COMMIT'],
+    env['GITHUB_SHA'],
+    env['CI_COMMIT_SHA'],
+  ])
+  return {
+    service: SERVICE_NAME,
+    version,
+    release,
+    commit,
+    runtime: 'node',
+    nodeVersion: process.version,
+    environment: firstNonEmpty([env['NODE_ENV']]) ?? 'unknown',
+    platform: process.platform,
+    architecture: process.arch,
+  }
+}
+
+/**
+ * A nonexistent database (SQLSTATE 3D000) is a configuration failure, not a
+ * transient outage. The probe keeps its distinct DB_PROBE_FAILED code even
+ * though isDatabaseUnavailableError() classifies 3D000 for route responses.
+ */
+const isNonexistentDatabaseError = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  (error as { code?: unknown }).code === '3D000'
+
+async function runDatabaseProbe(): Promise<DatabaseProbe> {
+  const startedAt = Date.now()
+  try {
+    await query('SELECT 1 AS ok')
+    return {
+      status: 'ok',
+      latencyMs: roundNumber(Math.max(Date.now() - startedAt, 0)),
+      checkedAt: new Date().toISOString(),
+    }
+  } catch (error: unknown) {
+    console.error('Production readiness database probe failed:', error)
+    return {
+      status: 'unavailable',
+      latencyMs: roundNumber(Math.max(Date.now() - startedAt, 0)),
+      checkedAt: new Date().toISOString(),
+      code:
+        isDatabaseUnavailableError(error) && !isNonexistentDatabaseError(error)
+          ? 'DB_UNAVAILABLE'
+          : 'DB_PROBE_FAILED',
+    }
+  }
+}
+
+async function runSchemaMigrationsProbe(
+  databaseReachable: boolean,
+): Promise<SchemaMigrationsProbe> {
+  const startedAt = Date.now()
+  if (!databaseReachable) {
+    return {
+      status: 'unavailable',
+      latencyMs: 0,
+      appliedCount: null,
+      latestMigration: null,
+      latestExecutedAt: null,
+      code: 'DB_UNAVAILABLE',
+    }
+  }
+  try {
+    const result = await query<SchemaMigrationStateRow>(
+      SCHEMA_MIGRATIONS_STATE_SQL,
+    )
+    const row = result.rows[0]
+    return {
+      status: 'ok',
+      latencyMs: roundNumber(Math.max(Date.now() - startedAt, 0)),
+      appliedCount: toCount(row?.applied_count),
+      latestMigration:
+        typeof row?.latest_migration === 'string' ? row.latest_migration : null,
+      latestExecutedAt: toIsoTimestamp(row?.latest_executed_at) || null,
+    }
+  } catch (error: unknown) {
+    console.error('Production readiness schema_migrations probe failed:', error)
+    return {
+      status: 'unavailable',
+      latencyMs: roundNumber(Math.max(Date.now() - startedAt, 0)),
+      appliedCount: null,
+      latestMigration: null,
+      latestExecutedAt: null,
+      code: isDatabaseUnavailableError(error)
+        ? 'DB_UNAVAILABLE'
+        : 'SCHEMA_MIGRATIONS_UNAVAILABLE',
+    }
+  }
+}
+
+export const GET: APIRoute = async ({ request }) => {
+  const session = await getSession(request)
+  if (!session?.user) {
+    return auditJsonResponse({ error: 'Authentication required' }, 401)
+  }
+  if (!hasAdminRole(session)) {
+    return auditJsonResponse({ error: 'Forbidden' }, 403)
+  }
+
+  const database = await runDatabaseProbe()
+  const schemaMigrations = await runSchemaMigrationsProbe(
+    database.status === 'ok',
   )
-  checks.push({
-    id: 'monitoring',
-    name: 'Monitoring Systems',
-    status: healthEndpoint ? 'pass' : 'fail',
-    score: healthEndpoint ? 100 : 0,
-    target: 100,
-    message: healthEndpoint
-      ? 'Health monitoring operational'
-      : 'Health monitoring not found',
-  })
+  const degraded = database.status !== 'ok' || schemaMigrations.status !== 'ok'
+  const uptimeSeconds = roundNumber(process.uptime())
 
-  // Environment configuration
-  const envConfig =
-    existsSync(path.join(REPO_ROOT, '.env.example')) ||
-    existsSync(path.join(SRC_DIR, 'config'))
-  checks.push({
-    id: 'environment',
-    name: 'Environment Configuration',
-    status: envConfig ? 'pass' : 'warning',
-    score: envConfig ? 100 : 50,
-    target: 100,
-    message: envConfig
-      ? 'Environment configuration available'
-      : 'Environment configuration incomplete',
-  })
+  const body = {
+    status: degraded ? 'degraded' : 'ready',
+    timestamp: new Date().toISOString(),
+    uptimeSeconds,
+    probes: {
+      database,
+      schemaMigrations,
+      environment: probeEnvironment(),
+    },
+    buildManifest: buildBuildManifest(),
+  }
 
-  return checks
+  if (degraded) {
+    return auditJsonResponse(body, 503, {
+      'Retry-After': AUDIT_RETRY_AFTER_SECONDS,
+    })
+  }
+  return auditJsonResponse(body, 200)
 }

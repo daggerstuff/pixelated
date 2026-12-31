@@ -1,0 +1,480 @@
+---
+/**
+ * Stored feedback for a training session.
+ *
+ * The server renders the stored rows returned by the feedback GET endpoint so
+ * a reload shows the same rows without re-requesting or recomputing them.
+ * System rubric feedback and faculty review feedback are grouped separately.
+ * The request button posts to the feedback endpoint and re-renders from the
+ * stored list; it never invents scores locally.
+ */
+import FeedbackItem from './_FeedbackItem.astro'
+import type { StoredFeedback } from './_journey-data'
+
+interface Props {
+  sessionId: string
+  feedback: readonly StoredFeedback[]
+  unavailable?: boolean
+  canRequest?: boolean
+}
+
+const {
+  sessionId,
+  feedback,
+  unavailable = false,
+  canRequest = false,
+} = Astro.props
+const systemItems = feedback.filter((item) => item.authorRole === 'system')
+const facultyItems = feedback.filter((item) => item.authorRole === 'faculty')
+const otherRoles = [
+  ...new Set(
+    feedback
+      .map((item) => item.authorRole)
+      .filter((role) => role !== 'system' && role !== 'faculty'),
+  ),
+]
+const otherGroups = otherRoles.map((role) => ({
+  role,
+  items: feedback.filter((item) => item.authorRole === role),
+}))
+---
+
+<div class="border-b border-border p-6">
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <h3 class="text-md font-semibold text-foreground">Feedback</h3>
+    {canRequest && (
+      <button
+        id="request-feedback"
+        type="button"
+        data-session={sessionId}
+        class="inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-card px-4 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        Request feedback
+      </button>
+    )}
+  </div>
+
+  <div
+    id="feedback-panel"
+    data-session={sessionId}
+    class="rounded-none border border-border bg-secondary p-4"
+  >
+    {unavailable ? (
+      <p id="feedback-unavailable" class="text-sm text-muted-foreground">
+        Feedback is temporarily unavailable. Try again shortly.
+      </p>
+    ) : feedback.length === 0 ? (
+      <p id="feedback-empty" class="text-sm text-muted-foreground">
+        No feedback has been requested for this session yet.
+      </p>
+    ) : (
+      <div id="feedback-list" class="space-y-4">
+        {systemItems.length > 0 && (
+          <section id="feedback-system" data-feedback-author="system">
+            <h4 class="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              System feedback
+            </h4>
+            <div class="mt-2 space-y-3">
+              {systemItems.map((item) => (
+                <FeedbackItem item={item} />
+              ))}
+            </div>
+          </section>
+        )}
+        {facultyItems.length > 0 && (
+          <section id="feedback-faculty" data-feedback-author="faculty">
+            <h4 class="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              Faculty feedback
+            </h4>
+            <div class="mt-2 space-y-3">
+              {facultyItems.map((item) => (
+                <FeedbackItem item={item} />
+              ))}
+            </div>
+          </section>
+        )}
+        {otherGroups.map((group) => (
+          <section
+            id={`feedback-other-${group.role}`}
+            data-feedback-author={group.role}
+          >
+            <h4 class="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              {group.role} feedback
+            </h4>
+            <div class="mt-2 space-y-3">
+              {group.items.map((item) => (
+                <FeedbackItem item={item} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    )}
+  </div>
+
+  <p
+    id="feedback-status"
+    role="status"
+    aria-live="polite"
+    class="mt-2 text-xs text-muted-foreground"
+  ></p>
+</div>
+
+<script>
+  type FeedbackDimension = {
+    id: string
+    label: string
+    score: number
+    maxScore: number
+    matchedIndicators: string[]
+    citedTurnIds: string[]
+  }
+
+  type FeedbackItem = {
+    id: string
+    authorRole: string
+    rubricVersion: string
+    dimensions: FeedbackDimension[]
+    citedTurnIds: string[]
+    comments: string
+    createdAt: string
+  }
+
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+  const isString = (value: unknown): value is string =>
+    typeof value === 'string'
+  const isFiniteNumber = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isFinite(value)
+
+  const parseDimension = (value: unknown): FeedbackDimension | null => {
+    if (!isRecord(value)) return null
+    if (
+      !isString(value['id']) ||
+      !isString(value['label']) ||
+      !isString(value['description'])
+    ) {
+      return null
+    }
+    if (!isFiniteNumber(value['score']) || !isFiniteNumber(value['maxScore'])) {
+      return null
+    }
+    const matchedIndicators = value['matchedIndicators']
+    const citedTurnIds = value['citedTurnIds']
+    if (!Array.isArray(matchedIndicators) || !Array.isArray(citedTurnIds)) {
+      return null
+    }
+    return {
+      id: value['id'],
+      label: value['label'],
+      score: value['score'],
+      maxScore: value['maxScore'],
+      matchedIndicators: matchedIndicators.filter(isString),
+      citedTurnIds: citedTurnIds.filter(isString),
+    }
+  }
+
+  const parseItems = (payload: unknown): FeedbackItem[] | null => {
+    if (!isRecord(payload) || !Array.isArray(payload['feedback'])) return null
+    const items: FeedbackItem[] = []
+    for (const raw of payload['feedback']) {
+      if (!isRecord(raw)) return null
+      if (
+        !isString(raw['id']) ||
+        !isString(raw['authorRole']) ||
+        !isString(raw['rubricVersion']) ||
+        !isString(raw['createdAt'])
+      ) {
+        return null
+      }
+      if (
+        !Array.isArray(raw['dimensions']) ||
+        !Array.isArray(raw['citedTurnIds'])
+      ) {
+        return null
+      }
+      const comments = raw['comments']
+      if (comments !== null && !isString(comments)) return null
+      const dimensions: FeedbackDimension[] = []
+      for (const rawDimension of raw['dimensions']) {
+        const parsed = parseDimension(rawDimension)
+        if (!parsed) return null
+        dimensions.push(parsed)
+      }
+      items.push({
+        id: raw['id'],
+        authorRole: raw['authorRole'],
+        rubricVersion: raw['rubricVersion'],
+        dimensions,
+        citedTurnIds: raw['citedTurnIds'].filter(isString),
+        comments: comments ?? '',
+        createdAt: raw['createdAt'],
+      })
+    }
+    return items
+  }
+
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  const formatUtc = (value: string): string => {
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return ''
+    return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(
+      date.getUTCDate(),
+    )} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`
+  }
+
+  const element = <K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className?: string,
+    text?: string,
+  ): HTMLElementTagNameMap[K] => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+
+  const authorLabel = (role: string): string =>
+    role === 'system'
+      ? 'System feedback'
+      : role === 'faculty'
+        ? 'Faculty feedback'
+        : `${role} feedback`
+
+  const renderItem = (item: FeedbackItem): HTMLElement => {
+    const article = element(
+      'article',
+      'rounded-none border border-border bg-card p-3',
+    )
+    article.id = `feedback-item-${item.id}`
+    article.setAttribute('data-feedback-author', item.authorRole)
+
+    const header = element(
+      'header',
+      'flex flex-wrap items-baseline justify-between gap-2',
+    )
+    header.appendChild(
+      element(
+        'span',
+        'text-sm font-medium text-foreground',
+        authorLabel(item.authorRole),
+      ),
+    )
+    header.appendChild(
+      element(
+        'span',
+        'font-mono text-[11px] text-muted-foreground',
+        `rubric ${item.rubricVersion}`,
+      ),
+    )
+    article.appendChild(header)
+
+    if (item.comments) {
+      article.appendChild(
+        element(
+          'p',
+          'mt-2 text-sm leading-relaxed text-foreground',
+          item.comments,
+        ),
+      )
+    }
+
+    const dimensionsContainer = element('div', 'mt-3 space-y-2')
+    for (const dimension of item.dimensions) {
+      const dimensionNode = element(
+        'div',
+        'rounded-none border border-border bg-secondary p-2',
+      )
+      dimensionNode.setAttribute('data-dimension-id', dimension.id)
+      const dimensionHeader = element(
+        'div',
+        'flex items-baseline justify-between gap-2',
+      )
+      dimensionHeader.appendChild(
+        element('span', 'text-xs font-medium text-foreground', dimension.label),
+      )
+      dimensionHeader.appendChild(
+        element(
+          'span',
+          'font-mono text-[11px] text-foreground',
+          `${dimension.score} / ${dimension.maxScore}`,
+        ),
+      )
+      dimensionNode.appendChild(dimensionHeader)
+      if (dimension.matchedIndicators.length > 0) {
+        dimensionNode.appendChild(
+          element(
+            'p',
+            'mt-1 text-[11px] text-muted-foreground',
+            `Matched: ${dimension.matchedIndicators.join(', ')}`,
+          ),
+        )
+      }
+      if (dimension.citedTurnIds.length > 0) {
+        dimensionNode.appendChild(
+          element(
+            'p',
+            'mt-1 break-all font-mono text-[10px] text-muted-foreground',
+            `Cited turn: ${dimension.citedTurnIds.join(', ')}`,
+          ),
+        )
+      }
+      dimensionsContainer.appendChild(dimensionNode)
+    }
+    article.appendChild(dimensionsContainer)
+
+    const citations = element('div', 'mt-3')
+    citations.appendChild(
+      element(
+        'p',
+        'text-[11px] uppercase tracking-[0.14em] text-muted-foreground',
+        'Cited turns',
+      ),
+    )
+    const citedTurnIds = [...new Set(item.citedTurnIds)]
+    if (citedTurnIds.length > 0) {
+      const list = element(
+        'ul',
+        'mt-1 space-y-1 font-mono text-[11px] text-foreground',
+      )
+      for (const turnId of citedTurnIds) {
+        const entry = element('li', undefined, turnId)
+        entry.setAttribute('data-cited-turn-id', turnId)
+        list.appendChild(entry)
+      }
+      citations.appendChild(list)
+    } else {
+      citations.appendChild(
+        element(
+          'p',
+          'text-xs text-muted-foreground',
+          'No trainee turn was cited.',
+        ),
+      )
+    }
+    article.appendChild(citations)
+
+    article.appendChild(
+      element(
+        'p',
+        'mt-2 text-[11px] text-muted-foreground',
+        formatUtc(item.createdAt),
+      ),
+    )
+    return article
+  }
+
+  const renderFeedback = (
+    panel: HTMLElement,
+    items: readonly FeedbackItem[],
+  ): void => {
+    panel.replaceChildren()
+    if (items.length === 0) {
+      const empty = element(
+        'p',
+        'text-sm text-muted-foreground',
+        'No feedback has been requested for this session yet.',
+      )
+      empty.id = 'feedback-empty'
+      panel.appendChild(empty)
+      return
+    }
+
+    const list = element('div', 'space-y-4')
+    list.id = 'feedback-list'
+    const roles = [...new Set(items.map((item) => item.authorRole))].sort(
+      (a, b) => {
+        const rank = (role: string): number =>
+          role === 'system' ? 0 : role === 'faculty' ? 1 : 2
+        return rank(a) - rank(b) || a.localeCompare(b)
+      },
+    )
+
+    for (const role of roles) {
+      const groupItems = items.filter((item) => item.authorRole === role)
+      const section = element('section')
+      section.id =
+        role === 'system'
+          ? 'feedback-system'
+          : role === 'faculty'
+            ? 'feedback-faculty'
+            : `feedback-other-${role}`
+      section.setAttribute('data-feedback-author', role)
+      section.appendChild(
+        element(
+          'h4',
+          'text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground',
+          authorLabel(role),
+        ),
+      )
+      const groupList = element('div', 'mt-2 space-y-3')
+      for (const item of groupItems) groupList.appendChild(renderItem(item))
+      section.appendChild(groupList)
+      list.appendChild(section)
+    }
+    panel.appendChild(list)
+  }
+
+  const button = document.querySelector<HTMLButtonElement>('#request-feedback')
+  const panel = document.querySelector<HTMLElement>('#feedback-panel')
+  const status = document.querySelector<HTMLElement>('#feedback-status')
+  const session = button?.dataset['session'] ?? panel?.dataset['session']
+
+  if (button && panel && status && session) {
+    button.addEventListener('click', async () => {
+      button.disabled = true
+      status.textContent = 'Requesting feedback…'
+      try {
+        const feedbackUrl = `/api/training/sessions/${encodeURIComponent(session)}/feedback`
+        const postResponse = await fetch(feedbackUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(18000),
+        })
+        const postBody: unknown = await postResponse.json().catch(() => null)
+        if (!postResponse.ok) {
+          const code =
+            isRecord(postBody) && isString(postBody['code'])
+              ? postBody['code']
+              : ''
+          status.textContent =
+            code === 'coaching-transcript-one-sided'
+              ? 'Add a trainee response so the transcript has both sides before requesting feedback.'
+              : code === 'LLM_NOT_CONFIGURED' ||
+                  code === 'CLIENT_REPLY_UNAVAILABLE'
+                ? 'Feedback is temporarily unavailable. Try again shortly.'
+                : code === 'RUBRIC_INVALID'
+                  ? 'Feedback could not be generated from the model response. Try again.'
+                  : postResponse.status === 401
+                    ? 'Sign in again to request feedback.'
+                    : postResponse.status === 403
+                      ? 'Feedback is not available for this account.'
+                      : 'Feedback could not be requested. Try again.'
+          return
+        }
+
+        const listResponse = await fetch(feedbackUrl, {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(18000),
+        })
+        const listBody: unknown = await listResponse.json().catch(() => null)
+        const items = listResponse.ok ? parseItems(listBody) : null
+        if (!items) {
+          window.location.reload()
+          return
+        }
+        renderFeedback(panel, items)
+        status.textContent = 'Feedback stored.'
+      } catch {
+        status.textContent = 'Feedback could not be requested. Try again.'
+      } finally {
+        button.disabled = false
+      }
+    })
+  }
+</script>

@@ -92,6 +92,8 @@ vi.mock('../../db', () => ({
       },
     ]),
   })),
+  query: vi.fn().mockResolvedValue({ rows: [], rowCount: 0 }),
+  isDatabaseUnavailableError: vi.fn(() => false),
 }))
 vi.mock('../user-identity', () => ({
   resolveIdentity: vi.fn(),

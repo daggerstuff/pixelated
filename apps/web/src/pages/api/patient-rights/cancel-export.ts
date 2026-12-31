@@ -1,165 +1,71 @@
+import type { APIRoute } from 'astro'
 import { z } from 'zod'
 
-import { createBuildSafeLogger } from '@/lib/logging/build-safe-logger'
+import { getSession } from '@/lib/auth/session'
+import {
+  cancelExport,
+  resolvePatientRightsActor,
+} from '@/lib/services/patient-rights/patientExportService'
 
-import { protectApi } from '../../../lib/auth/apiAuth'
-import { cancelDataExportRequest } from '../../../lib/services/patient-rights/dataPortabilityService'
+import {
+  exportErrorResponse,
+  exportJsonResponse,
+  readJsonBody,
+} from './_shared'
 
-const logger = createBuildSafeLogger('api-cancel-export')
-
-// Schema for validating cancel export request
 const cancelExportSchema = z.object({
-  exportId: z.string().min(1, 'Export ID is required'),
-  reason: z.string().optional(),
+  exportId: z.string().min(1, 'exportId is required'),
+  reason: z.string().max(500).optional(),
 })
 
-export const POST = async ({ request }) => {
+export const POST: APIRoute = async ({ request }) => {
+  const session = await getSession(request)
+  if (!session?.user) {
+    return exportJsonResponse(
+      { error: 'Authentication required', code: 'unauthenticated' },
+      401,
+    )
+  }
+
   try {
-    // Parse request body
-    const body = await request.json()
-
-    // Validate request data
-    const validation = cancelExportSchema.safeParse(body)
-
-    if (!validation.success) {
-      const errors = z.flattenError(validation.error)
-      logger.warn('Invalid cancel export request', { errors })
-
-      return new Response(
-        JSON.stringify({
-          success: false,
-          message: 'Invalid request data',
-          errors: errors.fieldErrors,
-        }),
-        {
-          status: 400,
-          headers: { 'Content-Type': 'application/json' },
-        },
+    const actor = await resolvePatientRightsActor(session)
+    if (!actor) {
+      return exportJsonResponse(
+        { error: 'User identity not resolved', code: 'forbidden' },
+        403,
       )
     }
 
-    const { exportId, reason } = validation.data
-
-    // Validate authentication
-    const authResult = await protectApi(request)
-
-    if (!authResult.success) {
-      logger.warn('Unauthorized attempt to cancel export request', {
-        ip: request.headers.get('x-forwarded-for') ?? 'unknown',
-      })
-
-      return new Response(
-        JSON.stringify({
-          success: false,
-          message: 'Authentication required',
-        }),
-        {
-          status: 401,
-          headers: { 'Content-Type': 'application/json' },
-        },
+    const body = await readJsonBody(request)
+    if (!body.ok) {
+      return exportJsonResponse(
+        { error: 'Invalid JSON in request body', code: 'invalid-request' },
+        400,
       )
     }
 
-    // For simplicity, assume authenticated users have permission
+    const parsed = cancelExportSchema.safeParse(body.data)
+    if (!parsed.success) {
+      return exportJsonResponse(
+        {
+          error: 'Invalid cancel export request',
+          code: 'invalid-request',
+          details: parsed.error.issues.map((issue) => ({
+            path: issue.path.join('.'),
+            message: issue.message,
+          })),
+        },
+        400,
+      )
+    }
 
-    // Cancel the export request
-    const result = await cancelDataExportRequest({
-      exportId,
-      cancelledBy: authResult.userId ?? 'unknown',
-      reason: reason ?? 'User-initiated cancellation',
+    const result = await cancelExport({
+      actor,
+      exportId: parsed.data.exportId,
+      reason: parsed.data.reason ?? null,
     })
-
-    if (!result.success) {
-      // If the error is that the export request doesn't exist, return 404
-      if (result.message.includes('not found')) {
-        logger.warn('Export request not found for cancellation', { exportId })
-
-        return new Response(
-          JSON.stringify({
-            success: false,
-            message: 'Export request not found',
-          }),
-          {
-            status: 404,
-            headers: { 'Content-Type': 'application/json' },
-          },
-        )
-      }
-
-      // If the export can't be canceled due to its status
-      if (
-        result.message.includes('already completed') ||
-        result.message.includes('already cancelled')
-      ) {
-        logger.warn('Cannot cancel export due to its status', {
-          exportId,
-          status: result.status,
-        })
-
-        return new Response(
-          JSON.stringify({
-            success: false,
-            message: result.message,
-            status: result.status,
-          }),
-          {
-            status: 409,
-            headers: { 'Content-Type': 'application/json' },
-          },
-        )
-      }
-
-      // For other errors
-      logger.error('Failed to cancel export request', { error: result.message })
-
-      return new Response(
-        JSON.stringify({
-          success: false,
-          message: result.message,
-        }),
-        {
-          status: 500,
-          headers: { 'Content-Type': 'application/json' },
-        },
-      )
-    }
-
-    // Log successful cancellation
-    logger.info('Export request cancelled successfully', {
-      exportId,
-      cancelledBy: authResult.userId,
-      reason,
-    })
-
-    // Return success response
-    return new Response(
-      JSON.stringify({
-        success: true,
-        message: 'Export request cancelled successfully',
-        data: {
-          exportId,
-          status: 'cancelled',
-        },
-      }),
-      {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    )
+    return exportJsonResponse(result, 200)
   } catch (error: unknown) {
-    logger.error('Error cancelling export request', {
-      error: error instanceof Error ? String(error) : String(error),
-    })
-
-    return new Response(
-      JSON.stringify({
-        success: false,
-        message: 'An internal server error occurred',
-      }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
-      },
-    )
+    return exportErrorResponse(error)
   }
 }

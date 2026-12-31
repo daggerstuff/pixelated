@@ -1,0 +1,42 @@
+== pinned commits ==
+8fab459102b5ac80e07bbf276316edc0d619623c
+997d9b7753170fc8940dae32b830f92f04bc635a
+ 30b925ae6ae2cbf24bbb5076e665b04f4e52ebca ai (v1.0.0-434-g30b925ae)
+ 997d9b7753170fc8940dae32b830f92f04bc635a docs (heads/docs/pilot-truth)
+ 9c8f6ad9804ec528145e868f47c45961417cd3b2 foresight (v0.3.0-174-g9c8f6ad)
+
+== commit sequence since validation tip ==
+8fab45910 docs(pilot-truth): pin validation commit, document coach env vars, bump docs
+5b0152ee5 fix(db): map 3D000 to database-unavailable and repair cohort live mock
+dcd7d50fb fix(coach): make browser rehearsal script self-contained
+3e57befff fix(backup): repair recovery-test database split
+
+== docs RUNBOOK diff ==
+diff --git a/production-ready/RUNBOOK.md b/production-ready/RUNBOOK.md
+index dad8730..17d91b6 100644
+--- a/production-ready/RUNBOOK.md
++++ b/production-ready/RUNBOOK.md
+@@ -12,7 +12,7 @@ Use disposable PostgreSQL with the training schema and [rehearsal SQL](rehearsal
+ 4. Clear the session cookie with the page still open. Selecting **Load saved feedback** must withhold the result. Check assigned faculty read-only access and unrelated-user denial separately; do not reuse the trainee cookie.
+ 5. Stop fixture and app processes and remove only the disposable database and temporary credentials created for this run. Record failures, cold/warm timings, app revision, and whether identity and inference were fixture-backed. Do not retain raw tokens or transcripts in the release ledger.
+ 
+-From the repository root, run `bash scripts/testing/run-coach-browser.sh` with installed Node dependencies and Playwright Chromium (set `PLAYWRIGHT_BROWSERS_PATH` if installed in a custom location). Requires OpenSSL, local PostgreSQL on the standard Unix socket, and either `CREATEDB` or noninteractive `sudo -u postgres`. Ports 18732, 18734, and 18735 must be free. The script creates a fresh disposable database, seeds synthetic identities, and generates temporary TLS and fixture credentials; it tears them down after the browser checks. No retained fixture directory is needed.
++From the repository root, run `bash scripts/testing/run-coach-browser.sh` with installed Node dependencies and Playwright Chromium (set `PLAYWRIGHT_BROWSERS_PATH` if installed in a custom location). Requires OpenSSL, local PostgreSQL on the standard Unix socket, and either `CREATEDB` or noninteractive `sudo -u postgres`. Ports 18732, 18734, 18735, and 18736 must be free; if 18736 is busy, the script starts the tracked model double on the first free port in 18740-18799 and exits 1 when none is free. The script creates a fresh disposable database, seeds synthetic identities, and generates temporary TLS and fixture credentials; it tears them down after the browser checks. No retained fixture directory is needed.
+ 
+ Repeat with an authorized isolated Auth0 identity and the attested private coach before claiming an end-to-end release pass. The fixture run in [STATUS.md](STATUS.md) does not establish real login, pinned model behavior, or cold-start reliability.
+ 
+
+== markdownlint ==
+markdownlint-exit=0
+launch-markdownlint-exit=0
+
+== lint:no-suppressions ==
+$ bash scripts/ci/check-no-suppressions.sh
+✅ Scanned 3246 files — no forbidden suppression tokens found.
+lint-no-suppressions-exit=0
+
+== secret scan ==
+secret-scan-exit=1 (1 = no matches)
+
+== docs submodule status ==
+## docs/pilot-truth...origin/docs/pilot-truth [ahead 17]

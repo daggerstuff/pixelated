@@ -1,0 +1,26 @@
+L05 truth reconciliation DB readback
+pinned_commit=50992dc53dc992e182343eab45cca026531e0537
+database=pilot_truth_l05_evidence_1798591028_379979 host=/var/run/postgresql port=5432
+captured_at=2026-12-30T00:39:22Z
+
+== audit_logs for workspace 00000000-0000-4000-8000-000000000002 ==
+total=16 window_count=4
+== audit_logs for workspace 00000000-0000-4000-8000-000000000002 in window by day/severity ==
+2026-12-26T00:00:00.000Z|1|1|0|0
+2026-12-27T00:00:00.000Z|1|0|0|1
+2026-12-28T00:00:00.000Z|2|1|1|0
+== training_journey_events for workspace 00000000-0000-4000-8000-000000000002 ==
+CLIENT_REPLY_SENT|4
+FACULTY_FEEDBACK_CREATED|1
+TRAINEE_MESSAGE_SENT|2
+TRAINING_FEEDBACK_GENERATED|1
+TRAINING_RETRY_CREATED|1
+TRAINING_SESSION_CREATED|1
+== training source rows for workspace 00000000-0000-4000-8000-000000000002 ==
+sessions=2 retries=1 completed=0 messages=6 trainee_messages=2 client_messages=4 feedback=2 system_feedback=1 faculty_feedback=1
+== data_exports row for subject 00000000-0000-4000-8000-0000000000c1 ==
+export_id=bca6cec9-0ac4-46cf-84fe-345449eeb21c status=completed format=json content_bytes=4016 file_size_bytes=4016 sha256=f4fdceab64a82a8540f86e2a146577b2d73e648f9e6e132c8f2372f58a39a02e
+== data_exports content metadata.counts (latest c1 export) ==
+{"consents": 0, "sessions": 2, "auditLogs": 2, "coachResults": 0, "coachAssignments": 0, "training_session_messages": 2}
+== export source counts from psql ==
+sessions=2 training_session_messages=2 coachAssignments=0 coachResults=0 auditLogs=2 consents=0

@@ -1,1394 +1,375 @@
 ---
-// PatientRightsSystem.astro - Enterprise Patient Rights Management
-// HIPAA++ Compliant Patient Data Access Rights & Audit System
-import { Icon } from 'astro-icon/components'
+import type {
+  PatientRightsAuditEvent,
+  PatientRightsExportRow,
+  PatientRightsSummary,
+} from '@/lib/services/patient-rights/patientRightsAdmin'
 
-interface AccessRequest {
-  id: string
-  patientId: string
-  patientName: string
-  type:
-    | 'data-access'
-    | 'data-export'
-    | 'correction'
-    | 'deletion'
-    | 'portability'
-  dateRequested: string
-  status: 'pending' | 'fulfilled' | 'overdue' | 'rejected' | 'escalated'
-  dateProcessed: string | null
-  priority: 'critical' | 'high' | 'medium' | 'low'
-  requestor: string
-  legalBasis: string
-  encryptionLevel: 'AES-256' | 'FHE' | 'ZKP'
-  auditTrail: AuditEntry[]
-  complianceFlags: string[]
-  estimatedCompletion: string
-  dataCategories: string[]
+interface Props {
+  exports?: PatientRightsExportRow[]
+  auditEvents?: PatientRightsAuditEvent[]
+  summary?: PatientRightsSummary
+  unavailable?: boolean
+  workspaceMissing?: boolean
 }
 
-interface AuditEntry {
-  timestamp: string
-  action: string
-  user: string
-  details: string
-  ipAddress: string
-  userAgent: string
+const {
+  exports = [],
+  auditEvents = [],
+  summary = {
+    total: 0,
+    completed: 0,
+    inProgress: 0,
+    closedUnsuccessful: 0,
+  },
+  unavailable = false,
+  workspaceMissing = false,
+} = Astro.props
+
+function formatTimestamp(value: string | null | undefined): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`
 }
 
-function formatDate(dateInput: any, options: any = {}) {
-  if (!dateInput) return '-'
-  const date = new Date(dateInput)
-  const defaultOptions = {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  } as any
-  return date.toLocaleDateString('en-US', { ...defaultOptions, ...options })
+function formatBytes(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return '—'
+  if (value < 1024) return `${value} B`
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`
+  return `${(value / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function calculateSLA(
-  dateRequested: string,
-  type: string,
-): { status: string; daysRemaining: number } {
-  const requested = new Date(dateRequested)
-  const now = new Date()
-  const daysPassed = Math.floor(
-    (now.getTime() - requested.getTime()) / (1000 * 60 * 60 * 24),
-  )
-  const slaLimit = type === 'data-access' ? 30 : type === 'correction' ? 60 : 45
-  const daysRemaining = slaLimit - daysPassed
-
-  if (daysRemaining < 0) return { status: 'overdue', daysRemaining }
-  if (daysRemaining <= 5) return { status: 'urgent', daysRemaining }
-  if (daysRemaining <= 15) return { status: 'warning', daysRemaining }
-  return { status: 'normal', daysRemaining }
-}
-
-// Enterprise-grade access requests with full audit trails
-const accessRequests: AccessRequest[] = [
-  {
-    id: 'REQ-2025-1234',
-    patientId: 'PT-' + crypto.randomUUID().slice(0, 8),
-    patientName: 'Patient A',
-    type: 'data-access',
-    dateRequested: '2025-01-12T08:30:00Z',
-    status: 'fulfilled',
-    dateProcessed: '2025-01-14T16:45:00Z',
-    priority: 'medium',
-    requestor: 'patient-portal',
-    legalBasis: 'HIPAA Right of Access',
-    encryptionLevel: 'AES-256',
-    auditTrail: [
-      {
-        timestamp: '2025-01-12T08:30:00Z',
-        action: 'REQUEST_CREATED',
-        user: 'system',
-        details: 'Patient access request initiated',
-        ipAddress: '192.168.1.100',
-        userAgent: 'Mozilla/5.0',
-      },
-      {
-        timestamp: '2025-01-14T16:45:00Z',
-        action: 'REQUEST_FULFILLED',
-        user: 'admin@pixelated.com',
-        details: 'Data package prepared and delivered',
-        ipAddress: '10.0.0.50',
-        userAgent: 'Chrome/120.0',
-      },
-    ],
-    complianceFlags: ['HIPAA_COMPLIANT', 'GDPR_COMPLIANT'],
-    estimatedCompletion: '2025-02-11T08:30:00Z',
-    dataCategories: ['clinical_notes', 'lab_results', 'imaging'],
-  },
-  {
-    id: 'REQ-2025-1235',
-    patientId: 'PT-' + crypto.randomUUID().slice(0, 8),
-    patientName: 'Patient B',
-    type: 'data-export',
-    dateRequested: '2025-01-15T14:20:00Z',
-    status: 'pending',
-    dateProcessed: null,
-    priority: 'critical',
-    requestor: 'legal-representative',
-    legalBasis: 'GDPR Article 20 - Data Portability',
-    encryptionLevel: 'FHE',
-    auditTrail: [
-      {
-        timestamp: '2025-01-15T14:20:00Z',
-        action: 'REQUEST_CREATED',
-        user: 'legal@example.com',
-        details: 'Data portability request for patient transfer',
-        ipAddress: '203.0.113.45',
-        userAgent: 'Safari/17.0',
-      },
-      {
-        timestamp: '2025-01-16T09:00:00Z',
-        action: 'PRIORITY_ESCALATED',
-        user: 'compliance@pixelated.com',
-        details: 'Escalated to critical due to legal timeline',
-        ipAddress: '10.0.0.25',
-        userAgent: 'Chrome/120.0',
-      },
-    ],
-    complianceFlags: ['GDPR_COMPLIANT', 'URGENT_LEGAL'],
-    estimatedCompletion: '2025-02-14T14:20:00Z',
-    dataCategories: ['full_record', 'metadata', 'access_logs'],
-  },
-  {
-    id: 'REQ-2025-1236',
-    patientId: 'PT-' + crypto.randomUUID().slice(0, 8),
-    patientName: 'Patient C',
-    type: 'correction',
-    dateRequested: '2025-01-10T09:15:00Z',
-    status: 'escalated',
-    dateProcessed: null,
-    priority: 'high',
-    requestor: 'patient-portal',
-    legalBasis: 'HIPAA Right to Amend',
-    encryptionLevel: 'ZKP',
-    auditTrail: [
-      {
-        timestamp: '2025-01-10T09:15:00Z',
-        action: 'REQUEST_CREATED',
-        user: 'patient@example.com',
-        details: 'Correction requested for diagnosis code',
-        ipAddress: '198.51.100.75',
-        userAgent: 'Firefox/121.0',
-      },
-      {
-        timestamp: '2025-01-18T11:30:00Z',
-        action: 'ESCALATED_TO_CLINICAL',
-        user: 'records@pixelated.com',
-        details: 'Requires clinical review for accuracy',
-        ipAddress: '10.0.0.30',
-        userAgent: 'Chrome/120.0',
-      },
-    ],
-    complianceFlags: ['HIPAA_COMPLIANT', 'CLINICAL_REVIEW_REQUIRED'],
-    estimatedCompletion: '2025-03-11T09:15:00Z',
-    dataCategories: ['diagnosis_codes', 'clinical_notes'],
-  },
-  {
-    id: 'REQ-2025-1237',
-    patientId: 'PT-' + crypto.randomUUID().slice(0, 8),
-    patientName: 'Patient D',
-    type: 'deletion',
-    dateRequested: '2024-12-18T16:40:00Z',
-    status: 'overdue',
-    dateProcessed: null,
-    priority: 'critical',
-    requestor: 'patient-portal',
-    legalBasis: 'GDPR Article 17 - Right to Erasure',
-    encryptionLevel: 'FHE',
-    auditTrail: [
-      {
-        timestamp: '2024-12-18T16:40:00Z',
-        action: 'REQUEST_CREATED',
-        user: 'patient@example.com',
-        details: 'Right to be forgotten request',
-        ipAddress: '203.0.113.100',
-        userAgent: 'Chrome/119.0',
-      },
-      {
-        timestamp: '2025-01-15T10:00:00Z',
-        action: 'SLA_BREACH_WARNING',
-        user: 'system',
-        details: 'Request approaching SLA deadline',
-        ipAddress: 'system',
-        userAgent: 'system',
-      },
-    ],
-    complianceFlags: [
-      'GDPR_COMPLIANT',
-      'SLA_BREACH',
-      'LEGAL_HOLD_CHECK_REQUIRED',
-    ],
-    estimatedCompletion: '2025-01-17T16:40:00Z',
-    dataCategories: ['full_record', 'backups', 'analytics_data'],
-  },
-  {
-    id: 'REQ-2025-1238',
-    patientId: 'PT-' + crypto.randomUUID().slice(0, 8),
-    patientName: 'Patient E',
-    type: 'portability',
-    dateRequested: '2025-01-19T10:05:00Z',
-    status: 'pending',
-    dateProcessed: null,
-    priority: 'medium',
-    requestor: 'healthcare-provider',
-    legalBasis: 'HIPAA Right of Access + GDPR Article 20',
-    encryptionLevel: 'AES-256',
-    auditTrail: [
-      {
-        timestamp: '2025-01-19T10:05:00Z',
-        action: 'REQUEST_CREATED',
-        user: 'provider@hospital.com',
-        details: 'Patient transfer - data portability request',
-        ipAddress: '198.51.100.200',
-        userAgent: 'Chrome/120.0',
-      },
-    ],
-    complianceFlags: ['HIPAA_COMPLIANT', 'GDPR_COMPLIANT', 'PROVIDER_VERIFIED'],
-    estimatedCompletion: '2025-02-18T10:05:00Z',
-    dataCategories: [
-      'clinical_summary',
-      'medications',
-      'allergies',
-      'care_plan',
-    ],
-  },
-]
-
-// Enhanced status management with SLA tracking
-const getStatusBadgeClass = (status: string): string => {
+function getStatusBadgeClass(status: string): string {
   switch (status) {
-    case 'fulfilled':
-      return 'bg-secondary border border-input text-muted-foreground'
+    case 'completed':
+      return 'border border-input bg-secondary text-muted-foreground'
     case 'pending':
-      return 'bg-secondary border border-ring text-foreground font-medium'
-    case 'overdue':
-      return 'bg-primary text-primary-foreground font-semibold animate-pulse'
-    case 'rejected':
-      return 'bg-primary text-primary-foreground font-semibold'
-    case 'escalated':
-      return 'bg-secondary border border-ring text-foreground font-medium'
+    case 'processing':
+      return 'border border-ring bg-secondary font-medium text-foreground'
+    case 'failed':
+      return 'bg-primary font-semibold text-primary-foreground'
     default:
-      return 'bg-secondary border border-input text-muted-foreground'
+      return 'border border-input bg-secondary text-muted-foreground'
   }
 }
 
-const getPriorityBadgeClass = (priority: string): string => {
-  switch (priority) {
-    case 'critical':
-      return 'bg-primary text-primary-foreground font-semibold ring-2 ring-ring animate-pulse'
-    case 'high':
-      return 'bg-primary text-primary-foreground font-semibold'
-    case 'medium':
-      return 'bg-secondary border border-ring text-foreground font-medium'
-    case 'low':
-      return 'bg-secondary border border-input text-foreground'
+function getSeverityBadgeClass(severity: string | null): string {
+  switch ((severity ?? '').toUpperCase()) {
+    case 'HIGH':
+      return 'bg-primary font-semibold text-primary-foreground'
+    case 'MEDIUM':
+      return 'border border-ring bg-secondary font-medium text-foreground'
     default:
-      return 'bg-secondary border border-input text-muted-foreground'
+      return 'border border-input bg-secondary text-muted-foreground'
   }
 }
 
-const getRequestTypeInfo = (
-  type: string,
-): { class: string; label: string; icon: string } => {
-  switch (type) {
-    case 'data-access':
-      return {
-        class: 'bg-secondary border border-input text-foreground',
-        label: 'Data Access',
-        icon: 'eye',
-      }
-    case 'data-export':
-      return {
-        class: 'bg-secondary border border-input text-foreground',
-        label: 'Data Export',
-        icon: 'download',
-      }
-    case 'correction':
-      return {
-        class: 'bg-secondary border border-input text-muted-foreground',
-        label: 'Correction',
-        icon: 'edit',
-      }
-    case 'deletion':
-      return {
-        class: 'bg-primary text-primary-foreground font-semibold',
-        label: 'Deletion',
-        icon: 'trash',
-      }
-    case 'portability':
-      return {
-        class: 'bg-secondary border border-input text-foreground',
-        label: 'Portability',
-        icon: 'share',
-      }
-    default:
-      return {
-        class: 'bg-secondary border border-input text-muted-foreground',
-        label: 'Other',
-        icon: 'file',
-      }
-  }
-}
-
-const getEncryptionBadge = (
-  level: string,
-): { class: string; label: string } => {
-  switch (level) {
-    case 'FHE':
-      return {
-        class: 'bg-secondary border border-input text-muted-foreground',
-        label: 'FHE',
-      }
-    case 'ZKP':
-      return {
-        class: 'bg-secondary border border-input text-foreground',
-        label: 'ZKP',
-      }
-    case 'AES-256':
-      return {
-        class: 'bg-secondary border border-input text-foreground',
-        label: 'AES-256',
-      }
-    default:
-      return {
-        class: 'bg-secondary border border-input text-muted-foreground',
-        label: 'Standard',
-      }
-  }
-}
-
-// Calculate compliance metrics
-const complianceMetrics = {
-  totalRequests: accessRequests.length,
-  pendingRequests: accessRequests.filter((r) => r.status === 'pending').length,
-  overdueRequests: accessRequests.filter((r) => r.status === 'overdue').length,
-  criticalRequests: accessRequests.filter((r) => r.priority === 'critical')
-    .length,
-  avgProcessingTime: '12.5 days',
-  complianceRate: '94.2%',
+function getAuditStatusBadgeClass(status: string | null): string {
+  return status === 'success'
+    ? 'border border-input bg-secondary text-muted-foreground'
+    : 'bg-primary font-semibold text-primary-foreground'
 }
 ---
 
 <div class="space-y-6">
-  <!-- Enterprise Dashboard Header -->
-  <div class="rounded-none bg-primary p-6 text-primary-foreground">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold">Patient Rights Management</h1>
-        <p class="mt-1 text-primary-foreground">
-          HIPAA++ Compliant • Zero-Knowledge Processing • Real-time Audit
-        </p>
-      </div>
-      <div class="flex items-center space-x-4">
-        <div class="text-center">
-          <div class="text-2xl font-bold">
-            {complianceMetrics.complianceRate}
+  {unavailable ? (
+    <div
+      id="patient-rights-unavailable"
+      class="rounded-none border border-ring bg-secondary p-6"
+    >
+      <h2 class="text-lg font-medium text-foreground">
+        Export data unavailable
+      </h2>
+      <p class="mt-2 text-sm text-muted-foreground">
+        Export request data could not be read from the workspace store. No
+        values are shown.
+      </p>
+    </div>
+  ) : workspaceMissing ? (
+    <div
+      id="patient-rights-workspace-missing"
+      class="rounded-none border border-ring bg-secondary p-6"
+    >
+      <h2 class="text-lg font-medium text-foreground">Workspace required</h2>
+      <p class="mt-2 text-sm text-muted-foreground">
+        This admin account is not associated with a workspace, so no export
+        requests or audit activity can be listed.
+      </p>
+    </div>
+  ) : (
+    <>
+      <section>
+        <div class="mb-4 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h2 class="text-lg font-medium text-foreground">Export Requests</h2>
+            <p class="mt-1 text-sm text-muted-foreground">
+              Showing {exports.length} of {summary.total} export requests in
+              this workspace.
+            </p>
           </div>
-          <div class="text-xs text-primary-foreground">Compliance Rate</div>
-        </div>
-        <div class="text-center">
-          <div class="text-2xl font-bold">
-            {complianceMetrics.overdueRequests}
-          </div>
-          <div class="text-xs text-primary-foreground">Overdue</div>
-        </div>
-        <div class="text-center">
-          <div class="text-2xl font-bold">
-            {complianceMetrics.criticalRequests}
-          </div>
-          <div class="text-xs text-primary-foreground">Critical</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Real-time Alerts -->
-  {complianceMetrics.overdueRequests > 0 && (
-    <div class="border-l-4 border-ring bg-secondary p-4">
-      <div class="flex items-center">
-        <Icon
-          name="alert-triangle"
-          class="mr-3 h-5 w-5 text-muted-foreground"
-        />
-        <div>
-          <h3 class="text-sm font-medium text-foreground">
-            SLA Breach Alert: {complianceMetrics.overdueRequests} overdue
-            requests require immediate attention
-          </h3>
-          <p class="mt-1 text-sm text-foreground">
-            Regulatory compliance at risk. Escalate to legal team if not
-            resolved within 24 hours.
-          </p>
-        </div>
-      </div>
-    </div>
-  )}
-
-  <!-- Advanced Search and Filter Bar -->
-  <div class="rounded-none border border-border bg-card p-4">
-    <div class="flex flex-col space-y-4 lg:flex-row lg:space-x-4 lg:space-y-0">
-      <div class="flex-1">
-        <div class="relative">
-          <Icon
-            name="search"
-            class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 transform text-muted-foreground"
-          />
-          <input
-            type="text"
-            placeholder="Search by ID, patient name, requestor, or legal basis..."
-            class="block w-full rounded-none border border-border border-input bg-card py-2 pl-10 pr-3 placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring sm:text-sm"
-          />
-        </div>
-      </div>
-
-      <div class="flex flex-wrap gap-2">
-        <select
-          id="filter-status"
-          class="rounded-none border border-border border-input px-3 py-2 text-sm focus:ring-2 focus:ring-ring"
-        >
-          <option value="">All Statuses</option>
-          <option value="pending">Pending</option>
-          <option value="fulfilled">Fulfilled</option>
-          <option value="overdue">Overdue</option>
-          <option value="rejected">Rejected</option>
-          <option value="escalated">Escalated</option>
-        </select>
-
-        <select
-          id="filter-type"
-          class="rounded-none border border-border border-input px-3 py-2 text-sm focus:ring-2 focus:ring-ring"
-        >
-          <option value="">All Types</option>
-          <option value="data-access">Data Access</option>
-          <option value="data-export">Data Export</option>
-          <option value="correction">Correction</option>
-          <option value="deletion">Deletion</option>
-          <option value="portability">Portability</option>
-        </select>
-
-        <select
-          id="filter-priority"
-          class="rounded-none border border-border border-input px-3 py-2 text-sm focus:ring-2 focus:ring-ring"
-        >
-          <option value="">All Priorities</option>
-          <option value="critical">Critical</option>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </select>
-
-        <select
-          id="filter-encryption"
-          class="rounded-none border border-border border-input px-3 py-2 text-sm focus:ring-2 focus:ring-ring"
-        >
-          <option value="">All Encryption</option>
-          <option value="FHE">FHE</option>
-          <option value="ZKP">Zero-Knowledge</option>
-          <option value="AES-256">AES-256</option>
-        </select>
-
-        <button class="rounded-none bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary">
-          <Icon name="download" class="mr-1 inline h-4 w-4" />
-          Export Report
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Enterprise Access Requests Table -->
-  <div class="overflow-hidden rounded-none border border-border bg-card">
-    <div class="overflow-x-auto">
-      <table class="min-w-full divide-y divide-border">
-        <thead class="bg-secondary">
-          <tr>
-            <th
-              scope="col"
-              class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-            >
-              Request Details
-            </th>
-            <th
-              scope="col"
-              class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-            >
-              Patient & Requestor
-            </th>
-            <th
-              scope="col"
-              class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-            >
-              Type & Encryption
-            </th>
-            <th
-              scope="col"
-              class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-            >
-              Priority & SLA
-            </th>
-            <th
-              scope="col"
-              class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-            >
-              Status & Timeline
-            </th>
-            <th
-              scope="col"
-              class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
-            >
-              Compliance
-            </th>
-            <th
-              scope="col"
-              class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground"
-            >
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-border bg-card">
-          {accessRequests.map((request) => {
-            const typeInfo = getRequestTypeInfo(request.type)
-            const encryptionInfo = getEncryptionBadge(request.encryptionLevel)
-            const slaInfo = calculateSLA(request.dateRequested, request.type)
-
-            return (
-              <tr class="transition-colors hover:bg-secondary">
-                <td class="whitespace-nowrap px-6 py-4">
-                  <div class="flex flex-col">
-                    <span class="text-sm font-medium text-foreground">
-                      {request.id}
-                    </span>
-                    <span class="text-xs text-muted-foreground">
-                      {request.legalBasis}
-                    </span>
-                    <div class="mt-1 flex flex-wrap gap-1">
-                      {request.dataCategories.slice(0, 2).map((category) => (
-                        <span class="inline-flex rounded-none border border-input bg-secondary px-1.5 py-0.5 text-xs text-foreground">
-                          {category}
-                        </span>
-                      ))}
-                      {request.dataCategories.length > 2 && (
-                        <span class="text-xs text-muted-foreground">
-                          +{request.dataCategories.length - 2}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </td>
-
-                <td class="whitespace-nowrap px-6 py-4">
-                  <div class="flex flex-col">
-                    <span class="text-sm font-medium text-foreground">
-                      {request.patientName}
-                    </span>
-                    <span class="text-xs text-muted-foreground">
-                      ID: {request.patientId}
-                    </span>
-                    <span class="text-xs text-muted-foreground">
-                      Via: {request.requestor}
-                    </span>
-                  </div>
-                </td>
-
-                <td class="whitespace-nowrap px-6 py-4">
-                  <div class="flex flex-col space-y-1">
-                    <div class="flex items-center space-x-1">
-                      <Icon
-                        name={typeInfo.icon}
-                        class="h-3 w-3 text-muted-foreground"
-                      />
-                      <span
-                        class={`inline-flex rounded-none px-2 py-1 text-xs font-medium ${typeInfo.class}`}
-                      >
-                        {typeInfo.label}
-                      </span>
-                    </div>
-                    <span
-                      class={`inline-flex rounded-none px-2 py-1 text-xs font-medium ${encryptionInfo.class}`}
-                    >
-                      {encryptionInfo.label}
-                    </span>
-                  </div>
-                </td>
-
-                <td class="whitespace-nowrap px-6 py-4">
-                  <div class="flex flex-col space-y-1">
-                    <span
-                      class={`inline-flex rounded-none px-2 py-1 text-xs font-medium ${getPriorityBadgeClass(request.priority)}`}
-                    >
-                      {request.priority.toUpperCase()}
-                    </span>
-                    <div class="text-xs">
-                      <span
-                        class={
-                          slaInfo.status === 'overdue'
-                            ? 'font-medium font-semibold text-foreground'
-                            : slaInfo.status === 'urgent'
-                              ? 'font-medium text-foreground'
-                              : 'text-muted-foreground'
-                        }
-                      >
-                        {slaInfo.daysRemaining > 0
-                          ? `${slaInfo.daysRemaining}d left`
-                          : `${Math.abs(slaInfo.daysRemaining)}d overdue`}
-                      </span>
-                    </div>
-                  </div>
-                </td>
-
-                <td class="whitespace-nowrap px-6 py-4">
-                  <div class="flex flex-col space-y-1">
-                    <span
-                      class={`inline-flex rounded-none px-2 py-1 text-xs font-medium ${getStatusBadgeClass(request.status)}`}
-                    >
-                      {request.status.toUpperCase()}
-                    </span>
-                    <div class="text-xs text-muted-foreground">
-                      <div>
-                        Req:{' '}
-                        {formatDate(request.dateRequested, {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </div>
-                      {request.dateProcessed && (
-                        <div>
-                          Done:{' '}
-                          {formatDate(request.dateProcessed, {
-                            month: 'short',
-                            day: 'numeric',
-                          })}
-                        </div>
-                      )}
-                      <div>
-                        Est:{' '}
-                        {formatDate(request.estimatedCompletion, {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </td>
-
-                <td class="whitespace-nowrap px-6 py-4">
-                  <div class="flex flex-col space-y-1">
-                    {request.complianceFlags.map((flag) => (
-                      <span
-                        class={`inline-flex rounded-none px-1.5 py-0.5 text-xs ${
-                          flag.includes('COMPLIANT')
-                            ? 'border border-input bg-secondary text-muted-foreground'
-                            : flag.includes('BREACH') ||
-                                flag.includes('OVERDUE')
-                              ? 'bg-primary font-semibold text-primary-foreground'
-                              : 'border border-ring bg-secondary font-medium text-foreground'
-                        }`}
-                      >
-                        {flag.replace(/_/g, ' ')}
-                      </span>
-                    ))}
-                    <div class="text-xs text-muted-foreground">
-                      {request.auditTrail.length} audit entries
-                    </div>
-                  </div>
-                </td>
-
-                <td class="whitespace-nowrap px-6 py-4 text-right">
-                  <div class="flex justify-end space-x-1">
-                    <button
-                      type="button"
-                      class="rounded-none p-1 text-foreground hover:bg-secondary"
-                      title="View Details & Audit Trail"
-                    >
-                      <Icon name="eye" class="h-4 w-4" />
-                    </button>
-
-                    {(request.status === 'pending' ||
-                      request.status === 'escalated') && (
-                      <button
-                        type="button"
-                        class="rounded-none p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                        title="Process Request"
-                      >
-                        <Icon name="check-circle" class="h-4 w-4" />
-                      </button>
-                    )}
-
-                    {request.status === 'overdue' && (
-                      <button
-                        type="button"
-                        class="rounded-none p-1 font-semibold text-foreground hover:bg-secondary"
-                        title="Escalate to Legal"
-                      >
-                        <Icon name="alert-triangle" class="h-4 w-4" />
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      class="rounded-none p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                      title="Download Audit Report"
-                    >
-                      <Icon name="download" class="h-4 w-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      class="rounded-none p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                      title="More Actions"
-                    >
-                      <Icon name="more-vertical" class="h-4 w-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- Pagination -->
-  <div class="flex items-center justify-between">
-    <div class="flex flex-1 justify-between sm:hidden">
-      <button class="relative inline-flex items-center rounded-none border border-input bg-card px-4 py-2 text-sm font-medium text-foreground text-muted-foreground hover:bg-secondary">
-        Previous
-      </button>
-      <button class="relative ml-3 inline-flex items-center rounded-none border border-input bg-card px-4 py-2 text-sm font-medium text-foreground text-muted-foreground hover:bg-secondary">
-        Next
-      </button>
-    </div>
-    <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
-      <div>
-        <p class="text-sm text-foreground">
-          Showing <span class="font-medium">1</span> to{' '}
-          <span class="font-medium">7</span> of{' '}
-          <span class="font-medium">32</span> results
-        </p>
-      </div>
-      <div>
-        <nav
-          class="relative z-0 inline-flex -space-x-px rounded-none"
-          aria-label="Pagination"
-        >
-          <button class="relative inline-flex items-center rounded-l-md border border-input bg-card px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary">
-            <span class="sr-only">Previous</span>
-            <Icon name="chevron-left" class="h-5 w-5" />
-          </button>
-          <button class="relative inline-flex items-center border border-input bg-card px-4 py-2 text-sm font-medium text-foreground text-muted-foreground hover:bg-secondary">
-            1
-          </button>
-          <button
-            class="relative inline-flex items-center border border-input bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary"
-            aria-current="page"
+          <a
+            href="/admin/audit-logs"
+            class="text-sm font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
           >
-            2
-          </button>
-          <button class="relative inline-flex items-center border border-input bg-card px-4 py-2 text-sm font-medium text-foreground text-muted-foreground hover:bg-secondary">
-            3
-          </button>
-          <button class="relative inline-flex items-center border border-input bg-card px-4 py-2 text-sm font-medium text-foreground text-muted-foreground hover:bg-secondary">
-            4
-          </button>
-          <span class="relative inline-flex items-center border border-input bg-card px-4 py-2 text-sm font-medium text-foreground text-muted-foreground">
-            ...
-          </span>
-          <button class="relative inline-flex items-center rounded-r-md border border-input bg-card px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary">
-            <span class="sr-only">Next</span>
-            <Icon name="chevron-right" class="h-5 w-5" />
-          </button>
-        </nav>
-      </div>
-    </div>
-  </div>
+            Open audit log
+          </a>
+        </div>
 
-  <!-- Enterprise Compliance Dashboard -->
-  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-    <!-- Regulatory Compliance Status -->
-    <div class="rounded-none border border-border bg-card p-6">
-      <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-lg font-medium text-foreground">
-          Regulatory Compliance
-        </h3>
-        <Icon name="shield-check" class="h-6 w-6 text-muted-foreground" />
-      </div>
-
-      <div class="space-y-4">
-        <div class="flex items-center justify-between">
-          <span class="text-sm text-muted-foreground">
-            HIPAA Compliance Rate
-          </span>
-          <div class="flex items-center space-x-2">
-            <div class="h-2 w-24 rounded-none bg-secondary">
-              <div
-                class="h-2 rounded-none bg-primary"
-                style="width: 94.2%"
-              ></div>
+        {exports.length === 0 ? (
+          <div
+            id="export-requests-empty"
+            class="rounded-none border border-border bg-card p-6"
+          >
+            <p class="text-sm text-muted-foreground">
+              No export requests recorded in this workspace yet.
+            </p>
+          </div>
+        ) : (
+          <div
+            id="export-requests-table"
+            class="overflow-hidden rounded-none border border-border bg-card"
+          >
+            <div class="overflow-x-auto">
+              <table class="min-w-full divide-y divide-border">
+                <thead class="bg-secondary">
+                  <tr>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Export ID
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Subject
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Requested By
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Status
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Format
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Data Types
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Created
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Completed
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Expires
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      File
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border bg-card">
+                  {exports.map((row) => (
+                    <tr
+                      class="hover:bg-secondary"
+                      data-export-id={row.exportId}
+                    >
+                      <td class="whitespace-nowrap px-4 py-3 align-top">
+                        <span class="block font-mono text-xs text-foreground">
+                          {row.exportId}
+                        </span>
+                        {row.reason && (
+                          <span class="mt-1 block text-xs text-muted-foreground">
+                            {row.reason}
+                          </span>
+                        )}
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3 align-top font-mono text-xs text-muted-foreground">
+                        {row.subjectUserId}
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3 align-top font-mono text-xs text-muted-foreground">
+                        {row.requestedBy}
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3 align-top">
+                        <span
+                          class={`inline-flex rounded-none px-2 py-1 text-xs font-medium ${getStatusBadgeClass(row.status)}`}
+                        >
+                          {row.status}
+                        </span>
+                        {row.errorCode && (
+                          <span class="mt-1 block text-xs text-muted-foreground">
+                            {row.errorCode}
+                          </span>
+                        )}
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3 align-top text-sm text-foreground">
+                        {row.format}
+                      </td>
+                      <td class="px-4 py-3 align-top text-xs text-muted-foreground">
+                        {row.dataTypes.length > 0
+                          ? row.dataTypes.join(', ')
+                          : '—'}
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3 align-top text-xs text-muted-foreground">
+                        {formatTimestamp(row.createdAt)}
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3 align-top text-xs text-muted-foreground">
+                        {formatTimestamp(row.completedAt)}
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3 align-top text-xs text-muted-foreground">
+                        {formatTimestamp(row.expiresAt)}
+                      </td>
+                      <td class="px-4 py-3 align-top text-xs text-muted-foreground">
+                        <span class="block text-foreground">
+                          {row.fileName ?? '—'}
+                        </span>
+                        <span class="block">
+                          {formatBytes(row.fileSizeBytes)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <span class="text-sm font-medium text-muted-foreground">94.2%</span>
           </div>
-        </div>
-
-        <div class="flex items-center justify-between">
-          <span class="text-sm text-muted-foreground">
-            GDPR Compliance Rate
-          </span>
-          <div class="flex items-center space-x-2">
-            <div class="h-2 w-24 rounded-none bg-secondary">
-              <div
-                class="h-2 rounded-none bg-primary"
-                style="width: 96.8%"
-              ></div>
-            </div>
-            <span class="text-sm font-medium text-foreground">96.8%</span>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between">
-          <span class="text-sm text-muted-foreground">
-            Average Response Time
-          </span>
-          <span class="text-sm font-medium text-foreground">
-            {complianceMetrics.avgProcessingTime}
-          </span>
-        </div>
-
-        <div class="border-t border-border pt-4">
-          <div class="flex items-center space-x-2 text-sm">
-            <Icon name="lock" class="h-4 w-4 text-muted-foreground" />
-            <span class="font-medium text-muted-foreground">
-              Zero-Knowledge Processing Active
-            </span>
-          </div>
-          <div class="mt-1 flex items-center space-x-2 text-sm">
-            <Icon name="shield" class="h-4 w-4 text-foreground" />
-            <span class="font-medium text-foreground">
-              FHE Encryption: 47% of requests
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Real-time Audit Trail -->
-    <div class="rounded-none border border-border bg-card p-6">
-      <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-lg font-medium text-foreground">
-          Recent Audit Activity
-        </h3>
-        <Icon name="activity" class="h-6 w-6 text-foreground" />
-      </div>
-
-      <div class="max-h-64 space-y-3 overflow-y-auto">
-        {accessRequests.slice(0, 3).map((request) =>
-          request.auditTrail.slice(-2).map((audit) => (
-            <div class="flex items-start space-x-3 rounded-none bg-secondary p-2">
-              <div class="flex-shrink-0">
-                <div class="bg-secondary0 mt-2 h-2 w-2 rounded-none" />
-              </div>
-              <div class="min-w-0 flex-1">
-                <div class="text-sm font-medium text-foreground">
-                  {audit.action.replace(/_/g, ' ')}
-                </div>
-                <div class="text-xs text-muted-foreground">
-                  {request.id} • {audit.user} •{' '}
-                  {formatDate(audit.timestamp, {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </div>
-                <div class="mt-1 text-xs text-muted-foreground">
-                  {audit.details}
-                </div>
-              </div>
-            </div>
-          )),
         )}
-      </div>
+      </section>
 
-      <div class="mt-4 border-t border-border pt-4">
-        <button class="text-sm font-medium text-foreground hover:text-foreground">
-          View Full Audit Log →
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Enhanced Compliance Notice -->
-  <div class="rounded-none border border-border bg-secondary p-6">
-    <div class="flex items-start space-x-4">
-      <div class="flex-shrink-0">
-        <Icon name="shield-check" class="h-8 w-8 text-foreground" />
-      </div>
-      <div class="flex-1">
-        <h3 class="mb-2 text-lg font-medium text-foreground">
-          HIPAA++ Enterprise Compliance Framework
-        </h3>
-        <div class="grid grid-cols-1 gap-4 text-sm text-foreground md:grid-cols-2">
-          <div>
-            <h4 class="mb-2 font-medium">Patient Rights (HIPAA § 164.524)</h4>
-            <ul class="space-y-1 text-xs">
-              <li>• Access to PHI within 30 days</li>
-              <li>• Electronic format when possible</li>
-              <li>• Reasonable fees for copies</li>
-              <li>• Right to amend (§ 164.526)</li>
-            </ul>
-          </div>
-          <div>
-            <h4 class="mb-2 font-medium">GDPR Compliance (Articles 15-22)</h4>
-            <ul class="space-y-1 text-xs">
-              <li>• Data portability (Article 20)</li>
-              <li>• Right to erasure (Article 17)</li>
-              <li>• Rectification (Article 16)</li>
-              <li>• Processing transparency</li>
-            </ul>
-          </div>
-        </div>
-        <div class="mt-4 rounded-none border border-border bg-secondary p-3">
-          <div class="flex items-center space-x-2">
-            <Icon name="zap" class="h-4 w-4 text-foreground" />
-            <span class="text-sm font-medium text-foreground">
-              Zero-Knowledge Processing
-            </span>
-          </div>
-          <p class="mt-1 text-xs text-foreground">
-            All patient data processed using Fully Homomorphic Encryption (FHE)
-            and Zero-Knowledge Proofs (ZKP). Sub-50ms response times with
-            complete privacy preservation. Real-time bias detection across all
-            interactions.
+      <section id="recent-audit-activity">
+        <div class="mb-4">
+          <h2 class="text-lg font-medium text-foreground">
+            Recent Audit Activity
+          </h2>
+          <p class="mt-1 text-sm text-muted-foreground">
+            Most recent workspace events from the audit log.
           </p>
         </div>
-      </div>
-    </div>
-  </div>
+
+        {auditEvents.length === 0 ? (
+          <div
+            id="recent-audit-empty"
+            class="rounded-none border border-border bg-card p-6"
+          >
+            <p class="text-sm text-muted-foreground">
+              No audit activity recorded for this workspace yet.
+            </p>
+          </div>
+        ) : (
+          <div
+            id="recent-audit-table"
+            class="overflow-hidden rounded-none border border-border bg-card"
+          >
+            <div class="overflow-x-auto">
+              <table class="min-w-full divide-y divide-border">
+                <thead class="bg-secondary">
+                  <tr>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Timestamp
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Action
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      User
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Resource
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Status
+                    </th>
+                    <th
+                      scope="col"
+                      class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    >
+                      Severity
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border bg-card">
+                  {auditEvents.map((event) => (
+                    <tr class="hover:bg-secondary" data-audit-id={event.id}>
+                      <td class="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                        <time datetime={event.timestamp}>
+                          {formatTimestamp(event.timestamp)}
+                        </time>
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-foreground">
+                        {event.action}
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
+                        {event.userId ?? '—'}
+                      </td>
+                      <td class="px-4 py-3 text-xs text-muted-foreground">
+                        {event.resourceType ?? '—'}
+                        {event.resourceId ? ` · ${event.resourceId}` : ''}
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3">
+                        <span
+                          class={`inline-flex rounded-none px-2 py-1 text-xs font-medium ${getAuditStatusBadgeClass(event.status)}`}
+                        >
+                          {event.status ?? 'unknown'}
+                        </span>
+                      </td>
+                      <td class="whitespace-nowrap px-4 py-3">
+                        <span
+                          class={`inline-flex rounded-none px-2 py-1 text-xs font-medium ${getSeverityBadgeClass(event.severity)}`}
+                        >
+                          {event.severity ?? 'LOW'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </section>
+    </>
+  )}
 </div>
-
-<script>
-  // Enterprise Patient Rights Management System
-  // Real-time updates, audit logging, and compliance monitoring
-
-  interface FilterState {
-    status: string
-    type: string
-    priority: string
-    encryption: string
-    search: string
-  }
-
-  class PatientRightsManager {
-    private _filters: FilterState = {
-      status: '',
-      type: '',
-      priority: '',
-      encryption: '',
-      search: '',
-    }
-
-    private auditLog: Array<{
-      timestamp: string
-      action: string
-      user: string
-      details: string
-    }> = []
-    private wsConnection: WebSocket | null = null
-
-    constructor() {
-      this.initializeFilters()
-      this.setupRealTimeUpdates()
-      this.startComplianceMonitoring()
-    }
-
-    private initializeFilters(): void {
-      const elements = {
-        status: document.getElementById('filter-status') as HTMLSelectElement,
-        type: document.getElementById('filter-type') as HTMLSelectElement,
-        priority: document.getElementById(
-          'filter-priority',
-        ) as HTMLSelectElement,
-        encryption: document.getElementById(
-          'filter-encryption',
-        ) as HTMLSelectElement,
-        search: document.querySelector(
-          'input[type="text"]',
-        ) as HTMLInputElement,
-      }
-
-      // Add event listeners with audit logging
-      Object.entries(elements).forEach(([key, element]) => {
-        if (element) {
-          const eventType = key === 'search' ? 'input' : 'change'
-          element.addEventListener(eventType, (e: Event) => {
-            const target = e.target as HTMLInputElement | HTMLSelectElement
-            this._filters[key as keyof FilterState] = target.value
-
-            // Log filter action for audit
-            this.logAuditEvent('FILTER_APPLIED', `${key}: ${target.value}`)
-
-            if (key === 'search') {
-              this.debounceSearch()
-            } else {
-              this.applyFilters()
-            }
-          })
-        }
-      })
-    }
-
-    private debounceSearch = (() => {
-      let timeout: number
-      return () => {
-        clearTimeout(timeout)
-        timeout = window.setTimeout(() => this.applyFilters(), 300)
-      }
-    })()
-
-    private applyFilters(): void {
-      // Enterprise filtering with encryption-aware search
-      const filteredData = this.filterRequests(this._filters)
-      this.updateTable(filteredData)
-      this.updateComplianceMetrics(filteredData)
-
-      // Log comprehensive filter application (using _filters)
-      this.logAuditEvent(
-        'DATA_FILTERED',
-        `Applied filters: ${JSON.stringify(this._filters)}`,
-      )
-    }
-
-    private filterRequests(_filters: FilterState): any[] {
-      // In production, this would call secure API endpoints
-      // with zero-knowledge proof verification
-      return [] // Placeholder for filtered data
-    }
-
-    private updateTable(data: any[]): void {
-      // Update table with filtered results
-      // Implement virtual scrolling for large datasets
-    }
-
-    private updateComplianceMetrics(data: any[]): void {
-      // Real-time compliance metric updates
-      const metrics = {
-        overdueCount: data.filter((r) => r.status === 'overdue').length,
-        criticalCount: data.filter((r) => r.priority === 'critical').length,
-        complianceRate: this.calculateComplianceRate(data),
-      }
-
-      // Update dashboard metrics
-      this.updateDashboardMetrics(metrics)
-    }
-
-    private calculateComplianceRate(data: any[]): number {
-      if (data.length === 0) return 100
-      const compliantRequests = data.filter((r) =>
-        r.complianceFlags.some((flag: string) => flag.includes('COMPLIANT')),
-      ).length
-      return Math.round((compliantRequests / data.length) * 100 * 10) / 10
-    }
-
-    private updateDashboardMetrics(metrics: any): void {
-      // Update real-time dashboard displays
-      const elements = {
-        overdue: document.querySelector('[data-metric="overdue"]'),
-        critical: document.querySelector('[data-metric="critical"]'),
-        compliance: document.querySelector('[data-metric="compliance"]'),
-      }
-
-      Object.entries(elements).forEach(([key, element]) => {
-        if (element) {
-          element.textContent =
-            metrics[key + (key === 'compliance' ? 'Rate' : 'Count')] || '0'
-        }
-      })
-    }
-
-    private setupRealTimeUpdates(): void {
-      // WebSocket connection for real-time updates
-      try {
-        this.wsConnection = new WebSocket(
-          'wss://api.pixelatedempathy.com/patient-rights/ws',
-        )
-
-        this.wsConnection.onmessage = (event) => {
-          const update = JSON.parse(event.data)
-          this.handleRealTimeUpdate(update)
-        }
-
-        this.wsConnection.onopen = () => {
-          this.logAuditEvent('WEBSOCKET_CONNECTED', 'Real-time updates active')
-        }
-
-        this.wsConnection.onerror = () => {
-          this.setupPolling()
-        }
-      } catch (error) {
-        this.setupPolling()
-      }
-    }
-
-    private handleRealTimeUpdate(update: any): void {
-      switch (update.type) {
-        case 'REQUEST_STATUS_CHANGE':
-          this.updateRequestStatus(update.requestId, update.newStatus)
-          break
-        case 'SLA_BREACH_WARNING':
-          this.showSLAWarning(update.requestId)
-          break
-        case 'COMPLIANCE_ALERT':
-          this.showComplianceAlert(update.message)
-          break
-      }
-
-      this.logAuditEvent(
-        'REALTIME_UPDATE',
-        `${update.type}: ${update.requestId || 'system'}`,
-      )
-    }
-
-    private setupPolling(): void {
-      // Fallback polling mechanism
-      setInterval(() => {
-        this.fetchUpdates()
-      }, 30000) // Poll every 30 seconds
-    }
-
-    private async fetchUpdates(): Promise<void> {
-      try {
-        const response = await fetch('/api/patient-rights/updates', {
-          headers: {
-            'Authorization': `Bearer ${this.getAuthToken()}`,
-            'X-Audit-Context': this.generateAuditContext(),
-          },
-        })
-
-        if (response.ok) {
-          const updates = await response.json()
-          updates.forEach((update: any) => this.handleRealTimeUpdate(update))
-        }
-      } catch (error) {
-        // error handled by caller
-      }
-    }
-
-    private startComplianceMonitoring(): void {
-      // Continuous compliance monitoring
-      setInterval(() => {
-        this.checkSLACompliance()
-        this.validateEncryptionLevels()
-        this.auditDataAccess()
-      }, 60000) // Check every minute
-    }
-
-    private checkSLACompliance(): void {
-      // Check for SLA breaches and send alerts
-      // Implementation would check against actual data
-      this.logAuditEvent(
-        'SLA_COMPLIANCE_CHECK',
-        'Automated SLA compliance verification',
-      )
-    }
-
-    private validateEncryptionLevels(): void {
-      // Ensure all sensitive operations use appropriate encryption
-      this.logAuditEvent(
-        'ENCRYPTION_VALIDATION',
-        'Verified encryption levels for active requests',
-      )
-    }
-
-    private auditDataAccess(): void {
-      // Log all data access for compliance reporting
-      this.logAuditEvent(
-        'DATA_ACCESS_AUDIT',
-        'Periodic data access audit completed',
-      )
-    }
-
-    private updateRequestStatus(requestId: string, newStatus: string): void {
-      const row = document.querySelector(`[data-request-id="${requestId}"]`)
-      if (row) {
-        // Update status badge and trigger visual feedback
-        const statusBadge = row.querySelector('.status-badge')
-        if (statusBadge) {
-          statusBadge.className = `status-badge ${this.getStatusClass(newStatus)}`
-          statusBadge.textContent = newStatus.toUpperCase()
-        }
-
-        // Add visual indicator for recent updates
-        row.classList.add('recently-updated')
-        setTimeout(() => row.classList.remove('recently-updated'), 3000)
-      }
-    }
-
-    private showSLAWarning(requestId: string): void {
-      // Show SLA breach warning
-      const notification = this.createNotification(
-        'warning',
-        `SLA Warning: Request ${requestId} approaching deadline`,
-        'Immediate action required to maintain compliance',
-      )
-      this.showNotification(notification)
-    }
-
-    private showComplianceAlert(message: string): void {
-      // Show compliance alert
-      const notification = this.createNotification(
-        'error',
-        'Compliance Alert',
-        message,
-      )
-      this.showNotification(notification)
-    }
-
-    private createNotification(
-      type: string,
-      title: string,
-      message: string,
-    ): HTMLElement {
-      const notification = document.createElement('div')
-      notification.className = `notification notification-${type} fixed top-4 right-4 z-50 max-w-sm bg-card border rounded-none shadow-lg p-4`
-      notification.innerHTML = `
-        <div class="flex items-start">
-          <div class="flex-shrink-0">
-            <svg class="h-5 w-5 text-${type === 'error' ? 'red' : 'yellow'}-400" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
-            </svg>
-          </div>
-          <div class="ml-3 flex-1">
-            <h3 class="text-sm font-medium text-foreground">${title}</h3>
-            <p class="text-sm text-muted-foreground mt-1">${message}</p>
-          </div>
-          <button class="ml-4 text-muted-foreground hover:text-muted-foreground" onclick="this.parentElement.parentElement.remove()">
-            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
-            </svg>
-          </button>
-        </div>
-      `
-      return notification
-    }
-
-    private showNotification(notification: HTMLElement): void {
-      document.body.appendChild(notification)
-
-      // Auto-remove after 5 seconds
-      setTimeout(() => {
-        if (notification.parentElement) {
-          notification.remove()
-        }
-      }, 5000)
-    }
-
-    private getStatusClass(status: string): string {
-      const statusClasses: Record<string, string> = {
-        fulfilled: 'bg-secondary border border-input text-muted-foreground',
-        pending: 'bg-secondary border border-ring text-foreground',
-        overdue: 'bg-primary text-primary-foreground animate-pulse',
-        rejected: 'bg-primary text-primary-foreground',
-        escalated: 'bg-secondary border border-ring text-foreground',
-      }
-      return (
-        statusClasses[status] ||
-        'bg-secondary border border-input text-muted-foreground'
-      )
-    }
-
-    private logAuditEvent(action: string, details: string): void {
-      const auditEntry = {
-        timestamp: new Date().toISOString(),
-        action,
-        user: this.getCurrentUser(),
-        details,
-        sessionId: this.getSessionId(),
-        ipAddress: 'client-side', // Would be populated server-side
-        userAgent: navigator.userAgent,
-      }
-
-      this.auditLog.push(auditEntry)
-
-      // Send to audit service
-      this.sendAuditLog(auditEntry)
-    }
-
-    private async sendAuditLog(entry: any): Promise<void> {
-      try {
-        await fetch('/api/audit/log', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${this.getAuthToken()}`,
-            'X-Audit-Context': this.generateAuditContext(),
-          },
-          body: JSON.stringify(entry),
-        })
-      } catch {
-        // Store locally if audit service is unavailable
-        localStorage.setItem(
-          'pending-audit-logs',
-          JSON.stringify([...this.getPendingAuditLogs(), entry]),
-        )
-      }
-    }
-
-    private getCurrentUser(): string {
-      // Get current user from session/token
-      return sessionStorage.getItem('currentUser') || 'anonymous'
-    }
-
-    private getSessionId(): string {
-      return sessionStorage.getItem('sessionId') || crypto.randomUUID()
-    }
-
-    private getAuthToken(): string {
-      return localStorage.getItem('authToken') || ''
-    }
-
-    private generateAuditContext(): string {
-      return btoa(
-        JSON.stringify({
-          timestamp: Date.now(),
-          page: 'patient-rights-system',
-          activeFilters: Object.keys(this._filters).filter(
-            (key) => this._filters[key as keyof FilterState],
-          ),
-        }),
-      )
-    }
-
-    private getPendingAuditLogs(): any[] {
-      const pending = localStorage.getItem('pending-audit-logs')
-      return pending ? JSON.parse(pending) : []
-    }
-  }
-
-  // Initialize the enterprise system when DOM is ready
-  document.addEventListener('DOMContentLoaded', (_event: Event) => {
-    const manager = new PatientRightsManager()
-    // Store reference for potential cleanup
-    ;(window as any).patientRightsManager = manager
-
-    // Add CSS for animations and notifications
-    const style = document.createElement('style')
-    style.textContent = `
-      .recently-updated {
-        background-color: rgba(59, 130, 246, 0.1) !important;
-        transition: background-color 0.3s ease;
-      }
-      
-      .notification {
-        animation: slideIn 0.3s ease-out;
-      }
-      
-      @keyframes slideIn {
-        from {
-          transform: translateX(100%);
-          opacity: 0;
-        }
-        to {
-          transform: translateX(0);
-          opacity: 1;
-        }
-      }
-      
-      .animate-pulse {
-        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-      }
-      
-      @keyframes pulse {
-        0%, 100% {
-          opacity: 1;
-        }
-        50% {
-          opacity: .5;
-        }
-      }
-    `
-    document.head.appendChild(style)
-  })
-</script>

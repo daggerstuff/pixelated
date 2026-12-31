@@ -1,0 +1,59 @@
+{
+  "metadata": {
+    "exportId": "f1f69df6-ec1b-4bf4-ac2d-fbeffd3b1abb",
+    "sessionId": "fd49d47a-baf5-4da1-95c5-95cf0c6aece4",
+    "generatedAt": "2026-12-30T17:37:01.342Z",
+    "requestedBy": "00000000-0000-4000-8000-0000000000a1",
+    "subjectUserId": "00000000-0000-4000-8000-0000000000a1",
+    "format": "json",
+    "dataTypes": [
+      "session_messages"
+    ],
+    "counts": {
+      "messages": 3,
+      "traineeMessages": 1,
+      "clientMessages": 2
+    }
+  },
+  "session": {
+    "id": "fd49d47a-baf5-4da1-95c5-95cf0c6aece4",
+    "scenarioId": "synthetic-meeting-discomfort",
+    "scenarioVersion": "2.0.0",
+    "attemptNumber": 1,
+    "parentSessionId": null,
+    "state": "active",
+    "startedAt": "2026-12-30T17:36:51.072Z",
+    "endedAt": null,
+    "createdAt": "2026-12-30T17:36:51.072Z",
+    "updatedAt": "2026-12-30T17:36:51.072Z"
+  },
+  "messages": [
+    {
+      "id": "a38d5c56-0c97-8412-b118-a9850a3cd0ae",
+      "sessionId": "fd49d47a-baf5-4da1-95c5-95cf0c6aece4",
+      "authorRole": "client",
+      "content": "I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze.",
+      "scenarioTurnIndex": 0,
+      "replyRuleId": null,
+      "createdAt": "2026-12-30T17:36:51.072Z"
+    },
+    {
+      "id": "ec7bad69-f6ef-8a1f-acbf-3630847578d7",
+      "sessionId": "fd49d47a-baf5-4da1-95c5-95cf0c6aece4",
+      "authorRole": "trainee",
+      "content": "I am here with you; take your time.",
+      "scenarioTurnIndex": 0,
+      "replyRuleId": null,
+      "createdAt": "2026-12-30T17:36:52.870Z"
+    },
+    {
+      "id": "ebf14469-412f-8370-b2c0-f295bad1071e",
+      "sessionId": "fd49d47a-baf5-4da1-95c5-95cf0c6aece4",
+      "authorRole": "client",
+      "content": "I could use a moment to think about what feels hardest.",
+      "scenarioTurnIndex": 1,
+      "replyRuleId": null,
+      "createdAt": "2026-12-30T17:36:54.535Z"
+    }
+  ]
+}

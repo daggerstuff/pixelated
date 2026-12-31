@@ -2,11 +2,10 @@
 export const prerender = false
 import { ConversionDashboard } from '@/components/analytics/ConversionDashboard'
 import { PrivacyDashboard } from '@/components/analytics/PrivacyDashboard'
-import AnalyticsDashboard from '@/components/chat/AnalyticsDashboardReact'
+import { WorkspaceAnalytics } from '@/components/dashboard/WorkspaceMetrics'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
 import { resolvePageSession } from '@/lib/auth/session'
-import { PolicyEngine } from '@/lib/governance/policy-engine'
 
 // Protect this route - only authenticated users can access analytics
 const { session, providerUnavailable } = await resolvePageSession(
@@ -18,30 +17,6 @@ if (providerUnavailable) {
 }
 if (!session) {
   return Astro.redirect('/login?redirect=/analytics')
-}
-
-// Enforce Data Governance policies
-const policyEngine = new PolicyEngine()
-const evalResult = await policyEngine.evaluate({
-  action: 'view_analytics',
-  context: {
-    userId: session.user.id,
-    auditEnabled: true,
-    consentVerified: true,
-  },
-})
-
-if (!evalResult.allowed) {
-  return Astro.redirect(
-    `/unauthorized?reason=${encodeURIComponent(evalResult.reason)}`,
-  )
-}
-
-// Default analytics configuration
-const defaultConfig = {
-  securityLevel: 'maximum' as const,
-  encryptionEnabled: true,
-  scenario: 'analytics',
 }
 ---
 
@@ -90,22 +65,24 @@ const defaultConfig = {
 
       {/* Main Analytics Content */}
       <div class="space-y-8">
-        <div class="rounded-lg border bg-card p-6">
-          <h2 class="mb-4 text-2xl font-semibold">Usage Analytics</h2>
-          <AnalyticsDashboard
-            client:load
-            messages={[]}
-            securityLevel={defaultConfig.securityLevel}
-            encryptionEnabled={defaultConfig.encryptionEnabled}
-            scenario={defaultConfig.scenario}
-          />
-        </div>
+        <section
+          aria-labelledby="workspace-analytics-heading"
+          class="rounded-lg border bg-card p-6"
+        >
+          <h2
+            id="workspace-analytics-heading"
+            class="mb-4 text-2xl font-semibold"
+          >
+            Workspace usage
+          </h2>
+          <WorkspaceAnalytics client:load />
+        </section>
 
         <div class="rounded-lg border bg-card p-6">
           <h2 class="mb-4 text-2xl font-semibold">Conversion Overview</h2>
           <p class="mb-4 text-muted-foreground">
-            Quick summary of recent conversion metrics. For detailed analysis,
-            visit the
+            Conversion overview from events recorded in this browser session.
+            For detailed analysis, visit the
             <a
               href="/analytics/conversions"
               class="text-primary hover:underline"

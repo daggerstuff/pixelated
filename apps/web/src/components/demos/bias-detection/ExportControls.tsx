@@ -8,6 +8,16 @@ import type {
   HistoricalComparison,
 } from '../../../lib/types/bias-detection'
 
+const formatMetric = (value: number | null | undefined): string =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? String(value)
+    : 'Not reported'
+
+const formatPercent = (value: number | null | undefined): string =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? `${(value * 100).toFixed(1)}%`
+    : 'Not reported'
+
 interface ExportControlsProps {
   analysisResults: BiasAnalysisResults
   counterfactualScenarios: CounterfactualScenario[]
@@ -92,20 +102,23 @@ export const ExportControls: FC<ExportControlsProps> = ({
         `Overall Bias Score,${analysisResults.overallBiasScore},Analysis`,
       )
       csvData.push(`Alert Level,${analysisResults.alertLevel},Analysis`)
-      csvData.push(`Confidence,${analysisResults.confidence},Analysis`)
+      csvData.push(
+        `Confidence,${formatMetric(analysisResults.confidence)},Analysis`,
+      )
 
       // Layer results
+      const preprocessing = analysisResults.layerResults.preprocessing
       csvData.push(
-        `Gender Bias,${analysisResults.layerResults.preprocessing.linguisticBias.genderBiasScore},Preprocessing`,
+        `Gender Bias,${formatMetric(preprocessing?.linguisticBias.genderBiasScore)},Preprocessing`,
       )
       csvData.push(
-        `Racial Bias,${analysisResults.layerResults.preprocessing.linguisticBias.racialBiasScore},Preprocessing`,
+        `Racial Bias,${formatMetric(preprocessing?.linguisticBias.racialBiasScore)},Preprocessing`,
       )
       csvData.push(
-        `Age Bias,${analysisResults.layerResults.preprocessing.linguisticBias.ageBiasScore},Preprocessing`,
+        `Age Bias,${formatMetric(preprocessing?.linguisticBias.ageBiasScore)},Preprocessing`,
       )
       csvData.push(
-        `Cultural Bias,${analysisResults.layerResults.preprocessing.linguisticBias.culturalBiasScore},Preprocessing`,
+        `Cultural Bias,${formatMetric(preprocessing?.linguisticBias.culturalBiasScore)},Preprocessing`,
       )
     }
 
@@ -172,15 +185,16 @@ export const ExportControls: FC<ExportControlsProps> = ({
 
     if (includeComponents.analysis) {
       content += `ANALYSIS RESULTS\n`
-      content += `Overall Bias Score: ${(analysisResults.overallBiasScore * 100).toFixed(1)}%\n`
+      content += `Overall Bias Score: ${formatPercent(analysisResults.overallBiasScore)}\n`
       content += `Alert Level: ${analysisResults.alertLevel.toUpperCase()}\n`
-      content += `Confidence: ${(analysisResults.confidence * 100).toFixed(1)}%\n\n`
+      content += `Confidence: ${formatPercent(analysisResults.confidence)}\n\n`
 
       content += `LAYER ANALYSIS\n`
-      content += `Gender Bias: ${(analysisResults.layerResults.preprocessing.linguisticBias.genderBiasScore * 100).toFixed(1)}%\n`
-      content += `Racial Bias: ${(analysisResults.layerResults.preprocessing.linguisticBias.racialBiasScore * 100).toFixed(1)}%\n`
-      content += `Age Bias: ${(analysisResults.layerResults.preprocessing.linguisticBias.ageBiasScore * 100).toFixed(1)}%\n`
-      content += `Cultural Bias: ${(analysisResults.layerResults.preprocessing.linguisticBias.culturalBiasScore * 100).toFixed(1)}%\n\n`
+      const preprocessing = analysisResults.layerResults.preprocessing
+      content += `Gender Bias: ${formatPercent(preprocessing?.linguisticBias.genderBiasScore)}\n`
+      content += `Racial Bias: ${formatPercent(preprocessing?.linguisticBias.racialBiasScore)}\n`
+      content += `Age Bias: ${formatPercent(preprocessing?.linguisticBias.ageBiasScore)}\n`
+      content += `Cultural Bias: ${formatPercent(preprocessing?.linguisticBias.culturalBiasScore)}\n\n`
     }
 
     if (includeComponents.recommendations) {
@@ -549,5 +563,3 @@ export const ExportControls: FC<ExportControlsProps> = ({
     </div>
   )
 }
-
-export default ExportControls

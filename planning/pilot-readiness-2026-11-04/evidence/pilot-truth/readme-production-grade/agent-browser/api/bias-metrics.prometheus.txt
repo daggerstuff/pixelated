@@ -1,0 +1,41 @@
+# HELP bias_detection_workspace_analyses_total Total bias analyses in the authenticated workspace
+# TYPE bias_detection_workspace_analyses_total gauge
+bias_detection_workspace_analyses_total 0
+# HELP bias_detection_workspace_alerts_triggered Bias analyses with high or critical alert level
+# TYPE bias_detection_workspace_alerts_triggered gauge
+bias_detection_workspace_alerts_triggered 0
+# HELP bias_detection_workspace_alert_level_analyses Bias analyses grouped by alert level
+# TYPE bias_detection_workspace_alert_level_analyses gauge
+bias_detection_workspace_alert_level_analyses{level="low"} 0
+bias_detection_workspace_alert_level_analyses{level="medium"} 0
+bias_detection_workspace_alert_level_analyses{level="high"} 0
+bias_detection_workspace_alert_level_analyses{level="critical"} 0
+# HELP bias_detection_workspace_average_bias_score Mean overall bias score in the workspace
+# TYPE bias_detection_workspace_average_bias_score gauge
+bias_detection_workspace_average_bias_score 0
+# HELP bias_detection_workspace_max_bias_score Maximum overall bias score in the workspace
+# TYPE bias_detection_workspace_max_bias_score gauge
+bias_detection_workspace_max_bias_score 0
+# HELP bias_detection_workspace_min_bias_score Minimum overall bias score in the workspace
+# TYPE bias_detection_workspace_min_bias_score gauge
+bias_detection_workspace_min_bias_score 0
+# HELP bias_detection_workspace_average_processing_time_ms Mean analysis processing time in milliseconds
+# TYPE bias_detection_workspace_average_processing_time_ms gauge
+bias_detection_workspace_average_processing_time_ms 0
+# HELP bias_detection_isolate_latency_ms Per-isolate latency percentile in milliseconds for this server isolate only
+# TYPE bias_detection_isolate_latency_ms gauge
+bias_detection_isolate_latency_ms{scope="isolate",quantile="0.5"} 4.5
+bias_detection_isolate_latency_ms{scope="isolate",quantile="0.95"} 5
+bias_detection_isolate_latency_ms{scope="isolate",quantile="0.99"} 5
+# HELP bias_detection_isolate_average_latency_ms Per-isolate mean response latency in milliseconds for this server isolate only
+# TYPE bias_detection_isolate_average_latency_ms gauge
+bias_detection_isolate_average_latency_ms{scope="isolate"} 4.25
+# HELP bias_detection_isolate_requests_total Requests observed by this server isolate
+# TYPE bias_detection_isolate_requests_total counter
+bias_detection_isolate_requests_total{scope="isolate"} 4
+# HELP bias_detection_isolate_errors_total Errors observed by this server isolate
+# TYPE bias_detection_isolate_errors_total counter
+bias_detection_isolate_errors_total{scope="isolate"} 0
+# HELP bias_detection_isolate_uptime_ms Uptime in milliseconds for this server isolate
+# TYPE bias_detection_isolate_uptime_ms gauge
+bias_detection_isolate_uptime_ms{scope="isolate"} 73439

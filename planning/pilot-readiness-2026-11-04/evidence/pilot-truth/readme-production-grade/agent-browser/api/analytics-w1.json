@@ -1,0 +1,45 @@
+{
+  "workspaceId": "00000000-0000-0000-0000-000000000001",
+  "cohort": {
+    "sessionCount": 14,
+    "retryCount": 2,
+    "completedSessionCount": 0,
+    "messageCount": 39,
+    "traineeMessageCount": 14,
+    "clientMessageCount": 25,
+    "feedbackCount": 6,
+    "systemFeedbackCount": 4,
+    "facultyFeedbackCount": 2,
+    "daily": [
+      {
+        "cohortDay": "2026-12-30",
+        "sessionCount": 14,
+        "retryCount": 2,
+        "completedSessionCount": 0,
+        "messageCount": 39,
+        "traineeMessageCount": 14,
+        "clientMessageCount": 25,
+        "feedbackCount": 6,
+        "systemFeedbackCount": 4,
+        "facultyFeedbackCount": 2
+      }
+    ]
+  },
+  "filters": {
+    "timeRange": "30d",
+    "userSegment": "all",
+    "skillCategory": "all"
+  },
+  "bias": {
+    "totalAnalyses": 0,
+    "avgBiasScore": 0,
+    "maxBiasScore": 0,
+    "activeAlerts": 0,
+    "alertLevels": {
+      "low": 0,
+      "medium": 0,
+      "high": 0,
+      "critical": 0
+    }
+  }
+}

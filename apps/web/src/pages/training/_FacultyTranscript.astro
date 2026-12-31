@@ -1,0 +1,88 @@
+---
+/**
+ * Selected faculty review transcript: trainee and client turns plus any
+ * feedback already stored for the session.
+ */
+import type { FacultyTranscript } from './_faculty-review'
+import FeedbackItem from './_FeedbackItem.astro'
+import {
+  formatUtcTimestamp,
+  messageAuthorLabel,
+  messageAuthorRole,
+  messageBubbleClass,
+} from './_journey-data'
+
+interface Props {
+  transcript: FacultyTranscript
+}
+
+const { transcript } = Astro.props
+const scenarioLabel =
+  transcript.scenarioTitle ?? transcript.scenarioId ?? 'Training session'
+---
+
+<section class="rounded-none border border-border bg-card p-6">
+  <div id="faculty-transcript" data-session-id={transcript.sessionId}>
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <div>
+        <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          Faculty review
+        </p>
+        <h2 class="mt-1 text-lg font-semibold text-foreground">
+          {scenarioLabel}
+        </h2>
+        <p class="mt-1 text-sm text-muted-foreground">
+          {transcript.traineeName ?? 'Trainee'} · Attempt{' '}
+          {transcript.attemptNumber} · {transcript.state}
+        </p>
+      </div>
+      <span class="font-mono text-[11px] text-muted-foreground">
+        {formatUtcTimestamp(transcript.createdAt)}
+      </span>
+    </div>
+
+    <div class="mt-4 space-y-3">
+      {transcript.messages.length === 0 ? (
+        <p
+          id="faculty-transcript-empty"
+          class="rounded-none border border-border bg-secondary p-4 text-sm text-muted-foreground"
+          role="status"
+        >
+          No transcript messages have been stored for this session.
+        </p>
+      ) : (
+        transcript.messages.map((message) => (
+          <article
+            class={`message-bubble ${messageBubbleClass(message)}`}
+            data-message-id={message.id}
+            data-author-role={messageAuthorRole(message)}
+          >
+            <div class="message-author text-[11px] uppercase tracking-[0.14em] opacity-70">
+              {messageAuthorLabel(message)}
+            </div>
+            <p class="message-content whitespace-pre-wrap text-sm">
+              {message.content}
+            </p>
+            <div class="message-meta mt-1 text-xs opacity-75">
+              {formatUtcTimestamp(message.createdAt)}
+            </div>
+          </article>
+        ))
+      )}
+    </div>
+  </div>
+
+  {transcript.feedback.length > 0 && (
+    <section
+      id="faculty-feedback-existing"
+      class="mt-6 border-t border-border pt-4"
+    >
+      <h3 class="text-sm font-semibold text-foreground">Recorded feedback</h3>
+      <div class="mt-2 space-y-3">
+        {transcript.feedback.map((item) => (
+          <FeedbackItem item={item} />
+        ))}
+      </div>
+    </section>
+  )}
+</section>

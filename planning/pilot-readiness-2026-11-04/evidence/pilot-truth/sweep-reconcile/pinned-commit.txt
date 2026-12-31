@@ -1,0 +1,39 @@
+Production-grade sweep + L05 reconciliation evidence
+pinned_commit=1aa14693604c23f251c48593df7e407003ac96e4
+branch=feat/pilot-truth
+captured_at=2026-12-30T17:06Z
+database=pilot_truth_proof_1aa146936 (disposable local Postgres, host=/var/run/postgresql port=5432)
+stack=identity fixture https://127.0.0.1:18734 + coach stub 127.0.0.1:18732, model double 127.0.0.1:18736, STT double 127.0.0.1:18737, text-emotion double 127.0.0.1:18738, Astro dev http://127.0.0.1:18735
+seed=truth-infrastructure-seed.md SQL block (workspaces/users/auth_accounts) + journey-foundation-seed.sql (sessions/messages/audit/exports/coach)
+migrations=001-040 applied (41 migration files); db:status pending=0
+seed_readback=users=25 workspaces=8 sessions=11 auth_accounts=22 audit_logs=1016 data_exports=1 training_journey_events=0
+
+Commands run on pinned commit 1aa146936:
+1. node scripts/testing/sweep-mock-surfaces.mjs --base-url http://127.0.0.1:18735 --fixture-tokens /tmp/pilot-truth-fixture/tokens --client-id 00000000-0000-4000-8000-0000000000a6
+   exit_code=0
+   Summary: real=40 gated=0 removed=10 honest-empty=16 failed=0
+   66/66 surfaces PASS; no 410, no fabricated 200; 503 only for declared unconfigured external dependencies
+2. node scripts/testing/reconcile-l05-truth.mjs --base-url http://127.0.0.1:18735 --fixture-tokens /tmp/pilot-truth-fixture/tokens --db-name pilot_truth_proof_1aa146936 --pinned-commit 1aa14693604c23f251c48593df7e407003ac96e4
+   exit_code=1
+   Result: FAIL (passed=31 failed=2)
+   failing checks: cohort.source.non-vacuous (journey not driven yet), export.present (no completed JSON export for subject c1 yet)
+3. same command with --prepare
+   exit_code=0
+   Result: PASS (passed=7 failed=0)
+   drove W2 training journey with model-backed client replies and requested W3 JSON export for subject 00000000-0000-4000-8000-0000000000c1
+4. same command without --prepare
+   exit_code=0
+   Result: PASS (passed=91 failed=0)
+   audit metrics buckets == audit_logs source counts for workspace 00000000-0000-4000-8000-000000000002 in window 2026-12-26T00:00:00.000Z..2026-12-28T23:59:59.000Z
+   cohort metrics events/source/cohort/daily == training_journey_events and practice-or-synthetic source rows for workspace 00000000-0000-4000-8000-000000000002
+   export metadata counts == stored data_exports content counts == psql source counts for subject 00000000-0000-4000-8000-0000000000c1
+   inventory sweep: real=40 gated=0 removed=10 honest-empty=16 failed=0 (66/66 PASS)
+
+Evidence files:
+- sweep-live.txt (live 66-surface sweep output)
+- sweep-regression-checks.txt (unregistered surface, 410 stub, fabricated-200 stub all exit 1)
+- reconcile-l05-before-prepare.txt
+- reconcile-l05-prepare.txt
+- reconcile-l05-clean.txt
+- reconcile-l05-db-readback.txt
+- pinned-commit.txt (this file)

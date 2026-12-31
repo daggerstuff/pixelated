@@ -42,10 +42,15 @@ test.describe('Bias Detection Engine - Smoke Tests', () => {
     const summaryResponse = await request.get(
       '/api/dashboard/bias-detection/summary',
     )
-    if (summaryResponse.status() >= 500) {
+    const summaryStatus = summaryResponse.status()
+    if (
+      summaryStatus === 401 ||
+      summaryStatus === 403 ||
+      summaryStatus >= 500
+    ) {
       test.skip(
         true,
-        `Dashboard summary API unavailable in this environment (status ${summaryResponse.status()}). Database may not be provisioned for lightweight smoke tests.`,
+        `Dashboard summary API requires an authenticated session or is unavailable in this environment (status ${summaryStatus}). Lightweight smoke tests do not authenticate.`,
       )
     }
 

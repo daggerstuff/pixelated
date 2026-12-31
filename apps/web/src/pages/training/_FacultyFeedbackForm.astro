@@ -1,0 +1,185 @@
+---
+/**
+ * Faculty feedback form for a selected training session.
+ *
+ * Posts comments and optional cited trainee turns to the faculty feedback API.
+ * On success the page reloads so the stored feedback renders from the database
+ * instead of being synthesized in the browser.
+ */
+import type { FacultyTranscriptMessage } from './_faculty-review'
+import { formatUtcTimestamp } from './_journey-data'
+
+interface Props {
+  sessionId: string
+  messages: readonly FacultyTranscriptMessage[]
+}
+
+const { sessionId, messages } = Astro.props
+const traineeTurns = messages.filter(
+  (message) => message.authorRole === 'trainee',
+)
+---
+
+<section class="rounded-none border border-border bg-card p-6">
+  <h2 class="text-lg font-semibold text-foreground">Faculty feedback</h2>
+  <p class="mt-1 text-sm text-muted-foreground">
+    Record feedback on this practice training session. Cite trainee turns to
+    link your comments to specific responses.
+  </p>
+
+  <form
+    id="faculty-feedback-form"
+    data-session={sessionId}
+    class="mt-4 space-y-4"
+  >
+    <div>
+      <label
+        for="faculty-feedback-comment"
+        class="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground"
+      >
+        Feedback comments
+      </label>
+      <textarea
+        id="faculty-feedback-comment"
+        name="comments"
+        rows="4"
+        placeholder="Write feedback on the trainee's responses..."
+        class="mt-1 w-full resize-none rounded-none border border-input px-3 py-2 text-sm text-foreground focus:border-ring focus:ring-2 focus:ring-ring"
+      ></textarea>
+    </div>
+
+    <fieldset>
+      <legend class="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        Cite trainee turns (optional)
+      </legend>
+      {traineeTurns.length === 0 ? (
+        <p class="mt-1 text-xs text-muted-foreground">
+          No trainee turns are available to cite yet.
+        </p>
+      ) : (
+        <ul class="mt-2 space-y-2">
+          {traineeTurns.map((turn) => (
+            <li>
+              <label
+                for={`faculty-cited-turn-${turn.id}`}
+                class="flex min-h-[44px] cursor-pointer gap-3 rounded-none border border-border bg-secondary p-3"
+              >
+                <input
+                  id={`faculty-cited-turn-${turn.id}`}
+                  type="checkbox"
+                  name="citedTurnIds"
+                  value={turn.id}
+                  class="mt-1 h-4 w-4 accent-primary"
+                />
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm text-foreground">
+                    {turn.content}
+                  </span>
+                  <span class="mt-1 block break-all font-mono text-[10px] text-muted-foreground">
+                    {turn.id} · {formatUtcTimestamp(turn.createdAt)}
+                  </span>
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </fieldset>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button
+        id="faculty-feedback-submit"
+        type="submit"
+        class="inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        Submit faculty feedback
+      </button>
+    </div>
+  </form>
+
+  <p
+    id="faculty-feedback-status"
+    role="status"
+    aria-live="polite"
+    class="mt-3 text-xs text-muted-foreground"
+  ></p>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#faculty-feedback-form')
+  const status = document.querySelector<HTMLElement>('#faculty-feedback-status')
+  const submit = document.querySelector<HTMLButtonElement>(
+    '#faculty-feedback-submit',
+  )
+
+  if (form && status && submit) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      const session = form.dataset['session']
+      const comment =
+        form
+          .querySelector<HTMLTextAreaElement>('#faculty-feedback-comment')
+          ?.value.trim() ?? ''
+      const citedTurnIds = Array.from(
+        form.querySelectorAll<HTMLInputElement>(
+          'input[name="citedTurnIds"]:checked',
+        ),
+      ).map((input) => input.value)
+
+      if (!session) return
+      if (comment.length === 0 && citedTurnIds.length === 0) {
+        status.textContent = 'Add a comment or cite at least one trainee turn.'
+        return
+      }
+
+      submit.disabled = true
+      status.textContent = 'Submitting faculty feedback…'
+      try {
+        const response = await fetch(
+          `/api/training/faculty/sessions/${encodeURIComponent(session)}/feedback`,
+          {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: JSON.stringify({
+              comments: comment.length > 0 ? comment : null,
+              citedTurnIds,
+            }),
+            signal: AbortSignal.timeout(18000),
+          },
+        )
+        const payload: unknown = await response.json().catch(() => null)
+        if (!response.ok) {
+          const code =
+            payload &&
+            typeof payload === 'object' &&
+            'code' in payload &&
+            typeof payload.code === 'string'
+              ? payload.code
+              : ''
+          status.textContent =
+            response.status === 401
+              ? 'Sign in again to submit faculty feedback.'
+              : response.status === 403
+                ? 'Faculty review access required.'
+                : response.status === 404
+                  ? 'Training session not found.'
+                  : code === 'invalid-cited-turn'
+                    ? 'A cited turn was not found in this session.'
+                    : 'Faculty feedback could not be saved. Try again.'
+          return
+        }
+        status.textContent = 'Faculty feedback saved.'
+        window.location.reload()
+      } catch {
+        status.textContent = 'Faculty feedback could not be saved. Try again.'
+      } finally {
+        submit.disabled = false
+      }
+    })
+  }
+</script>

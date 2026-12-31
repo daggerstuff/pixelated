@@ -1,3 +1,7 @@
+/// <reference types="node" />
+
+import { Buffer } from 'node:buffer'
+
 import { test, expect } from '@playwright/test'
 
 import { APITestUtils } from './utils/APITestUtils'
@@ -302,7 +306,7 @@ test.describe('API Endpoints Test Suite', () => {
   })
 
   test.describe('Analytics API', () => {
-    test('GET /api/analytics/dashboard - should return dashboard metrics', async ({
+    test('GET /api/analytics/dashboard - returns real workspace analytics after auth', async ({
       request,
     }) => {
       const token = await apiUtils.getValidToken()
@@ -314,9 +318,11 @@ test.describe('API Endpoints Test Suite', () => {
 
       expect(response.status()).toBe(200)
       const data = await response.json()
-      expect(data).toHaveProperty('metrics')
-      expect(data).toHaveProperty('charts')
-      expect(data).toHaveProperty('summary')
+      expect(data).toHaveProperty('workspaceId')
+      expect(data).toHaveProperty('cohort')
+      expect(data).toHaveProperty('series')
+      expect(data).toHaveProperty('bias')
+      expect(data).not.toHaveProperty('metrics')
     })
 
     test('POST /api/analytics/events - should track user events', async ({

@@ -1,0 +1,270 @@
+---
+import type { DashboardSnapshot } from '@/lib/dashboard/read'
+
+import './dashboard-overview.css'
+
+interface Props {
+  userName?: string | null
+  snapshot: DashboardSnapshot | null
+  unavailable?: boolean
+}
+
+const { userName = null, snapshot, unavailable = false } = Astro.props
+
+function formatPracticeHours(hours: number): string {
+  if (!Number.isFinite(hours) || hours <= 0) return '0'
+  return String(Number(hours.toFixed(2)))
+}
+
+function formatTimestamp(value: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`
+}
+
+function sessionInitial(title: string): string {
+  const initial = title.trim().charAt(0).toUpperCase()
+  return initial.length > 0 ? initial : 'S'
+}
+
+const stats = snapshot?.stats ?? null
+const recentSessions = snapshot?.recentSessions ?? []
+const progress = snapshot?.progress ?? null
+const showUnavailable = unavailable || !snapshot || !stats
+---
+
+<div class="np-db">
+  <div class="np-welcome">
+    <h1 class="np-db-welcome">
+      Welcome{userName ? `, ${userName.split(' ')[0]}` : ''}
+    </h1>
+  </div>
+
+  {showUnavailable ? (
+    <div id="dashboard-unavailable" class="np-empty">
+      <p class="np-empty-label">Dashboard unavailable</p>
+      <p class="np-empty-desc">
+        Your dashboard data could not be read from the workspace store right
+        now. Try again shortly.
+      </p>
+    </div>
+  ) : (
+    <>
+      <div class="np-stat-grid">
+        <div class="np-stat-card">
+          <p class="np-stat-label">Total Sessions</p>
+          <p class="np-stat-value" id="stat-total-sessions">
+            {stats.totalSessions}
+          </p>
+        </div>
+        <div class="np-stat-card">
+          <p class="np-stat-label">Sessions This Week</p>
+          <p class="np-stat-value" id="stat-sessions-this-week">
+            {stats.sessionsThisWeek}
+          </p>
+        </div>
+        <div class="np-stat-card">
+          <p class="np-stat-label">Practice Hours</p>
+          <p class="np-stat-value" id="stat-practice-hours">
+            {formatPracticeHours(stats.totalPracticeHours)}
+          </p>
+        </div>
+        <div class="np-stat-card">
+          <p class="np-stat-label">Messages</p>
+          <p class="np-stat-value" id="stat-messages">
+            {stats.messagesCount}
+          </p>
+        </div>
+      </div>
+
+      <div class="np-action-grid">
+        <a href="/chat" class="np-action-card">
+          <h3 class="np-action-title">Mental Health Chat</h3>
+          <p class="np-action-desc">AI-powered therapeutic conversation</p>
+          <span class="np-action-link">Open Chat</span>
+        </a>
+        <a href="/simulator" class="np-action-card">
+          <h3 class="np-action-title">Practice Simulator</h3>
+          <p class="np-action-desc">Safe, private practice environment</p>
+          <span class="np-action-link">Start Practice</span>
+        </a>
+        <a href="/components/analytics-dashboard" class="np-action-card">
+          <h3 class="np-action-title">Progress Analytics</h3>
+          <p class="np-action-desc">Insights from your therapeutic journey</p>
+          <span class="np-action-link">View Analytics</span>
+        </a>
+        <a href="/dashboard/agent-notes" class="np-action-card">
+          <h3 class="np-action-title">Agent Note Collaboration</h3>
+          <p class="np-action-desc">
+            Monitor unresolved questions and phase progression
+          </p>
+          <span class="np-action-link">Open Agent Notes</span>
+        </a>
+        <a href="/journal-research" class="np-action-card">
+          <h3 class="np-action-title">Journal Research</h3>
+          <p class="np-action-desc">
+            Dataset discovery, evaluation, and pipeline integration
+          </p>
+          <span class="np-action-link">Open Journal Research</span>
+        </a>
+      </div>
+
+      <div class="np-tool-grid">
+        <a href="/journal-research" class="np-tool-card">
+          <h4 class="np-tool-name">Dataset Pipeline</h4>
+          <p class="np-tool-desc">Journal research & training</p>
+        </a>
+        <a href="/components/emotion-visualization" class="np-tool-card">
+          <h4 class="np-tool-name">3D Emotions</h4>
+          <p class="np-tool-desc">Interactive emotion mapping</p>
+        </a>
+        <a href="/components/treatment-plans" class="np-tool-card">
+          <h4 class="np-tool-name">Treatment Plans</h4>
+          <p class="np-tool-desc">Goal tracking & milestones</p>
+        </a>
+        <a href="/components/security-demo" class="np-tool-card">
+          <h4 class="np-tool-name">Privacy Demo</h4>
+          <p class="np-tool-desc">FHE encryption showcase</p>
+        </a>
+        <a href="/components/ui-showcase" class="np-tool-card">
+          <h4 class="np-tool-name">UI Components</h4>
+          <p class="np-tool-desc">Interactive carousels</p>
+        </a>
+      </div>
+
+      <div class="np-banner">
+        <div class="np-banner-content">
+          <h3 class="np-banner-title">Enhanced Dashboard Available</h3>
+          <p class="np-banner-desc">
+            3D visualizations, real-time analytics, and advanced treatment
+            planning.
+          </p>
+        </div>
+        <a href="/dashboard/enhanced" class="np-btn">
+          Try Enhanced Dashboard
+        </a>
+      </div>
+
+      <div class="np-card">
+        <div class="np-card-header">
+          <h3 class="np-section-title">Practice Summary</h3>
+          <a href="/training" class="np-link">
+            Open training
+          </a>
+        </div>
+        <div class="np-card-body">
+          <dl class="np-summary-list">
+            <div class="np-summary-item">
+              <dt>Sessions this week</dt>
+              <dd>{stats.sessionsThisWeek}</dd>
+            </div>
+            <div class="np-summary-item">
+              <dt>Messages this week</dt>
+              <dd>{stats.messagesThisWeek}</dd>
+            </div>
+            <div class="np-summary-item">
+              <dt>Completed sessions</dt>
+              <dd>{stats.completedSessions}</dd>
+            </div>
+            <div class="np-summary-item">
+              <dt>Practice minutes</dt>
+              <dd>{stats.totalPracticeMinutes}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="np-split-grid">
+        <div class="np-card">
+          <div class="np-card-header">
+            <h3 class="np-section-title">Recent Sessions</h3>
+          </div>
+          <div class="np-card-body np-card-body--flush">
+            {recentSessions.length > 0 ? (
+              <div class="np-session-list" id="recent-sessions-list">
+                {recentSessions.map((session) => (
+                  <div class="np-session-row" data-session-id={session.id}>
+                    <div class="np-session-info">
+                      <span class="np-session-icon">
+                        {sessionInitial(session.title)}
+                      </span>
+                      <div>
+                        <p class="np-session-name">{session.title}</p>
+                        <p class="np-session-meta">
+                          {session.messageCount}{' '}
+                          {session.messageCount === 1 ? 'message' : 'messages'}
+                          {session.state ? ` · ${session.state}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                    <div class="np-session-time">
+                      <p class="np-session-day">
+                        {formatTimestamp(session.timestamp)}
+                      </p>
+                      <p class="np-session-meta">
+                        {session.startedAt ? 'Started' : 'Created'}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div class="np-card-body">
+                <div id="recent-sessions-empty" class="np-empty">
+                  <p class="np-empty-label">No sessions yet</p>
+                  <p class="np-empty-desc">
+                    Sessions you start will appear here once they are recorded.
+                  </p>
+                  <a href="/training" class="np-link np-empty-action">
+                    Open training
+                  </a>
+                </div>
+              </div>
+            )}
+            <div class="np-card-footer">
+              <a href="/training" class="np-link">
+                View training
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="np-card">
+          <div class="np-card-header">
+            <h3 class="np-section-title">Progress</h3>
+          </div>
+          <div class="np-card-body">
+            {progress ? (
+              <div class="np-progress-list" id="progress-summary">
+                <div class="np-progress-row">
+                  <div class="np-progress-label">
+                    <span>Completed sessions</span>
+                    <span class="np-progress-pct">{progress.score}%</span>
+                  </div>
+                  <div class="np-progress-track">
+                    <div
+                      class="np-progress-fill"
+                      style={`width:${progress.score}%`}
+                    />
+                  </div>
+                  <p class="np-session-meta">
+                    {progress.completedSessions} of {progress.totalSessions}{' '}
+                    sessions completed
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div id="progress-empty" class="np-empty">
+                <p class="np-empty-label">No progress yet</p>
+                <p class="np-empty-desc">
+                  Complete a session to see completion progress.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  )}
+</div>

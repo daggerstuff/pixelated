@@ -56,6 +56,12 @@ type TherapistSkillsResponse = {
   skills: TherapistSkillRow[]
 }
 
+const OWN_SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
+const FOREIGN_SESSION_ID = '3b9f2e18-5c47-4a0d-8f6e-91d2c4b7a830'
+const MISSING_SESSION_ID = 'f1c0d0d4-6f0a-4e2c-9c56-2d5b1a0e7c11'
+const MALFORMED_SESSION_ID = 'not-a-uuid'
+const INVALID_REQUEST_CODE = 'LEGACY_SESSION_INVALID_REQUEST'
+
 const mockClient: MockPoolClient = {
   query: vi.fn<QueryFn>(),
   release: vi.fn(),
@@ -122,7 +128,7 @@ const createRequestContext = (request: Request): APIContext => ({
   site: undefined,
   generator: 'test',
   clientAddress: '127.0.0.1',
-  cookies: new AstroCookies(request),
+  cookies: new AstroCookies(request, { warn: () => undefined }),
   session: undefined,
   cache: {
     enabled: false,
@@ -229,16 +235,16 @@ describe('Session Skills API', () => {
       }
 
       const mockRequest = {
-        sessionId: 'test-session-123',
+        sessionId: OWN_SESSION_ID,
         therapistId: 'therapist-123',
         skillScores,
       }
 
       const mockClient = await mockConnect()
-      // Mock session update
-      mockClient.query.mockResolvedValueOnce({ rowCount: 1 })
-      // Mock batched skill insert
-      mockClient.query.mockResolvedValueOnce({ rowCount: 4 })
+      mockClient.query.mockResolvedValueOnce({ rowCount: 0 }) // BEGIN
+      mockClient.query.mockResolvedValueOnce({ rowCount: 1 }) // Session update
+      mockClient.query.mockResolvedValueOnce({ rowCount: 4 }) // Batched insert
+      mockClient.query.mockResolvedValueOnce({ rowCount: 0 }) // COMMIT
 
       const response = await POST(createPostContext(mockRequest))
       const responseBody = await parseResponseBody(
@@ -248,18 +254,19 @@ describe('Session Skills API', () => {
 
       expect(response.status).toBe(200)
       expect(responseBody.success).toBe(true)
-      expect(responseBody.sessionId).toBe('test-session-123')
+      expect(responseBody.sessionId).toBe(OWN_SESSION_ID)
 
+      expect(mockClient.query).toHaveBeenNthCalledWith(1, 'BEGIN')
       // Verify session update query
       expect(mockClient.query).toHaveBeenNthCalledWith(
-        1,
+        2,
         expect.stringContaining('UPDATE sessions'),
-        [JSON.stringify(skillScores), 'test-session-123', 'therapist-123'],
+        [JSON.stringify(skillScores), OWN_SESSION_ID, 'therapist-123'],
       )
 
       // Verify batched skill insert query
       expect(mockClient.query).toHaveBeenNthCalledWith(
-        2,
+        3,
         expect.stringContaining('INSERT INTO skill_development'),
         expect.arrayContaining([
           'therapist-123',
@@ -284,9 +291,10 @@ describe('Session Skills API', () => {
           1,
         ]),
       )
+      expect(mockClient.query).toHaveBeenNthCalledWith(4, 'COMMIT')
 
-      // Verify only 2 queries were executed (not N+1)
-      expect(mockClient.query).toHaveBeenCalledTimes(2)
+      // BEGIN, one UPDATE, one batched INSERT, COMMIT (not N+1)
+      expect(mockClient.query).toHaveBeenCalledTimes(4)
     })
 
     it('should handle skill category classification correctly', async () => {
@@ -298,20 +306,22 @@ describe('Session Skills API', () => {
       }
 
       const mockRequest = {
-        sessionId: 'test-session-123',
+        sessionId: OWN_SESSION_ID,
         therapistId: 'therapist-123',
         skillScores,
       }
 
       const mockClient = await mockConnect()
+      mockClient.query.mockResolvedValueOnce({ rowCount: 0 }) // BEGIN
       mockClient.query.mockResolvedValueOnce({ rowCount: 1 }) // Session update
       mockClient.query.mockResolvedValueOnce({ rowCount: 4 }) // Batched insert
+      mockClient.query.mockResolvedValueOnce({ rowCount: 0 }) // COMMIT
 
       await POST(createPostContext(mockRequest))
 
       // Verify the batched query parameters include correct categories
       expect(mockClient.query).toHaveBeenNthCalledWith(
-        2,
+        3,
         expect.any(String),
         expect.arrayContaining([
           'therapist-123',
@@ -340,7 +350,7 @@ describe('Session Skills API', () => {
 
     it('should return 400 for missing required fields', async () => {
       const mockRequest = {
-        sessionId: 'test-session-123',
+        sessionId: OWN_SESSION_ID,
         // Missing therapistId and skillScores
       }
 
@@ -355,30 +365,35 @@ describe('Session Skills API', () => {
 
     it('should return 404 for session not found', async () => {
       const mockRequest = {
-        sessionId: 'non-existent-session',
+        sessionId: MISSING_SESSION_ID,
         therapistId: 'therapist-123',
         skillScores: { 'Test Skill': 50 },
       }
 
       const mockClient = await mockConnect()
+      mockClient.query.mockResolvedValueOnce({ rowCount: 0 }) // BEGIN
       mockClient.query.mockResolvedValueOnce({ rowCount: 0 }) // Session not found
+      mockClient.query.mockResolvedValueOnce({ rowCount: 0 }) // ROLLBACK
 
       const response = await POST(createPostContext(mockRequest))
       const responseBody = await parseResponseBody(response, hasErrorResponse)
 
       expect(response.status).toBe(404)
       expect(responseBody.error).toBe('Session not found')
+      expect(mockClient.query).toHaveBeenLastCalledWith('ROLLBACK')
     })
 
     it('should handle empty skill scores gracefully', async () => {
       const mockRequest = {
-        sessionId: 'test-session-123',
+        sessionId: OWN_SESSION_ID,
         therapistId: 'therapist-123',
         skillScores: {},
       }
 
       const mockClient = await mockConnect()
+      mockClient.query.mockResolvedValueOnce({ rowCount: 0 }) // BEGIN
       mockClient.query.mockResolvedValueOnce({ rowCount: 1 }) // Session update
+      mockClient.query.mockResolvedValueOnce({ rowCount: 0 }) // COMMIT
 
       const response = await POST(createPostContext(mockRequest))
       const responseBody = await parseResponseBody(
@@ -389,19 +404,53 @@ describe('Session Skills API', () => {
       expect(response.status).toBe(200)
       expect(responseBody.success).toBe(true)
 
-      // Should only execute session update, no skill insert
-      expect(mockClient.query).toHaveBeenCalledTimes(1)
+      // BEGIN, session update, COMMIT — no skill insert
+      expect(mockClient.query).toHaveBeenCalledTimes(3)
+      expect(mockClient.query).not.toHaveBeenCalledWith(
+        expect.stringContaining('INSERT INTO skill_development'),
+        expect.anything(),
+      )
+    })
+
+    it('should roll back the session update when the skill insert fails', async () => {
+      const mockRequest = {
+        sessionId: OWN_SESSION_ID,
+        therapistId: 'therapist-123',
+        skillScores: { 'Test Skill': 50 },
+      }
+
+      const mockClient = await mockConnect()
+      mockClient.query.mockImplementation(async (sql: string) => {
+        if (sql === 'BEGIN' || sql === 'ROLLBACK') return { rowCount: 0 }
+        if (sql.includes('UPDATE sessions')) return { rowCount: 1 }
+        if (sql.includes('INSERT INTO skill_development')) {
+          throw new Error('insert failed')
+        }
+        throw new Error(`unexpected statement: ${sql}`)
+      })
+
+      const response = await POST(createPostContext(mockRequest))
+      const responseBody = await parseResponseBody(response, hasErrorResponse)
+
+      expect(response.status).toBe(500)
+      expect(responseBody.error).toBe('Internal server error')
+      const statements = mockClient.query.mock.calls.map(([sql]) => sql)
+      expect(statements[0]).toBe('BEGIN')
+      expect(statements).toContain('ROLLBACK')
+      expect(statements).not.toContain('COMMIT')
+      expect(mockClient.release).toHaveBeenCalledWith()
     })
 
     it('should handle database errors', async () => {
       const mockRequest = {
-        sessionId: 'test-session-123',
+        sessionId: OWN_SESSION_ID,
         therapistId: 'therapist-123',
         skillScores: { 'Test Skill': 50 },
       }
 
       const mockClient = await mockConnect()
       mockClient.query.mockRejectedValueOnce(new Error('Database error'))
+      mockClient.query.mockResolvedValueOnce({ rowCount: 0 })
 
       const response = await POST(createPostContext(mockRequest))
       const responseBody = await parseResponseBody(response, hasErrorResponse)
@@ -414,7 +463,7 @@ describe('Session Skills API', () => {
   describe('GET /api/session/skills', () => {
     it('should retrieve skill scores from specific session', async () => {
       const mockRequest = {
-        url: 'http://localhost:3000/api/session/skills?sessionId=test-session-123',
+        url: `http://localhost:3000/api/session/skills?sessionId=${OWN_SESSION_ID}`,
       }
 
       const mockClient = await mockConnect()
@@ -434,7 +483,7 @@ describe('Session Skills API', () => {
       )
 
       expect(response.status).toBe(200)
-      expect(responseBody.sessionId).toBe('test-session-123')
+      expect(responseBody.sessionId).toBe(OWN_SESSION_ID)
       expect(responseBody.skillScores).toEqual({
         'Active Listening': 85,
         'Empathy': 90,
@@ -497,7 +546,7 @@ describe('Session Skills API', () => {
 
     it('should return 404 for session not found', async () => {
       const mockRequest = {
-        url: 'http://localhost:3000/api/session/skills?sessionId=non-existent-session',
+        url: `http://localhost:3000/api/session/skills?sessionId=${MISSING_SESSION_ID}`,
       }
 
       const mockClient = await mockConnect()
@@ -512,7 +561,7 @@ describe('Session Skills API', () => {
 
     it('should handle database errors', async () => {
       const mockRequest = {
-        url: 'http://localhost:3000/api/session/skills?sessionId=test-session-123',
+        url: `http://localhost:3000/api/session/skills?sessionId=${OWN_SESSION_ID}`,
       }
 
       const mockClient = await mockConnect()
@@ -523,6 +572,38 @@ describe('Session Skills API', () => {
 
       expect(response.status).toBe(500)
       expect(responseBody.error).toBe('Internal server error')
+    })
+  })
+
+  describe('skills malformed identifier', () => {
+    const expectInvalidRequest = async (response: Response) => {
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({
+        error: 'Invalid sessionId: expected a UUID',
+        code: INVALID_REQUEST_CODE,
+      })
+      expect(mockConnect).not.toHaveBeenCalled()
+    }
+
+    it('answers 400 for a non-UUID sessionId on POST before acquiring a client', async () => {
+      const response = await POST(
+        createPostContext({
+          sessionId: MALFORMED_SESSION_ID,
+          skillScores: { Empathy: 80 },
+        }),
+      )
+
+      await expectInvalidRequest(response)
+    })
+
+    it('answers 400 for a non-UUID sessionId on GET before acquiring a client', async () => {
+      const response = await GET(
+        createGetContext(
+          `http://localhost:3000/api/session/skills?sessionId=${MALFORMED_SESSION_ID}`,
+        ),
+      )
+
+      await expectInvalidRequest(response)
     })
   })
 })
@@ -564,12 +645,12 @@ describe('skills owner boundary', () => {
       method === 'GET'
         ? await GET(
             createGetContext(
-              'http://localhost/api/session/skills?sessionId=foreign',
+              `http://localhost/api/session/skills?sessionId=${FOREIGN_SESSION_ID}`,
             ),
           )
         : await POST(
             createPostContext({
-              sessionId: 'foreign',
+              sessionId: FOREIGN_SESSION_ID,
               therapistId: 'victim',
               skillScores: {},
             }),
@@ -593,12 +674,12 @@ describe('skills owner boundary', () => {
         method === 'GET'
           ? await GET(
               createGetContext(
-                'http://localhost/api/session/skills?sessionId=foreign',
+                `http://localhost/api/session/skills?sessionId=${FOREIGN_SESSION_ID}`,
               ),
             )
           : await POST(
               createPostContext({
-                sessionId: 'foreign',
+                sessionId: FOREIGN_SESSION_ID,
                 therapistId: 'victim',
                 skillScores: {},
               }),
@@ -634,7 +715,7 @@ describe('skills owner boundary', () => {
     })
     const response = await POST(
       createPostContext({
-        sessionId: 'own',
+        sessionId: OWN_SESSION_ID,
         therapistId: 'victim',
         skillScores: { Empathy: 80 },
       }),
@@ -642,7 +723,7 @@ describe('skills owner boundary', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       success: true,
-      sessionId: 'own',
+      sessionId: OWN_SESSION_ID,
       therapistId: 'owner',
     })
     expect(written[0][0]).toBe('owner')

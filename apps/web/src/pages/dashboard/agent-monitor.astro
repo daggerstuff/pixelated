@@ -1,14 +1,26 @@
 ---
 export const prerender = false
 
-import { AgentMonitorDemo } from '@/components/ai/AgentMonitorDemo'
+import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
+import { resolvePageSession } from '@/lib/auth/session'
 
 import DashboardLayout from '../../layouts/DashboardLayout.astro'
+
+const { session, providerUnavailable } = await resolvePageSession(
+  Astro.request,
+  Astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(Astro.url.pathname)
+}
+if (!session) {
+  return Astro.redirect('/login?redirect=/dashboard/agent-monitor')
+}
 ---
 
 <DashboardLayout
   title="Agent Monitor | Pixelated Empathy"
-  description="Real-time multi-agent activity monitoring and reasoning visualization"
+  description="Multi-agent activity monitoring status"
 >
   <div class="container mx-auto py-6">
     <div class="mb-8">
@@ -16,10 +28,22 @@ import DashboardLayout from '../../layouts/DashboardLayout.astro'
         Agent Monitor
       </h1>
       <p class="text-lg text-muted-foreground">
-        Watch multi-agent orchestration and reasoning chains in real-time.
+        Multi-agent orchestration and reasoning telemetry.
       </p>
     </div>
 
-    <AgentMonitorDemo client:load />
+    <div
+      id="agent-monitor-unavailable"
+      role="status"
+      class="rounded-none border border-border bg-secondary p-6"
+    >
+      <h2 class="mb-2 text-xl font-semibold text-foreground">
+        Agent monitor unavailable
+      </h2>
+      <p class="text-muted-foreground">
+        Live agent telemetry is not available. No agent statistics are polled or
+        simulated on this page.
+      </p>
+    </div>
   </div>
 </DashboardLayout>

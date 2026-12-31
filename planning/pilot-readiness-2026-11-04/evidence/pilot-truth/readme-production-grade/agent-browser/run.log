@@ -1,0 +1,283 @@
+pinned_commit=7b9785c9e5f43c600d8585d2ab954468ae6d753a
+base_url=http://127.0.0.1:18735
+database=pilot_truth_1798652054_1400726
+scenario_id=synthetic-meeting-discomfort
+trainee_session_name=pilot-truth-evidence-20261230T173551Z-1402886-trainee
+faculty_session_name=pilot-truth-evidence-20261230T173551Z-1402886-faculty
+step 1: trainee sign-in
+captured 01-login-page
+captured 02-training-scenarios
+OK trainee signed in and /training loaded
+step 2: select scenario and create session
+captured 03-session-created-opening
+OK attempt1 session scenario/attempt=synthetic-meeting-discomfort|1
+OK attempt1 initial client rows=1
+step 3: send two trainee messages and observe model-backed client replies
+captured 04-message-one-client-reply
+captured 05-message-two-client-reply
+OK attempt1 trainee rows after two sends=2
+OK attempt1 client rows after two replies=3
+OK attempt1 model client reply content=I could use a moment to think about what feels hardest.
+OK attempt1 client_reply provenance rows=2
+OK attempt1 client_reply provenance linked to client messages=2
+step 4: reload mid-session (transcript persistence)
+captured 06-reload-persisted-transcript
+OK reload persisted 2 trainee + 3 client messages with server message ids
+step 5: request model-backed feedback and verify cited trainee turns
+OK system feedback cites persisted trainee turns: a710218f-35c2-8af9-87c2-b3cc1900f301
+captured 07-system-feedback-cited-turns
+OK attempt1 system feedback rows=1
+OK attempt1 rubric provenance row=1
+step 6: retry to attempt 2 (copied opening)
+OK attempt badge=Attempt 2
+OK copied opening=I have been dreading our team meetings lately. I have things I want to say, but when the room gets quiet and everyone looks at me, I just freeze.
+OK attempt history link count=2
+captured 08-retry-attempt2-copied-opening
+OK attempt2 parent/attempt=511bd181-3bd0-444a-b3c3-6084e3608d40|2
+OK attempt2 opening client rows=1
+OK attempt2 retry journey event=1
+step 7: send model-backed message in attempt 2 and reload
+captured 09-attempt2-message-sent
+OK attempt2 client_reply provenance rows=1
+captured 10-attempt2-reload
+OK attempt 2 reload kept 1 trainee + 2 client messages (trainee id=e8174330-048a-83fb-89a5-2d25d62a930e)
+step 8: faculty separate session reviews transcript and posts feedback
+captured 11-faculty-review-list
+OK faculty transcript trainee bubbles=1
+OK faculty transcript client bubbles=2
+captured 12-faculty-transcript
+OK faculty posted feedback contains expected text
+captured 13-faculty-feedback-posted
+OK attempt2 faculty feedback rows=1
+OK faculty feedback audit rows=1
+step 9: trainee reloads and sees faculty feedback
+OK trainee sees faculty feedback contains expected text
+OK trainee sees faculty citation of attempt 2 trainee turn
+captured 14-trainee-sees-faculty-feedback
+step 10: reconnect — cleared cookie redirect
+OK cleared-cookie login redirect=/training/session/5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4
+captured 15-reconnect-cleared-cookie-login
+step 10: reconnect — re-authenticate after cleared cookie
+OK re-auth restored faculty feedback after cleared cookie contains expected text
+captured 16-reconnect-reauth-session-restored
+step 10: reconnect — expired token redirect
+OK expired-token login redirect=/training/session/5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4
+captured 17-reconnect-expired-token-login
+step 10: reconnect — re-authenticate after expired token
+OK re-auth restored faculty feedback after expired token contains expected text
+captured 18-reconnect-reauth-after-expired
+OK attempt2 messages after reconnect=3
+OK attempt2 feedback rows after reconnect=1
+step 11: failure/retry — create a fresh session
+captured 19-failure-session-created
+step 11: failure/retry — inject post-persist 503 once, send, observe retryable error
+OK retryable send error contains expected text
+OK retained input after failed send=I am here with you; take your time.
+OK post-persist failure trainee row count before retry=1
+OK post-persist failure client_reply provenance after upstream persist=1
+captured 20-failure-send-error-retryable
+step 11: failure/retry — retry reuses submission identity and yields one trainee row
+OK first send upstream status=201
+OK first send upstream idempotentReplay=false
+OK retry send status=201
+OK retry send idempotentReplay=true
+OK failure session trainee row count after retry=1
+OK failure session trainee row content=I am here with you; take your time.
+OK failure session client rows after retry=2
+OK failure session client_reply provenance rows after retry=1
+OK failure session trainee journey events=1
+OK failure session client reply journey events=2
+captured 21-failure-retry-single-row
+step 11: failure/retry — reload confirms one trainee row persisted
+OK failure session trainee rows after reload=1
+OK failure session total rows after reload=3
+captured 22-failure-reload-single-row
+step 12: model failure — create a fresh session
+captured 23-model-failure-session-created
+step 12: model failure — stop model double, send, observe retryable 503
+OK model failure retryable send error contains expected text
+OK model failure retained input=I am here with you; take your time.
+OK model failure first status=503
+OK model failure first Retry-After=1
+OK model failure first code=CLIENT_REPLY_UNAVAILABLE
+OK model failure trainee row count=1
+OK model failure client rows before retry=1
+OK model failure client_reply provenance before retry=0
+OK model failure CLIENT_REPLY_SENT before retry=1
+captured 24-model-failure-503-retryable
+step 12: model failure — restart double, retry, verify one trainee row and one reply
+OK model failure retry first status=503
+OK model failure retry status=201
+OK model failure retry idempotentReplay=false
+OK model failure retry reply content=I could use a moment to think about what feels hardest.
+OK model failure retry reused submission id
+OK model failure trainee rows after retry=1
+OK model failure client rows after retry=2
+OK model failure client_reply provenance after retry=1
+OK model failure CLIENT_REPLY_SENT after retry=2
+captured 25-model-failure-retry-single-row
+step 12: model failure — replay while model double is stopped (no model call)
+OK model failure replay status=201
+OK model failure replay idempotentReplay=true
+OK model failure replay message id=ec7bad69-f6ef-8a1f-acbf-3630847578d7
+OK model failure replay client reply id=ebf14469-412f-8370-b2c0-f295bad1071e
+OK model failure replay reply content=I could use a moment to think about what feels hardest.
+OK model failure trainee rows after replay=1
+OK model failure client rows after replay=2
+OK model failure client_reply provenance after replay=1
+captured 26-model-failure-replay-no-model
+step 12: model failure — reload confirms persisted transcript
+OK model failure trainee rows after reload=1
+OK model failure client rows after reload=2
+OK model failure client_reply provenance after reload=1
+captured 27-model-failure-reload-persisted
+step 13: new production surfaces smoke
+OK smoke analytics unauthenticated=401
+OK smoke analytics W1=200
+OK smoke analytics W1 workspace=00000000-0000-0000-0000-000000000001
+OK smoke analytics W1 cohort has current session data
+OK smoke analytics cache-control no-store
+OK smoke analytics W2=200
+OK smoke analytics W2 workspace=00000000-0000-4000-8000-000000000002
+OK smoke analytics W2 cohort sessions=0
+OK smoke analytics W2 bias analyses=0
+OK smoke analytics invalid query=400
+OK smoke analytics invalid query code=invalid-query-params
+OK smoke security events unauthenticated=401
+OK smoke security events non-admin=403
+OK smoke security events W1=200
+OK smoke security events W1 real and excludes W2 seeded event
+OK smoke security events W2=200
+OK smoke security events W2 shows seeded W2 event and hides W1
+OK smoke security events invalid query=400
+OK smoke bias metrics unauthenticated=401
+OK smoke bias metrics JSON=200
+OK smoke bias metrics JSON workspace-scoped honest zero
+OK smoke bias metrics prometheus=200
+OK smoke bias metrics prometheus content-type text/plain
+OK smoke bias metrics prometheus workspace zero metric
+OK smoke bias metrics invalid format=400
+OK smoke conversation export unauthenticated=401
+OK smoke conversation export invalid session id=400
+OK smoke conversation export foreign session=404
+OK smoke conversation export create=201
+OK smoke export download token issued (redacted)
+OK smoke export downloadUrl=/api/export/download/f1f69df6-ec1b-4bf4-ac2d-fbeffd3b1abb
+OK smoke export counts=3/1/2
+OK export X-Export-Token matches body token (redacted match)
+OK smoke export download query token=400
+OK smoke export download query token code=token-in-query
+OK smoke export download wrong token=403
+OK smoke export download wrong token code=invalid-export-token
+OK smoke export download unknown id=404
+OK smoke export download foreign workspace=404
+OK smoke export download owned=200
+OK smoke export download content-disposition attachment
+OK smoke export download owned session content
+OK smoke export data_exports row=00000000-0000-0000-0000-000000000001|completed|json|session_messages|application/json; charset=utf-8
+OK smoke export file sha/size=64|true
+OK smoke readiness unauthenticated=401
+OK smoke readiness non-admin=403
+OK smoke readiness admin=200
+OK smoke readiness ready with migrated schema and model env present
+OK smoke readiness body has no fs leakage
+OK smoke clinical validity unauthenticated=401
+OK smoke clinical validity W1=200
+OK smoke clinical validity W1 honest empty
+OK smoke clinical validity W2=200
+OK smoke clinical validity W2 honest empty
+OK smoke clinical validity enqueue trainee=503
+OK smoke clinical validity enqueue code=CLINICAL_VALIDITY_RUNNER_NOT_CONFIGURED
+OK smoke clinical validity Retry-After=1
+OK smoke clinical validity enqueue admin=503
+OK smoke clinical validity enqueue admin code=CLINICAL_VALIDITY_RUNNER_NOT_CONFIGURED
+OK smoke clinical validity runs count=0
+OK smoke backup unauthenticated=401
+OK smoke backup non-admin=403
+OK smoke backup list W1=200
+OK smoke backup configured=true
+OK smoke backup list W2=200
+OK smoke backup W2 configured=true
+OK smoke backup W2 empty
+OK smoke backup enqueue=202
+OK smoke backup enqueue status=queued
+OK smoke backup enqueue run id=cc84fdfd-ac7e-404c-87ee-70ad49584a9f
+OK smoke backup enqueue run status=queued
+OK smoke backup list W1 after enqueue=200
+OK smoke backup W1 list includes enqueued run
+OK smoke backup list W2 after enqueue=200
+OK smoke backup W2 still empty after W1 enqueue
+OK smoke backup run row=00000000-0000-0000-0000-000000000001|queued
+OK smoke recovery unauthenticated=401
+OK smoke recovery non-admin=403
+OK smoke recovery list W1=200
+OK smoke recovery list unconfigured honest empty
+OK smoke recovery database enqueue=503
+OK smoke recovery database code=RECOVERY_TEST_ENVIRONMENT_UNAVAILABLE
+OK smoke recovery database Retry-After=1
+OK smoke recovery auth0 enqueue=503
+OK smoke recovery auth0 code=AUTH0_RECOVERY_NOT_CONFIGURED
+OK smoke recovery auth0 Retry-After=1
+OK smoke recovery invalid request=400
+OK smoke recovery invalid request code=RECOVERY_TEST_INVALID_REQUEST
+OK smoke recovery runs count=0
+OK smoke multimodal upload unauthenticated=401
+OK smoke multimodal upload foreign session=404
+OK smoke multimodal upload=201
+OK smoke multimodal upload status=uploaded
+OK smoke multimodal upload workspace=00000000-0000-0000-0000-000000000001
+OK smoke multimodal upload session=fd49d47a-baf5-4da1-95c5-95cf0c6aece4
+OK smoke multimodal upload sha256=1167b3e6cd9c81a548b39dacc660c0cfc8e72ac04a46cd191820ff6db9bb4307
+OK smoke multimodal upload size=43
+OK smoke multimodal upload mime=audio/wav
+OK smoke recordings unauthenticated=401
+OK smoke recordings W1=200
+OK smoke recordings W1 includes upload and is workspace-scoped
+OK smoke recordings W2=200
+OK smoke recordings W2 empty
+OK smoke multimodal fuse before transcription=409
+OK smoke multimodal fuse before transcription code=TRANSCRIPTION_REQUIRED
+OK smoke multimodal transcribe=200
+OK smoke multimodal transcribe status=completed
+OK smoke multimodal transcribe fullText=Synthetic validation transcript 1167b3e6cd9c81a548b39dacc660c0cfc8e72ac04a46cd191820ff6db9bb4307
+OK smoke multimodal transcribe language=en
+OK smoke multimodal transcribe confidence=0.9
+OK smoke multimodal transcribe provider=openai-compatible
+OK smoke multimodal transcribe model=whisper-1
+OK smoke multimodal fuse=200
+OK smoke multimodal fuse recording=dbf2a684-1cf3-4d21-a851-b11b1ebb144a
+OK smoke multimodal fusion workspace=00000000-0000-0000-0000-000000000001
+OK smoke multimodal fusion session=fd49d47a-baf5-4da1-95c5-95cf0c6aece4
+OK smoke multimodal fusion audioEmotion=null
+OK smoke multimodal textEmotion matches deterministic double
+OK smoke multimodal fusedEmotion matches textEmotion without audio
+OK smoke multimodal audio recording=completed|00000000-0000-0000-0000-000000000001|1167b3e6cd9c81a548b39dacc660c0cfc8e72ac04a46cd191820ff6db9bb4307
+OK smoke multimodal transcription=completed|openai-compatible|whisper-1|Synthetic validation transcript 1167b3e6cd9c81a548b39dacc660c0cfc8e72ac04a46cd191820ff6db9bb4307
+OK smoke multimodal fusion row=dbf2a684-1cf3-4d21-a851-b11b1ebb144a|3|3
+OK smoke multimodal fusion audit=1
+OK smoke multimodal second upload=201
+OK smoke multimodal transcribe unavailable=503
+OK smoke multimodal transcribe unavailable code=STT_UNAVAILABLE
+OK smoke transcribe unavailable Retry-After=1
+OK smoke failed transcription row=failed|STT_UNAVAILABLE
+OK smoke multimodal transcribe retry=200
+OK smoke multimodal transcribe retry status=completed
+OK smoke multimodal fuse unavailable=503
+OK smoke multimodal fuse unavailable code=TEXT_EMOTION_UNAVAILABLE
+OK smoke fuse unavailable Retry-After=1
+OK smoke fusion rows after unavailable=0
+OK smoke multimodal fuse retry=200
+OK smoke multimodal fuse retry recording=422ff2ec-6cfd-45a2-9343-c61dc20c7cb9
+OK smoke multimodal fuse retry returned 3 text emotions
+OK smoke fusion rows after retry=1
+OK smoke removed multimodal websocket GET=404
+OK smoke removed multimodal websocket POST=404
+OK smoke no 410 statuses observed
+OK page errors empty and no unexpected console errors across captured steps
+OK attempt1+attempt2 total messages=8
+OK attempt1+attempt2 journey event aggregate=CLIENT_REPLY_SENT:5|FACULTY_FEEDBACK_CREATED:1|TRAINEE_MESSAGE_SENT:3|TRAINING_FEEDBACK_GENERATED:1|TRAINING_RETRY_CREATED:1|TRAINING_SESSION_CREATED:1
+OK attempt1+attempt2 provenance aggregate=client_reply:3|rubric:1
+OK model failure session total messages=3
+evidence complete: /home/vivi/pixelated/.worktrees/pix-5255-memory-research-merge/planning/pilot-readiness-2026-11-04/evidence/pilot-truth/readme-production-grade/agent-browser
+screenshots=27
+snapshots=54

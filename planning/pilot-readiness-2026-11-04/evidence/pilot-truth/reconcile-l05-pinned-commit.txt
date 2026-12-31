@@ -1,0 +1,33 @@
+L05 truth verification evidence (VAL-CROSS-003)
+pinned_commit=50992dc53dc992e182343eab45cca026531e0537
+branch=feat/pilot-truth
+captured_at=2026-12-30T00:39Z
+database=pilot_truth_l05_evidence_1798591028_379979 (disposable local Postgres, host=/var/run/postgresql port=5432)
+stack=identity fixture https://127.0.0.1:18734 + coach stub 127.0.0.1:18732, Astro dev http://127.0.0.1:18735
+seed=truth-infrastructure-seed.md SQL block (workspaces/users/auth_accounts) + journey-foundation-seed.sql (sessions/messages/audit/exports/coach)
+seed_readback=users=25 workspaces=8 sessions=11 auth_accounts=22 audit_logs=1016 data_exports=1 coach_assignment=2 training_journey_events=0
+
+Commands run on pinned commit 50992dc53:
+1. node scripts/testing/reconcile-l05-truth.mjs --base-url http://127.0.0.1:18735 --fixture-tokens /tmp/pilot-truth-fixture/tokens --db-name <disposable-db> --client-id 00000000-0000-4000-8000-0000000000a6
+   exit_code=1
+   Result: FAIL (passed=29 failed=2)
+   failing checks: cohort.source.non-vacuous (journey not driven yet), export.present (no completed JSON export for subject c1 yet)
+   audit metrics (day+hour) and inventory sweep (56 surfaces) already passed on the seeded DB
+2. same command with --prepare
+   exit_code=0
+   Result: PASS (passed=7 failed=0)
+   drove W2 training journey (create session, trainee message, system feedback, retry attempt 2, trainee message, faculty feedback) and requested W3 JSON export for subject 00000000-0000-4000-8000-0000000000c1
+3. same command without --prepare
+   exit_code=0
+   Result: PASS (passed=89 failed=0)
+   audit metrics buckets == audit_logs source counts for workspace 00000000-0000-4000-8000-000000000002 in the seeded window 2026-12-26T00:00:00.000Z..2026-12-28T23:59:59.000Z (day and hour)
+   cohort metrics events/source/cohort/daily == training_journey_events and source rows for workspace 00000000-0000-4000-8000-000000000002
+   export metadata counts == stored data_exports content counts == psql source counts for subject 00000000-0000-4000-8000-0000000000c1
+   inventory sweep: Summary: real=15 gated=14 removed=8 honest-empty=19 failed=0 (56/56 PASS, no fabricated 200)
+
+Evidence files:
+- reconcile-l05-before-prepare.txt (failing run before journey/export prepare)
+- reconcile-l05-prepare.txt (journey + export preparation run)
+- reconcile-l05-clean.txt (clean reconciliation + 56-surface sweep run)
+- reconcile-l05-db-readback.txt (psql readback of audit, journey, export source rows)
+- reconcile-l05-pinned-commit.txt (this file)

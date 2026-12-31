@@ -1,0 +1,123 @@
+---
+/**
+ * The approved scenario picker on `/training`.
+ *
+ * Lists the three approved synthetic training scenarios and posts the selected
+ * scenario to `/training/sessions/new`. When the catalog fails closed it
+ * renders the blocker instead of a partial list; when the viewer cannot create
+ * a session it renders the role note instead of a submit control.
+ */
+import type { ScenarioCatalogSnapshot } from './_scenario-catalog'
+
+interface Props {
+  catalog: ScenarioCatalogSnapshot
+  canCreate: boolean
+}
+
+const { catalog, canCreate } = Astro.props
+---
+
+<section class="rounded-none border border-border bg-card p-6">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h2 class="text-lg font-semibold text-foreground">Training scenarios</h2>
+      <p class="mt-1 text-sm text-muted-foreground">
+        Choose from the three approved synthetic training scenarios.
+      </p>
+    </div>
+    <a
+      href="/training/scenarios"
+      class="inline-flex min-h-[44px] items-center border border-border bg-secondary px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      View scenario catalog
+    </a>
+  </div>
+
+  {catalog.status !== 'approved' ? (
+    <div
+      id="scenario-catalog-blocker"
+      data-blocker-id={catalog.blocker.id}
+      class="mt-4 rounded-none border border-border bg-secondary p-4"
+      role="status"
+    >
+      <p class="text-sm font-medium text-foreground">
+        {catalog.blocker.headline}
+      </p>
+      <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+        {catalog.blocker.detail}
+      </p>
+      <p class="mt-1 text-xs text-muted-foreground">
+        Owner: {catalog.blocker.owner}
+      </p>
+      <p class="mt-1 font-mono text-[11px] text-muted-foreground">
+        Blocker {catalog.blocker.id}
+      </p>
+    </div>
+  ) : (
+    <form method="post" action="/training/sessions/new" class="mt-4">
+      <fieldset disabled={!canCreate}>
+        <legend class="sr-only">Approved synthetic training scenarios</legend>
+        <div id="scenario-list" class="grid gap-3">
+          {catalog.scenarios.map((scenario) => (
+            <label
+              id={`scenario-option-${scenario.id}`}
+              for={`scenario-input-${scenario.id}`}
+              class="flex min-h-[44px] cursor-pointer gap-3 rounded-none border border-border bg-secondary p-4 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background hover:bg-accent"
+            >
+              <input
+                id={`scenario-input-${scenario.id}`}
+                type="radio"
+                name="scenario"
+                value={scenario.id}
+                class="mt-1 h-4 w-4 accent-primary"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="flex flex-wrap items-baseline justify-between gap-2">
+                  <span class="text-sm font-semibold text-foreground">
+                    {scenario.title}
+                  </span>
+                  <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                    {scenario.difficulty}
+                  </span>
+                </span>
+                <span class="mt-1 block text-sm leading-relaxed text-muted-foreground">
+                  {scenario.description}
+                </span>
+                <span class="mt-1 block text-xs text-muted-foreground">
+                  {scenario.profile.name}, age {scenario.profile.age} ·{' '}
+                  {scenario.profile.presentingProblem}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <p class="mt-4 text-xs leading-relaxed text-muted-foreground">
+        {catalog.disclaimer}
+      </p>
+
+      {canCreate ? (
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            id="create-session"
+            type="submit"
+            class="inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            Create training session
+          </button>
+          <a
+            href="/training/sessions/new"
+            class="inline-flex min-h-[44px] items-center text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            Open the creation form
+          </a>
+        </div>
+      ) : (
+        <p class="mt-4 text-sm text-muted-foreground" role="status">
+          Sign in with a trainee account to create a session.
+        </p>
+      )}
+    </form>
+  )}
+</section>

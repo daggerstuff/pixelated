@@ -1,17 +1,32 @@
 ---
+export const prerender = false
 import { AuditLogDashboard } from '../../components/security/AuditLogDashboard'
-import BaseLayout from '../../layouts/BaseLayout.astro'
+import AdminLayout from '../../layouts/AdminLayout.astro'
+
+const title = 'Audit Logs'
+const description = 'Monitor and analyze workspace audit events'
+
+// AdminLayout redirects any unauthorized caller to /login, which loops for an
+// authenticated non-admin (the login page bounces signed-in users back to the
+// redirect target). Answer authenticated non-admins with a plain 403 instead.
+const user = Astro.locals.user
+if (user && user.role !== 'admin') {
+  return new Response('Forbidden: admin access required', {
+    status: 403,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  })
+}
 ---
 
-<BaseLayout title="Audit Logs | Admin Dashboard">
-  <main class="container mx-auto px-4 py-8">
+<AdminLayout title={title} description={description} activeItem="audit-logs">
+  <div class="mx-auto max-w-7xl px-4 py-8">
     <div class="mb-8">
-      <h1 class="text-3xl font-bold">Audit Log Dashboard</h1>
+      <h1 class="text-3xl font-bold text-foreground">Audit Log Dashboard</h1>
       <p class="mt-2 text-muted-foreground">
         Monitor and analyze system activity and security events
       </p>
     </div>
 
     <AuditLogDashboard client:load />
-  </main>
-</BaseLayout>
+  </div>
+</AdminLayout>

@@ -34,7 +34,7 @@ import * as skills from '../skills'
 const USER_UUID = '6cf52d73-8188-487f-a1c6-4ebc014328c0'
 const SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 
-const LEGACY_SURFACE_CODE = 'LEGACY_SESSION_API_UNAVAILABLE'
+const INVALID_REQUEST_CODE = 'LEGACY_SESSION_INVALID_REQUEST'
 
 type Handler = (context: never) => Promise<Response>
 
@@ -67,7 +67,13 @@ beforeEach(() => {
 })
 
 describe('legacy /api/session/* routes on absent schema', () => {
-  it('progress POST reports 410 instead of 500 when sessions.progress_metrics is absent', async () => {
+  const expectInternalError = async (response: Response) => {
+    expect(response.status).toBe(500)
+    expect(response.headers.get('Deprecation')).toBeNull()
+    expect(await response.json()).toEqual({ error: 'Internal server error' })
+  }
+
+  it('progress POST reports 500 when sessions.progress_metrics is absent', async () => {
     state.query.mockImplementation(async (sql: string) => {
       if (sql === 'BEGIN' || sql === 'ROLLBACK') return ok()
       if (sql.includes('FOR UPDATE')) return ok([{ id: SESSION_ID }])
@@ -82,13 +88,12 @@ describe('legacy /api/session/* routes on absent schema', () => {
       }),
     )
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    await expectInternalError(response)
     expect(state.query).toHaveBeenCalledWith('ROLLBACK')
     expect(state.release).toHaveBeenCalledWith()
   })
 
-  it('progress GET reports 410 instead of 500 when progress columns are absent', async () => {
+  it('progress GET reports 500 when progress columns are absent', async () => {
     state.query.mockRejectedValue(schemaError('42703'))
 
     const response = await invoke(
@@ -96,12 +101,15 @@ describe('legacy /api/session/* routes on absent schema', () => {
       get(`/api/session/progress?sessionId=${SESSION_ID}`),
     )
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    await expectInternalError(response)
   })
 
-  it('skills POST reports 410 instead of 500 when sessions.skill_scores is absent', async () => {
-    state.query.mockRejectedValue(schemaError('42703'))
+  it('skills POST reports 500 when sessions.skill_scores is absent', async () => {
+    state.query.mockImplementation(async (sql: string) => {
+      if (sql === 'BEGIN' || sql === 'ROLLBACK') return ok()
+      if (sql.includes('UPDATE sessions')) throw schemaError('42703')
+      throw new Error(`unexpected statement: ${sql}`)
+    })
 
     const response = await invoke(
       skills.POST as Handler,
@@ -111,11 +119,11 @@ describe('legacy /api/session/* routes on absent schema', () => {
       }),
     )
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    await expectInternalError(response)
+    expect(state.query).toHaveBeenCalledWith('ROLLBACK')
   })
 
-  it('skills GET reports 410 instead of 500 when skill_development is absent', async () => {
+  it('skills GET reports 500 when skill_development is absent', async () => {
     state.query.mockRejectedValue(schemaError('42P01'))
 
     const response = await invoke(
@@ -123,11 +131,10 @@ describe('legacy /api/session/* routes on absent schema', () => {
       get('/api/session/skills?therapistId=me'),
     )
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    await expectInternalError(response)
   })
 
-  it('comparison POST reports 410 instead of 500 when session_comparisons is absent', async () => {
+  it('comparison POST reports 500 when session_comparisons is absent', async () => {
     state.query.mockImplementation(async (sql: string) => {
       if (sql.includes('FROM sessions')) return ok([{ id: SESSION_ID }])
       throw schemaError('42P01')
@@ -142,11 +149,10 @@ describe('legacy /api/session/* routes on absent schema', () => {
       }),
     )
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    await expectInternalError(response)
   })
 
-  it('comparison GET reports 410 instead of 500 when session_comparisons is absent', async () => {
+  it('comparison GET reports 500 when session_comparisons is absent', async () => {
     state.query.mockRejectedValue(schemaError('42P01'))
 
     const response = await invoke(
@@ -154,12 +160,12 @@ describe('legacy /api/session/* routes on absent schema', () => {
       get(`/api/session/comparison?sessionId=${SESSION_ID}`),
     )
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    await expectInternalError(response)
   })
 
-  it('analytics POST reports 410 instead of 500 when session_analytics is absent', async () => {
+  it('analytics POST reports 500 when session_analytics is absent', async () => {
     state.query.mockImplementation(async (sql: string) => {
+      if (sql === 'BEGIN' || sql === 'ROLLBACK') return ok()
       if (sql.includes('FROM sessions'))
         return ok([{ therapist_id: USER_UUID }])
       throw schemaError('42P01')
@@ -176,11 +182,11 @@ describe('legacy /api/session/* routes on absent schema', () => {
       }),
     )
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    await expectInternalError(response)
+    expect(state.query).toHaveBeenCalledWith('ROLLBACK')
   })
 
-  it('analytics GET reports 410 instead of 500 when session_analytics is absent', async () => {
+  it('analytics GET reports 500 when session_analytics is absent', async () => {
     state.query.mockImplementation(async (sql: string) => {
       if (sql.includes('FROM sessions'))
         return ok([{ therapist_id: USER_UUID }])
@@ -192,11 +198,10 @@ describe('legacy /api/session/* routes on absent schema', () => {
       get(`/api/session/analytics?sessionId=${SESSION_ID}`),
     )
 
-    expect(response.status).toBe(410)
-    expect(await response.json()).toMatchObject({ code: LEGACY_SURFACE_CODE })
+    await expectInternalError(response)
   })
 
-  it('carries the stable exclusion body and a Deprecation header', async () => {
+  it('does not emit a 410 exclusion body or Deprecation header', async () => {
     state.query.mockRejectedValue(schemaError('42P01'))
 
     const response = await invoke(
@@ -204,12 +209,7 @@ describe('legacy /api/session/* routes on absent schema', () => {
       get(`/api/session/comparison?sessionId=${SESSION_ID}`),
     )
 
-    expect(response.status).toBe(410)
-    expect(response.headers.get('Deprecation')).toBe('true')
-    expect(await response.json()).toEqual({
-      error: 'Legacy session analytics are not available',
-      code: LEGACY_SURFACE_CODE,
-    })
+    await expectInternalError(response)
   })
 
   it('still surfaces genuine non-availability infrastructure errors as 500', async () => {
@@ -349,7 +349,7 @@ describe('legacy /api/session/* routes when a statement hits the query bound', (
       }),
     )
 
-    expect(response.status).toBe(410)
+    expect(response.status).toBe(500)
     expect(state.query).toHaveBeenCalledWith('ROLLBACK')
     expect(state.release).toHaveBeenCalledWith(true)
   })
@@ -517,13 +517,13 @@ describe('legacy /api/session/* routes when a statement hits the query bound', (
     }
   })
 
-  it('still answers 410 for absent schema and 500 for a non-availability infrastructure error', async () => {
+  it('answers 500 for absent schema and for a non-availability infrastructure error', async () => {
     state.query.mockRejectedValue(schemaError('42P01'))
     const schemaResponse = await invoke(
       comparison.GET as Handler,
       get(`/api/session/comparison?sessionId=${SESSION_ID}`),
     )
-    expect(schemaResponse.status).toBe(410)
+    expect(schemaResponse.status).toBe(500)
 
     state.query.mockRejectedValue(schemaError('XX000'))
     const infrastructureResponse = await invoke(
@@ -656,28 +656,14 @@ describe('legacy /api/session/* POST withholds the retry advertisement on identi
 })
 
 describe('legacy /api/session/* routes with a malformed identifier', () => {
-  /**
-   * These routes are excluded from the pilot surface regardless of body shape,
-   * so a malformed identifier takes the route's existing `410` path instead of
-   * introducing a `400` the exclusion contract does not have.
-   *
-   * Before this repair the identifier reached the ownership statement, where
-   * PostgreSQL raised `22P02` (`invalid input syntax for type uuid`) before
-   * parse analysis ever resolved the absent relation. The catch-all mapped that
-   * to `500`, so a malformed request answered a server error on a surface whose
-   * whole contract is "gone, not broken".
-   */
   const MALFORMED_ID = 'not-a-uuid'
 
-  const expectExcluded = async (response: Response) => {
-    expect(response.status).toBe(410)
-    // A POST never advertises a retry on any failure branch, and this one is a
-    // new branch: the write cannot have happened, but the rule is per method,
-    // not per branch.
+  const expectInvalidRequest = async (response: Response) => {
+    expect(response.status).toBe(400)
     expect(response.headers.get('Retry-After')).toBeNull()
     expect(await response.json()).toEqual({
-      error: 'Legacy session analytics are not available',
-      code: LEGACY_SURFACE_CODE,
+      error: 'Invalid sessionId: expected a UUID',
+      code: INVALID_REQUEST_CODE,
     })
     // The guard runs before the client is acquired, which is what proves the
     // value never reaches a statement.
@@ -685,7 +671,7 @@ describe('legacy /api/session/* routes with a malformed identifier', () => {
     expect(state.release).not.toHaveBeenCalled()
   }
 
-  it('progress POST answers 410 for a non-UUID sessionId', async () => {
+  it('progress POST answers 400 for a non-UUID sessionId', async () => {
     const response = await invoke(
       progress.POST as Handler,
       post('/api/session/progress', {
@@ -694,19 +680,40 @@ describe('legacy /api/session/* routes with a malformed identifier', () => {
       }),
     )
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 
-  it('progress GET answers 410 for a non-UUID sessionId', async () => {
+  it('progress GET answers 400 for a non-UUID sessionId', async () => {
     const response = await invoke(
       progress.GET as Handler,
       get(`/api/session/progress?sessionId=${MALFORMED_ID}`),
     )
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 
-  it('comparison POST answers 410 for a non-UUID currentSessionId', async () => {
+  it('skills POST answers 400 for a non-UUID sessionId', async () => {
+    const response = await invoke(
+      skills.POST as Handler,
+      post('/api/session/skills', {
+        sessionId: MALFORMED_ID,
+        skillScores: { 'Active Listening': 80 },
+      }),
+    )
+
+    await expectInvalidRequest(response)
+  })
+
+  it('skills GET answers 400 for a non-UUID sessionId', async () => {
+    const response = await invoke(
+      skills.GET as Handler,
+      get(`/api/session/skills?sessionId=${MALFORMED_ID}`),
+    )
+
+    await expectInvalidRequest(response)
+  })
+
+  it('comparison POST answers 400 for a non-UUID currentSessionId', async () => {
     const response = await invoke(
       comparison.POST as Handler,
       post('/api/session/comparison', {
@@ -716,10 +723,10 @@ describe('legacy /api/session/* routes with a malformed identifier', () => {
       }),
     )
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 
-  it('comparison POST answers 410 for a non-UUID previousSessionId', async () => {
+  it('comparison POST answers 400 for a non-UUID previousSessionId', async () => {
     const response = await invoke(
       comparison.POST as Handler,
       post('/api/session/comparison', {
@@ -730,19 +737,19 @@ describe('legacy /api/session/* routes with a malformed identifier', () => {
       }),
     )
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 
-  it('comparison GET answers 410 for a non-UUID sessionId', async () => {
+  it('comparison GET answers 400 for a non-UUID sessionId', async () => {
     const response = await invoke(
       comparison.GET as Handler,
       get(`/api/session/comparison?sessionId=${MALFORMED_ID}`),
     )
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 
-  it('analytics POST answers 410 for a non-UUID sessionId', async () => {
+  it('analytics POST answers 400 for a non-UUID sessionId', async () => {
     const response = await invoke(
       analytics.POST as Handler,
       post('/api/session/analytics', {
@@ -754,16 +761,16 @@ describe('legacy /api/session/* routes with a malformed identifier', () => {
       }),
     )
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 
-  it('analytics GET answers 410 for a non-UUID sessionId', async () => {
+  it('analytics GET answers 400 for a non-UUID sessionId', async () => {
     const response = await invoke(
       analytics.GET as Handler,
       get(`/api/session/analytics?sessionId=${MALFORMED_ID}`),
     )
 
-    await expectExcluded(response)
+    await expectInvalidRequest(response)
   })
 
   it('never leaks a pg code, statement fragment or table name', async () => {
@@ -773,7 +780,7 @@ describe('legacy /api/session/* routes with a malformed identifier', () => {
     )
 
     const body = JSON.stringify(await response.json())
-    expect(response.status).toBe(410)
+    expect(response.status).toBe(400)
     for (const leak of [
       '22P02',
       'invalid input syntax',
@@ -789,7 +796,7 @@ describe('legacy /api/session/* routes with a malformed identifier', () => {
 
   it('still runs a well-formed identifier through the route', async () => {
     // The guard is shape-only: a UUID must reach the ownership statement and
-    // keep the route's existing 410 mapping for the absent schema.
+    // keep the route's 500 mapping for the absent schema.
     state.query.mockRejectedValue(schemaError('42P01'))
 
     const response = await invoke(
@@ -797,7 +804,7 @@ describe('legacy /api/session/* routes with a malformed identifier', () => {
       get(`/api/session/comparison?sessionId=${SESSION_ID}`),
     )
 
-    expect(response.status).toBe(410)
+    expect(response.status).toBe(500)
     expect(state.query).toHaveBeenCalled()
   })
 })

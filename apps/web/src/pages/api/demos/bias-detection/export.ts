@@ -146,6 +146,19 @@ export const POST: APIRoute = async ({ request }) => {
   }
 }
 
+const formatNullableValue = (value: number | null | undefined): string =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? String(value)
+    : 'Not reported'
+
+const formatNullablePercent = (value: number | null | undefined): string =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? `${(value * 100).toFixed(1)}%`
+    : 'Not reported'
+
+const formatNullableBoolean = (value: boolean | null | undefined): string =>
+  typeof value === 'boolean' ? String(value) : 'Not reported'
+
 // Helper function to convert export data to CSV format
 function convertToCSV(exportData: ExportData): string {
   const csvRows: string[] = []
@@ -159,42 +172,44 @@ function convertToCSV(exportData: ExportData): string {
     csvRows.push(
       `Analysis,Overall Bias Score,${analysis.overallBiasScore},${analysis.alertLevel}`,
     )
-    csvRows.push(`Analysis,Confidence,${analysis.confidence},`)
+    csvRows.push(
+      `Analysis,Confidence,${formatNullableValue(analysis.confidence)},`,
+    )
     csvRows.push(`Analysis,Session ID,${analysis.sessionId},`)
 
     // Layer results
     const layers = analysis.layerResults
     csvRows.push(
-      `Preprocessing,Gender Bias,${layers.preprocessing.linguisticBias.genderBiasScore},`,
+      `Preprocessing,Gender Bias,${formatNullableValue(layers.preprocessing?.linguisticBias.genderBiasScore)},`,
     )
     csvRows.push(
-      `Preprocessing,Racial Bias,${layers.preprocessing.linguisticBias.racialBiasScore},`,
+      `Preprocessing,Racial Bias,${formatNullableValue(layers.preprocessing?.linguisticBias.racialBiasScore)},`,
     )
     csvRows.push(
-      `Preprocessing,Age Bias,${layers.preprocessing.linguisticBias.ageBiasScore},`,
+      `Preprocessing,Age Bias,${formatNullableValue(layers.preprocessing?.linguisticBias.ageBiasScore)},`,
     )
     csvRows.push(
-      `Preprocessing,Cultural Bias,${layers.preprocessing.linguisticBias.culturalBiasScore},`,
-    )
-
-    csvRows.push(
-      `Model,Demographic Parity,${layers.modelLevel.fairnessMetrics.demographicParity},`,
-    )
-    csvRows.push(
-      `Model,Equalized Odds,${layers.modelLevel.fairnessMetrics.equalizedOdds},`,
-    )
-    csvRows.push(
-      `Model,Calibration,${layers.modelLevel.fairnessMetrics.calibration},`,
+      `Preprocessing,Cultural Bias,${formatNullableValue(layers.preprocessing?.linguisticBias.culturalBiasScore)},`,
     )
 
     csvRows.push(
-      `Interactive,Scenarios Analyzed,${layers.interactive.counterfactualAnalysis.scenariosAnalyzed},`,
+      `Model,Demographic Parity,${formatNullableValue(layers.modelLevel?.fairnessMetrics.demographicParity)},`,
     )
     csvRows.push(
-      `Interactive,Bias Detected,${layers.interactive.counterfactualAnalysis.biasDetected},`,
+      `Model,Equalized Odds,${formatNullableValue(layers.modelLevel?.fairnessMetrics.equalizedOdds)},`,
     )
     csvRows.push(
-      `Interactive,Consistency Score,${layers.interactive.counterfactualAnalysis.consistencyScore},`,
+      `Model,Calibration,${formatNullableValue(layers.modelLevel?.fairnessMetrics.calibration)},`,
+    )
+
+    csvRows.push(
+      `Interactive,Scenarios Analyzed,${formatNullableValue(layers.interactive?.counterfactualAnalysis.scenariosAnalyzed)},`,
+    )
+    csvRows.push(
+      `Interactive,Bias Detected,${formatNullableBoolean(layers.interactive?.counterfactualAnalysis.biasDetected)},`,
+    )
+    csvRows.push(
+      `Interactive,Consistency Score,${formatNullableValue(layers.interactive?.counterfactualAnalysis.consistencyScore)},`,
     )
   }
 
@@ -234,14 +249,14 @@ function convertToText(exportData: ExportData): string {
     content += `Session ID: ${analysis.sessionId}\n`
     content += `Overall Bias Score: ${(analysis.overallBiasScore * 100).toFixed(1)}%\n`
     content += `Alert Level: ${analysis.alertLevel.toUpperCase()}\n`
-    content += `Confidence: ${(analysis.confidence * 100).toFixed(1)}%\n\n`
+    content += `Confidence: ${formatNullablePercent(analysis.confidence)}\n\n`
 
     content += `LAYER ANALYSIS\n`
     const layers = analysis.layerResults
-    content += `Gender Bias: ${(layers.preprocessing.linguisticBias.genderBiasScore * 100).toFixed(1)}%\n`
-    content += `Racial Bias: ${(layers.preprocessing.linguisticBias.racialBiasScore * 100).toFixed(1)}%\n`
-    content += `Age Bias: ${(layers.preprocessing.linguisticBias.ageBiasScore * 100).toFixed(1)}%\n`
-    content += `Cultural Bias: ${(layers.preprocessing.linguisticBias.culturalBiasScore * 100).toFixed(1)}%\n\n`
+    content += `Gender Bias: ${formatNullablePercent(layers.preprocessing?.linguisticBias.genderBiasScore)}\n`
+    content += `Racial Bias: ${formatNullablePercent(layers.preprocessing?.linguisticBias.racialBiasScore)}\n`
+    content += `Age Bias: ${formatNullablePercent(layers.preprocessing?.linguisticBias.ageBiasScore)}\n`
+    content += `Cultural Bias: ${formatNullablePercent(layers.preprocessing?.linguisticBias.culturalBiasScore)}\n\n`
 
     if (analysis.recommendations && analysis.recommendations.length > 0) {
       content += `RECOMMENDATIONS\n`

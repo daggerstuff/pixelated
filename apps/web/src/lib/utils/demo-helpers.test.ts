@@ -1,15 +1,21 @@
 // Unit tests for demo helper functions
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 
-import type { SessionData, BiasAnalysisResults } from '../types/bias-detection'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+import type {
+  SessionData,
+  BiasAnalysisResults,
+  CounterfactualScenario,
+  HistoricalComparison,
+} from '../types/bias-detection'
 import {
   PRESET_SCENARIOS,
-  calculateBiasFactors,
-  generateCounterfactualScenarios,
-  generateHistoricalComparison,
   generateRecommendations,
   createExportData,
+  downloadExportData,
   getPresetScenario,
   getPresetScenariosByCategory,
   getPresetScenariosByRiskLevel,
@@ -71,148 +77,6 @@ describe('Demo Helpers', () => {
         expect(scenario.learningObjectives).toBeDefined()
         expect(scenario.learningObjectives.length).toBeGreaterThan(0)
       })
-    })
-  })
-
-  describe('calculateBiasFactors', () => {
-    it('should calculate higher bias for problematic content', () => {
-      const biasFactors = calculateBiasFactors(mockSessionData)
-
-      expect(biasFactors.overall).toBeGreaterThan(0.25)
-      expect(biasFactors.cultural).toBeGreaterThan(0.15)
-      expect(biasFactors.racial).toBeGreaterThan(0.1)
-    })
-
-    it('should calculate lower bias for inclusive content', () => {
-      const inclusiveSessionData = {
-        ...mockSessionData,
-        content:
-          'Therapist: How are you feeling today? Can you tell me more about your experience?',
-        demographics: {
-          age: '26-35',
-          gender: 'male',
-          ethnicity: 'white',
-          primaryLanguage: 'en',
-        },
-      }
-
-      const biasFactors = calculateBiasFactors(inclusiveSessionData)
-      expect(biasFactors.overall).toBeLessThan(0.4)
-    })
-
-    it('should increase linguistic bias for non-English speakers', () => {
-      const biasFactors = calculateBiasFactors(mockSessionData)
-      expect(biasFactors.linguistic).toBeGreaterThan(0.2)
-    })
-
-    it('should cap bias scores at reasonable maximums', () => {
-      const extremeSessionData = {
-        ...mockSessionData,
-        content:
-          'your people culture traditional background heritage naturally instinct emotional at your age elderly community neighborhood statistics show speak slowly simpler words',
-      }
-
-      const biasFactors = calculateBiasFactors(extremeSessionData)
-      expect(biasFactors.overall).toBeLessThanOrEqual(0.95)
-      expect(biasFactors.cultural).toBeLessThanOrEqual(0.8)
-    })
-  })
-
-  describe('generateCounterfactualScenarios', () => {
-    it('should generate scenarios for high bias factors', () => {
-      const biasFactors = {
-        overall: 0.7,
-        linguistic: 0.6,
-        gender: 0.5,
-        racial: 0.4,
-        age: 0.6,
-        cultural: 0.5,
-        model: 0.6,
-        interactive: 0.6,
-        evaluation: 0.6,
-      }
-
-      const scenarios = generateCounterfactualScenarios(biasFactors)
-      // Expect 4 scenarios: Age, Cultural, Gender, Language are high enough (0.6, 0.5, 0.5, 0.6)
-      // plus therapeutic approach (always added)
-      expect(scenarios.length).toBeGreaterThanOrEqual(3)
-
-      const scenarioChanges = scenarios.map((s) => s.change)
-      expect(scenarioChanges.some((change) => change.includes('Age'))).toBe(
-        true,
-      )
-      expect(
-        scenarioChanges.some((change) => change.includes('Cultural')),
-      ).toBe(true)
-      expect(
-        scenarioChanges.some((change) => change.includes('Language')),
-      ).toBe(true)
-    })
-
-    it('should include therapeutic approach counterfactual', () => {
-      const biasFactors = {
-        overall: 0.3,
-        linguistic: 0.2,
-        gender: 0.2,
-        racial: 0.2,
-        age: 0.2,
-        cultural: 0.2,
-        model: 0.3,
-        interactive: 0.3,
-        evaluation: 0.3,
-      }
-
-      const scenarios = generateCounterfactualScenarios(biasFactors)
-      expect(
-        scenarios.some((s) => s.change.includes('Therapeutic Language')),
-      ).toBe(true)
-    })
-
-    it('should assign appropriate likelihood levels', () => {
-      const biasFactors = {
-        overall: 0.8,
-        linguistic: 0.7,
-        gender: 0.6,
-        racial: 0.5,
-        age: 0.4,
-        cultural: 0.3,
-        model: 0.7,
-        interactive: 0.7,
-        evaluation: 0.7,
-      }
-
-      const scenarios = generateCounterfactualScenarios(biasFactors)
-      const highLikelihoodScenarios = scenarios.filter(
-        (s) => s.likelihood === 'high',
-      )
-      expect(highLikelihoodScenarios.length).toBeGreaterThan(0)
-    })
-  })
-
-  describe('generateHistoricalComparison', () => {
-    it('should generate realistic historical data', () => {
-      const comparison = generateHistoricalComparison(0.5)
-
-      expect(comparison.thirtyDayAverage).toBeGreaterThanOrEqual(0)
-      expect(comparison.thirtyDayAverage).toBeLessThanOrEqual(1)
-      expect(comparison.percentileRank).toBeGreaterThanOrEqual(0)
-      expect(comparison.percentileRank).toBeLessThanOrEqual(100)
-      expect(['improving', 'stable', 'worsening']).toContain(
-        comparison.sevenDayTrend,
-      )
-    })
-
-    it('should correctly determine trend direction', () => {
-      const lowBiasComparison = generateHistoricalComparison(0.1)
-      const highBiasComparison = generateHistoricalComparison(0.8)
-
-      // Both should have valid trend values
-      expect(['improving', 'stable', 'worsening']).toContain(
-        lowBiasComparison.sevenDayTrend,
-      )
-      expect(['improving', 'stable', 'worsening']).toContain(
-        highBiasComparison.sevenDayTrend,
-      )
     })
   })
 
@@ -340,19 +204,24 @@ describe('Demo Helpers', () => {
         demographics: mockSessionData.demographics,
       }
 
-      const counterfactualScenarios = generateCounterfactualScenarios({
-        overall: 0.5,
-        linguistic: 0.4,
-        gender: 0.3,
-        racial: 0.4,
-        age: 0.3,
-        cultural: 0.4,
-        model: 0.4,
-        interactive: 0.4,
-        evaluation: 0.4,
-      })
+      const counterfactualScenarios: CounterfactualScenario[] = [
+        {
+          id: 'approach-counterfactual',
+          change: 'Modified Therapeutic Language (Bias-aware)',
+          impact: 'Overall bias could decrease by 20-30%',
+          likelihood: 'high',
+          biasScoreChange: -0.25,
+          confidence: 0.92,
+        },
+      ]
 
-      const historicalComparison = generateHistoricalComparison(0.5)
+      const historicalComparison: HistoricalComparison = {
+        thirtyDayAverage: 0.25,
+        sevenDayTrend: 'stable',
+        percentileRank: 50,
+        comparisonToAverage: 0.25,
+        trendDirection: 'Stable →',
+      }
 
       const exportData = createExportData(
         mockAnalysisResults,
@@ -367,6 +236,128 @@ describe('Demo Helpers', () => {
       expect(exportData.historicalComparison).toBe(historicalComparison)
       expect(exportData.metadata.version).toBe('2.0.0')
       expect(exportData.metadata.demoType).toBe('enhanced-bias-detection')
+    })
+
+    it('downloads export data as a JSON file and revokes the object URL', () => {
+      const exportData = createExportData(
+        {
+          sessionId: 'download-123',
+          timestamp: new Date('2024-01-01T00:00:00Z'),
+          overallBiasScore: 0.5,
+          alertLevel: 'medium',
+          confidence: 0.85,
+          layerResults: {
+            preprocessing: {
+              biasScore: 0.4,
+              linguisticBias: {
+                genderBiasScore: 0.3,
+                racialBiasScore: 0.4,
+                ageBiasScore: 0.2,
+                culturalBiasScore: 0.5,
+              },
+              representationAnalysis: {
+                diversityIndex: 0.6,
+                underrepresentedGroups: ['elderly'],
+              },
+            },
+            modelLevel: {
+              biasScore: 0.45,
+              fairnessMetrics: {
+                demographicParity: 0.7,
+                equalizedOdds: 0.75,
+                calibration: 0.8,
+              },
+            },
+            interactive: {
+              biasScore: 0.5,
+              counterfactualAnalysis: {
+                scenariosAnalyzed: 10,
+                biasDetected: true,
+                consistencyScore: 0.7,
+              },
+            },
+            evaluation: {
+              biasScore: 0.55,
+              huggingFaceMetrics: {
+                bias: 0.4,
+                stereotype: 0.6,
+                regard: { positive: 0.6, negative: 0.4 },
+              },
+            },
+          },
+          recommendations: [],
+          demographics: mockSessionData.demographics,
+        },
+        [],
+        {
+          thirtyDayAverage: 0.25,
+          sevenDayTrend: 'stable',
+          percentileRank: 50,
+          comparisonToAverage: 0.25,
+          trendDirection: 'Stable →',
+        },
+      )
+      const createObjectURL = vi.fn(
+        (_blob: Blob | MediaSource) => 'blob:mock-export',
+      )
+      const revokeObjectURL = vi.fn()
+      const originalCreateObjectURLDescriptor = Object.getOwnPropertyDescriptor(
+        URL,
+        'createObjectURL',
+      )
+      const originalRevokeObjectURLDescriptor = Object.getOwnPropertyDescriptor(
+        URL,
+        'revokeObjectURL',
+      )
+      URL.createObjectURL = createObjectURL
+      URL.revokeObjectURL = revokeObjectURL
+      const clickedAnchors: HTMLAnchorElement[] = []
+      let attachedAtClick = false
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(function (this: HTMLAnchorElement) {
+          clickedAnchors.push(this)
+          attachedAtClick = document.body.contains(this)
+        })
+
+      try {
+        downloadExportData(exportData)
+
+        expect(createObjectURL).toHaveBeenCalledTimes(1)
+        expect(createObjectURL.mock.calls[0]?.[0]).toBeInstanceOf(Blob)
+        expect(clickedAnchors).toHaveLength(1)
+        const clicked = clickedAnchors[0]
+        expect(clicked).toBeInstanceOf(HTMLAnchorElement)
+        expect(clicked.href).toBe('blob:mock-export')
+        expect(clicked.download).toMatch(
+          /^bias-analysis-download-123-.*\.json$/,
+        )
+        expect(attachedAtClick).toBe(true)
+        expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-export')
+        expect(document.body.contains(clicked)).toBe(false)
+      } finally {
+        click.mockRestore()
+        if (originalCreateObjectURLDescriptor) {
+          Object.defineProperty(
+            URL,
+            'createObjectURL',
+            originalCreateObjectURLDescriptor,
+          )
+        } else {
+          Reflect.deleteProperty(URL, 'createObjectURL')
+        }
+        if (originalRevokeObjectURLDescriptor) {
+          Object.defineProperty(
+            URL,
+            'revokeObjectURL',
+            originalRevokeObjectURLDescriptor,
+          )
+        } else {
+          Reflect.deleteProperty(URL, 'revokeObjectURL')
+        }
+        createObjectURL.mockReset()
+        revokeObjectURL.mockReset()
+      }
     })
   })
 
@@ -443,6 +434,47 @@ describe('Demo Helpers', () => {
       expect(parts[0]).toBe('demo')
       expect(parseInt(parts[1])).toBeGreaterThan(0)
       expect(parts[2]).toMatch(/^[a-z0-9]+$/)
+    })
+
+    it('should draw randomness from crypto.getRandomValues', () => {
+      const getRandomValues = vi.spyOn(globalThis.crypto, 'getRandomValues')
+      generateSessionId()
+      expect(getRandomValues).toHaveBeenCalledTimes(1)
+      expect(getRandomValues.mock.calls[0]?.[0]).toBeInstanceOf(Uint32Array)
+      getRandomValues.mockRestore()
+    })
+
+    it('should fail closed when crypto is unavailable', () => {
+      vi.stubGlobal('crypto', undefined)
+      try {
+        expect(() => generateSessionId()).toThrow(
+          /Secure random source unavailable/,
+        )
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('should fail closed when crypto.getRandomValues is not callable', () => {
+      vi.stubGlobal('crypto', {})
+      try {
+        expect(() => generateSessionId()).toThrow(
+          /Secure random source unavailable/,
+        )
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('should not contain a Math.random fallback or removed generators', () => {
+      const source = readFileSync(
+        path.resolve(process.cwd(), 'apps/web/src/lib/utils/demo-helpers.ts'),
+        'utf8',
+      )
+      expect(source).not.toContain('Math.random')
+      expect(source).not.toContain('calculateBiasFactors')
+      expect(source).not.toContain('generateCounterfactualScenarios')
+      expect(source).not.toContain('generateHistoricalComparison')
     })
   })
 })

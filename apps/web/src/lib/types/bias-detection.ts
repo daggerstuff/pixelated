@@ -27,57 +27,57 @@ export interface BiasFactors {
   evaluation: number
 }
 
-export interface LinguisticBias {
-  genderBiasScore: number
-  racialBiasScore: number
-  ageBiasScore: number
-  culturalBiasScore: number
+interface LinguisticBias {
+  genderBiasScore: number | null
+  racialBiasScore: number | null
+  ageBiasScore: number | null
+  culturalBiasScore: number | null
 }
 
-export interface RepresentationAnalysis {
-  diversityIndex: number
+interface RepresentationAnalysis {
+  diversityIndex: number | null
   underrepresentedGroups: string[]
 }
 
-export interface FairnessMetrics {
-  demographicParity: number
-  equalizedOdds: number
-  calibration: number
+interface FairnessMetrics {
+  demographicParity: number | null
+  equalizedOdds: number | null
+  calibration: number | null
 }
 
-export interface CounterfactualAnalysis {
+interface CounterfactualAnalysis {
   scenariosAnalyzed: number
-  biasDetected: boolean
-  consistencyScore: number
+  biasDetected: boolean | null
+  consistencyScore: number | null
 }
 
-export interface HuggingFaceMetrics {
-  bias: number
-  stereotype: number
+interface HuggingFaceMetrics {
+  bias: number | null
+  stereotype: number | null
   regard: {
-    positive: number
-    negative: number
+    positive: number | null
+    negative: number | null
   }
 }
 
 export interface LayerResults {
   preprocessing: {
-    biasScore: number
+    biasScore: number | null
     linguisticBias: LinguisticBias
     representationAnalysis: RepresentationAnalysis
-  }
+  } | null
   modelLevel: {
-    biasScore: number
+    biasScore: number | null
     fairnessMetrics: FairnessMetrics
-  }
+  } | null
   interactive: {
-    biasScore: number
+    biasScore: number | null
     counterfactualAnalysis: CounterfactualAnalysis
-  }
+  } | null
   evaluation: {
-    biasScore: number
+    biasScore: number | null
     huggingFaceMetrics: HuggingFaceMetrics
-  }
+  } | null
 }
 
 export interface BiasAnalysisResults {
@@ -85,7 +85,7 @@ export interface BiasAnalysisResults {
   timestamp: Date
   overallBiasScore: number
   alertLevel: 'low' | 'medium' | 'high' | 'critical'
-  confidence: number
+  confidence: number | null
   layerResults: LayerResults
   recommendations: string[]
   demographics: Demographics
@@ -133,18 +133,4 @@ export interface ExportData {
     version: string
     demoType: string
   }
-}
-
-export interface DashboardMetrics {
-  totalAnalyses: number
-  avgBiasScore: number
-  activeAlerts: number
-  systemHealth: number
-}
-
-export interface AlertConfiguration {
-  lowThreshold: number
-  mediumThreshold: number
-  highThreshold: number
-  criticalThreshold: number
 }

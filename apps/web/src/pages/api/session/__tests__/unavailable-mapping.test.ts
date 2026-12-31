@@ -18,10 +18,10 @@
  * raises it. Against the code before the fix the acquisition cases fail with
  * `expected 500 to be 503`.
  *
- * The last group pins the rest of the surface's contract: `42P01`/`42703` stay
- * `410`, a genuine non-availability infrastructure error stays `500`, a
- * rollback failure cannot mask the mapped `503`, and no body carries a pg code,
- * statement text or table name.
+ * The last group pins the rest of the surface's contract: `42P01`/`42703`
+ * answer an honest `500`, a genuine non-availability infrastructure error stays
+ * `500`, a rollback failure cannot mask the mapped `503`, and no body carries a
+ * pg code, statement text or table name.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -82,12 +82,12 @@ const { FakePool, hooks, mockGetSession, mockResolveInternalUserId } =
         FakePool.instances.push(this)
       }
 
-      on(event: string, listener: (arg: never) => void): this {
+      on(event: string, listener: (err: unknown) => void): this {
         if (event === 'connect') this.connectListener = listener
         return this
       }
 
-      connect(): Promise<FakePoolClient> {
+      connect(): Promise<FakeClient> {
         const behaviour = state.behaviours.shift() ?? { kind: 'resolve' }
         if (behaviour.kind === 'hang') return neverSettles()
         if (behaviour.kind === 'reuse') {
@@ -144,7 +144,6 @@ const AUTH0_SUB = 'auth0|legacy-unavailable-caller'
 const USER_ID = '6cf52d73-8188-487f-a1c6-4ebc014328c0'
 const SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 
-const LEGACY_SURFACE_CODE = 'LEGACY_SESSION_API_UNAVAILABLE'
 const LEGACY_RETRYABLE_CODE = 'LEGACY_SESSION_API_TEMPORARILY_UNAVAILABLE'
 const RETRYABLE_BODY = {
   error: 'Legacy session analytics are temporarily unavailable',
@@ -257,6 +256,7 @@ const ROUTES: RouteSpec[] = [
           skillScores: { 'Active Listening': 85 },
         }),
     },
+    transactional: true,
   },
   {
     label: '/api/session/comparison',
@@ -291,6 +291,7 @@ const ROUTES: RouteSpec[] = [
           },
         }),
     },
+    transactional: true,
   },
   {
     // The fifth handler on the same shared surface. It acquires through
@@ -435,7 +436,7 @@ describe.each(ROUTES)('$label client-acquisition availability', (route) => {
   )
 
   it.each(METHODS)(
-    '%s keeps the 410 mapping for absent legacy schema',
+    '%s maps absent legacy schema to an honest 500',
     async (method) => {
       for (const code of ['42P01', '42703']) {
         hooks.behaviours = [
@@ -447,10 +448,9 @@ describe.each(ROUTES)('$label client-acquisition availability', (route) => {
           route.requests[method](),
         )
 
-        expect(response.status).toBe(410)
+        expect(response.status).toBe(500)
         expect(await response.json()).toEqual({
-          error: 'Legacy session analytics are not available',
-          code: LEGACY_SURFACE_CODE,
+          error: 'Internal server error',
         })
       }
     },
@@ -547,12 +547,9 @@ describe('rollback path cannot mask the mapped response', () => {
           queryHandler: async (text) => {
             if (text === 'BEGIN') return { rows: [], rowCount: 0 }
             if (text === 'ROLLBACK') throw destroyedConnection()
-            if (text.includes('FOR UPDATE')) {
-              throw new DatabaseUnavailableError(
-                'Database connection could not be acquired within 40ms per attempt (2 attempts)',
-              )
-            }
-            return { rows: [], rowCount: 1 }
+            throw new DatabaseUnavailableError(
+              'Database connection could not be acquired within 40ms per attempt (2 attempts)',
+            )
           },
         },
       ]

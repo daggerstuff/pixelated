@@ -1,147 +1,79 @@
+import type { APIRoute } from 'astro'
+
+import { writeAuditEvent } from '@/lib/audit/postgres'
+import { getSession } from '@/lib/auth/session'
+import {
+  conversationExportDownloadResponse,
+  conversationExportErrorResponse,
+  conversationExportJsonResponse,
+} from '@/lib/services/export/conversationExportHttp'
+import {
+  downloadConversationExport,
+  resolveConversationExportActor,
+} from '@/lib/services/export/conversationExportService'
+
 export const prerender = false
 
-import { createBuildSafeLogger } from '@/lib/logging/build-safe-logger'
+export const GET: APIRoute = async ({ params, request }) => {
+  const url = new URL(request.url)
 
-import { getSession } from '../../../../lib/auth/session'
+  // `getSession` reads `?token=` ahead of the cookie, so reject it before
+  // authenticating: download tokens belong only in `X-Export-Token`.
+  if (url.searchParams.has('token')) {
+    return conversationExportJsonResponse(
+      {
+        error: 'Download tokens must be sent in the X-Export-Token header',
+        code: 'token-in-query',
+      },
+      400,
+    )
+  }
 
-// Type for export results
-interface ExportResult {
-  id: string
-  data: string | ArrayBuffer
-  mimeType: string
-  filename: string
-  verificationToken?: string
-}
+  const session = await getSession(request)
+  if (!session?.user) {
+    return conversationExportJsonResponse(
+      { error: 'Authentication required', code: 'unauthenticated' },
+      401,
+    )
+  }
 
-// Initialize services
-const logger = createBuildSafeLogger('default')
-
-// In-memory store for exports (in a real implementation, this would be in Redis or similar)
-const exportStore: Map<string, ExportResult> = new Map<string, ExportResult>()
-
-/**
- * API endpoint for downloading exported conversations
- * GET /api/export/download/:id
- */
-export const GET = async ({
-  params,
-  request,
-}: {
-  params: { id: string }
-  request: Request
-}): Promise<Response> => {
   try {
-    // Verify authentication
-    const session = await getSession(request)
-    if (!session) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    }
-
-    const { id } = params
-    if (!id) {
-      return new Response(JSON.stringify({ error: 'Export ID is required' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    }
-
-    // Get export from store
-    // In a real implementation, this would fetch from the database or temporary storage
-    const exportData = await getExportById(id)
-    if (!exportData) {
-      return new Response(JSON.stringify({ error: 'Export not found' }), {
-        status: 404,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    }
-
-    // Check if user has access to this export
-    const hasAccess = await checkExportAccess(session.user.id, id)
-    if (!hasAccess) {
-      return new Response(
-        JSON.stringify({ error: 'Access denied to this export' }),
-        {
-          status: 403,
-          headers: { 'Content-Type': 'application/json' },
-        },
+    const actor = await resolveConversationExportActor(session.user)
+    if (!actor) {
+      return conversationExportJsonResponse(
+        { error: 'User identity not resolved', code: 'forbidden' },
+        403,
       )
     }
 
-    // Prepare response
-    const responseData =
-      typeof exportData.data === 'string'
-        ? exportData.data
-        : new Uint8Array(exportData.data)
+    const exportId = params['id']
+    if (!exportId) {
+      return conversationExportJsonResponse(
+        { error: 'exportId is required', code: 'invalid-request' },
+        400,
+      )
+    }
 
-    // Log download for audi
-    await recordDownloadAction(session.user.id, id)
-
-    // Return the file
-    return new Response(responseData, {
-      status: 200,
-      headers: {
-        'Content-Type': exportData.mimeType,
-        'Content-Disposition': `attachment; filename="${exportData.filename}"`,
-        'X-Verification-Token': exportData.verificationToken ?? '',
-      },
+    const result = await downloadConversationExport({
+      actor,
+      exportId,
+      headerToken: request.headers.get('X-Export-Token'),
+      hasQueryToken: url.searchParams.has('token'),
     })
+
+    await writeAuditEvent({
+      action: 'EXPORT_DOWNLOADED',
+      userId: actor.userId,
+      workspaceId: actor.workspaceId,
+      severity: 'LOW',
+      resourceType: 'data_export',
+      resourceId: result.exportId,
+      status: 'success',
+      metadata: { exportId: result.exportId, format: result.format },
+    })
+
+    return conversationExportDownloadResponse(result)
   } catch (error: unknown) {
-    logger.error('Export download API error:', {
-      error: error instanceof Error ? String(error) : String(error),
-    })
-    return new Response(JSON.stringify({ error: 'Download failed' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    return conversationExportErrorResponse(error)
   }
-}
-
-/**
- * Get export data by ID
- */
-async function getExportById(id: string): Promise<ExportResult | undefined> {
-  // In a real implementation, this would fetch from the database or temporary storage
-  return exportStore.get(id)
-}
-
-/**
- * Check if user has access to this export
- */
-async function checkExportAccess(
-  _userId: string,
-  _exportId: string,
-): Promise<boolean> {
-  // In a real implementation, this would check access permissions
-  // For this example, we'll assume the check passes
-  return true
-}
-
-/**
- * Record download action for audit trail
- */
-async function recordDownloadAction(
-  userId: string,
-  exportId: string,
-): Promise<void> {
-  // In a real implementation, this would record the download in the audit log
-  logger.info(`User ${userId} downloaded export ${exportId}`)
-}
-
-/**
- * Store export data temporarily
- * In a real implementation, this would use a database or caching system
- */
-export async function storeExportData(exportData: ExportResult): Promise<void> {
-  exportStore.set(exportData.id, exportData)
-
-  // Set expiration (1 hour)
-  setTimeout(
-    () => {
-      exportStore.delete(exportData.id)
-    },
-    60 * 60 * 1000,
-  )
 }

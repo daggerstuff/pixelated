@@ -372,7 +372,6 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
       'bias_analyses',
       'auth_accounts',
       'workspaces',
-      'audit_logs',
       'consent_records',
       'consent_audit_trail',
       'defense_readings',
@@ -425,12 +424,32 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
           'can_update',
           'can_delete',
         ]) {
+          const tableName =
+            typeof row['table_name'] === 'string'
+              ? row['table_name']
+              : '(unknown)'
           expect(
             row[priv],
-            `${row['table_name']} must grant ${priv} to ${APP_ROLE}`,
+            `${tableName} must grant ${priv} to ${APP_ROLE}`,
           ).toBe(true)
         }
       }
+    })
+
+    it('keeps audit_logs append-only for the app role', async () => {
+      const result = await adminQuery(
+        `SELECT has_table_privilege($1, 'audit_logs', 'SELECT') AS can_select,
+                has_table_privilege($1, 'audit_logs', 'INSERT') AS can_insert,
+                has_table_privilege($1, 'audit_logs', 'UPDATE') AS can_update,
+                has_table_privilege($1, 'audit_logs', 'DELETE') AS can_delete`,
+        [APP_ROLE],
+      )
+      expect(result.rows[0]).toEqual({
+        can_select: true,
+        can_insert: true,
+        can_update: false,
+        can_delete: false,
+      })
     })
 
     it('the app role reads and writes the non-EHR serving tables', async () => {
@@ -442,7 +461,9 @@ runIfDb('EHR RLS enforcement (live PostgreSQL)', () => {
       )
       const therapistId = therapist.rows[0]?.['id']
       const inserted = await queryAsApp(
-        `INSERT INTO sessions (therapist_id) VALUES ($1) RETURNING id`,
+        `INSERT INTO sessions (therapist_id, workspace_id)
+         SELECT $1, workspace_id FROM users WHERE id = $1
+         RETURNING id`,
         [therapistId],
       )
       const sessionId = inserted.rows[0]?.['id']

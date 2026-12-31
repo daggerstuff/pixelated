@@ -1,0 +1,87 @@
+---
+/**
+ * One stored feedback row: rubric dimension scores, matched indicators, and
+ * the persisted trainee turn ids the rubric cited.
+ *
+ * System rubric feedback and faculty review feedback share this shape but stay
+ * distinct through the author label and `data-feedback-author`.
+ */
+import { formatUtcTimestamp, type StoredFeedback } from './_journey-data'
+
+interface Props {
+  item: StoredFeedback
+}
+
+const { item } = Astro.props
+const authorLabel =
+  item.authorRole === 'system'
+    ? 'System feedback'
+    : item.authorRole === 'faculty'
+      ? 'Faculty feedback'
+      : `${item.authorRole} feedback`
+const citedTurnIds = [...new Set(item.citedTurnIds)]
+---
+
+<article
+  id={`feedback-item-${item.id}`}
+  data-feedback-author={item.authorRole}
+  class="rounded-none border border-border bg-card p-3"
+>
+  <header class="flex flex-wrap items-baseline justify-between gap-2">
+    <span class="text-sm font-medium text-foreground">{authorLabel}</span>
+    <span class="font-mono text-[11px] text-muted-foreground">
+      rubric {item.rubricVersion}
+    </span>
+  </header>
+
+  {item.comments && (
+    <p class="mt-2 text-sm leading-relaxed text-foreground">{item.comments}</p>
+  )}
+
+  <div class="mt-3 space-y-2">
+    {item.dimensions.map((dimension) => (
+      <div
+        class="rounded-none border border-border bg-secondary p-2"
+        data-dimension-id={dimension.id}
+      >
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-xs font-medium text-foreground">
+            {dimension.label}
+          </span>
+          <span class="font-mono text-[11px] text-foreground">
+            {dimension.score} / {dimension.maxScore}
+          </span>
+        </div>
+        {dimension.matchedIndicators.length > 0 && (
+          <p class="mt-1 text-[11px] text-muted-foreground">
+            Matched: {dimension.matchedIndicators.join(', ')}
+          </p>
+        )}
+        {dimension.citedTurnIds.length > 0 && (
+          <p class="mt-1 break-all font-mono text-[10px] text-muted-foreground">
+            Cited turn: {dimension.citedTurnIds.join(', ')}
+          </p>
+        )}
+      </div>
+    ))}
+  </div>
+
+  <div class="mt-3">
+    <p class="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+      Cited turns
+    </p>
+    {citedTurnIds.length > 0 ? (
+      <ul class="mt-1 space-y-1 font-mono text-[11px] text-foreground">
+        {citedTurnIds.map((turnId) => (
+          <li data-cited-turn-id={turnId}>{turnId}</li>
+        ))}
+      </ul>
+    ) : (
+      <p class="text-xs text-muted-foreground">No trainee turn was cited.</p>
+    )}
+  </div>
+
+  <p class="mt-2 text-[11px] text-muted-foreground">
+    {formatUtcTimestamp(item.createdAt)}
+  </p>
+</article>

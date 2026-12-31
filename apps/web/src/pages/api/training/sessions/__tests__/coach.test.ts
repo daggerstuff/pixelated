@@ -8,9 +8,15 @@ const m = vi.hoisted(() => ({
   send: vi.fn(),
   auth: vi.fn(),
   tx: vi.fn(),
+  workspace: vi.fn(),
+  audit: vi.fn(),
 }))
 vi.mock('@/lib/db', () => ({ query: m.db, transaction: m.tx }))
 vi.mock('@/lib/auth/session', () => ({ getSession: m.auth }))
+vi.mock('@/lib/audit/postgres', () => ({
+  resolveAuditWorkspace: m.workspace,
+  writeAuditEvent: m.audit,
+}))
 vi.mock('@/lib/auth/internal-identity', () => ({
   resolveInternalUserId: async (user: { id?: string }) => user.id ?? 'internal',
 }))
@@ -44,6 +50,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', m.send)
   m.auth.mockResolvedValue({ user: {} })
   m.send.mockResolvedValue(Response.json({ turn: 't0', skill: 'reflect' }))
+  m.workspace.mockResolvedValue('00000000-0000-0000-0000-000000000001')
+  m.audit.mockResolvedValue(undefined)
 })
 it.each([
   ['DEV', false],
@@ -197,6 +205,42 @@ it('returns a stored retry without inference', async () => {
     .mockResolvedValueOnce(rows(saved))
   expect(await (await POST(ctx())).json()).toEqual(saved)
   expect(m.send).not.toHaveBeenCalled()
+  expect(m.audit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      action: 'TRAINING_COACH_READ',
+      workspaceId: '00000000-0000-0000-0000-000000000001',
+      metadata: { sessionId: id, release: 'a'.repeat(64) },
+    }),
+  )
+})
+it('writes TRAINING_COACH_READ on GET and TRAINING_COACH_GENERATED on POST', async () => {
+  const answer = { turn_id: id, skill: 'reflect' }
+  m.db.mockResolvedValueOnce(rows(answer))
+  expect(await (await GET(ctx('GET'))).json()).toEqual(answer)
+  expect(m.audit).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      action: 'TRAINING_COACH_READ',
+      metadata: { sessionId: id, release: 'a'.repeat(64) },
+    }),
+  )
+
+  m.db
+    .mockResolvedValueOnce(rows(snap))
+    .mockResolvedValueOnce(rows({ ticket: 'x' }))
+    .mockResolvedValueOnce(rows(answer))
+    .mockResolvedValueOnce(rows(answer))
+  expect(await (await POST(ctx())).json()).toEqual(answer)
+  expect(m.audit).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      action: 'TRAINING_COACH_GENERATED',
+      metadata: { sessionId: id, release: 'a'.repeat(64) },
+    }),
+  )
+  const serialized = JSON.stringify(
+    m.audit.mock.calls.map((call: unknown[]) => call[0]),
+  )
+  expect(serialized).not.toContain('Example')
+  expect(serialized).not.toMatch(/token|cookie|email|content|transcript/i)
 })
 it('withholds when final scope check fails', async () => {
   m.db
@@ -251,6 +295,8 @@ it.skipIf(process.env['COACH_SQL_TEST'] !== '1')(
       for (const file of [
         'db/migrations/017_training_session_messages.sql',
         'docs/production-ready/rehearsal.sql',
+        'db/migrations/028_coach_feedback_sentence.sql',
+        'db/migrations/032_training_message_authors.sql',
       ])
         await writer.query(readFileSync(file, 'utf8'))
       await writer.query('INSERT INTO users VALUES ($1),($2),($3)', [
@@ -333,13 +379,15 @@ it.skipIf(process.env['COACH_SQL_TEST'] !== '1')(
           await writer.query('UPDATE coach_assignment SET revoked=false')
         m.send.mockClear()
       }
+      const feedback = 'Reflect what the client said.'
       m.send.mockImplementation(async () =>
-        Response.json({ turn: 't0', skill: 'reflect' }),
+        Response.json({ turn: 't0', skill: 'reflect', feedback }),
       )
       for (let i = 0; i < 2; i++)
         expect(await (await POST(ctx())).json()).toEqual({
           turn_id: turn,
           skill: 'reflect',
+          feedback,
         })
       expect(m.send).toHaveBeenCalledTimes(1)
       vi.stubEnv('COACH_RELEASE', '')
@@ -371,6 +419,7 @@ it.skipIf(process.env['COACH_SQL_TEST'] !== '1')(
       expect(await (await GET(ctx('GET'))).json()).toEqual({
         turn_id: turn,
         skill: 'reflect',
+        feedback,
       })
       expect(m.send).toHaveBeenCalledTimes(1)
       login(faculty)

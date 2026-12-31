@@ -1,0 +1,58 @@
+psql:db/migrations/001_create_initial_tables.sql:83: NOTICE:  trigger "update_users_updated_at" for relation "users" does not exist, skipping
+psql:db/migrations/001_create_initial_tables.sql:87: NOTICE:  trigger "update_user_profiles_updated_at" for relation "user_profiles" does not exist, skipping
+psql:db/migrations/001_create_initial_tables.sql:91: NOTICE:  trigger "update_sessions_updated_at" for relation "sessions" does not exist, skipping
+psql:db/migrations/031_training_journey_sessions.sql:176: NOTICE:  trigger "normalize_sessions_synthetic" for relation "sessions" does not exist, skipping
+psql:db/migrations/031_training_journey_sessions.sql:306: NOTICE:  trigger "enforce_sessions_attempt_chain" for relation "sessions" does not exist, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  column "workspace_id" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  column "scenario_id" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  column "scenario_version" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  column "attempt_number" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  column "parent_session_id" of relation "sessions" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  relation "idx_sessions_workspace_id" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  relation "idx_sessions_therapist_id" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  relation "idx_sessions_scenario_id" already exists, skipping
+psql:docs/production-ready/rehearsal.sql:570: NOTICE:  relation "idx_sessions_parent_session_id" already exists, skipping
+psql:<stdin>:7: NOTICE:  truncate cascades to table "coach_result"
+psql:<stdin>:7: NOTICE:  truncate cascades to table "training_generation_provenance"
+psql:db/migrations/025_training_deletion_ledger.sql:10: NOTICE:  relation "training_deletion_ledger" already exists, skipping
+psql:db/migrations/025_training_deletion_ledger.sql:15: NOTICE:  relation "training_deletion_cursor" already exists, skipping
+psql:db/migrations/025_training_deletion_ledger.sql:25: NOTICE:  relation "training_backup_eligibility" already exists, skipping
+psql:db/migrations/025_training_deletion_ledger.sql:48: NOTICE:  relation "training_deletion_scope" already exists, skipping
+Pre-deletion restore resurrected two messages and two citing results.
+Rejected missing (exit 1, no receipt); both messages and results retained.
+Rejected incomplete (exit 1, no receipt); both messages and results retained.
+Rejected gap (exit 1, no receipt); both messages and results retained.
+Rejected wrong-tenant (exit 1, no receipt); both messages and results retained.
+Rejected wrong-scope (exit 1, no receipt); both messages and results retained.
+Rejected malformed (exit 1, no receipt); both messages and results retained.
+Rejected duplicate (exit 1, no receipt); both messages and results retained.
+Rejected committed-without-journal (exit 1, no receipt); both messages and results retained.
+Rejected partial-watermark (exit 1, no receipt); both messages and results retained.
+Rejected unavailable-evidence (exit 1, no receipt); both messages and results retained.
+Rejected stale-restored-ledger (exit 1, no receipt); both messages and results retained.
+Rejected null-tenant (exit 1, no receipt); both messages and results retained.
+Expired pre-pruning backup refused (exit 1, no receipt); restored rows unchanged.
+ERROR:  backup eligibility is missing or incompatible with retained history
+CONTEXT:  PL/pgSQL function public.training_required_floor() line 10 at RAISE
+Reactivated pre-pruning backup also refused (exit 1, no receipt).
+Traffic gate refused missing (exit 1, no receipt).
+Traffic gate refused non-regular (exit 1, no receipt).
+Traffic gate refused unreadable (exit 1, no receipt).
+Traffic gate refused stale-manifest (exit 1, no receipt).
+Traffic gate refused overlong-manifest (exit 1, no receipt).
+Traffic gate refused wrong-digest (exit 1, no receipt).
+Traffic gate refused older-marker (exit 1, no receipt).
+Traffic gate refused restored-db-issued (exit 1, no receipt).
+Traffic gate refused changed-source-policy (exit 1, no receipt).
+Traffic gate refused changed-source-acl (exit 1, no receipt).
+Traffic gate refused changed-source-trigger (exit 1, no receipt).
+Traffic gate refused changed-source-function (exit 1, no receipt).
+Traffic gate refused missing-scope (exit 1, no receipt).
+
+Traffic gate verified external evidence and ignored contradictory restored eligibility rows.
+Fresh eligible backup admitted; retained marker removed its remaining message and result.
+Complete journal removed both messages and both results; repeat replay changed nothing.
+psql:db/migrations/002_add_auth_tables.sql:49: NOTICE:  trigger "update_auth_sessions_updated_at" for relation "auth_sessions" does not exist, skipping
+psql:db/migrations/002_add_auth_tables.sql:53: NOTICE:  trigger "update_auth_accounts_updated_at" for relation "auth_accounts" does not exist, skipping
+Trainee account and training rows erased; unrelated rows preserved. Faculty reassignment removed old access without deleting trainee records.
+Disposable databases and dump removed.

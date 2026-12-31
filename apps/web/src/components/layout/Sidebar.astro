@@ -1,5 +1,7 @@
 ---
 import { Sidebar as SidebarReact } from './SidebarReact'
+
+const pathname = Astro.url.pathname
 ---
 
-<SidebarReact client:load />
+<SidebarReact client:load pathname={pathname} />

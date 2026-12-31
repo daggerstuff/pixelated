@@ -15,11 +15,7 @@ import {
   EmbeddingAgentError,
   SimilaritySearchRequestSchema,
 } from "@/lib/ai/embedding-agent";
-import type {
-  SimilaritySearchRequest,
-  SimilaritySearchResponse,
-  SimilarityMatch,
-} from "@/lib/ai/embedding-agent";
+import type { SimilaritySearchRequest } from "@/lib/ai/embedding-agent";
 import { getSession } from "@/lib/auth/session";
 import { createBuildSafeLogger } from "@/lib/logging/build-safe-logger";
 
@@ -149,56 +145,48 @@ export const POST: APIRoute = async ({ request }: APIContext) => {
     const agentUrl = import.meta.env["EMBEDDING_AGENT_URL"] ?? "http://localhost:8001";
     const client = createEmbeddingAgentClient(agentUrl);
 
-    try {
-      const response = await client.searchSimilar(searchRequest);
+    const response = await client.searchSimilar(searchRequest);
 
-      logger.info("Similarity search completed", {
-        userId: session.user.id,
-        queryLength: searchRequest.query.length,
-        matchCount: response.matches.length,
-        totalSearched: response.totalSearched,
-        processingTimeMs: response.processingTimeMs,
-      });
+    logger.info("Similarity search completed", {
+      userId: session.user.id,
+      queryLength: searchRequest.query.length,
+      matchCount: response.matches.length,
+      totalSearched: response.totalSearched,
+      processingTimeMs: response.processingTimeMs,
+    });
 
-      return new Response(JSON.stringify(response), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "X-Processing-Time-Ms": String(Date.now() - startTime),
-          "X-Match-Count": String(response.matches.length),
-        },
-      });
-    } catch (error: unknown) {
-      if (error instanceof EmbeddingAgentError && error.statusCode === 0) {
-        logger.warn("Embedding agent unavailable, returning mock results");
-        const mockResponse = generateMockSearchResults(searchRequest);
-
-        return new Response(JSON.stringify(mockResponse), {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json",
-            "X-Processing-Time-Ms": String(Date.now() - startTime),
-            "X-Mock-Results": "true",
-          },
-        });
-      }
-      throw error;
-    }
+    return new Response(JSON.stringify(response), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Processing-Time-Ms": String(Date.now() - startTime),
+        "X-Match-Count": String(response.matches.length),
+      },
+    });
   } catch (error: unknown) {
     logger.error("Search endpoint error:", error);
 
     if (error instanceof EmbeddingAgentError) {
-      return new Response(
-        JSON.stringify({
-          error: "Embedding service error",
-          message: error instanceof Error ? error.message : "Unknown error",
-          statusCode: error.statusCode,
-        }),
-        {
-          status: error.statusCode || 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
+      const unavailable =
+        error.statusCode === 0 ||
+        error.statusCode === 408 ||
+        error.statusCode >= 500;
+      const status = unavailable ? 503 : error.statusCode || 500;
+      const body: Record<string, unknown> = {
+        error: unavailable
+          ? "Embedding service unavailable"
+          : "Embedding service error",
+        code: unavailable
+          ? "EMBEDDING_AGENT_UNAVAILABLE"
+          : "EMBEDDING_AGENT_ERROR",
+        message: error instanceof Error ? error.message : "Unknown error",
+        statusCode: error.statusCode,
+      };
+      if (unavailable) body["available"] = false;
+      return new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     return new Response(
@@ -218,74 +206,3 @@ export const POST: APIRoute = async ({ request }: APIContext) => {
     );
   }
 };
-
-/**
- * Generate mock search results for testing.
- */
-function generateMockSearchResults(request: SimilaritySearchRequest): SimilaritySearchResponse {
-  const topK = request.topK ?? 10;
-  const mockMatches: SimilarityMatch[] = [];
-
-  // Generate some relevant mock results
-  const mockKnowledge = [
-    {
-      id: "mock_dsm5_depression",
-      content:
-        "Major Depressive Disorder: Characterized by persistent sadness, loss of interest, and impaired functioning.",
-      type: "dsm5" as const,
-      source: "DSM-5 Criteria",
-    },
-    {
-      id: "mock_cbt_technique",
-      content:
-        "Cognitive Behavioral Therapy: Focuses on identifying and changing negative thought patterns.",
-      type: "therapeutic_technique" as const,
-      source: "CBT Manual",
-    },
-    {
-      id: "mock_pdm2_attachment",
-      content: "Attachment Theory: Describes the dynamics of interpersonal relationships.",
-      type: "pdm2" as const,
-      source: "PDM-2 Reference",
-    },
-    {
-      id: "mock_clinical_anxiety",
-      content: "Generalized Anxiety Disorder: Excessive worry about various aspects of life.",
-      type: "clinical" as const,
-      source: "Clinical Guidelines",
-    },
-    {
-      id: "mock_conversation_empathy",
-      content: 'Empathic response example: "I hear that you\'re feeling overwhelmed right now."',
-      type: "therapeutic_conversation" as const,
-      source: "Therapeutic Dialogue Examples",
-    },
-  ];
-
-  // Generate matches with descending similarity scores
-  for (let i = 0; i < Math.min(topK, mockKnowledge.length); i++) {
-    const item = mockKnowledge[i];
-    const similarity = 0.95 - i * 0.1; // Decreasing similarity
-
-    if (similarity >= (request.minSimilarity ?? 0)) {
-      if (!request.knowledgeTypes || request.knowledgeTypes.includes(item.type)) {
-        mockMatches.push({
-          itemId: item.id,
-          content: item.content,
-          similarityScore: similarity,
-          knowledgeType: item.type,
-          source: item.source,
-          metadata: request.includeMetadata !== false ? { mock: true } : undefined,
-        });
-      }
-    }
-  }
-
-  return {
-    matches: mockMatches,
-    queryEmbeddingId: `mock_query_${Date.now()}`,
-    totalSearched: mockKnowledge.length,
-    processingTimeMs: 15,
-    modelUsed: "mock-embedding-v1",
-  };
-}

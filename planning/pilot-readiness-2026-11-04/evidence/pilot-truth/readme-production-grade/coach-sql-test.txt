@@ -1,0 +1,24 @@
+$ vitest run -c config/vitest.config.ts --coverage.enabled=false --reporter=dot apps/web/src/pages/api/training/sessions/__tests__/coach.test.ts
+🟢 Using Node adapter for standard deployment
+17:40:17 [@astrojs/node] Enabling sessions with filesystem storage
+The `css.devSourcemap` option is deprecated. Please use `dev.sourcemap.css` instead.
+🟢 Using Node adapter for standard deployment
+17:40:18 [@astrojs/node] Enabling sessions with filesystem storage
+🟢 Using Node adapter for standard deployment
+17:40:18 [@astrojs/node] Enabling sessions with filesystem storage
+The `css.devSourcemap` option is deprecated. Please use `dev.sourcemap.css` instead.
+The `css.devSourcemap` option is deprecated. Please use `dev.sourcemap.css` instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v5.1.2 /home/vivi/pixelated/.worktrees/pix-5255-memory-research-merge
+
+·····················stderr | apps/web/src/pages/api/training/sessions/__tests__/coach.test.ts > runs route SQL across a held inference and independent commits
+[coach] upstream failed error
+
+·
+
+ Test Files  1 passed (1)
+      Tests  22 passed (22)
+   Start at  17:40:20
+   Duration  4.92s (tests 93%, setup 5%, transform 1%, import 1%)
+

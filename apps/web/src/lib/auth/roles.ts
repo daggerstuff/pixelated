@@ -1,11 +1,13 @@
 /**
  * Role-Based Access Control (RBAC) System - Phase 7 Multi-Role Authentication
- * Defines the 6-role permission matrix for the Pixelated mental health platform
+ * Defines the 8-role permission matrix for the Pixelated mental health platform
  */
 
 export type UserRole =
   | 'admin'
+  | 'faculty'
   | 'therapist'
+  | 'trainee'
   | 'patient'
   | 'researcher'
   | 'support'
@@ -30,7 +32,7 @@ export interface Permission {
   auditRequired: boolean
 }
 
-export type PermissionCategory =
+type PermissionCategory =
   | 'user_management'
   | 'patient_data'
   | 'therapy_sessions'
@@ -42,7 +44,7 @@ export type PermissionCategory =
   | 'training'
 
 /**
- * 6-Role Permission Matrix for Mental Health Platform
+ * 8-Role Permission Matrix for Mental Health Platform
  */
 export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
   admin: {
@@ -55,6 +57,27 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     isAssignable: false, // Only through secure admin creation process
     requiresApproval: false,
   },
+
+  faculty: {
+    name: 'faculty',
+    displayName: 'Faculty Reviewer',
+    description:
+      'Faculty reviewers who review trainee sessions and leave coaching feedback',
+    hierarchyLevel: 90,
+    permissions: [
+      // Training review permissions — PIX-3938
+      'review:training_sessions',
+      'write:training_feedback',
+    ],
+    restrictions: [
+      'cannot_access_admin_functions',
+      'cannot_modify_training_content',
+      'limited_to_assigned_workspace',
+    ],
+    isAssignable: true,
+    requiresApproval: true,
+  },
+
   therapist: {
     name: 'therapist',
     displayName: 'Mental Health Professional',
@@ -146,6 +169,26 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     ],
     isAssignable: true,
     requiresApproval: true,
+  },
+
+  trainee: {
+    name: 'trainee',
+    displayName: 'Trainee',
+    description:
+      'Trainees completing supervised training sessions in the training journey',
+    hierarchyLevel: 45,
+    permissions: [
+      // Training journey permissions — PIX-3938
+      'read:own_training_sessions',
+    ],
+    restrictions: [
+      'cannot_access_other_trainee_sessions',
+      'cannot_access_admin_functions',
+      'cannot_review_training_sessions',
+      'limited_to_assigned_sessions',
+    ],
+    isAssignable: true,
+    requiresApproval: false,
   },
 
   support: {
@@ -374,17 +417,25 @@ export const PERMISSION_DEFINITIONS: Record<string, Permission> = {
     requiresMFA: true,
     auditRequired: true,
   },
+  'review:training_sessions': {
+    name: 'review:training_sessions',
+    description: 'Review trainee training sessions as faculty',
+    category: 'training',
+    auditRequired: true,
+  },
 }
 
 /**
  * Role hierarchy for permission inheritance
  */
-export const ROLE_HIERARCHY: UserRole[] = [
+const ROLE_HIERARCHY: UserRole[] = [
   'guest',
   'patient',
   'support',
+  'trainee',
   'researcher',
   'therapist',
+  'faculty',
   'admin',
 ]
 
@@ -417,46 +468,11 @@ export function hasRequiredRole(
 }
 
 /**
- * Get all permissions for a role
- */
-export function getRolePermissions(role: UserRole): string[] {
-  const roleDef = ROLE_DEFINITIONS[role]
-  if (!roleDef) return []
-
-  if (roleDef.permissions.includes('*')) {
-    // Return all available permissions for admin
-    return Object.keys(PERMISSION_DEFINITIONS)
-  }
-
-  return [...roleDef.permissions]
-}
-
-/**
  * Check if permission requires MFA
  */
-export function requiresMFA(permission: string): boolean {
+function requiresMFA(permission: string): boolean {
   const permDef = PERMISSION_DEFINITIONS[permission]
   return permDef?.requiresMFA ?? false
-}
-
-/**
- * Check if permission requires audit logging
- */
-export function requiresAudit(permission: string): boolean {
-  const permDef = PERMISSION_DEFINITIONS[permission]
-  return permDef?.auditRequired ?? false
-}
-
-/**
- * Get role by hierarchy level
- */
-export function getRoleByHierarchy(level: number): UserRole | null {
-  for (const [role, def] of Object.entries(ROLE_DEFINITIONS)) {
-    if (def.hierarchyLevel === level) {
-      return role as UserRole
-    }
-  }
-  return null
 }
 
 /**
@@ -478,16 +494,6 @@ export function canAssignRole(
   if (!targetDef.isAssignable) return false
 
   return true
-}
-
-/**
- * Get assignable roles for a given role
- */
-export function getAssignableRoles(role: UserRole): UserRole[] {
-  const roleDef = ROLE_DEFINITIONS[role]
-  if (!roleDef) return []
-
-  return ROLE_HIERARCHY.filter((targetRole) => canAssignRole(role, targetRole))
 }
 
 /**

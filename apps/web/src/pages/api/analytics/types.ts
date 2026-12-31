@@ -1,5 +1,3 @@
-import type { APIError } from '@/lib/api-client'
-
 // Base analytics event interface
 export interface BaseAnalyticsEvent {
   event: string
@@ -23,6 +21,8 @@ export interface DemoAnalyticsEvent extends BaseAnalyticsEvent {
 export interface EnrichedAnalyticsEvent extends DemoAnalyticsEvent {
   server_timestamp: number
   ip_address: string
+  simulated: true
+  session_local: true
 }
 
 // Analytics summary interfaces
@@ -47,12 +47,16 @@ export interface AnalyticsSummary {
 export interface DemoAnalyticsSuccessResponse {
   success: true
   event_id: string
+  simulated: true
+  session_local: true
 }
 
 export interface DemoAnalyticsGetResponse {
   total_events: number
   events: EnrichedAnalyticsEvent[]
   summary: AnalyticsSummary
+  simulated: true
+  session_local: true
 }
 
 // Engagement metrics interfaces
@@ -93,7 +97,7 @@ export interface EngagementMetrics {
 }
 
 // Error handling interfaces
-export interface AnalyticsValidationError extends APIError {
+export interface AnalyticsValidationError {
   code: 'VALIDATION_ERROR'
   errorMessage: string
   details: {
@@ -102,7 +106,7 @@ export interface AnalyticsValidationError extends APIError {
   }[]
 }
 
-export interface AnalyticsProcessingError extends APIError {
+export interface AnalyticsProcessingError {
   code: 'PROCESSING_ERROR'
   errorMessage: string
   details: {

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 import type { UserRole } from '../../types/auth'
 
-export interface NavigationItem {
+interface NavigationItem {
   label: string
   href: string
   icon?: React.ReactNode
@@ -67,6 +67,8 @@ export function Navigation({
 
       const isUserRole = (value: unknown): value is UserRole =>
         value === 'admin' ||
+        value === 'faculty' ||
+        value === 'trainee' ||
         value === 'therapist' ||
         value === 'client' ||
         value === 'guest'
@@ -109,5 +111,3 @@ export function Navigation({
     </nav>
   )
 }
-
-export default Navigation

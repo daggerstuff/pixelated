@@ -1,21 +1,18 @@
 ---
-// Create a training session.
+// Create a training session from an approved synthetic scenario.
 //
-// This is the surface and the code path that would create a training session
-// for a trainee. It stops at the two decisions the grant leaves to the owner:
-// the approved scenario catalog, and the mapping from an approved scenario onto
-// the session record the read path requires. Both are rendered as named
-// blockers, and no row is written while either stands.
-//
-// The control is disabled because there is nothing to select and the creation
-// path would refuse the request. The POST branch exists anyway, so a direct
-// request reaches the same code path and gets the same refusal instead of a
-// 404 or a silent no-op.
+// The page renders the approved catalog's scenarios and posts to the real
+// session-creation path. A valid form submission answers 303 to the new session
+// page; refusals are rendered only when a blocker still stands or the creation
+// path returns an error.
 
 import Layout from '@/layouts/Layout.astro'
 import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
 import { resolvePageSession } from '@/lib/auth/session'
+import { canUseTraineeJourney } from '@/lib/auth/training-roles'
+import { createTrainingSessionResponse } from '@/lib/services/training/session-create'
 
+import type { ScaffoldBlocker } from '../_scaffold-blockers'
 import { loadApprovedScenarioCatalog } from '../_scenario-catalog'
 import {
   planTrainingSessionCreation,
@@ -30,8 +27,10 @@ const { session, providerUnavailable, developer } = await resolvePageSession(
   Astro.locals,
 )
 
-const signedIn = Boolean(session ?? developer)
-if (!signedIn) {
+const userRole = session
+  ? (session.user.role ?? 'guest')
+  : (developer?.role ?? null)
+if (!userRole) {
   if (providerUnavailable) {
     return providerUnavailableResponse(Astro.url.pathname)
   }
@@ -40,26 +39,87 @@ if (!signedIn) {
   )
 }
 
+const isTrainee = canUseTraineeJourney(userRole)
 const catalog = loadApprovedScenarioCatalog()
 const attempted = Astro.request.method === 'POST'
-const submittedScenarioId = attempted
-  ? await readSubmittedScenarioId(Astro.request)
-  : null
-const plan = planTrainingSessionCreation(catalog, submittedScenarioId)
-const canCreate = plan.blockers.length === 0
+
+interface CreationFailure {
+  readonly status: number
+  readonly detail: string
+  readonly blockers: readonly ScaffoldBlocker[]
+}
+
+let submittedScenarioId = Astro.url.searchParams.get('scenario')
+let creationFailure: CreationFailure | null = null
 
 if (attempted) {
-  // The request reached the creation path and was refused before any write.
-  // 409: it cannot be satisfied in the catalog's current state, and retrying
-  // changes nothing until the owner approves.
-  Astro.response.status = 409
+  // Clone before reading the form so the creation path still receives the
+  // unread body, including its content type.
+  const apiRequest = Astro.request.clone()
+  submittedScenarioId =
+    (await readSubmittedScenarioId(Astro.request)) ?? submittedScenarioId
+
+  const submittedPlan = planTrainingSessionCreation(
+    catalog,
+    submittedScenarioId,
+  )
   Astro.response.headers.set('Cache-Control', 'no-store')
+
+  if (!isTrainee) {
+    Astro.response.status = 403
+    creationFailure = {
+      status: 403,
+      detail:
+        'Trainee journey access is required to create a training session.',
+      blockers: [],
+    }
+  } else if (submittedPlan.blockers.length > 0) {
+    Astro.response.status = 409
+    creationFailure = {
+      status: 409,
+      detail: 'The request was refused before any write.',
+      blockers: submittedPlan.blockers,
+    }
+  } else {
+    const response = await createTrainingSessionResponse(apiRequest)
+    if (response.status === 303) {
+      const location = response.headers.get('location') ?? '/training'
+      return Astro.redirect(location, 303)
+    }
+
+    const payload: unknown = await response.json().catch(() => null)
+    const errorMessage =
+      typeof payload === 'object' &&
+      payload !== null &&
+      'error' in payload &&
+      typeof (payload as { error?: unknown }).error === 'string'
+        ? (payload as { error: string }).error
+        : 'The session could not be created right now.'
+    const nextStatus =
+      response.status === 400 ||
+      response.status === 403 ||
+      response.status === 404
+        ? response.status
+        : 503
+    Astro.response.status = nextStatus
+    creationFailure = {
+      status: nextStatus,
+      detail: errorMessage,
+      blockers: [],
+    }
+  }
 }
+
+const selectedScenarioId =
+  submittedScenarioId ??
+  (catalog.status === 'approved' ? (catalog.scenarios[0]?.id ?? '') : '')
+const plan = planTrainingSessionCreation(catalog, selectedScenarioId)
+const canCreate = catalog.status === 'approved' && isTrainee
 ---
 
 <Layout
   title="Create a training session | Pixelated Empathy"
-  description="Session creation for trainee practice."
+  description="Create a trainee session from an approved training scenario."
 >
   <div class="min-h-screen bg-background text-foreground">
     <div class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
@@ -70,14 +130,14 @@ if (attempted) {
         Create a training session
       </h1>
       <p class="mt-4 text-base leading-relaxed text-muted-foreground">
-        A training session is created from an approved scenario. This surface
-        and the code path behind it exist; the decisions they depend on are the
-        owner's and have not been made.
+        A training session is created from an approved training scenario. The
+        catalog supplies the client profile and opening client turn, and the
+        session is stored with its opening message.
       </p>
 
-      {attempted && (
+      {creationFailure && (
         <section
-          class="mt-8 border border-border bg-card p-6"
+          class="mt-8 rounded-none border border-border bg-card p-6"
           aria-labelledby="creation-refusal-heading"
         >
           <h2
@@ -90,10 +150,28 @@ if (attempted) {
             class="mt-3 text-sm leading-relaxed text-muted-foreground"
             role="status"
           >
-            The request reached the session-creation path and was refused before
-            any write. {plan.blockers.length} decision
-            {plan.blockers.length === 1 ? '' : 's'} still block it.
+            {creationFailure.detail}
           </p>
+          {creationFailure.blockers.length > 0 && (
+            <ul class="mt-4 space-y-3">
+              {creationFailure.blockers.map((blocker) => (
+                <li class="rounded-none border border-border bg-secondary p-4">
+                  <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                    {blocker.owner}
+                  </p>
+                  <h3 class="mt-1 text-sm font-semibold text-foreground">
+                    {blocker.headline}
+                  </h3>
+                  <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {blocker.detail}
+                  </p>
+                  <p class="mt-2 font-mono text-[11px] text-muted-foreground">
+                    Blocker {blocker.id}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 
@@ -105,30 +183,40 @@ if (attempted) {
           Blocking decisions
         </h2>
 
-        <ul class="mt-4 space-y-4">
-          {plan.blockers.map((blocker) => (
-            <li class="border border-border bg-card p-6">
-              <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                {blocker.owner}
-              </p>
-              <h3 class="mt-2 text-base font-semibold text-foreground">
-                {blocker.headline}
-              </h3>
-              <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {blocker.detail}
-              </p>
-              <p class="mt-3 text-xs text-muted-foreground">
-                Blocker <span class="font-mono">{blocker.id}</span>
-              </p>
-            </li>
-          ))}
-        </ul>
+        {plan.blockers.length > 0 ? (
+          <ul class="mt-4 space-y-4">
+            {plan.blockers.map((blocker) => (
+              <li class="rounded-none border border-border bg-card p-6">
+                <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                  {blocker.owner}
+                </p>
+                <h3 class="mt-2 text-base font-semibold text-foreground">
+                  {blocker.headline}
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {blocker.detail}
+                </p>
+                <p class="mt-3 text-xs text-muted-foreground">
+                  Blocker <span class="font-mono">{blocker.id}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p
+            class="mt-4 rounded-none border border-border bg-card p-6 text-sm leading-relaxed text-muted-foreground"
+            role="status"
+          >
+            No blocking decisions. The selected scenario is ready for session
+            creation.
+          </p>
+        )}
       </section>
 
       <form
         method="post"
         action="/training/sessions/new"
-        class="mt-8 border border-border bg-card p-6"
+        class="mt-8 rounded-none border border-border bg-card p-6"
       >
         <label for="scenario" class="block text-sm font-medium text-foreground">
           Approved scenario
@@ -143,14 +231,19 @@ if (attempted) {
             <option value="">No approved scenarios</option>
           ) : (
             catalog.scenarios.map((scenario) => (
-              <option value={scenario.id}>{scenario.label}</option>
+              <option
+                value={scenario.id}
+                selected={scenario.id === selectedScenarioId}
+              >
+                {scenario.title} ({scenario.difficulty})
+              </option>
             ))
           )}
         </select>
 
         <button
           type="submit"
-          class="mt-4 inline-flex min-h-[44px] items-center justify-center border border-border bg-secondary px-6 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-[0.55]"
+          class="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-[0.55]"
           disabled={!canCreate}
         >
           Create training session
@@ -159,20 +252,28 @@ if (attempted) {
         <p class="mt-3 text-sm text-muted-foreground" role="status">
           {canCreate
             ? 'Ready to create a session from the selected scenario.'
-            : 'Session creation is disabled while the blockers above stand.'}
+            : isTrainee
+              ? 'Session creation is disabled while the blockers above stand.'
+              : 'Session creation is not available for this account. Sign in with a trainee account to create a session.'}
         </p>
+
+        {plan.scenario && (
+          <p class="mt-2 text-xs leading-relaxed text-muted-foreground">
+            {plan.scenario.disclaimer}
+          </p>
+        )}
       </form>
 
       <nav class="mt-10 flex flex-wrap gap-4 border-t border-border pt-6">
         <a
           href="/training/scenarios"
-          class="inline-flex min-h-[44px] items-center justify-center border border-border bg-secondary px-6 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          class="inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-secondary px-6 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           Open the scenario catalog
         </a>
         <a
           href="/training"
-          class="inline-flex min-h-[44px] items-center justify-center border border-border bg-secondary px-6 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          class="inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-secondary px-6 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           Back to training
         </a>

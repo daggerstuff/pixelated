@@ -1,6 +1,8 @@
 /* @vitest-environment node */
+import type { APIContext } from 'astro'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { AstroCookies } from '../../../../../../node_modules/astro/dist/core/cookies/cookies.js'
 import { initializeDatabase } from '../../../lib/db'
 import { GET, POST } from '../../../pages/api/session/progress'
 
@@ -15,11 +17,9 @@ vi.mock('../../../lib/auth/internal-identity', () => ({
 import { getSession } from '../../../lib/auth/session'
 
 /**
- * `sessions.id` is a uuid column and the route now validates the shape before
- * any statement runs, so a fixture whose id must pass the guard has to be a
- * real UUID. The previous sentinel strings (`test-session-123`,
- * `non-existent-session`) are kept as the malformed-identifier group at the
- * bottom of this file, where they assert the new `410` expectation.
+ * `sessions.id` is a uuid column and the route validates the shape before any
+ * statement runs, so fixtures that must pass the guard use real UUIDs. The
+ * malformed-identifier group at the bottom asserts the `400` response.
  */
 const SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 const MISSING_SESSION_ID = 'f1c0d0d4-6f0a-4e2c-9c56-2d5b1a0e7c11'
@@ -200,15 +200,54 @@ const createPostRequest = (
   },
 })
 
-const createGetRequest = (
-  url: string,
-): {
-  request: { url: string }
-} => ({
-  request: {
-    url,
+const createRequestContext = (request: Request): APIContext => ({
+  site: undefined,
+  generator: 'test',
+  clientAddress: '127.0.0.1',
+  cookies: new AstroCookies(request, { warn: () => undefined }),
+  session: undefined,
+  cache: {
+    enabled: false,
+    set: () => undefined,
+    tags: [],
+    options: {},
+    invalidate: async () => undefined,
   },
+  request,
+  url: new URL(request.url),
+  originPathname: new URL(request.url).pathname,
+  getActionResult: () => {
+    throw new Error('not implemented in tests')
+  },
+  callAction: async () => {
+    throw new Error('not implemented in tests')
+  },
+  params: {},
+  props: {},
+  redirect: (path: string, status = 302) =>
+    new Response(null, { status, headers: { Location: path } }),
+  rewrite: async () => new Response(null),
+  locals: {
+    requestId: 'test-request',
+    timestamp: new Date().toISOString(),
+    user: null,
+    session: null,
+  },
+  preferredLocale: undefined,
+  preferredLocaleList: undefined,
+  currentLocale: undefined,
+  isPrerendered: false,
+  csp: undefined,
+  logger: {
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+  },
+  routePattern: '/api/session/progress',
 })
+
+const createGetRequest = (url: string): APIContext =>
+  createRequestContext(new Request(url))
 
 describe('Session Progress API', () => {
   beforeEach(() => {
@@ -440,25 +479,19 @@ describe('Session Progress API', () => {
   })
 
   describe('malformed identifier', () => {
-    /**
-     * `sessions.id` is a uuid column, so the old sentinel fixture reached the
-     * ownership statement and PostgreSQL raised `22P02`, which the catch-all
-     * answered as `500`. These routes are excluded from the pilot surface
-     * regardless of body shape, so the malformed identifier takes the existing
-     * `410` path instead.
-     */
-    const expectExcluded = async (response: Response) => {
-      expect(response.status).toBe(410)
+    const expectInvalidRequest = async (response: Response) => {
+      expect(response.status).toBe(400)
       expect(response.headers.get('Retry-After')).toBeNull()
-      expect(await response.json()).toMatchObject({
-        code: 'LEGACY_SESSION_API_UNAVAILABLE',
+      expect(await response.json()).toEqual({
+        error: 'Invalid sessionId: expected a UUID',
+        code: 'LEGACY_SESSION_INVALID_REQUEST',
       })
       // The shape is checked before the client is acquired, which is what
       // proves the value never reaches a statement.
       expect(mockConnect).not.toHaveBeenCalled()
     }
 
-    it('answers 410 for a non-UUID sessionId on POST', async () => {
+    it('answers 400 for a non-UUID sessionId on POST', async () => {
       const response = await POST(
         createPostRequest({
           sessionId: MALFORMED_SESSION_ID,
@@ -466,27 +499,26 @@ describe('Session Progress API', () => {
         }) as never,
       )
 
-      await expectExcluded(response)
+      await expectInvalidRequest(response)
     })
 
-    it('answers 410 for a non-UUID sessionId on GET', async () => {
+    it('answers 400 for a non-UUID sessionId on GET', async () => {
       const response = await GET(
         createGetRequest(
           `http://localhost:3000/api/session/progress?sessionId=${MALFORMED_SESSION_ID}`,
         ) as never,
       )
 
-      await expectExcluded(response)
+      await expectInvalidRequest(response)
     })
 
-    it('answers 410 for a malformed id even when no metrics are supplied', async () => {
-      // The route is excluded regardless of body shape, so the identifier is
-      // classified before the progress/feedback check.
+    it('answers 400 for a malformed id even when no metrics are supplied', async () => {
+      // The identifier is classified before the progress/feedback check.
       const response = await POST(
         createPostRequest({ sessionId: MALFORMED_SESSION_ID }) as never,
       )
 
-      await expectExcluded(response)
+      await expectInvalidRequest(response)
     })
   })
 })

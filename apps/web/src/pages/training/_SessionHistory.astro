@@ -1,0 +1,131 @@
+---
+/**
+ * The trainee's real training-session history, grouped by attempt chain.
+ *
+ * An empty history is stated honestly; an unavailable history offers a retry
+ * instead of pretending the trainee has no sessions.
+ */
+import { formatUtcTimestamp } from './_journey-data'
+import type { TrainingSessionHistory } from './_journey-data'
+
+interface Props {
+  history: TrainingSessionHistory | null
+  unavailable?: boolean
+}
+
+const { history, unavailable = false } = Astro.props
+const retryHref = Astro.url.pathname
+---
+
+<section class="rounded-none border border-border bg-card p-6">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h2 class="text-lg font-semibold text-foreground">Session history</h2>
+      <p class="mt-1 text-sm text-muted-foreground">
+        Your stored practice training sessions, grouped by scenario and attempt.
+      </p>
+    </div>
+    <a
+      href="/training/sessions/new"
+      class="inline-flex min-h-[44px] items-center border border-border bg-secondary px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      New session
+    </a>
+  </div>
+
+  {unavailable || !history ? (
+    <div
+      id="session-history-unavailable"
+      class="mt-4 rounded-none border border-border bg-secondary p-4"
+      role="status"
+    >
+      <p class="text-sm font-medium text-foreground">
+        Session history is temporarily unavailable
+      </p>
+      <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+        Your sessions were not changed. This list could not be read right now.
+      </p>
+      <a
+        href={retryHref}
+        class="mt-3 inline-flex min-h-[44px] items-center border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        Retry loading session history
+      </a>
+    </div>
+  ) : history.attemptGroups.length === 0 && history.sessions.length === 0 ? (
+    <div
+      id="session-history-empty"
+      class="mt-4 rounded-none border border-border bg-secondary p-4"
+      role="status"
+    >
+      <p class="text-sm font-medium text-foreground">
+        No training sessions yet
+      </p>
+      <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+        Create a session from an approved training scenario to start practicing.
+      </p>
+      <a
+        href="/training/sessions/new"
+        class="mt-3 inline-flex min-h-[44px] items-center border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        Start a training session
+      </a>
+    </div>
+  ) : (
+    <div id="session-history" class="mt-4 grid gap-4">
+      {history.attemptGroups.map((group) => (
+        <div class="rounded-none border border-border bg-secondary p-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 class="text-sm font-semibold text-foreground">
+              {group.scenarioTitle ?? group.scenarioId ?? 'Training session'}
+            </h3>
+            <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+              {group.attemptCount} attempt{group.attemptCount === 1 ? '' : 's'}{' '}
+              · latest attempt {group.latestAttemptNumber}
+            </span>
+          </div>
+          <ul class="mt-3 grid gap-2">
+            {group.attempts.map((attempt) => (
+              <li>
+                <a
+                  id={`session-row-${attempt.sessionId}`}
+                  href={`/training/session/${attempt.sessionId}`}
+                  class="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-none border border-border bg-card px-4 py-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <span class="text-sm font-medium text-foreground">
+                    Attempt {attempt.attemptNumber}
+                  </span>
+                  <span class="text-xs text-muted-foreground">
+                    {attempt.state}
+                    {attempt.createdAt
+                      ? ` · ${formatUtcTimestamp(attempt.createdAt)}`
+                      : ''}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      {history.attemptGroups.length === 0 &&
+        history.sessions.map((session) => (
+          <a
+            id={`session-row-${session.sessionId}`}
+            href={`/training/session/${session.sessionId}`}
+            class="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-none border border-border bg-secondary px-4 py-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <span class="text-sm font-medium text-foreground">
+              {session.scenarioTitle ??
+                session.scenarioId ??
+                'Training session'}{' '}
+              · Attempt {session.attemptNumber}
+            </span>
+            <span class="text-xs text-muted-foreground">
+              {session.state} · {formatUtcTimestamp(session.createdAt)}
+            </span>
+          </a>
+        ))}
+    </div>
+  )}
+</section>

@@ -145,7 +145,6 @@ const routeAuthConfig: RouteConfig[] = [
   { pattern: /^\/api\/journal-research(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/agent-notes(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/chat(.*)/, strategy: 'jwtOnly' },
-  { pattern: /^\/api\/patient-rights(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/treatment-plans(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/crisis(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/mental-health(.*)/, strategy: 'jwtOnly' },
@@ -156,9 +155,18 @@ const routeAuthConfig: RouteConfig[] = [
   { pattern: /^\/api\/interventions(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/users\/(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/api\/consent(.*)/, strategy: 'jwtOnly' },
-  { pattern: /^\/api\/audit(.*)/, strategy: 'jwtOnly' },
   { pattern: /^\/journal-research(.*)/, strategy: 'jwtOnly' },
 ]
+
+// Routes that resolve their own session in the handler. The legacy jwtOnly or
+// API-key prefixes must not intercept them before the handler can return its
+// 401/403.
+const HANDLER_AUTH_API_PATHS = new Set([
+  '/api/bias-detection/export',
+  '/api/bias-detection/metrics',
+  '/api/emotions/dimensional',
+  '/api/v1/production-readiness',
+])
 
 function getRouteConfig(request: Request): RouteConfig | null {
   try {
@@ -167,6 +175,10 @@ function getRouteConfig(request: Request): RouteConfig | null {
 
     // Allow public API routes (auth endpoints, health checks, etc.)
     if (pathname.startsWith('/api/auth/')) {
+      return null
+    }
+
+    if (HANDLER_AUTH_API_PATHS.has(pathname)) {
       return null
     }
 
@@ -218,16 +230,31 @@ function isSessionRequiredPage(pathname: string): boolean {
  * not turn it into a 503 for a browser that happens to carry a cookie.
  */
 const SESSION_BEARING_API_PREFIXES = [
+  '/api/admin/',
   '/api/ai/',
+  '/api/analytics/dashboard',
+  '/api/audit/',
+  '/api/components/analytics/charts',
   '/api/crisis/',
+  '/api/dashboard',
   '/api/export/',
   '/api/patient-rights/',
+  '/api/pixel/',
   '/api/training/',
   '/api/ws/',
 ] as const
 
+const SESSION_BEARING_AUTH_API_PATHS = new Set([
+  '/api/auth/auth0-analytics-charts',
+  '/api/auth/auth0-engagement-analytics',
+])
+
 function isSessionBearingApiRoute(pathname: string): boolean {
-  if (pathname === '/api/session' || pathname.startsWith('/api/session/')) {
+  if (
+    pathname === '/api/session' ||
+    pathname.startsWith('/api/session/') ||
+    SESSION_BEARING_AUTH_API_PATHS.has(pathname)
+  ) {
     return true
   }
   return SESSION_BEARING_API_PREFIXES.some((prefix) =>

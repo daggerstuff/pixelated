@@ -15,11 +15,7 @@ import {
   EmbeddingAgentError,
   BatchEmbeddingRequestSchema,
 } from "@/lib/ai/embedding-agent";
-import type {
-  BatchEmbeddingRequest,
-  BatchEmbeddingResponse,
-  BatchEmbeddingItem,
-} from "@/lib/ai/embedding-agent";
+import type { BatchEmbeddingRequest } from "@/lib/ai/embedding-agent";
 import { getSession } from "@/lib/auth/session";
 import { createBuildSafeLogger } from "@/lib/logging/build-safe-logger";
 
@@ -146,57 +142,49 @@ export const POST: APIRoute = async ({ request }: APIContext) => {
     const agentUrl = import.meta.env["EMBEDDING_AGENT_URL"] ?? "http://localhost:8001";
     const client = createEmbeddingAgentClient(agentUrl);
 
-    try {
-      const response = await client.embedBatch(batchRequest);
+    const response = await client.embedBatch(batchRequest);
 
-      logger.info("Generated batch embeddings", {
-        userId: session.user.id,
-        totalCount: response.totalCount,
-        cachedCount: response.cachedCount,
-        generatedCount: response.generatedCount,
-        processingTimeMs: response.processingTimeMs,
-      });
+    logger.info("Generated batch embeddings", {
+      userId: session.user.id,
+      totalCount: response.totalCount,
+      cachedCount: response.cachedCount,
+      generatedCount: response.generatedCount,
+      processingTimeMs: response.processingTimeMs,
+    });
 
-      return new Response(JSON.stringify(response), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "X-Processing-Time-Ms": String(Date.now() - startTime),
-          "X-Total-Count": String(response.totalCount),
-          "X-Cached-Count": String(response.cachedCount),
-        },
-      });
-    } catch (error: unknown) {
-      if (error instanceof EmbeddingAgentError && error.statusCode === 0) {
-        logger.warn("Embedding agent unavailable, using mock implementation");
-        const mockResponse = generateMockBatchEmbeddings(batchRequest.texts);
-
-        return new Response(JSON.stringify(mockResponse), {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json",
-            "X-Processing-Time-Ms": String(Date.now() - startTime),
-            "X-Model-Used": "mock",
-          },
-        });
-      }
-      throw error;
-    }
+    return new Response(JSON.stringify(response), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Processing-Time-Ms": String(Date.now() - startTime),
+        "X-Total-Count": String(response.totalCount),
+        "X-Cached-Count": String(response.cachedCount),
+      },
+    });
   } catch (error: unknown) {
     logger.error("Batch embed endpoint error:", error);
 
     if (error instanceof EmbeddingAgentError) {
-      return new Response(
-        JSON.stringify({
-          error: "Embedding service error",
-          message: error instanceof Error ? error.message : "Unknown error",
-          statusCode: error.statusCode,
-        }),
-        {
-          status: error.statusCode || 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
+      const unavailable =
+        error.statusCode === 0 ||
+        error.statusCode === 408 ||
+        error.statusCode >= 500;
+      const status = unavailable ? 503 : error.statusCode || 500;
+      const body: Record<string, unknown> = {
+        error: unavailable
+          ? "Embedding service unavailable"
+          : "Embedding service error",
+        code: unavailable
+          ? "EMBEDDING_AGENT_UNAVAILABLE"
+          : "EMBEDDING_AGENT_ERROR",
+        message: error instanceof Error ? error.message : "Unknown error",
+        statusCode: error.statusCode,
+      };
+      if (unavailable) body["available"] = false;
+      return new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     return new Response(
@@ -216,53 +204,3 @@ export const POST: APIRoute = async ({ request }: APIContext) => {
     );
   }
 };
-
-/**
- * Generate mock embeddings for testing.
- */
-function generateMockBatchEmbeddings(texts: string[]): BatchEmbeddingResponse {
-  const dimension = 384;
-  const embeddings: BatchEmbeddingItem[] = texts.map((text, index) => {
-    const hash = simpleHash(text);
-    const embedding = generateMockVector(hash, dimension);
-
-    return {
-      index,
-      embedding,
-      embeddingId: `mock_batch_${hash.toString(16)}_${index}`,
-      textHash: hash.toString(16),
-      cached: false,
-    };
-  });
-
-  return {
-    embeddings,
-    totalCount: texts.length,
-    cachedCount: 0,
-    generatedCount: texts.length,
-    modelUsed: "mock-embedding-v1",
-    dimension,
-    processingTimeMs: texts.length * 2,
-    createdAt: new Date().toISOString(),
-  };
-}
-
-function generateMockVector(seed: number, dimension: number): number[] {
-  const embedding: number[] = [];
-  for (let i = 0; i < dimension; i++) {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-    embedding.push((seed / 0x7fffffff) * 2 - 1);
-  }
-  const norm = Math.sqrt(embedding.reduce((sum, x) => sum + x * x, 0));
-  return embedding.map((x) => x / norm);
-}
-
-function simpleHash(str: string): number {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash;
-  }
-  return Math.abs(hash);
-}

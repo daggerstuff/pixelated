@@ -1,0 +1,11 @@
+{
+  "exportId": "03dc664f-1ab6-4c73-a82e-519d812b7a33",
+  "downloadUrl": "/api/export/download/03dc664f-1ab6-4c73-a82e-519d812b7a33",
+  "expiresAt": "2026-12-31T16:15:58.682Z",
+  "counts": {
+    "messages": 3,
+    "traineeMessages": 1,
+    "clientMessages": 2
+  },
+  "downloadTokenPresent": true
+}

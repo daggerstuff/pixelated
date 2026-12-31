@@ -12,6 +12,7 @@ Operational utilities, deployment helpers, and developer workflows for Pixelated
 | `memory/` | Foresight MCP server launcher and config |
 | `auth0/` | Auth0 integration helpers |
 | `backup/` | Database backup and restore utilities |
+| `clinical-validity/` | Clinical validity scorer job (`run-scorer.mjs`) and run recipe |
 | `deploy/` | Release and rollback scripts |
 | `training/` | Model training orchestration |
 | `research/` | Dataset sourcing and academic pull automation |

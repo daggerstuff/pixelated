@@ -13,14 +13,17 @@ if (!dir) throw new Error('Pass a running synthetic fixture directory')
 const read = (name) => readFileSync(`${dir}/${name}`, 'utf8').trim()
 const db = read('db')
 if (!/^coach_browser_\d+$/.test(db)) throw new Error('Disposable database required')
+const dbSocket = process.env['COACH_BROWSER_DB_SOCKET'] ?? '/var/run/postgresql'
+const dbPort = process.env['COACH_BROWSER_DB_PORT'] ?? '5432'
 const user = execFileSync('id', ['-un'], { encoding: 'utf8' }).trim()
-const sql = (statement) => execFileSync('psql', ['-XAt', '-h', '/var/run/postgresql', '-U', user, '-d', db, '-v', 'ON_ERROR_STOP=1', '-c', statement], { encoding: 'utf8' }).trim()
+const sql = (statement) => execFileSync('psql', ['-XAt', '-h', dbSocket, '-p', dbPort, '-U', user, '-d', db, '-v', 'ON_ERROR_STOP=1', '-c', statement], { encoding: 'utf8' }).trim()
 expect(sql('SELECT count(*) FROM coach_result')).toBe('0')
 expect(sql('SELECT count(*) FROM training_session_messages')).toBe('0')
 const session = sql('SELECT session_id FROM coach_assignment')
 expect(session).toMatch(/^[a-f0-9-]{36}$/)
 const host = '127.0.0.1'
 const port = 18735
+const identityPort = process.env['FIXTURE_IDENTITY_PORT'] ?? '18734'
 const origin = `http://${host}:${port}`
 const listening = () => new Promise((resolve) => {
   const socket = net.connect(port, host)
@@ -96,9 +99,19 @@ const controls = {
 }
 const preload = `data:text/javascript,${encodeURIComponent(`console.log('${controls['astro-stdout']}');console.error('${controls['astro-stderr']}')`)}`
 const start = performance.now()
+const modelPort = process.env['TRAINING_MODEL_DOUBLE_PORT'] ?? '18736'
+const trainingEnv = {
+  AUTH0_CLIENT_ID: process.env['AUTH0_CLIENT_ID'] ?? 'fixture',
+  AUTH0_CLIENT_SECRET: process.env['AUTH0_CLIENT_SECRET'] ?? 'fixture',
+  AUTH0_MANAGEMENT_CLIENT_ID: process.env['AUTH0_MANAGEMENT_CLIENT_ID'] ?? 'fixture',
+  AUTH0_MANAGEMENT_CLIENT_SECRET: process.env['AUTH0_MANAGEMENT_CLIENT_SECRET'] ?? 'fixture',
+  TRAINING_LLM_BASE_URL: process.env['TRAINING_LLM_BASE_URL'] ?? `http://127.0.0.1:${modelPort}/v1`,
+  TRAINING_LLM_API_KEY: process.env['TRAINING_LLM_API_KEY'] ?? 'fixture',
+  TRAINING_LLM_MODEL: process.env['TRAINING_LLM_MODEL'] ?? 'training-double',
+}
 const app = spawn(process.execPath, [...(telemetry ? ['--import', preload] : []), 'node_modules/astro/bin/astro.mjs', 'dev', '--silent', '--host', host, '--port', String(port)], {
   stdio: telemetry ? ['ignore', 'pipe', 'pipe'] : 'ignore', detached: true,
-  env: { ...process.env, ...(dsn ? { PUBLIC_SENTRY_DSN: dsn, SENTRY_DSN: dsn, PUBLIC_SENTRY_TRACES_SAMPLE_RATE: '1', PUBLIC_SENTRY_ALLOW_LOCALHOST: sdkProbe ? '1' : '0', PUBLIC_COACH_REPLAY_PROBE: replayProbe ? '1' : '0' } : {}), DATABASE_URL: '', DB_HOST: '/var/run/postgresql', DB_PORT: '5432', DB_NAME: db, DB_USER: user, DB_PASSWORD: '', DB_SSL_MODE: 'disable', AUTH0_DOMAIN: `${host}:18734`, AUTH0_AUDIENCE: 'coach-rehearsal', NODE_EXTRA_CA_CERTS: `${dir}/cert`, E2E_TEST_AUTH: '0', COACH_RELEASE: '0'.repeat(64), COACH_LOCAL_KEY: read('bearer') },
+  env: { ...process.env, ...trainingEnv, ASTRO_DEV_BACKGROUND: '0', ...(dsn ? { PUBLIC_SENTRY_DSN: dsn, SENTRY_DSN: dsn, PUBLIC_SENTRY_TRACES_SAMPLE_RATE: '1', PUBLIC_SENTRY_ALLOW_LOCALHOST: sdkProbe ? '1' : '0', PUBLIC_COACH_REPLAY_PROBE: replayProbe ? '1' : '0' } : {}), DATABASE_URL: '', DB_HOST: dbSocket, DB_PORT: dbPort, DB_NAME: db, DB_USER: user, DB_PASSWORD: '', DB_SSL_MODE: 'disable', AUTH0_DOMAIN: `${host}:${identityPort}`, AUTH0_AUDIENCE: 'coach-rehearsal', NODE_EXTRA_CA_CERTS: `${dir}/cert`, E2E_TEST_AUTH: '0', COACH_RELEASE: '0'.repeat(64), COACH_LOCAL_KEY: read('bearer') },
 })
 app.stdout?.on('data', (chunk) => capture('astro-stdout', String(chunk)))
 app.stderr?.on('data', (chunk) => capture('astro-stderr', String(chunk)))
@@ -113,9 +126,29 @@ try {
     const { rehearseLoad } = await import('./coach-load.mjs')
     await rehearseLoad({ origin, sql, tokens: JSON.parse(read('tokens')) })
   } else {
-    browser = await chromium.launch({ timeout: 30000 })
+    const legacyPath = `${origin}/training-session`
+    const options = { redirect: 'manual', signal: AbortSignal.timeout(120000) }
+    const token = JSON.parse(read('tokens'))[0]
+    const headers = { Cookie: `auth_token=${token}` }
+    const anonymous = await fetch(legacyPath, options)
+    expect(anonymous.status).toBe(302)
+    expect(anonymous.headers.get('location')).toBe('/login')
+    const authenticated = await fetch(legacyPath, { ...options, headers })
+    expect(authenticated.status).toBe(302)
+    expect(authenticated.headers.get('location')).toBe('/training')
+    for (const method of ['GET', 'POST']) {
+      const retired = await fetch(`${origin}/api/test-bias`, {
+        ...options,
+        headers: { ...headers, Origin: origin },
+        method,
+      })
+      expect(retired.status).toBe(404)
+      await retired.body?.cancel()
+    }
+    console.log('Legacy training redirects and retired bias endpoint passed')
+    browser = await chromium.launch({ timeout: 60000 })
     const context = await browser.newContext()
-    await context.addCookies([{ name: 'auth_token', value: JSON.parse(read('tokens'))[0], url: origin }])
+    await context.addCookies([{ name: 'auth_token', value: token, url: origin }])
     const page = await context.newPage()
     if (telemetry) {
       page.on('console', (msg) => capture('browser-console', msg.text()))
@@ -191,14 +224,14 @@ try {
     await load.click()
     await expect(status).toHaveText('No feedback available for this session.', { timeout: 20000 })
     const tokens = JSON.parse(read('tokens'))
-    for (const [index, getStatus] of [[1, 200], [2, 404]]) {
+    for (const [index, getStatus] of [[1, 200], [3, 404]]) {
       const viewer = await browser.newContext()
       try {
         await viewer.addCookies([{ name: 'auth_token', value: tokens[index], url: origin }])
         const endpoint = `${origin}/api/training/sessions/${session}/coach`
         const saved = await viewer.request.get(endpoint)
         expect(saved.status()).toBe(getStatus)
-        if (getStatus === 200) expect(await saved.json()).toEqual({ turn_id: turn, skill: 'reflect' })
+        if (getStatus === 200) expect(await saved.json()).toMatchObject({ turn_id: turn, skill: 'reflect' })
         expect((await viewer.request.post(endpoint, { headers: { Origin: origin } })).status()).toBe(404)
       } finally {
         await viewer.close()

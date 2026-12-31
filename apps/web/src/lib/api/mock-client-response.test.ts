@@ -1,27 +1,16 @@
-import { describe, it, expect } from 'vitest'
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-import { POST } from '../../pages/api/mock-client-response'
+import { describe, expect, it } from 'vitest'
 
-describe('API /mock-client-response', () => {
-  it('should return a mock client response', async () => {
-    const postRequest = new Request(
-      'http://localhost/api/mock-client-response',
-      { method: 'POST', body: JSON.stringify({ message: 'Hello' }) },
-    )
-    const response = await POST({ request: postRequest })
-    expect(response.status).toBe(200)
-    const data = await response.json()
-    expect(typeof data.response).toBe('string')
-  })
+const routePath = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '../../pages/api/mock-client-response.ts',
+)
 
-  it('should handle missing message', async () => {
-    const badRequest = new Request(
-      'http://localhost/api/mock-client-response',
-      { method: 'POST', body: JSON.stringify({}) },
-    )
-    const response = await POST({ request: badRequest })
-    expect(response.status).toBe(400)
-    const data = await response.json()
-    expect(data).toHaveProperty('error')
+describe('API /mock-client-response (removed)', () => {
+  it('removes the route module so it cannot return a canned client line', () => {
+    expect(existsSync(routePath)).toBe(false)
   })
 })

@@ -1,305 +1,474 @@
 /** @vitest-environment node */
 
 /**
- * Faculty review exists as structure and stops at the boundary of the missing
- * relation (VAL-SCAF-001).
+ * Faculty review UI (VAL-FACULTY-004, VAL-FACULTY-005).
  *
- * Faculty review means "a faculty member reviews a trainee's training session".
- * Answering it needs a workspace scope — a faculty member belongs to an
- * organization, not to the sessions they review — and `sessions` has no
- * `workspace_id`. So the surface renders the blocker and the access path, and
- * reads no session at all.
+ * The faculty review surface reads real workspace sessions through the faculty
+ * API, renders the selected transcript (trainee + client turns), and posts
+ * faculty feedback. The old scaffold blocker copy is gone; a non-faculty caller
+ * gets an explicit denied view with HTTP 403.
  *
- * The assertions that matter most are the negative ones. A working-looking
- * faculty surface built on a substitute scope would be a tenant-boundary defect
- * of exactly the kind this mission exists to prevent, so this suite proves:
- *
- *  - the seam never calls the workspace-scoped query (there is no column);
- *  - the seam has no `ready`/list variant, so no branch can return sessions;
- *  - the surface sources contain no therapist-id join, no client-side filter,
- *    and no broad session read;
- *  - no migration was written (the proposed one is named, not created).
- *
- * Astro pages have no component test runner in this repository (see
- * `trainee-error-surface.test.ts`), so the page half is a structural guard over
- * the page sources. The panel is the exception: it imports no stylesheet, so
- * Astro's container renders it and the test asserts the blocker in rendered
- * text. The seam is a pure function exercised directly.
- *
- * VAL-SCAF-001 covers five scaffolds. Two of them — the scenario catalog with
- * session creation, and the synthetic-client reply with coaching surfaces — live
- * on their own unmerged PR branches (#6761, #6762) and are not in this tree. The
- * table below therefore checks the scaffolds that are present and treats an
- * absent route as the permitted "absent from the surface" state; the rendered
- * and navigation proof for all five belongs to
- * `journey-scaffolding-release-and-verify`.
+ * Astro pages that import `Layout` cannot be rendered in the test container
+ * (see `journey-ui-render.test.ts`), so the page control flow is covered by
+ * structural assertions over its source while the extracted components are
+ * rendered through the real Astro pipeline and the data parsers are exercised
+ * directly.
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
-import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
-  CLOSING_MIGRATION,
-  CLOSING_MIGRATION_DETAIL,
-  FACULTY_REVIEW_BLOCKERS,
-  FACULTY_REVIEW_ROLE,
-  refuseUnscopedSessionQuery,
-  resolveFacultyReviewScope,
+  facultyFeedbackStatusLabel,
+  parseFacultySessionListResponse,
+  parseFacultyTranscriptResponse,
 } from '../_faculty-review'
-import FacultyReviewPanel from '../_FacultyReviewPanel.astro'
+import FacultyFeedbackFormModule from '../_FacultyFeedbackForm.astro'
+import FacultyReviewPanelModule from '../_FacultyReviewPanel.astro'
+import FacultySessionListModule from '../_FacultySessionList.astro'
+import FacultyTranscriptModule from '../_FacultyTranscript.astro'
+
+type RenderableComponent = Parameters<
+  Awaited<ReturnType<typeof AstroContainer.create>>['renderToString']
+>[0]
+
+// The shared `*.astro` ambient declaration types components as `unknown`.
+const FacultyFeedbackForm = FacultyFeedbackFormModule as RenderableComponent
+const FacultyReviewPanel = FacultyReviewPanelModule as RenderableComponent
+const FacultySessionList = FacultySessionListModule as RenderableComponent
+const FacultyTranscript = FacultyTranscriptModule as RenderableComponent
 
 const readFile = (relativePath: string): string =>
   readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8')
+
+const render = async (
+  component: RenderableComponent,
+  props: Record<string, unknown>,
+): Promise<string> => {
+  const container = await AstroContainer.create()
+  return container.renderToString(component, { props })
+}
 
 const moduleSource = readFile('../_faculty-review.ts')
 const panelComponent = readFile('../_FacultyReviewPanel.astro')
 const reviewPage = readFile('../faculty-review/index.astro')
 const sessionPage = readFile('../session/[sessionId].astro')
 const indexPage = readFile('../index.astro')
+const sessionListComponent = readFile('../_FacultySessionList.astro')
+const transcriptComponent = readFile('../_FacultyTranscript.astro')
+const feedbackFormComponent = readFile('../_FacultyFeedbackForm.astro')
 
-/** The three files the faculty-review surface is made of. */
-const facultyReviewSources = [
-  ['_faculty-review.ts', moduleSource],
-  ['_FacultyReviewPanel.astro', panelComponent],
-  ['faculty-review/index.astro', reviewPage],
-] as const
+const SESSION_ID = '11111111-1111-4111-8111-111111111111'
+const TRAINEE_ID = '22222222-2222-4222-8222-222222222222'
+const CLIENT_TURN_ID = '33333333-3333-4333-8333-333333333333'
+const TRAINEE_TURN_ID = '44444444-4444-4444-8444-444444444444'
+const FEEDBACK_ID = '55555555-5555-4555-8555-555555555555'
 
-/**
- * The same sources with comments removed.
- *
- * The negative scans below must read code, not prose: the module's docstring
- * names the therapist-id join and the session read path precisely in order to
- * say it does not use them, and a scan that cannot tell a comment from a call
- * would punish the explanation.
- */
-const stripComments = (source: string): string =>
-  source
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|\s)\/\/[^\n]*/g, '$1')
-    .replace(/<!--[\s\S]*?-->/g, '')
+const listPayload = {
+  count: 2,
+  sessions: [
+    {
+      sessionId: SESSION_ID,
+      traineeId: TRAINEE_ID,
+      traineeName: 'Fixture Trainee',
+      scenarioId: 'synthetic-missed-goal',
+      scenarioVersion: '2.0.0',
+      scenarioTitle: 'When a goal was missed',
+      difficulty: 'intermediate',
+      attemptNumber: 2,
+      parentSessionId: null,
+      state: 'active',
+      createdAt: '2026-12-29T10:00:00.000Z',
+      feedbackStatus: 'faculty',
+      feedback: {
+        count: 1,
+        systemCount: 0,
+        facultyCount: 1,
+        latestAt: '2026-12-29T11:00:00.000Z',
+      },
+    },
+    {
+      sessionId: '66666666-6666-4666-8666-666666666666',
+      traineeId: TRAINEE_ID,
+      traineeName: null,
+      scenarioId: null,
+      scenarioVersion: null,
+      scenarioTitle: null,
+      difficulty: null,
+      attemptNumber: 1,
+      parentSessionId: null,
+      state: 'active',
+      createdAt: '2026-12-28T10:00:00.000Z',
+      feedbackStatus: 'none',
+      feedback: { count: 0, systemCount: 0, facultyCount: 0, latestAt: null },
+    },
+  ],
+}
 
-const facultyReviewCode = facultyReviewSources.map(
-  ([name, source]) => [name, stripComments(source)] as const,
-)
+const facultyFeedback = {
+  id: FEEDBACK_ID,
+  sessionId: SESSION_ID,
+  authorRole: 'faculty',
+  authorUserId: '77777777-7777-4777-8777-777777777777',
+  transcriptRevisionHash: 'a'.repeat(64),
+  rubricVersion: 'faculty-review-v1',
+  dimensions: [
+    {
+      id: 'reflection',
+      label: 'Reflection',
+      description: 'Reflects the client feeling.',
+      score: 2,
+      maxScore: 3,
+      weight: 1,
+      weightedScore: 0.6667,
+      matchedIndicators: ['stuck'],
+      citedTurnIds: [TRAINEE_TURN_ID],
+    },
+  ],
+  citedTurnIds: [TRAINEE_TURN_ID],
+  comments: 'Faculty review note.',
+  createdAt: '2026-12-29T11:00:00.000Z',
+}
 
-/** Which of the surface's files match a pattern; empty means none do. */
-const filesMatching = (pattern: RegExp): string[] =>
-  facultyReviewCode
-    .filter(([, source]) => pattern.test(source))
-    .map(([name]) => name)
+const transcriptPayload = {
+  sessionId: SESSION_ID,
+  traineeId: TRAINEE_ID,
+  traineeName: 'Fixture Trainee',
+  scenarioId: 'synthetic-missed-goal',
+  scenarioVersion: '2.0.0',
+  scenario: {
+    id: 'synthetic-missed-goal',
+    version: '2.0.0',
+    title: 'When a goal was missed',
+    difficulty: 'intermediate',
+    description: null,
+    disclaimer: 'Synthetic training content for educational practice only',
+    contentClass: 'synthetic-training-only',
+    clinicalClaim: false,
+    approval: null,
+  },
+  attemptNumber: 2,
+  parentSessionId: null,
+  rootSessionId: SESSION_ID,
+  state: 'active',
+  createdAt: '2026-12-29T10:00:00.000Z',
+  messages: [
+    {
+      id: CLIENT_TURN_ID,
+      content: 'I said I would finish the project by Friday, and I did not.',
+      authorRole: 'client',
+      scenarioTurnIndex: 0,
+      replyRuleId: null,
+      createdAt: '2026-12-29T10:00:00.000Z',
+    },
+    {
+      id: TRAINEE_TURN_ID,
+      content: 'It sounds like you feel stuck.',
+      authorRole: 'trainee',
+      scenarioTurnIndex: 0,
+      replyRuleId: null,
+      createdAt: '2026-12-29T10:01:00.000Z',
+    },
+  ],
+  feedback: [facultyFeedback],
+  systemFeedback: [],
+  feedbackSummary: { count: 1, latest: facultyFeedback },
+}
 
-const blockerById = (id: string) =>
-  FACULTY_REVIEW_BLOCKERS.find((blocker) => blocker.id === id)
+describe('faculty review data parsers', () => {
+  it('parses the workspace session list, including nullable legacy scenario metadata', () => {
+    const parsed = parseFacultySessionListResponse(listPayload)
 
-describe('the access path resolves to nothing while the relation is missing', () => {
-  it('returns the single blocked outcome for the faculty role', () => {
-    const outcome = resolveFacultyReviewScope({
-      role: FACULTY_REVIEW_ROLE,
-      workspaceId: '00000000-0000-4000-8000-00000000000a',
-      listSessionsInWorkspace: refuseUnscopedSessionQuery,
+    expect(parsed).not.toBeNull()
+    expect(parsed?.sessions).toHaveLength(2)
+    expect(parsed?.sessions[0]).toMatchObject({
+      sessionId: SESSION_ID,
+      traineeName: 'Fixture Trainee',
+      scenarioTitle: 'When a goal was missed',
+      attemptNumber: 2,
+      feedbackStatus: 'faculty',
     })
-
-    expect(outcome.status).toBe('blocked')
-    expect(outcome.canReview).toBe(true)
-    expect(outcome.blockers).toEqual(FACULTY_REVIEW_BLOCKERS)
-    // No field carries sessions, because there is nothing to scope them by.
-    expect(Object.keys(outcome).sort()).toEqual([
-      'blockers',
-      'canReview',
-      'scopeWorkspaceId',
-      'status',
-    ])
-  })
-
-  it('never runs the workspace-scoped query', () => {
-    // The query is the shape the surface will use once `sessions.workspace_id`
-    // exists. Running it today would read a column that is not there, and the
-    // only alternatives are unscoped reads — so it must not be reached at all.
-    const listSessionsInWorkspace = vi.fn(async () => [])
-
-    resolveFacultyReviewScope({
-      role: FACULTY_REVIEW_ROLE,
-      workspaceId: '00000000-0000-4000-8000-00000000000a',
-      listSessionsInWorkspace,
+    expect(parsed?.sessions[1]).toMatchObject({
+      sessionId: '66666666-6666-4666-8666-666666666666',
+      scenarioId: null,
+      scenarioTitle: null,
+      feedbackStatus: 'none',
     })
-
-    expect(listSessionsInWorkspace).not.toHaveBeenCalled()
   })
 
-  it('refuses to query unscoped if the dependency is ever reached', async () => {
-    await expect(refuseUnscopedSessionQuery()).rejects.toThrow(
-      /must not query sessions/,
-    )
-  })
-
-  it('reports whether the caller carries the faculty role', () => {
-    const scopeFor = (role: string) =>
-      resolveFacultyReviewScope({
-        role,
-        workspaceId: null,
-        listSessionsInWorkspace: refuseUnscopedSessionQuery,
-      })
-
-    expect(scopeFor('admin').canReview).toBe(true)
-    // `supervisor` is the word a reader would expect, and it is not in the
-    // `AuthRole` union, so a gate on it is unreachable. `mapToUserRole` also
-    // collapses it to `guest`.
-    for (const role of ['therapist', 'guest', 'user', 'staff', 'supervisor']) {
-      expect(scopeFor(role).canReview).toBe(false)
-    }
-  })
-
-  it('keeps the caller workspace as the scope once the relation exists', () => {
-    const workspaceId = '00000000-0000-4000-8000-00000000000a'
-    const outcome = resolveFacultyReviewScope({
-      role: FACULTY_REVIEW_ROLE,
-      workspaceId,
-      listSessionsInWorkspace: refuseUnscopedSessionQuery,
-    })
-
-    expect(outcome.scopeWorkspaceId).toBe(workspaceId)
+  it('rejects malformed session list payloads instead of inventing rows', () => {
+    expect(parseFacultySessionListResponse(null)).toBeNull()
+    expect(parseFacultySessionListResponse({ sessions: 'nope' })).toBeNull()
     expect(
-      resolveFacultyReviewScope({
-        role: FACULTY_REVIEW_ROLE,
-        workspaceId: undefined,
-        listSessionsInWorkspace: refuseUnscopedSessionQuery,
-      }).scopeWorkspaceId,
+      parseFacultySessionListResponse({
+        sessions: [{ ...listPayload.sessions[0], sessionId: 42 }],
+      }),
     ).toBeNull()
   })
 
-  it('has no outcome variant that can return sessions', () => {
-    // The absence is structural: a session list has to be returned by this
-    // module to reach a surface, and only `blocked` exists.
-    expect(moduleSource).toMatch(/status: 'blocked'/)
-    expect(moduleSource).not.toMatch(/status: 'ready'/)
-    expect(moduleSource).not.toMatch(/readonly sessions\b/)
-  })
-})
+  it('parses the transcript with trainee + client messages and stored feedback', () => {
+    const parsed = parseFacultyTranscriptResponse(transcriptPayload)
 
-describe('the blocker names the relation and the migration that would close it', () => {
-  it('names the missing sessions-to-workspace relation', () => {
-    const scope = blockerById(
-      'faculty-review-sessions-workspace-relation-missing',
-    )
-    expect(scope).toBeDefined()
-    expect(scope?.headline).toBe('Faculty review is not available')
-    expect(scope?.owner).toBe('Platform data owner')
-    expect(scope?.detail).toMatch(/not linked to a workspace/)
-    expect(scope?.detail).toContain('`sessions`')
-    expect(scope?.detail).toContain('`workspace_id`')
-    // And it names the substitute scopes it will not use, so a later reader
-    // cannot mistake the refusal for an oversight.
-    expect(scope?.detail).toMatch(/therapist-id join/)
-    expect(scope?.detail).toMatch(/client-side filter/)
-    expect(scope?.detail).toMatch(/blanket view of every session/)
+    expect(parsed).not.toBeNull()
+    expect(parsed?.sessionId).toBe(SESSION_ID)
+    expect(parsed?.scenarioTitle).toBe('When a goal was missed')
+    expect(parsed?.messages).toHaveLength(2)
+    expect(parsed?.messages[0]).toMatchObject({
+      id: CLIENT_TURN_ID,
+      authorRole: 'client',
+    })
+    expect(parsed?.messages[1]).toMatchObject({
+      id: TRAINEE_TURN_ID,
+      authorRole: 'trainee',
+    })
+    expect(parsed?.feedback).toHaveLength(1)
+    expect(parsed?.feedback[0]).toMatchObject({
+      id: FEEDBACK_ID,
+      authorRole: 'faculty',
+      comments: 'Faculty review note.',
+      citedTurnIds: [TRAINEE_TURN_ID],
+    })
   })
 
-  it('names the migration that would close it, without writing it', () => {
-    expect(CLOSING_MIGRATION).toBe('018_add_workspace_id_to_sessions.sql')
-    expect(CLOSING_MIGRATION_DETAIL).toContain('sessions.workspace_id')
-    expect(CLOSING_MIGRATION_DETAIL).toContain('backfill')
-    expect(CLOSING_MIGRATION_DETAIL).toMatch(/may not write it/)
+  it('parses a legacy transcript with no scenario metadata and no feedback', () => {
+    const parsed = parseFacultyTranscriptResponse({
+      ...transcriptPayload,
+      scenarioId: null,
+      scenarioVersion: null,
+      scenario: null,
+      feedback: [],
+      messages: [transcriptPayload.messages[1]],
+    })
 
-    // The proposed migration is not on disk. No DDL, no migration.
-    const migrationDir = fileURLToPath(
-      new URL('../../../../../../db/migrations', import.meta.url),
-    )
-    expect(existsSync(migrationDir)).toBe(true)
+    expect(parsed).not.toBeNull()
+    expect(parsed?.scenarioTitle).toBeNull()
+    expect(parsed?.feedback).toEqual([])
+  })
+
+  it('rejects malformed transcript payloads', () => {
+    expect(parseFacultyTranscriptResponse(null)).toBeNull()
     expect(
-      readdirSync(migrationDir).filter((file) => /^018_/.test(file)),
-    ).toEqual([])
+      parseFacultyTranscriptResponse({
+        ...transcriptPayload,
+        messages: [{ ...transcriptPayload.messages[0], content: 7 }],
+      }),
+    ).toBeNull()
+    expect(
+      parseFacultyTranscriptResponse({
+        ...transcriptPayload,
+        feedback: [{ ...facultyFeedback, dimensions: 'not-an-array' }],
+      }),
+    ).toBeNull()
   })
 
-  it('names the three disjoint role vocabularies', () => {
-    const role = blockerById('faculty-review-role-vocabulary-disjoint')
-    expect(role?.owner).toBe('Identity owner')
-    expect(role?.detail).toContain('`AuthRole`')
-    expect(role?.detail).toContain('`UserRole`')
-    expect(role?.detail).toContain('`mapToUserRole`')
-    expect(role?.detail).toMatch(/supervisor/)
-  })
-
-  it('names the divergent session schema file', () => {
-    const schema = blockerById('faculty-review-session-schema-divergent')
-    expect(schema?.owner).toBe('Platform data owner')
-    expect(schema?.detail).toContain('`db/session.sql`')
-    expect(schema?.detail).toContain('training_session_messages')
-  })
-
-  it('names the duplicated migration number', () => {
-    const migration = blockerById('faculty-review-migration-number-collision')
-    expect(migration?.owner).toBe('Platform data owner')
-    expect(migration?.detail).toContain('011_add_workspace_id_to_users.sql')
-    expect(migration?.detail).toContain('011_create_audit_logs_table.sql')
-    expect(migration?.detail).toMatch(/018/)
-  })
-
-  it('renders every blocker with its owner on the surface', () => {
-    expect(reviewPage).toMatch(/outcome\.blockers\.map/)
-    expect(reviewPage).toContain('{blocker.headline}')
-    expect(reviewPage).toContain('{blocker.detail}')
-    expect(reviewPage).toContain('{blocker.owner}')
-    expect(reviewPage).toContain('{CLOSING_MIGRATION}')
-    expect(reviewPage).toContain('{CLOSING_MIGRATION_DETAIL}')
+  it('labels feedback status for the session list', () => {
+    expect(facultyFeedbackStatusLabel('faculty')).toBe(
+      'Faculty feedback recorded',
+    )
+    expect(facultyFeedbackStatusLabel('system')).toBe(
+      'System feedback recorded',
+    )
+    expect(facultyFeedbackStatusLabel('none')).toBe('No feedback yet')
   })
 })
 
-describe('no substitute scoping and no session read', () => {
-  it('contains no therapist-id join anywhere on the surface', () => {
-    expect(filesMatching(/therapist_id|therapistId/)).toEqual([])
+describe('FacultySessionList', () => {
+  it('renders real workspace sessions with links that select the transcript', async () => {
+    const html = await render(FacultySessionList, {
+      sessions: parseFacultySessionListResponse(listPayload)?.sessions ?? [],
+      selectedSessionId: SESSION_ID,
+    })
+
+    expect(html).toContain('id="faculty-session-list"')
+    expect(html).toContain(`id="faculty-session-row-${SESSION_ID}"`)
+    expect(html).toContain(`/training/faculty-review?sessionId=${SESSION_ID}`)
+    expect(html).toContain('Fixture Trainee')
+    expect(html).toContain('When a goal was missed')
+    expect(html).toContain('Attempt 2')
+    expect(html).toContain('Faculty feedback recorded')
+    expect(html).toContain('aria-current="page"')
+    // Legacy row still renders with fallbacks instead of failing parsing.
+    expect(html).toContain(
+      'id="faculty-session-row-66666666-6666-4666-8666-666666666666"',
+    )
+    expect(html).toContain('No feedback yet')
   })
 
-  it('reads no training session', () => {
-    // `getTrainingSessionResponse` scopes by `therapist_id`, so using it here
-    // would be the therapist-id join under another name.
-    expect(filesMatching(/getTrainingSessionResponse/)).toEqual([])
-    expect(filesMatching(/services\/training\/session-api/)).toEqual([])
-    expect(filesMatching(/FROM\s+training_session_messages/i)).toEqual([])
+  it('renders an honest empty state when the workspace has no sessions', async () => {
+    const html = await render(FacultySessionList, {
+      sessions: [],
+      selectedSessionId: null,
+    })
+
+    expect(html).toContain('id="faculty-session-list-empty"')
+    expect(html).toContain('No training sessions in this workspace yet')
+    expect(html).not.toContain('id="faculty-session-row-')
   })
 
-  it('filters nothing on the client', () => {
-    expect(filesMatching(/\.filter\(/)).toEqual([])
-    expect(filesMatching(/\.map\(.*sessions?/)).toEqual([])
-  })
+  it('renders an honest unavailable state instead of inventing rows', async () => {
+    const html = await render(FacultySessionList, {
+      sessions: [],
+      selectedSessionId: null,
+      unavailable: true,
+    })
 
-  it('queries no database directly', () => {
-    expect(filesMatching(/from '@\/lib\/db/)).toEqual([])
-    expect(filesMatching(/getPool|acquireClient/)).toEqual([])
+    expect(html).toContain('id="faculty-session-list-unavailable"')
+    expect(html).toContain('Faculty session list is temporarily unavailable')
+    expect(html).not.toContain('id="faculty-session-row-')
   })
 })
 
-describe('the surface and its access path are real', () => {
-  it('resolves the page session exactly once and adds no second validation', () => {
+describe('FacultyTranscript', () => {
+  const transcript = parseFacultyTranscriptResponse(transcriptPayload)
+  if (!transcript) {
+    throw new Error('fixture transcript failed to parse')
+  }
+
+  it('renders trainee and client turns with author roles', async () => {
+    const html = await render(FacultyTranscript, { transcript })
+
+    expect(html).toContain('id="faculty-transcript"')
+    expect(html).toContain(`data-session-id="${SESSION_ID}"`)
+    expect(html).toContain('Fixture Trainee')
+    expect(html).toContain('When a goal was missed')
+    expect(html).toContain(`data-message-id="${CLIENT_TURN_ID}"`)
+    expect(html).toContain(`data-message-id="${TRAINEE_TURN_ID}"`)
+    expect(html).toContain('data-author-role="client"')
+    expect(html).toContain('data-author-role="trainee"')
+    expect(html).toContain('message-client')
+    expect(html).toContain('message-therapist')
+    expect(html).toContain(
+      'I said I would finish the project by Friday, and I did not.',
+    )
+    expect(html).toContain('It sounds like you feel stuck.')
+  })
+
+  it('renders stored faculty feedback with its cited turns', async () => {
+    const html = await render(FacultyTranscript, { transcript })
+
+    expect(html).toContain(`id="feedback-item-${FEEDBACK_ID}"`)
+    expect(html).toContain('data-feedback-author="faculty"')
+    expect(html).toContain('Faculty feedback')
+    expect(html).toContain('Faculty review note.')
+    expect(html).toContain(`data-cited-turn-id="${TRAINEE_TURN_ID}"`)
+  })
+
+  it('renders an honest empty transcript state', async () => {
+    const html = await render(FacultyTranscript, {
+      transcript: { ...transcript, messages: [] },
+    })
+
+    expect(html).toContain('id="faculty-transcript-empty"')
+    expect(html).toContain('No transcript messages')
+  })
+})
+
+describe('FacultyFeedbackForm', () => {
+  const transcript = parseFacultyTranscriptResponse(transcriptPayload)
+  if (!transcript) {
+    throw new Error('fixture transcript failed to parse')
+  }
+
+  it('renders the feedback form with cited-turn checkboxes for trainee turns only', async () => {
+    const html = await render(FacultyFeedbackForm, {
+      sessionId: SESSION_ID,
+      messages: transcript.messages,
+    })
+
+    expect(html).toContain('id="faculty-feedback-form"')
+    expect(html).toContain(`data-session="${SESSION_ID}"`)
+    expect(html).toContain('id="faculty-feedback-comment"')
+    expect(html).toContain('id="faculty-feedback-submit"')
+    expect(html).toContain(`id="faculty-cited-turn-${TRAINEE_TURN_ID}"`)
+    expect(html).toContain(`value="${TRAINEE_TURN_ID}"`)
+    expect(html).not.toContain(`id="faculty-cited-turn-${CLIENT_TURN_ID}"`)
+    expect(html).toContain('It sounds like you feel stuck.')
+  })
+
+  it('posts to the faculty feedback API with same-origin JSON', () => {
+    expect(feedbackFormComponent).toMatch(
+      /\/api\/training\/faculty\/sessions\/\$\{encodeURIComponent\(session\)\}\/feedback/,
+    )
+    expect(feedbackFormComponent).toMatch(/method: 'POST'/)
+    expect(feedbackFormComponent).toContain("credentials: 'same-origin'")
+    expect(feedbackFormComponent).toContain(
+      "'Content-Type': 'application/json'",
+    )
+    expect(feedbackFormComponent).toContain('JSON.stringify(')
+    expect(feedbackFormComponent).toContain('window.location.reload()')
+  })
+})
+
+describe('FacultyReviewPanel on the session page', () => {
+  it('links to the real faculty review workspace instead of a blocker', async () => {
+    const html = await render(FacultyReviewPanel, { sessionId: SESSION_ID })
+
+    expect(html).toContain(`/training/faculty-review?sessionId=${SESSION_ID}`)
+    expect(html).toContain('Open faculty review')
+    expect(html).not.toMatch(/not available|awaiting/i)
+    expect(html).not.toMatch(
+      /faculty-review-(?:sessions-workspace|role-vocabulary|session-schema|migration-number)/,
+    )
+    expect(html).not.toMatch(/<button/i)
+    expect(html).not.toMatch(/<form/i)
+  })
+})
+
+describe('faculty review page control flow', () => {
+  it('resolves the page session once and adds no second validation', () => {
     expect(reviewPage.match(/resolvePageSession\(/g)).toHaveLength(1)
     for (const call of ['getSession(', 'isAuthenticated(', 'getCurrentUser(']) {
       expect(reviewPage).not.toContain(call)
     }
   })
 
-  it('states the faculty role gate instead of hiding the surface', () => {
-    expect(reviewPage).toContain('{FACULTY_REVIEW_ROLE}')
-    expect(reviewPage).toMatch(/outcome\.canReview/)
+  it('gates on the shared faculty capability helper and renders a denied view', () => {
+    expect(reviewPage).toMatch(/from '@\/lib\/auth\/training-roles'/)
+    expect(reviewPage).toMatch(/isFacultyReviewer\(userRole\)/)
+    expect(reviewPage).toContain('id="faculty-review-denied"')
+    expect(reviewPage).toMatch(/Access denied/)
+    expect(reviewPage).toMatch(/Astro\.response\.status\s*=\s*403/)
   })
 
-  it('carries the session reference into the access path without reading it', () => {
+  it('reads the real faculty APIs and selects a session through ?sessionId=', () => {
+    expect(reviewPage).toContain('getFacultySessionsResponse(')
+    expect(reviewPage).toContain('getFacultySessionResponse(')
     expect(reviewPage).toContain("searchParams.get('sessionId')")
-    expect(reviewPage).toMatch(/No session data is read/)
-    expect(panelComponent).toMatch(/faculty-review\?sessionId=/)
+    expect(reviewPage).toContain('<FacultySessionList')
+    expect(reviewPage).toContain('<FacultyTranscript')
+    expect(reviewPage).toContain('<FacultyFeedbackForm')
   })
 
-  it('is reachable from the training index through a delimited block', () => {
+  it('keeps workspace scoping in the API services, not in the page', () => {
+    expect(reviewPage).not.toContain("from '@/lib/db'")
+    expect(reviewPage).not.toMatch(/FROM\s+sessions/i)
+    expect(reviewPage).not.toMatch(/therapist_id\s*=/i)
+  })
+
+  it('removes every old scaffold blocker from the faculty review surface', () => {
+    for (const source of [
+      moduleSource,
+      panelComponent,
+      reviewPage,
+      sessionListComponent,
+      transcriptComponent,
+      feedbackFormComponent,
+    ]) {
+      expect(source).not.toMatch(
+        /faculty-review-(?:sessions-workspace|role-vocabulary|session-schema|migration-number)/,
+      )
+      expect(source).not.toContain('ScaffoldBlocker')
+      expect(source).not.toContain('CLOSING_MIGRATION')
+      expect(source).not.toContain('refuseUnscopedSessionQuery')
+    }
+  })
+
+  it('is reachable from the training index and no longer says it is unavailable', () => {
     expect(indexPage).toContain('href="/training/faculty-review"')
-    const blockStart = indexPage.indexOf('<!-- Faculty review -->')
-    const blockEnd = indexPage.indexOf('<!-- /Faculty review -->')
-    expect(blockStart).toBeGreaterThan(-1)
-    expect(blockEnd).toBeGreaterThan(blockStart)
-    expect(indexPage.slice(blockStart, blockEnd)).toContain(
-      '/training/faculty-review',
-    )
+    expect(indexPage).not.toContain('Faculty review is not available')
   })
 
   it('renders one panel inside the session page, in the faculty branch', () => {
@@ -307,109 +476,19 @@ describe('the surface and its access path are real', () => {
     expect(sessionPage.match(/<FacultyReviewPanel\b/g)).toHaveLength(1)
     expect(sessionPage).not.toContain('id="supervisor-dashboard"')
   })
-})
 
-describe('the panel renders its blocker (VAL-SCAF-001 rendered text)', () => {
-  // The container renders the component through the same Astro pipeline the
-  // page uses, so this is rendered text, not a source scan. The route page
-  // itself cannot be rendered here: it imports `Layout`, which imports the
-  // UnoCSS reset stylesheet, and the test environment has no CSS loader.
-  const render = async (sessionId: string): Promise<string> => {
-    const container = await AstroContainer.create()
-    return container.renderToString(
-      FacultyReviewPanel as AstroComponentFactory,
-      {
-        props: { sessionId },
-      },
-    )
-  }
-
-  it('renders the headline, the reason, and the closing migration', async () => {
-    const html = await render('11111111-1111-4111-8111-111111111111')
-
-    expect(html).toContain('Faculty review is not available')
-    expect(html).toContain('not linked to a workspace')
-    expect(html).toContain('therapist-id join')
-    expect(html).toContain(CLOSING_MIGRATION)
-    expect(html).toContain('This mission may not add DDL or a migration')
+  it('keeps the zero-chroma, 0px-radius, no-shadow design system', () => {
+    const chromaticChrome =
+      /\b(?:bg|text|border|ring)-(?:emerald|indigo|red|green|blue|amber|purple|slate|gray|neutral|teal|pink|rose|cyan|yellow|orange)-/
+    for (const source of [
+      sessionListComponent,
+      transcriptComponent,
+      feedbackFormComponent,
+      panelComponent,
+    ]) {
+      expect(source).not.toMatch(chromaticChrome)
+      expect(source).not.toMatch(/\brounded-(?!none)/)
+      expect(source).not.toMatch(/\bshadow-/)
+    }
   })
-
-  it('links only to the blocker surface, and presents no dead control', async () => {
-    const sessionId = '11111111-1111-4111-8111-111111111111'
-    const html = await render(sessionId)
-
-    expect(html).toContain(`/training/faculty-review?sessionId=${sessionId}`)
-    // Nothing on the panel pretends to review, approve, or submit anything.
-    expect(html).not.toMatch(/<button/i)
-    expect(html).not.toMatch(/<form/i)
-    expect(html).not.toMatch(/<input/i)
-    expect(html).not.toMatch(/<textarea/i)
-  })
-})
-
-describe('no clinical content, scenario, or rubric is authored', () => {
-  const scenarioSource = readFile('../../../../src/data/scenarios.ts')
-  const scenarioNames = [...scenarioSource.matchAll(/name:\s*'([^']+)'/g)].map(
-    (match) => match[1],
-  )
-
-  it('reads a real scenario list to test against', () => {
-    expect(scenarioNames.length).toBeGreaterThan(0)
-  })
-
-  it('reproduces no authored scenario name', () => {
-    const offenders = scenarioNames.filter((name) =>
-      facultyReviewSources.some(([, source]) => source.includes(name)),
-    )
-    expect(offenders).toEqual([])
-  })
-
-  it('uses no clinical or coaching vocabulary', () => {
-    expect(filesMatching(/vignette|persona|rubric|competenc/i)).toEqual([])
-    expect(filesMatching(/Excellent|Good|Fair|Poor/)).toEqual([])
-  })
-})
-
-describe('every journey scaffold present in this tree surfaces a blocker', () => {
-  // VAL-SCAF-001: each scaffold renders its explicit not-yet-approved state, or
-  // is absent from the surface entirely. The catalog and replies/coaching
-  // routes live on unmerged sibling PRs, so they are absent here; the faculty
-  // review route is this feature's and must always be present.
-  const scaffolds = [
-    {
-      name: 'scenario catalog',
-      path: '../scenarios/index.astro',
-      required: false,
-    },
-    {
-      name: 'session creation',
-      path: '../sessions/new.astro',
-      required: false,
-    },
-    { name: 'coaching', path: '../coaching/index.astro', required: false },
-    {
-      name: 'faculty review',
-      path: '../faculty-review/index.astro',
-      required: true,
-    },
-  ] as const
-
-  for (const scaffold of scaffolds) {
-    it(`${scaffold.name} is present and live (or absent)`, () => {
-      const filePath = fileURLToPath(new URL(scaffold.path, import.meta.url))
-      const present = existsSync(filePath)
-
-      if (!present) {
-        // Absent is an allowed state. Only the faculty-review route is required.
-        expect(scaffold.required).toBe(false)
-        return
-      }
-
-      const source = readFileSync(filePath, 'utf8')
-      // The surfaces are live: they must not claim the feature is awaiting
-      // approval or unavailable.
-      expect(source).not.toMatch(/awaiting the approved/i)
-      expect(source).not.toMatch(/structure only/i)
-    })
-  }
 })

@@ -1,0 +1,4 @@
+b467be3ad docs(pilot-truth): document built system and local validation path in README
+ README.md           | 197 +++++++++++++++++++++++++++++++++++++++++++++++++---
+ tests/e2e/README.md |  36 +++++++++-
+ 2 files changed, 221 insertions(+), 12 deletions(-)

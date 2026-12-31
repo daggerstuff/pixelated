@@ -85,7 +85,9 @@ const invokeRequest = async (request: Request) => {
     nextCalled = true
     return new Response('ok', { status: 200 })
   }
-  const response = await onRequest(context, next)
+  const result = await onRequest(context, next)
+  const response =
+    result instanceof Response ? result : new Response(null, { status: 204 })
   return { response, nextCalled, context }
 }
 
@@ -147,11 +149,55 @@ describe('provider-unavailable session resolution', () => {
     // to carry a cookie.
     mockValidateToken.mockResolvedValue(providerUnavailable)
 
-    const { response, nextCalled } = await invoke('/api/analytics/dashboard')
+    const { response, nextCalled } = await invoke('/api/health')
 
     expect(nextCalled).toBe(true)
     expect(response.status).toBe(200)
   })
+
+  it('answers a retryable 503 JSON on the analytics dashboard route', async () => {
+    mockValidateToken.mockResolvedValue(providerUnavailable)
+
+    const { response, nextCalled } = await invoke('/api/analytics/dashboard')
+
+    expect(nextCalled).toBe(false)
+    expect(response.status).toBe(503)
+    expect(response.headers.get('retry-after')).toBe('112')
+    expect(response.headers.get('content-type')).toContain('application/json')
+  })
+
+  it('answers a retryable 503 JSON on the component analytics charts route', async () => {
+    mockValidateToken.mockResolvedValue(providerUnavailable)
+
+    const { response, nextCalled } = await invoke(
+      '/api/components/analytics/charts',
+    )
+
+    expect(nextCalled).toBe(false)
+    expect(response.status).toBe(503)
+    expect(response.headers.get('retry-after')).toBe('112')
+    expect(response.headers.get('content-type')).toContain('application/json')
+  })
+
+  it.each([
+    '/api/auth/auth0-analytics-charts',
+    '/api/auth/auth0-engagement-analytics',
+  ])(
+    'answers a retryable 503 on %s for cookie and Bearer callers',
+    async (path) => {
+      mockValidateToken.mockResolvedValue(providerUnavailable)
+
+      const cookieResult = await invoke(path)
+      expect(cookieResult.nextCalled).toBe(false)
+      expect(cookieResult.response.status).toBe(503)
+      expect(cookieResult.response.headers.get('retry-after')).toBe('112')
+
+      const bearerResult = await invokeWithBearer(path)
+      expect(bearerResult.nextCalled).toBe(false)
+      expect(bearerResult.response.status).toBe(503)
+      expect(bearerResult.response.headers.get('retry-after')).toBe('112')
+    },
+  )
 
   it('does not turn a genuinely invalid token into a 503', async () => {
     mockValidateToken.mockResolvedValue(invalidToken)

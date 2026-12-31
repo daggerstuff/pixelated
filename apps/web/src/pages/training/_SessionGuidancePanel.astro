@@ -3,12 +3,19 @@
  * Session status and the transcript-grounded coaching surface, in the aside.
  *
  * The aside is 320px wide, so the coaching block carries the headline, the
- * transcript it is grounded in, and a link to the full surface at
- * `/training/coaching`.
+ * owner, and the transcript it would be grounded in, then links to the full
+ * surface at `/training/coaching`, which renders every blocker with its detail.
+ * Keeping the detail out of the aside is what stops the column from becoming a
+ * wall of disclaimer above the session notes.
  *
  * The status list above it is not coaching: it is where the composer reports
  * whether the last message was saved (`showConnectionStatus` in
- * `training-session.js`). The block below is the only coaching surface here.
+ * `training-session.js`). It used to be titled "Live Feedback", which read as
+ * coaching output; the block below is the only coaching surface here.
+ *
+ * It renders no score, rating, rubric line, or feedback sentence, and cannot:
+ * `CoachingOutcome` has no variant that carries one (see
+ * `_reply-and-coaching.ts`).
  */
 import {
   buildCoachingReport,
@@ -21,10 +28,11 @@ interface Props {
 }
 
 const { transcript, sessionId } = Astro.props
-const { transcript: summary } = await buildCoachingReport({
+const { blockers, transcript: summary } = await buildCoachingReport({
   sessionId,
   transcript,
 })
+const primary = blockers[0]
 const messageLabel = summary.messageCount === 1 ? 'message' : 'messages'
 const href = sessionId
   ? `/training/coaching?sessionId=${encodeURIComponent(sessionId)}`
@@ -41,18 +49,19 @@ const href = sessionId
 <div class="border-b border-border p-6">
   <h3 class="text-md mb-2 font-semibold text-foreground">Session coaching</h3>
 
-  <div>
-    <p class="text-sm font-medium text-foreground">
-      Coaching grounded in the transcript
-    </p>
-    <p class="mt-1 text-xs text-muted-foreground">
-      {summary.messageCount}
-      {messageLabel} in this transcript
-    </p>
-    <p class="mt-1 text-xs text-muted-foreground">
-      Training practice, not clinical care.
-    </p>
-  </div>
+  {primary && (
+    <div>
+      <p class="text-sm font-medium text-foreground">{primary.headline}</p>
+      <p class="mt-1 text-xs text-muted-foreground">Owner: {primary.owner}</p>
+      <p class="mt-1 text-xs text-muted-foreground">
+        {summary.messageCount}
+        {messageLabel} in this transcript · {blockers.length} blockers
+      </p>
+      <p class="mt-1 font-mono text-[11px] text-muted-foreground">
+        Blocker {primary.id}
+      </p>
+    </div>
+  )}
 
   <a
     {href}

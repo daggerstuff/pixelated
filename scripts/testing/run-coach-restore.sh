@@ -34,11 +34,14 @@ sql() {
 turn=00000000-0000-4000-8000-000000000002
 second_turn=00000000-0000-4000-8000-000000000003
 sql "$source_db" \
-  -f db/migrations/001_create_initial_tables.sql -f db/migrations/017_training_session_messages.sql \
+  -f db/migrations/001_create_initial_tables.sql -f db/migrations/010_create_workspaces_table.sql \
+  -f db/migrations/011_add_workspace_id_to_users.sql \
+  -f db/migrations/017_training_session_messages.sql -f db/migrations/031_training_journey_sessions.sql \
   -f db/migrations/025_training_deletion_ledger.sql -f docs/production-ready/rehearsal.sql -v turn="$turn" -v second_turn="$second_turn" -f - <<'SQL'
-INSERT INTO users(email,password_hash,role,is_active) VALUES ('trainee@example.invalid','not-used','therapist',true);
-INSERT INTO sessions(id,therapist_id,session_type,context,state)
-SELECT gen_random_uuid(), id,'training','{"synthetic":true}','active' FROM users WHERE email='trainee@example.invalid';
+INSERT INTO users(email,password_hash,role,is_active,workspace_id)
+SELECT 'trainee@example.invalid','not-used','therapist',true,id FROM workspaces WHERE slug='personal';
+INSERT INTO sessions(id,therapist_id,workspace_id,session_type,context,state)
+SELECT gen_random_uuid(), id, workspace_id,'training','{"practice":true,"synthetic":true}','active' FROM users WHERE email='trainee@example.invalid';
 INSERT INTO training_session_messages(id,session_id,therapist_id,content)
 SELECT :'turn',id,therapist_id,'Fictional deletion exercise' FROM sessions;
 INSERT INTO coach_assignment(session_id,tenant,trainee,faculty,opening,release,expires,revoked)
@@ -142,7 +145,7 @@ SQL
 done
 [[ $(counts "$source_db") == '0|0' ]]
 sql "$source_db" -f - <<'SQL'
-INSERT INTO sessions(therapist_id,session_type) SELECT id,'individual' FROM users;
+INSERT INTO sessions(therapist_id,workspace_id,session_type) SELECT id,workspace_id,'individual' FROM users;
 DELETE FROM sessions WHERE session_type='individual';
 SQL
 [[ $(sql "$source_db" -c 'SELECT count(*) FROM training_deletion_ledger') == 2 ]]
@@ -245,7 +248,7 @@ DO $$ BEGIN
     RAISE EXCEPTION 'session cascade missing ledger entry';
   END IF;
 END $$;
-INSERT INTO sessions(therapist_id,session_type) SELECT id,'training' FROM users LIMIT 1;
+INSERT INTO sessions(therapist_id,workspace_id,session_type) SELECT id,workspace_id,'training' FROM users LIMIT 1;
 INSERT INTO training_session_messages(session_id,therapist_id,content)
 SELECT id,therapist_id,'Fictional unassigned cascade' FROM sessions;
 DELETE FROM sessions;
@@ -455,12 +458,15 @@ DECLARE
 BEGIN
   SELECT id INTO STRICT target FROM users WHERE email='trainee@example.invalid';
   SELECT id INTO STRICT target_session FROM sessions WHERE therapist_id=target;
-  INSERT INTO users(id,email,password_hash,role,is_active) VALUES
-    (other_trainee,'other@example.invalid','not-used','therapist',true),
-    (faculty_user,'faculty@example.invalid','not-used','therapist',true),
-    (new_faculty,'replacement@example.invalid','not-used','therapist',true);
-  INSERT INTO sessions(id,therapist_id,session_type,context)
-    VALUES(other_session,other_trainee,'training','{"synthetic":true}');
+  INSERT INTO users(id,email,password_hash,role,is_active,workspace_id)
+    SELECT id,email,password_hash,role,is_active,(SELECT w.id FROM workspaces w WHERE w.slug='personal')
+    FROM (VALUES
+      (other_trainee,'other@example.invalid','not-used','therapist',true),
+      (faculty_user,'faculty@example.invalid','not-used','therapist',true),
+      (new_faculty,'replacement@example.invalid','not-used','therapist',true)
+    ) AS seed(id,email,password_hash,role,is_active);
+  INSERT INTO sessions(id,therapist_id,workspace_id,session_type,context)
+    SELECT other_session,other_trainee,u.workspace_id,'training','{"practice":true,"synthetic":true}' FROM users u WHERE u.id=other_trainee;
   UPDATE coach_assignment SET faculty=faculty_user WHERE session_id=target_session;
   INSERT INTO coach_assignment(session_id,tenant,trainee,faculty,opening,release,expires,revoked)
     VALUES(other_session,gen_random_uuid(),other_trainee,faculty_user,'Fictional opening',repeat('0',64),now()+interval '1 hour',false);

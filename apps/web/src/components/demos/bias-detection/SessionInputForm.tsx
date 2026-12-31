@@ -6,7 +6,6 @@ import type {
   SessionData,
   Demographics,
 } from '../../../lib/types/bias-detection'
-import { RealTimeBiasIndicator } from './RealTimeBiasIndicator'
 
 interface SessionInputFormProps {
   onSubmit: (data: Omit<SessionData, 'sessionId' | 'timestamp'>) => void
@@ -272,20 +271,8 @@ export const SessionInputForm: FC<SessionInputFormProps> = ({
             <p className="text-sm text-muted-foreground">
               {formData.content.length}/1000 characters
             </p>
-            {formData.content.length >= 10 && (
-              <div className="flex items-center space-x-1 text-xs text-foreground">
-                <div className="h-2 w-2 animate-pulse rounded-none bg-primary"></div>
-                <span>Live analysis active</span>
-              </div>
-            )}
           </div>
         </div>
-
-        {/* Real-time Bias Indicator */}
-        <RealTimeBiasIndicator
-          content={formData.content}
-          demographics={formData.demographics}
-        />
       </div>
 
       {/* Example Content Suggestions */}
@@ -347,5 +334,3 @@ export const SessionInputForm: FC<SessionInputFormProps> = ({
     </form>
   )
 }
-
-export default SessionInputForm

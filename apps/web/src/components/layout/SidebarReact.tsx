@@ -100,9 +100,15 @@ const styles = {
   } as React.CSSProperties,
 }
 
-export function Sidebar() {
-  const [pathname] = useState<string>(() =>
-    typeof window === 'undefined' ? '' : window.location.pathname,
+export function Sidebar({
+  pathname: initialPathname,
+}: {
+  pathname?: string
+} = {}) {
+  const [pathname] = useState<string>(
+    () =>
+      initialPathname ??
+      (typeof window === 'undefined' ? '' : window.location.pathname),
   )
 
   const isDashboardPage =

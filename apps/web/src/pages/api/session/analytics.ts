@@ -4,13 +4,11 @@ import { getSession } from '../../../lib/auth/session'
 import { acquireClient, isDatabaseUnavailableError } from '../../../lib/db'
 import {
   isLegacySessionId,
-  isMissingLegacySchema,
   isQueryTimeout,
-  legacySessionExcludedInvalidIdResponse,
   legacySessionInvalidRequestResponse,
   legacySessionRetryableResponse,
-  legacySessionSurfaceResponse,
   resolveLegacyTherapistId,
+  rollbackQuietly,
 } from './_legacy-surface'
 
 type SessionMetricPayload = {
@@ -185,15 +183,14 @@ export const POST: APIRoute = async ({ request }) => {
     // `sessions.id` is a uuid column. A present-but-malformed identifier can
     // never name a session, so it is classified before the rest of the payload
     // is judged: an unvalidated one raises `22P02` inside the ownership SELECT
-    // below, before parse analysis resolves the absent legacy relation, and
-    // used to surface as a `500`. The route is excluded from the pilot surface
-    // regardless of body shape, so this is answered with the route's existing
-    // `410`.
+    // below and would surface as a `500`.
     const rawSessionId = isRecord(requestBody)
       ? requestBody['sessionId']
       : undefined
     if (typeof rawSessionId === 'string' && !isLegacySessionId(rawSessionId)) {
-      return legacySessionExcludedInvalidIdResponse()
+      return legacySessionInvalidRequestResponse(
+        'Invalid sessionId: expected a UUID',
+      )
     }
     if (!isSaveAnalyticsPayload(requestBody)) {
       return new Response(JSON.stringify({ error: 'Invalid payload' }), {
@@ -205,7 +202,9 @@ export const POST: APIRoute = async ({ request }) => {
     const { sessionId, analyticsData } = requestBody
 
     const client = await acquireClient()
+    let destroyClient = false
     try {
+      await client.query('BEGIN')
       const sessionQuery = `
         SELECT therapist_id FROM sessions WHERE id = $1 AND therapist_id = $2
       `
@@ -215,6 +214,7 @@ export const POST: APIRoute = async ({ request }) => {
       )
 
       if (sessionResult.rows.length === 0) {
+        await client.query('ROLLBACK')
         return new Response(JSON.stringify({ error: 'Session not found' }), {
           status: 404,
           headers: { 'Content-Type': 'application/json' },
@@ -228,62 +228,55 @@ export const POST: APIRoute = async ({ request }) => {
         ) VALUES ($1, $2, $3, $4, $5, $6)
       `
 
-      const insertPromises: Promise<any>[] = []
-
       // Insert session metrics
       for (const metric of analyticsData.sessionMetrics) {
         const metricName = asString(metric.metricName) ?? 'session_duration'
         const metricValue =
           asNumber(metric.metricValue) ?? asNumber(metric.averageDuration) ?? 0
-        insertPromises.push(
-          client.query(query, [
-            sessionId,
-            metricName,
-            metricValue,
-            asString(metric.category) ?? 'session',
-            asIsoDate(
-              metric.recordedAt ?? metric.date,
-              new Date().toISOString(),
-            ),
-            JSON.stringify({
-              sessions: asNumber(metric.sessions),
-              newUsers: asNumber(metric.newUsers),
-              returningUsers: asNumber(metric.returningUsers),
-            }),
-          ]),
-        )
+        await client.query(query, [
+          sessionId,
+          metricName,
+          metricValue,
+          asString(metric.category) ?? 'session',
+          asIsoDate(metric.recordedAt ?? metric.date, new Date().toISOString()),
+          JSON.stringify({
+            sessions: asNumber(metric.sessions),
+            newUsers: asNumber(metric.newUsers),
+            returningUsers: asNumber(metric.returningUsers),
+          }),
+        ])
       }
 
       // Insert skill progress data
       for (const skill of analyticsData.skillProgress) {
-        insertPromises.push(
-          client.query(query, [
-            sessionId,
-            `skill_${asString(skill.skill) ?? 'unknown'}`,
-            asNumber(skill.score) ?? 0,
-            asString(skill.category) ?? 'skill',
-            new Date().toISOString(),
-            JSON.stringify({
-              trend: asString(skill.trend),
-              previousScore: asNumber(skill.previousScore),
-              sessionsPracticed: asNumber(skill.sessionsPracticed),
-              averageImprovement: asNumber(skill.averageImprovement),
-            }),
-          ]),
-        )
+        await client.query(query, [
+          sessionId,
+          `skill_${asString(skill.skill) ?? 'unknown'}`,
+          asNumber(skill.score) ?? 0,
+          asString(skill.category) ?? 'skill',
+          new Date().toISOString(),
+          JSON.stringify({
+            trend: asString(skill.trend),
+            previousScore: asNumber(skill.previousScore),
+            sessionsPracticed: asNumber(skill.sessionsPracticed),
+            averageImprovement: asNumber(skill.averageImprovement),
+          }),
+        ])
       }
 
-      await Promise.all(insertPromises)
-
+      await client.query('COMMIT')
       return new Response(JSON.stringify({ success: true, sessionId }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       })
+    } catch (error: unknown) {
+      destroyClient = await rollbackQuietly(client, error)
+      throw error
     } finally {
-      client.release()
+      if (destroyClient) client.release(true)
+      else client.release()
     }
   } catch (error: unknown) {
-    if (isMissingLegacySchema(error)) return legacySessionSurfaceResponse()
     if (isQueryTimeout(error) || isDatabaseUnavailableError(error))
       return legacySessionRetryableResponse({
         advertiseRetry: false,
@@ -338,7 +331,9 @@ export const GET: APIRoute = async ({ request }) => {
 
     // Same guard as POST: the identifier must never reach the uuid column.
     if (!isLegacySessionId(sessionId)) {
-      return legacySessionExcludedInvalidIdResponse()
+      return legacySessionInvalidRequestResponse(
+        'Invalid sessionId: expected a UUID',
+      )
     }
 
     const client = await acquireClient()
@@ -428,7 +423,6 @@ export const GET: APIRoute = async ({ request }) => {
       client.release()
     }
   } catch (error: unknown) {
-    if (isMissingLegacySchema(error)) return legacySessionSurfaceResponse()
     if (isQueryTimeout(error) || isDatabaseUnavailableError(error))
       return legacySessionRetryableResponse()
     console.error('Error fetching session analytics:', error)

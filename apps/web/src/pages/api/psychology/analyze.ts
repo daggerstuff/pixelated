@@ -1,5 +1,7 @@
 export const prerender = false
 
+import { getSession } from '@/lib/auth/session'
+
 export interface AnalyzeRequest {
   content: string
   analysisType:
@@ -117,11 +119,6 @@ export interface ProgressMetrics {
     strength: 'weak' | 'moderate' | 'strong'
     indicators: string[]
   }
-  goalProgress: {
-    goal: string
-    completion: number // 0-100%
-    milestones: string[]
-  }[]
 }
 
 export interface CulturalFactor {
@@ -535,24 +532,22 @@ function calculateProgressMetrics(
           : 'moderate',
       indicators: ['Engaged in session', 'Open communication'],
     },
-    goalProgress:
-      clientContext?.history?.therapeuticGoals?.map((goal) => ({
-        goal,
-        completion: Math.floor(Math.random() * 60) + 20, // Simulated progress
-        milestones: [
-          'Initial discussion',
-          'Goal setting',
-          'Strategy development',
-        ],
-      })) ?? [],
   }
 }
 
 export const POST = async ({ request }: { request: Request }) => {
   const startTime = Date.now()
 
+  const session = await getSession(request)
+  if (!session?.user) {
+    return new Response(JSON.stringify({ error: 'Authentication required' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
   try {
-    const body: AnalyzeRequest = await request.json()
+    const body = (await request.json()) as AnalyzeRequest
 
     if (!body.content || typeof body.content !== 'string') {
       return new Response(

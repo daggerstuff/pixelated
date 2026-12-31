@@ -1,442 +1,114 @@
 ---
 export const prerender = false
-import type { AstroGlobal } from 'astro'
 
-import { DynamicEmotionTemporalAnalysisChart } from '@/lib/utils/dynamic-components'
+import TemporalAnalysisView from '@/components/client/TemporalAnalysisView.astro'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { resolveAuditActor } from '@/lib/audit/postgres'
+import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
+import { resolvePageSession } from '@/lib/auth/session'
+import {
+  isClientId,
+  readClientTemporalAnalysis,
+  type ClientTemporalAnalysisData,
+} from '@/lib/client/temporal-analysis'
+import { createLogger } from '@/utils/logger'
 
-import ClientHeader from '../../../components/client/ClientHeader.astro'
-import SessionList from '../../../components/session/SessionList.astro'
-import BaseLayout from '../../../layouts/BaseLayout.astro'
-import { providerUnavailableResponse } from '../../../lib/auth/provider-unavailable'
-import { resolvePageSession } from '../../../lib/auth/session'
-import { createLogger } from '../../../utils/logger'
-
-// Create logger with context instead of prefix
 const logger = createLogger({ context: 'temporal-analysis-page' })
 
-// Properly type Astro global
-const astro = Astro as AstroGlobal
+const { clientId } = Astro.params
+const safeClientId = clientId ?? ''
 
-// Get client ID from URL params
-const { clientId } = astro.params
-
-// Ensure clientId is not undefined for type safety
-const safeClientId = clientId || 'unknown'
-
-// Check authentication via middleware verdict
 const { session, providerUnavailable } = await resolvePageSession(
-  astro.request,
-  astro.locals,
+  Astro.request,
+  Astro.locals,
 )
 if (providerUnavailable) {
-  return providerUnavailableResponse(astro.url.pathname)
+  return providerUnavailableResponse(Astro.url.pathname)
 }
-if (!session) {
-  return astro.redirect(
+if (!session?.user) {
+  return Astro.redirect(
     `/login?redirect=${encodeURIComponent(`/client/${safeClientId}/temporal-analysis`)}`,
   )
 }
 
-const user = session.user
+let analysis: ClientTemporalAnalysisData | null = null
+let unavailable = false
+let notFound = false
 
-// Fetch client info
-// In a real implementation, this would call your API
-// For now, we'll simulate with placeholder data
-const client = {
-  id: safeClientId,
-  name: 'Jane Doe',
-  email: 'jane.doe@example.com',
-  avatar: '/img/avatars/woman1.png',
-  therapistId: user.id,
+if (!isClientId(safeClientId)) {
+  notFound = true
+} else {
+  try {
+    const actor = await resolveAuditActor(session, {
+      propagateDatabaseErrors: true,
+    })
+    if (!actor.workspaceId) {
+      notFound = true
+    } else {
+      analysis = await readClientTemporalAnalysis(
+        safeClientId,
+        actor.workspaceId,
+      )
+      if (!analysis) notFound = true
+    }
+  } catch (error: unknown) {
+    logger.error('Failed to read client temporal analysis', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    unavailable = true
+  }
 }
 
-// Get 5 most recent sessions
-// In a real implementation, this would call your API
-// For now, we'll simulate with placeholder data
-const recentSessions = Array.from({ length: 5 }, (_, i) => ({
-  id: `session-${i + 1}`,
-  clientId: safeClientId,
-  therapistId: user.id,
-  startTime: new Date(Date.now() - i * 86400000).toISOString(), // 1 day back for each
-  status: 'completed',
-  title: `Session ${i + 1}`,
-}))
-
-// Empty client placeholders to use when fetching data from client
-const placeholderData = {
-  trendlines: {},
-  volatility: {},
-  transitions: [],
-  patterns: [],
-  criticalPoints: [],
-  progression: {
-    overallImprovement: 0,
-    stabilityChange: 0,
-    positiveEmotionChange: 0,
-    negativeEmotionChange: 0,
-  },
-  dimensionalRelationships: [],
+Astro.response.headers.set('Cache-Control', 'no-store')
+if (unavailable) {
+  Astro.response.status = 503
+  Astro.response.headers.set('Retry-After', '1')
+} else if (notFound) {
+  Astro.response.status = 404
 }
 
-// Log page access
-logger.info('Temporal analysis page accessed', {
-  userId: user.id,
-  clientId: safeClientId,
-})
-
-// Page title
-const title = `Temporal Analysis - ${client.name}`
+const title = analysis
+  ? `Temporal Analysis - ${analysis.client.name}`
+  : 'Temporal Analysis - Client Not Found'
 ---
 
 <BaseLayout {title}>
-  <div class="container mx-auto px-4 py-8">
-    <ClientHeader
-      clientId={client.id}
-      name={client.name}
-      email={client.email}
-      avatar={client.avatar}
+  {analysis ? (
+    <TemporalAnalysisView
+      client={analysis.client}
+      sessions={analysis.sessions}
+      emotions={analysis.emotions}
     />
-
-    <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div class="lg:col-span-2">
-        <h2 class="mb-4 text-2xl font-semibold">
-          Emotional Patterns Over Time
-        </h2>
-        <p class="mb-6 text-muted-foreground">
-          Temporal analysis tracks emotional patterns across multiple sessions,
-          helping identify trends, detect critical moments, and measure
-          progress.
+  ) : unavailable ? (
+    <div class="container mx-auto px-4 py-8">
+      <div
+        id="temporal-analysis-unavailable"
+        role="status"
+        class="mx-auto max-w-2xl rounded-none border border-border bg-secondary p-6"
+      >
+        <h1 class="mb-2 text-2xl font-semibold text-foreground">
+          Temporal analysis unavailable
+        </h1>
+        <p class="text-muted-foreground">
+          Client records could not be read right now. No placeholder data is
+          shown in their place.
         </p>
-
-        <div class="mb-8 rounded-none border border-border bg-card">
-          <DynamicEmotionTemporalAnalysisChart
-            client:load
-            data={{ ...placeholderData, emotions: [] }}
-            clientId={safeClientId}
-            height={500}
-          />
-        </div>
-
-        <div class="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div class="rounded-none border border-border bg-card p-6">
-            <h3 class="mb-3 text-lg font-semibold">
-              Intervention Effectiveness
-            </h3>
-            <p class="mb-4 text-muted-foreground">
-              Analysis of which therapeutic approaches have been most effective
-              based on emotional response patterns.
-            </p>
-            <div class="flex flex-col space-y-2">
-              <div class="flex items-center justify-between">
-                <span>Cognitive Behavioral Therapy</span>
-                <div class="h-2 w-2/3 rounded-none bg-secondary">
-                  <div
-                    class="h-2 rounded-none bg-primary"
-                    style="width: 85%"
-                  ></div>
-                </div>
-              </div>
-              <div class="flex items-center justify-between">
-                <span>Mindfulness Techniques</span>
-                <div class="h-2 w-2/3 rounded-none bg-secondary">
-                  <div
-                    class="h-2 rounded-none bg-primary"
-                    style="width: 70%"
-                  ></div>
-                </div>
-              </div>
-              <div class="flex items-center justify-between">
-                <span>Exposure Therapy</span>
-                <div class="h-2 w-2/3 rounded-none bg-secondary">
-                  <div
-                    class="h-2 rounded-none bg-primary"
-                    style="width: 65%"
-                  ></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="rounded-none border border-border bg-card p-6">
-            <h3 class="mb-3 text-lg font-semibold">Key Insights</h3>
-            <ul class="space-y-3">
-              <li class="flex items-start">
-                <span class="mr-3 inline-flex items-center justify-center rounded-none bg-secondary p-1 text-foreground">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fill-rule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                      clip-rule="evenodd"
-                    ></path>
-                  </svg>
-                </span>
-                <span>
-                  Anxiety levels show a consistent decreasing trend over the
-                  last 5 sessions
-                </span>
-              </li>
-              <li class="flex items-start">
-                <span class="mr-3 inline-flex items-center justify-center rounded-none bg-secondary p-1 text-foreground">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fill-rule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z"
-                      clip-rule="evenodd"
-                    ></path>
-                  </svg>
-                </span>
-                <span>
-                  Strong correlation between mindfulness practice and increased
-                  positive emotions
-                </span>
-              </li>
-              <li class="flex items-start">
-                <span class="mr-3 inline-flex items-center justify-center rounded-none bg-secondary p-1 text-foreground">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fill-rule="evenodd"
-                      d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                      clip-rule="evenodd"
-                    ></path>
-                  </svg>
-                </span>
-                <span>
-                  Weekly pattern of increased anxiety detected on Mondays
-                </span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <h3 class="mb-4 text-xl font-semibold">Recommendations</h3>
-        <div class="mb-8 rounded-none border border-border bg-card p-6">
-          <p class="mb-4">Based on temporal analysis of emotional patterns:</p>
-          <ul class="space-y-3">
-            <li class="flex items-start">
-              <span class="mr-3 inline-flex items-center justify-center rounded-none bg-secondary p-1 text-foreground">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-4 w-4"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"></path>
-                  <path
-                    fill-rule="evenodd"
-                    d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
-                    clip-rule="evenodd"
-                  ></path>
-                </svg>
-              </span>
-              <span>
-                Continue mindfulness exercises with focus on daily practice
-                rather than weekly sessions
-              </span>
-            </li>
-            <li class="flex items-start">
-              <span class="mr-3 inline-flex items-center justify-center rounded-none bg-secondary p-1 text-foreground">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-4 w-4"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"></path>
-                  <path
-                    fill-rule="evenodd"
-                    d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
-                    clip-rule="evenodd"
-                  ></path>
-                </svg>
-              </span>
-              <span>
-                Consider additional Monday morning support or check-ins to
-                address weekly pattern
-              </span>
-            </li>
-            <li class="flex items-start">
-              <span class="mr-3 inline-flex items-center justify-center rounded-none bg-secondary p-1 text-foreground">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-4 w-4"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"></path>
-                  <path
-                    fill-rule="evenodd"
-                    d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
-                    clip-rule="evenodd"
-                  ></path>
-                </svg>
-              </span>
-              <span>
-                Explore and address root causes behind negative emotion spikes
-                in social situations
-              </span>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="lg:col-span-1">
-        <h3 class="mb-4 text-xl font-semibold">Recent Sessions</h3>
-        <SessionList sessions={recentSessions} selectedSessionId="" />
-
-        <div class="mt-6 rounded-none border border-border bg-card p-6">
-          <h3 class="mb-3 text-lg font-semibold">Analysis Settings</h3>
-          <form class="space-y-4">
-            <div>
-              <label class="mb-1 block text-sm font-medium text-foreground">
-                Time Window
-              </label>
-              <select class="block w-full rounded-none border border-input bg-secondary p-2.5 text-sm text-foreground focus:border-ring focus:ring-ring">
-                <option value="30">Last 30 days</option>
-                <option value="90" selected>
-                  Last 90 days
-                </option>
-                <option value="180">Last 180 days</option>
-                <option value="365">Last year</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium text-foreground">
-                Emotion Types
-              </label>
-              <div class="space-y-2">
-                <div class="flex items-center">
-                  <input
-                    id="emotion-all"
-                    type="checkbox"
-                    checked
-                    class="h-4 w-4 rounded accent-primary focus:ring-ring"
-                  />
-                  <label for="emotion-all" class="ml-2 text-sm text-foreground">
-                    All Emotions
-                  </label>
-                </div>
-                <div class="flex items-center">
-                  <input
-                    id="emotion-anxiety"
-                    type="checkbox"
-                    class="h-4 w-4 rounded accent-primary focus:ring-ring"
-                  />
-                  <label
-                    for="emotion-anxiety"
-                    class="ml-2 text-sm text-foreground"
-                  >
-                    Anxiety
-                  </label>
-                </div>
-                <div class="flex items-center">
-                  <input
-                    id="emotion-sadness"
-                    type="checkbox"
-                    class="h-4 w-4 rounded accent-primary focus:ring-ring"
-                  />
-                  <label
-                    for="emotion-sadness"
-                    class="ml-2 text-sm text-foreground"
-                  >
-                    Sadness
-                  </label>
-                </div>
-                <div class="flex items-center">
-                  <input
-                    id="emotion-joy"
-                    type="checkbox"
-                    class="h-4 w-4 rounded accent-primary focus:ring-ring"
-                  />
-                  <label for="emotion-joy" class="ml-2 text-sm text-foreground">
-                    Joy
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label class="mb-1 block text-sm font-medium text-foreground">
-                Analysis Features
-              </label>
-              <div class="space-y-2">
-                <div class="flex items-center">
-                  <input
-                    id="patterns"
-                    type="checkbox"
-                    checked
-                    class="h-4 w-4 rounded accent-primary focus:ring-ring"
-                  />
-                  <label for="patterns" class="ml-2 text-sm text-foreground">
-                    Include Pattern Detection
-                  </label>
-                </div>
-                <div class="flex items-center">
-                  <input
-                    id="dimensions"
-                    type="checkbox"
-                    checked
-                    class="h-4 w-4 rounded accent-primary focus:ring-ring"
-                  />
-                  <label for="dimensions" class="ml-2 text-sm text-foreground">
-                    Dimensional Analysis
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              class="hover:bg-primary/90 w-full rounded-none bg-primary px-4 py-2 font-medium text-primary-foreground transition"
-            >
-              Update Analysis
-            </button>
-          </form>
-        </div>
-
-        <div class="mt-6 rounded-none border border-border bg-secondary p-4">
-          <h3 class="text-md mb-2 font-semibold text-foreground">
-            About Temporal Analysis
-          </h3>
-          <p class="mb-2 text-sm text-muted-foreground">
-            Temporal analysis helps identify emotional patterns, trends, and
-            significant moments across multiple therapy sessions.
-          </p>
-          <p class="text-sm text-muted-foreground">
-            This analysis uses AI to detect patterns that might not be
-            immediately obvious during individual sessions, providing a more
-            comprehensive view of progress.
-          </p>
-        </div>
       </div>
     </div>
-  </div>
+  ) : (
+    <div class="container mx-auto px-4 py-8">
+      <div
+        id="client-not-found"
+        role="status"
+        class="mx-auto max-w-2xl rounded-none border border-border bg-secondary p-6"
+      >
+        <h1 class="mb-2 text-2xl font-semibold text-foreground">
+          Client not found
+        </h1>
+        <p class="text-muted-foreground">
+          No client with this identifier exists in your workspace.
+        </p>
+      </div>
+    </div>
+  )}
 </BaseLayout>
-
-<script>
-  // This script will run on the client to initialize the actual data loading
-  // In a production environment, this would connect to your actual API
-  document.addEventListener('DOMContentLoaded', (_event: Event) => {
-    // For demo purposes we'll populate with mock data
-    // In production, fetch temporal analysis data from the API.
-    const clientId = document.location.pathname.split('/')[2]
-    console.log(`Would fetch temporal analysis data for client: ${clientId}`)
-
-    // Chart data is loaded by the EmotionTemporalAnalysisChart component.
-  })
-</script>

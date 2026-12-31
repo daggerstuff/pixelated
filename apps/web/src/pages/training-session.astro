@@ -1,16 +1,17 @@
 ---
-import { TrainingSessionComponent } from '../components/training/TrainingSessionComponent.tsx'
-import BaseLayout from '../layouts/BaseLayout.astro'
-
 export const prerender = false
----
 
-<BaseLayout
-  title="Therapist Training Session | Pixelated Empathy"
-  description="Interactive training session for mental health professionals to practice therapeutic conversations with AI-powered feedback."
-  bgType="default"
->
-  <div class="container mx-auto px-4 py-8">
-    <TrainingSessionComponent client:load />
-  </div>
-</BaseLayout>
+import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
+import { resolvePageSession } from '@/lib/auth/session'
+
+const { session, providerUnavailable } = await resolvePageSession(
+  Astro.request,
+  Astro.locals,
+)
+if (providerUnavailable) {
+  return providerUnavailableResponse(Astro.url.pathname)
+}
+const redirect = Astro.redirect(session?.user ? '/training' : '/login', 302)
+redirect.headers.set('Cache-Control', 'private, no-store')
+return redirect
+---

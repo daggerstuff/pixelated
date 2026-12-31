@@ -1,0 +1,9 @@
+
+Running 5 tests using 1 worker
+
+[1/5] [chromium] › tests/e2e/pilot-truth/journey.spec.ts:815:3 › pilot-truth browser journey › signs in, runs the trainee journey, retries, and sees faculty feedback after reload
+[2/5] [chromium] › tests/e2e/pilot-truth/journey.spec.ts:1235:3 › pilot-truth browser journey › reload keeps transcript and feedback while expired or cleared auth redirects to login and re-auth restores the session
+[3/5] [chromium] › tests/e2e/pilot-truth/journey.spec.ts:1350:3 › pilot-truth browser journey › failed message submission surfaces a retryable error and retry creates exactly one trainee row
+[4/5] [chromium] › tests/e2e/pilot-truth/journey.spec.ts:1482:3 › pilot-truth browser journey › model-backed 503 failures are retryable, retry persists one row, and replay does not call the model
+[5/5] [chromium] › tests/e2e/pilot-truth/journey.spec.ts:1780:3 › pilot-truth browser journey › new production surfaces return real, empty, or 503 contracts with auth and workspace scoping
+  5 passed (1.2m)

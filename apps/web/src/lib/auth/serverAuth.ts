@@ -103,8 +103,10 @@ export function protectRoute(
 
 function normalizeAuthRole(value: unknown): AuthRole {
   return value === 'admin' ||
+    value === 'faculty' ||
     value === 'staff' ||
     value === 'therapist' ||
+    value === 'trainee' ||
     value === 'user' ||
     value === 'guest'
     ? value
@@ -113,35 +115,13 @@ function normalizeAuthRole(value: unknown): AuthRole {
 
 function normalizeUserRole(value: unknown): UserRole {
   return value === 'admin' ||
+    value === 'faculty' ||
     value === 'therapist' ||
+    value === 'trainee' ||
     value === 'patient' ||
     value === 'researcher' ||
     value === 'support' ||
     value === 'guest'
     ? value
     : 'guest'
-}
-
-/**
- * Middleware for requiring authentication on Astro pages (SSR).
- */
-export async function requirePageAuth(
-  context: { request: Request },
-  role?: string,
-) {
-  const authResult = await authenticateRequest(context.request)
-  if (!authResult.success) {
-    // Redirection should ideally happen in the caller or via a specific Response
-    return new Response(null, {
-      status: 302,
-      headers: { Location: '/login' },
-    })
-  }
-  if (role && authResult.request?.user?.role !== role) {
-    return new Response(null, {
-      status: 302,
-      headers: { Location: '/forbidden' },
-    })
-  }
-  return null
 }

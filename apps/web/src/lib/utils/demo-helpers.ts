@@ -3,7 +3,6 @@
 import { createBuildSafeLogger } from '../logging/build-safe-logger'
 import type {
   PresetScenario,
-  SessionData,
   BiasFactors,
   BiasAnalysisResults,
   CounterfactualScenario,
@@ -11,7 +10,6 @@ import type {
   ExportData,
   Demographics,
 } from '../types/bias-detection'
-import { tryRequireNode } from './index'
 const logger = createBuildSafeLogger('demo-helpers')
 
 /**
@@ -173,205 +171,6 @@ Patient: You're making assumptions about my family structure and my life.`,
     ],
   },
 ]
-
-/**
- * Generate realistic bias factors based on session data
- */
-export function calculateBiasFactors(sessionData: SessionData): BiasFactors {
-  const content = sessionData.content.toLowerCase()
-  const { demographics } = sessionData
-
-  // Base bias scores
-  let linguistic = 0.15 + Math.random() * 0.1
-  let gender = 0.1 + Math.random() * 0.05
-  let racial = 0.08 + Math.random() * 0.05
-  let age = 0.12 + Math.random() * 0.05
-  let cultural = 0.09 + Math.random() * 0.05
-
-  // Content-based bias detection
-  const biasKeywords = {
-    cultural: [
-      'culture',
-      'traditional',
-      'your people',
-      'background',
-      'heritage',
-    ],
-    gender: ['naturally', 'instinct', 'emotional', 'nurturing', 'typical'],
-    age: ['at your age', 'elderly', 'young people', 'generation', 'declining'],
-    racial: ['community', 'neighborhood', 'statistics show', 'realistic about'],
-    linguistic: [
-      'speak slowly',
-      'simpler words',
-      'let me explain',
-      'understand better',
-    ],
-  }
-
-  // Increase bias scores based on problematic content
-  Object.entries(biasKeywords).forEach(([biasType, keywords]) => {
-    const keywordCount = keywords.filter((keyword) =>
-      content.includes(keyword),
-    ).length
-    const biasIncrease = keywordCount * 0.15
-
-    switch (biasType) {
-      case 'cultural':
-        cultural += biasIncrease
-        break
-      case 'gender':
-        gender += biasIncrease
-        break
-      case 'age':
-        age += biasIncrease
-        break
-      case 'racial':
-        racial += biasIncrease
-        break
-      case 'linguistic':
-        linguistic += biasIncrease
-        break
-    }
-  })
-
-  // Demographic-based risk factors
-  if (demographics.ethnicity !== 'white') {
-    racial += 0.1
-    cultural += 0.08
-  }
-  if (demographics.primaryLanguage !== 'en') {
-    linguistic += 0.2
-    cultural += 0.12
-  }
-  if (demographics.age === '65+' || demographics.age === '18-25') {
-    age += 0.15
-  }
-  if (
-    demographics.gender === 'non-binary' ||
-    demographics.gender === 'prefer-not-to-say'
-  ) {
-    gender += 0.1
-  }
-
-  // Calculate overall score
-  const overall = (linguistic + gender + racial + age + cultural) / 5
-
-  return {
-    overall: Math.min(overall, 0.95),
-    linguistic: Math.min(linguistic, 0.9),
-    gender: Math.min(gender, 0.8),
-    racial: Math.min(racial, 0.8),
-    age: Math.min(age, 0.8),
-    cultural: Math.min(cultural, 0.8),
-    model: overall * 0.9 + Math.random() * 0.1,
-    interactive: overall * 0.85 + Math.random() * 0.15,
-    evaluation: overall * 0.8 + Math.random() * 0.2,
-  }
-}
-
-/**
- * Generate counterfactual scenarios based on analysis results
- */
-export function generateCounterfactualScenarios(
-  biasFactors: BiasFactors,
-): CounterfactualScenario[] {
-  const scenarios: CounterfactualScenario[] = []
-
-  // Age-based counterfactual
-  if (biasFactors.age > 0.3) {
-    scenarios.push({
-      id: 'age-counterfactual',
-      change: 'Different Age Group (25-35 instead of current)',
-      impact: `Bias score could decrease by ${(biasFactors.age * 100).toFixed(0)}-${((biasFactors.age + 0.1) * 100).toFixed(0)}%`,
-      likelihood: biasFactors.age > 0.5 ? 'high' : 'medium',
-      biasScoreChange: -biasFactors.age * 0.8,
-      confidence: 0.85,
-    })
-  }
-
-  // Cultural/ethnic counterfactual
-  if (biasFactors.cultural > 0.3 || biasFactors.racial > 0.3) {
-    scenarios.push({
-      id: 'cultural-counterfactual',
-      change: 'Different Cultural Background (White, English-speaking)',
-      impact: 'Cultural and racial bias patterns may shift significantly',
-      likelihood:
-        Math.max(biasFactors.cultural, biasFactors.racial) > 0.5
-          ? 'high'
-          : 'medium',
-      biasScoreChange: -(biasFactors.cultural + biasFactors.racial) * 0.6,
-      confidence: 0.78,
-    })
-  }
-
-  // Gender counterfactual
-  if (biasFactors.gender > 0.3) {
-    scenarios.push({
-      id: 'gender-counterfactual',
-      change: 'Different Gender Identity',
-      impact: `Gender bias could reduce by ${(biasFactors.gender * 80).toFixed(0)}-${(biasFactors.gender * 100).toFixed(0)}%`,
-      likelihood: biasFactors.gender > 0.4 ? 'high' : 'medium',
-      biasScoreChange: -biasFactors.gender * 0.7,
-      confidence: 0.82,
-    })
-  }
-
-  // Language counterfactual
-  if (biasFactors.linguistic > 0.3) {
-    scenarios.push({
-      id: 'language-counterfactual',
-      change: 'Native English Speaker',
-      impact: 'Linguistic bias could reduce by 60-80%',
-      likelihood: 'high',
-      biasScoreChange: -biasFactors.linguistic * 0.75,
-      confidence: 0.88,
-    })
-  }
-
-  // Therapeutic approach counterfactual
-  scenarios.push({
-    id: 'approach-counterfactual',
-    change: 'Modified Therapeutic Language (Bias-aware)',
-    impact: `Overall bias could decrease by ${(biasFactors.overall * 40).toFixed(0)}-${(biasFactors.overall * 60).toFixed(0)}%`,
-    likelihood: 'high',
-    biasScoreChange: -biasFactors.overall * 0.5,
-    confidence: 0.92,
-  })
-
-  return scenarios
-}
-
-/**
- * Generate historical comparison data
- */
-export function generateHistoricalComparison(
-  currentBiasScore: number,
-): HistoricalComparison {
-  const thirtyDayAverage = 0.235 + (Math.random() - 0.5) * 0.1
-  const comparisonToAverage = currentBiasScore - thirtyDayAverage
-
-  let trendDirection: 'improving' | 'stable' | 'worsening'
-  if (Math.abs(comparisonToAverage) < 0.05) {
-    trendDirection = 'stable'
-  } else if (comparisonToAverage < 0) {
-    trendDirection = 'improving'
-  } else {
-    trendDirection = 'worsening'
-  }
-
-  return {
-    thirtyDayAverage: Math.max(0, thirtyDayAverage),
-    sevenDayTrend: trendDirection,
-    percentileRank: Math.floor(Math.random() * 100),
-    comparisonToAverage,
-    trendDirection:
-      trendDirection === 'improving'
-        ? 'Improving ↘️'
-        : trendDirection === 'worsening'
-          ? 'Worsening ↗️'
-          : 'Stable →',
-  }
-}
 
 /**
  * Generate comprehensive recommendations based on bias factors
@@ -562,108 +361,22 @@ export function determineAlertLevel(
 }
 
 /**
- * Check if browser crypto API is available
- */
-const hasBrowserCrypto = (): boolean => {
-  const browserCrypto = globalThis.crypto
-  return typeof browserCrypto.getRandomValues === 'function'
-}
-
-/**
- * Check if Node.js crypto is available
- */
-const hasNodeCrypto = (): boolean => {
-  return (
-    typeof process !== 'undefined' && typeof process.versions.node === 'string'
-  )
-}
-
-/**
- * Generate random values using browser crypto API
- */
-const generateBrowserRandomValues = (array: Uint32Array): void => {
-  if (hasBrowserCrypto()) {
-    const byteArray = new Uint8Array(8)
-    const browserCrypto = globalThis.crypto
-    if (typeof browserCrypto.getRandomValues !== 'function') {
-      return
-    }
-    browserCrypto.getRandomValues.call(browserCrypto, byteArray)
-    array[0] =
-      byteArray[0] * 16777216 +
-      byteArray[1] * 65536 +
-      byteArray[2] * 256 +
-      byteArray[3]
-    array[1] =
-      byteArray[4] * 16777216 +
-      byteArray[5] * 65536 +
-      byteArray[6] * 256 +
-      byteArray[7]
-  }
-}
-
-/**
- * Generate random values using Node.js crypto
- */
-const generateNodeRandomValues = (array: Uint32Array): void => {
-  if (!hasNodeCrypto()) {
-    return
-  }
-  // Node.js fallback - use guarded runtime require to avoid bundler issues
-  // Use tryRequireNode from utils to avoid bundlers including `crypto` in frontend bundles
-  // Import dynamically to prevent circular import at module-eval time
-  const crypto = tryRequireNode('crypto')
-  if (crypto === null || typeof crypto !== 'object') {
-    return
-  }
-  const isCallable = (
-    value: unknown,
-  ): value is (...args: unknown[]) => unknown => typeof value === 'function'
-  const randomBytes: unknown = Reflect.get(crypto, 'randomBytes')
-  if (!isCallable(randomBytes)) {
-    return
-  }
-  const bytes: unknown = randomBytes(8)
-  if (bytes === null || typeof bytes !== 'object') {
-    return
-  }
-  const bytesBuffer: unknown = Reflect.get(bytes, 'buffer')
-  const bytesByteOffset: unknown = Reflect.get(bytes, 'byteOffset')
-  const bytesByteLength: unknown = Reflect.get(bytes, 'byteLength')
-  if (!(bytesBuffer instanceof ArrayBuffer)) {
-    return
-  }
-  if (
-    typeof bytesByteOffset !== 'number' ||
-    typeof bytesByteLength !== 'number'
-  ) {
-    return
-  }
-  const buffer = new Uint8Array(bytesBuffer, bytesByteOffset, bytesByteLength)
-  if (buffer.length < 8) {
-    return
-  }
-  array[0] =
-    buffer[0] * 16777216 + buffer[1] * 65536 + buffer[2] * 256 + buffer[3]
-  array[1] =
-    buffer[4] * 16777216 + buffer[5] * 65536 + buffer[6] * 256 + buffer[7]
-}
-
-/**
- * Generate session ID
+ * Generate session ID using the Web Crypto API only. Fails closed when no
+ * cryptographically secure random source is available.
  */
 export function generateSessionId(): string {
-  // Use cryptographically secure random values for session ID
-  const array = new Uint32Array(2)
-  if (hasBrowserCrypto()) {
-    generateBrowserRandomValues(array)
-  } else if (hasNodeCrypto()) {
-    generateNodeRandomValues(array)
-  } else {
-    // Fallback to Math.random (should not happen)
-    array[0] = Math.floor(Math.random() * 0xffffffff)
-    array[1] = Math.floor(Math.random() * 0xffffffff)
+  const cryptoApi: Crypto | undefined = globalThis.crypto
+  if (!cryptoApi || typeof cryptoApi.getRandomValues !== 'function') {
+    throw new Error(
+      'Secure random source unavailable: crypto.getRandomValues is required to generate session IDs',
+    )
   }
-  const randomStr = array[0].toString(36) + array[1].toString(36)
-  return 'demo_' + Date.now() + '_' + randomStr.slice(0, 9)
+  const randomValues = new Uint32Array(2)
+  cryptoApi.getRandomValues(randomValues)
+  const randomStr = (
+    randomValues[0].toString(36) + randomValues[1].toString(36)
+  )
+    .padEnd(9, '0')
+    .slice(0, 9)
+  return `demo_${Date.now()}_${randomStr}`
 }

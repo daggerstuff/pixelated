@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 
 import { BiasDetectionEngine } from '../ai/bias-detection/BiasDetectionEngine'
+import type { LayerResults } from '../ai/bias-detection/types'
 import { getCache } from '../cache/redis-cache'
 import {
   getPool,
@@ -43,6 +44,25 @@ const PERFORMANCE_CONFIG = {
   },
 }
 
+type BiasDemographics = {
+  age?: unknown
+  gender?: unknown
+  ethnicity?: unknown
+  primaryLanguage?: unknown
+  [key: string]: unknown
+}
+
+type CachedBiasAnalysis = {
+  overallBiasScore: number
+  alertLevel: 'low' | 'medium' | 'high' | 'critical'
+  confidence: number
+  layerResults: LayerResults
+  detectedBiases: string[]
+  recommendations: string[]
+  demographics: BiasDemographics
+  sessionType: string
+}
+
 // Optimized bias detection with caching and connection pooling
 export class OptimizedBiasDetectionService {
   private static instance: OptimizedBiasDetectionService
@@ -65,7 +85,7 @@ export class OptimizedBiasDetectionService {
     text: string
     sessionId?: string
     context?: string
-    demographics?: any
+    demographics?: BiasDemographics
     sessionType?: string
     therapistNotes?: string
     therapistId?: string
@@ -76,10 +96,10 @@ export class OptimizedBiasDetectionService {
     overallBiasScore: number
     alertLevel: 'low' | 'medium' | 'high' | 'critical'
     confidence: number
-    layerResults: any
+    layerResults: LayerResults
     detectedBiases: string[]
     recommendations: string[]
-    demographics: any
+    demographics: BiasDemographics
     sessionType: string
     processingTimeMs: number
     createdAt: string
@@ -181,9 +201,11 @@ export class OptimizedBiasDetectionService {
   /**
    * Optimized cache lookup with timeout
    */
-  private async getCachedAnalysis(cacheKey: string): Promise<any | null> {
+  private async getCachedAnalysis(
+    cacheKey: string,
+  ): Promise<CachedBiasAnalysis | null> {
     try {
-      const cachePromise = this.cache.get(cacheKey)
+      const cachePromise = this.cache.get<CachedBiasAnalysis>(cacheKey)
       const timeoutPromise = new Promise<null>((resolve) =>
         setTimeout(
           () => resolve(null),
@@ -207,7 +229,7 @@ export class OptimizedBiasDetectionService {
     overallBiasScore: number
     alertLevel: 'low' | 'medium' | 'high' | 'critical'
     confidence: number
-    layerResults: any
+    layerResults: LayerResults
     detectedBiases: string[]
     recommendations: string[]
   }> {
@@ -247,11 +269,18 @@ export class OptimizedBiasDetectionService {
 
       // Extract detected biases from layer results (not a top-level field on AnalysisResult)
       const detectedBiases: string[] = []
-      const lr = result.layerResults as Record<string, any> | null | undefined
+      const lr = result.layerResults
       if (lr != null) {
         for (const layer of Object.values(lr)) {
-          if (layer && Array.isArray(layer.detectedBiases)) {
-            detectedBiases.push(...(layer.detectedBiases as string[]))
+          if (
+            layer !== null &&
+            typeof layer === 'object' &&
+            'detectedBiases' in layer &&
+            Array.isArray(layer.detectedBiases)
+          ) {
+            for (const bias of layer.detectedBiases) {
+              if (typeof bias === 'string') detectedBiases.push(bias)
+            }
           }
         }
       }
@@ -288,9 +317,13 @@ export class OptimizedBiasDetectionService {
 
     await client.query(
       `INSERT INTO sessions (
-        id, therapist_id, client_id, session_type, context,
+        id, therapist_id, client_id, session_type, context, workspace_id,
         started_at, state, summary
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      ) VALUES (
+        $1, $2, $3, $4, $5,
+        (SELECT workspace_id FROM users WHERE id = $2),
+        $6, $7, $8
+      )
       ON CONFLICT (id) DO NOTHING`,
       [
         data.sessionId,
@@ -353,10 +386,10 @@ export class OptimizedBiasDetectionService {
     overallBiasScore: number
     alertLevel: string
     confidence: number
-    layerResults: any
+    layerResults: LayerResults
     detectedBiases: string[]
     recommendations: string[]
-    demographics: any
+    demographics: BiasDemographics
     sessionType: string
     contentHash: string
     processingTimeMs: number
@@ -419,7 +452,7 @@ export class OptimizedBiasDetectionService {
    */
   private async cacheAnalysisResults(
     cacheKey: string,
-    data: any,
+    data: CachedBiasAnalysis,
   ): Promise<void> {
     try {
       // Use shorter TTL for high-bias results to ensure freshness
@@ -452,14 +485,34 @@ export class OptimizedBiasDetectionService {
 
     try {
       // Check cache first
-      const cached = (await this.cache.get(cacheKey)) as unknown
+      const cached = await this.cache.get(cacheKey)
       if (
         cached &&
         typeof cached === 'object' &&
         'total_analyses' in cached &&
-        'avg_bias_score' in cached
+        typeof cached.total_analyses === 'number' &&
+        'avg_bias_score' in cached &&
+        typeof cached.avg_bias_score === 'number' &&
+        'high_alerts' in cached &&
+        typeof cached.high_alerts === 'number' &&
+        'low_alerts' in cached &&
+        typeof cached.low_alerts === 'number' &&
+        'last_analysis' in cached &&
+        (cached.last_analysis === null ||
+          typeof cached.last_analysis === 'string') &&
+        'trend' in cached &&
+        (cached.trend === 'improving' ||
+          cached.trend === 'stable' ||
+          cached.trend === 'worsening')
       ) {
-        return cached
+        return {
+          total_analyses: cached.total_analyses,
+          avg_bias_score: cached.avg_bias_score,
+          high_alerts: cached.high_alerts,
+          low_alerts: cached.low_alerts,
+          last_analysis: cached.last_analysis,
+          trend: cached.trend,
+        }
       }
 
       // Get from database with timeout
@@ -589,9 +642,5 @@ export class OptimizedBiasDetectionService {
 }
 
 export function getOptimizedBiasDetectionService(): OptimizedBiasDetectionService {
-  return OptimizedBiasDetectionService.getInstance()
-}
-
-export function createOptimizedBiasDetectionService(): OptimizedBiasDetectionService {
   return OptimizedBiasDetectionService.getInstance()
 }

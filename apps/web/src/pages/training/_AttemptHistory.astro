@@ -1,0 +1,134 @@
+---
+/**
+ * The attempt badge, attempt-chain navigation, and retry action for a training
+ * session.
+ *
+ * Attempts are ordered by the server; the badge names the current attempt and
+ * the chain links every stored attempt in the same scenario. The retry action
+ * posts to the retry endpoint and navigates to the new attempt it returns.
+ */
+import type { AttemptChainEntry } from './_journey-data'
+
+interface Props {
+  attempts: readonly AttemptChainEntry[]
+  currentSessionId: string
+  canRetry?: boolean
+}
+
+const { attempts, currentSessionId, canRetry = false } = Astro.props
+const current =
+  attempts.find((attempt) => attempt.sessionId === currentSessionId) ??
+  attempts[attempts.length - 1] ??
+  null
+const currentNumber = current?.attemptNumber ?? 1
+---
+
+<div class="flex flex-wrap items-center gap-2">
+  <span
+    id="attempt-badge"
+    class="inline-flex min-h-[44px] items-center rounded-none border border-border bg-secondary px-3 py-2 font-mono text-xs uppercase tracking-[0.14em] text-foreground"
+  >
+    Attempt {currentNumber}
+  </span>
+  <nav
+    id="attempt-history"
+    aria-label="Attempt history"
+    class="flex flex-wrap items-center gap-2"
+  >
+    {attempts.map((attempt) => (
+      <a
+        href={`/training/session/${attempt.sessionId}`}
+        aria-current={
+          attempt.sessionId === currentSessionId ? 'page' : undefined
+        }
+        class="inline-flex min-h-[44px] items-center rounded-none border border-border bg-card px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        Attempt {attempt.attemptNumber}
+      </a>
+    ))}
+  </nav>
+  {canRetry && (
+    <button
+      id="retry-session"
+      type="button"
+      data-session={currentSessionId}
+      class="hover:bg-primary/90 inline-flex min-h-[44px] items-center justify-center rounded-none bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      Retry session
+    </button>
+  )}
+  <p
+    id="retry-status"
+    role="status"
+    aria-live="polite"
+    class="text-xs text-muted-foreground"
+  ></p>
+</div>
+
+<script>
+  const retryButton =
+    document.querySelector<HTMLButtonElement>('#retry-session')
+  const retryStatus = document.querySelector<HTMLElement>('#retry-status')
+  const retrySession = retryButton?.dataset['session']
+
+  if (retryButton && retryStatus && retrySession) {
+    retryButton.addEventListener('click', async () => {
+      retryButton.disabled = true
+      retryStatus.textContent = 'Creating a new attempt…'
+      try {
+        const response = await fetch(
+          `/api/training/sessions/${encodeURIComponent(retrySession)}/retry`,
+          {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' },
+            signal: AbortSignal.timeout(18000),
+          },
+        )
+        const body: unknown = await response.json().catch(() => null)
+        if (!response.ok) {
+          const code =
+            body &&
+            typeof body === 'object' &&
+            'code' in body &&
+            typeof body.code === 'string'
+              ? body.code
+              : ''
+          retryStatus.textContent =
+            code === 'attempt-limit-reached'
+              ? 'This session has reached the 5-attempt limit.'
+              : code === 'attempt-not-latest'
+                ? 'Only the latest attempt can be retried. Open the latest attempt from the attempt history.'
+                : code === 'scenario-not-found'
+                  ? "This session's scenario is no longer in the approved catalog."
+                  : response.status === 401
+                    ? 'Sign in again to retry this session.'
+                    : 'A new attempt could not be created. Try again.'
+          return
+        }
+        const newSessionId =
+          body &&
+          typeof body === 'object' &&
+          'sessionId' in body &&
+          typeof body.sessionId === 'string'
+            ? body.sessionId
+            : ''
+        if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(newSessionId)) {
+          retryStatus.textContent =
+            'A new attempt could not be created. Try again.'
+          return
+        }
+        retryStatus.textContent = 'Opening the new attempt…'
+        window.location.assign(
+          `/training/session/${encodeURIComponent(newSessionId)}`,
+        )
+      } catch {
+        retryStatus.textContent =
+          'A new attempt could not be created. Try again.'
+      } finally {
+        retryButton.disabled = false
+      }
+    })
+  }
+</script>

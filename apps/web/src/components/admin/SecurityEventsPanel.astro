@@ -1,0 +1,485 @@
+---
+interface Props {
+  title?: string
+}
+
+const { title = 'Security events' } = Astro.props
+---
+
+<div class="space-y-6" data-security-events-root>
+  <div
+    id="security-events-unavailable"
+    data-security-unavailable
+    class="hidden rounded-none border border-ring bg-secondary p-5"
+  >
+    <h2 class="text-lg font-medium text-foreground">
+      Security events unavailable
+    </h2>
+    <p class="mt-1 text-sm text-muted-foreground">
+      Security events could not be loaded from the workspace audit log. No
+      placeholder alerts or statistics are shown.
+    </p>
+    <button
+      id="security-events-retry"
+      type="button"
+      class="mt-3 rounded-none border border-input bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-ring"
+    >
+      Retry
+    </button>
+  </div>
+
+  <div
+    id="security-events-status"
+    role="status"
+    aria-live="polite"
+    class="rounded-none border border-border bg-card px-4 py-3 text-sm text-muted-foreground"
+  >
+    Loading security events...
+  </div>
+
+  <section aria-labelledby="security-stats-heading">
+    <h2 id="security-stats-heading" class="sr-only">
+      Security event summary
+    </h2>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-none border border-border bg-card p-4">
+        <h3 class="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+          Total Events
+        </h3>
+        <p id="security-stat-total" class="text-3xl font-bold text-foreground">
+          —
+        </p>
+      </div>
+      <div class="rounded-none border border-border bg-card p-4">
+        <h3 class="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+          Last 24h
+        </h3>
+        <p
+          id="security-stat-last24h"
+          class="text-3xl font-bold text-foreground"
+        >
+          —
+        </p>
+      </div>
+      <div class="rounded-none border border-border bg-card p-4">
+        <h3 class="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+          Last 7 Days
+        </h3>
+        <p id="security-stat-last7d" class="text-3xl font-bold text-foreground">
+          —
+        </p>
+      </div>
+      <div class="rounded-none border border-border bg-card p-4">
+        <h3 class="mb-2 text-sm font-medium uppercase tracking-wide text-muted-foreground">
+          By Severity
+        </h3>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between">
+            <span class="font-bold text-foreground">Critical</span>
+            <span id="security-stat-critical">—</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="font-semibold text-foreground">High</span>
+            <span id="security-stat-high">—</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="font-medium text-foreground">Medium</span>
+            <span id="security-stat-medium">—</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-muted-foreground">Low</span>
+            <span id="security-stat-low">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section
+    aria-labelledby="security-events-table-heading"
+    class="overflow-hidden rounded-none border border-border bg-card"
+  >
+    <div class="flex flex-col gap-4 p-4 md:flex-row md:items-end md:justify-between">
+      <div>
+        <h2
+          id="security-events-table-heading"
+          class="text-lg font-semibold text-foreground"
+        >
+          {title}
+        </h2>
+        <p class="text-sm text-muted-foreground">
+          Events from the workspace audit log, newest first.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-end gap-3">
+        <div>
+          <label
+            for="security-event-type"
+            class="mb-1 block text-xs font-medium uppercase tracking-wide text-muted-foreground"
+          >
+            Type
+          </label>
+          <select
+            id="security-event-type"
+            class="rounded-none border border-input bg-card px-3 py-2 text-sm text-foreground"
+          >
+            <option value="">All Types</option>
+            <option value="login">Login</option>
+            <option value="access">Access</option>
+            <option value="data">Data</option>
+            <option value="system">System</option>
+          </select>
+        </div>
+        <div>
+          <label
+            for="security-event-severity"
+            class="mb-1 block text-xs font-medium uppercase tracking-wide text-muted-foreground"
+          >
+            Severity
+          </label>
+          <select
+            id="security-event-severity"
+            class="rounded-none border border-input bg-card px-3 py-2 text-sm text-foreground"
+          >
+            <option value="">All Severities</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
+          </select>
+        </div>
+        <button
+          id="security-refresh"
+          type="button"
+          class="rounded-none border border-input bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:border-ring"
+        >
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table
+        id="security-events-table"
+        class="min-w-full divide-y divide-border"
+      >
+        <thead class="bg-secondary">
+          <tr>
+            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Time
+            </th>
+            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Type
+            </th>
+            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Severity
+            </th>
+            <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Details
+            </th>
+          </tr>
+        </thead>
+        <tbody
+          id="security-events-body"
+          class="divide-y divide-border bg-card"
+        ></tbody>
+      </table>
+    </div>
+    <p
+      id="security-events-empty"
+      class="hidden px-4 py-6 text-center text-sm text-muted-foreground"
+    >
+      No security events recorded for this workspace.
+    </p>
+  </section>
+</div>
+
+<script>
+  interface SecurityEventItem {
+    id: string
+    createdAt: string | null
+    timestamp: number | null
+    type: string
+    action: string
+    severity: string
+    metadataDetails: string
+  }
+
+  interface SecurityEventsResponse {
+    events: SecurityEventItem[]
+    stats: {
+      total: number
+      last24h: number
+      last7d: number
+      bySeverity: {
+        critical: number
+        high: number
+        medium: number
+        low: number
+      }
+    }
+  }
+
+  const byId = (id: string): HTMLElement | null => document.getElementById(id)
+
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+
+  const readString = (value: unknown): string | null =>
+    typeof value === 'string' && value.trim().length > 0 ? value.trim() : null
+
+  const normalizeEvent = (value: unknown): SecurityEventItem | null => {
+    if (!isRecord(value)) return null
+    const id = readString(value['id'])
+    if (!id) return null
+    const metadata = isRecord(value['metadata']) ? value['metadata'] : null
+    const timestampValue = value['timestamp']
+    const timestamp =
+      typeof timestampValue === 'number' && Number.isFinite(timestampValue)
+        ? timestampValue
+        : null
+    return {
+      id,
+      createdAt: readString(value['createdAt']),
+      timestamp,
+      type: readString(value['type']) ?? 'system',
+      action: readString(value['action']) ?? 'UNKNOWN_ACTION',
+      severity: (readString(value['severity']) ?? 'low').toLowerCase(),
+      metadataDetails:
+        (metadata ? readString(metadata['details']) : null) ??
+        readString(value['action']) ??
+        '-',
+    }
+  }
+
+  const parseResponse = (value: unknown): SecurityEventsResponse | null => {
+    if (!isRecord(value) || !Array.isArray(value['events'])) return null
+    const stats = value['stats']
+    if (!isRecord(stats)) return null
+    const bySeverity = stats['bySeverity']
+    if (!isRecord(bySeverity)) return null
+    const numericKeys = ['total', 'last24h', 'last7d'] as const
+    const severityKeys = ['critical', 'high', 'medium', 'low'] as const
+    for (const key of numericKeys) {
+      if (typeof stats[key] !== 'number' || !Number.isFinite(stats[key])) {
+        return null
+      }
+    }
+    for (const key of severityKeys) {
+      if (
+        typeof bySeverity[key] !== 'number' ||
+        !Number.isFinite(bySeverity[key])
+      ) {
+        return null
+      }
+    }
+
+    const events: SecurityEventItem[] = []
+    for (const item of value['events']) {
+      const event = normalizeEvent(item)
+      if (event) events.push(event)
+    }
+
+    return {
+      events,
+      stats: {
+        total: Math.trunc(stats['total'] as number),
+        last24h: Math.trunc(stats['last24h'] as number),
+        last7d: Math.trunc(stats['last7d'] as number),
+        bySeverity: {
+          critical: Math.trunc(bySeverity['critical'] as number),
+          high: Math.trunc(bySeverity['high'] as number),
+          medium: Math.trunc(bySeverity['medium'] as number),
+          low: Math.trunc(bySeverity['low'] as number),
+        },
+      },
+    }
+  }
+
+  const formatTimestamp = (event: SecurityEventItem): string => {
+    const value = event.createdAt ?? event.timestamp
+    if (value === null) return '-'
+    const parsed = new Date(value)
+    return Number.isNaN(parsed.getTime()) ? '-' : parsed.toLocaleString()
+  }
+
+  const setText = (id: string, value: string): void => {
+    const node = byId(id)
+    if (node) node.textContent = value
+  }
+
+  const resetStats = (): void => {
+    for (const id of [
+      'security-stat-total',
+      'security-stat-last24h',
+      'security-stat-last7d',
+      'security-stat-critical',
+      'security-stat-high',
+      'security-stat-medium',
+      'security-stat-low',
+    ]) {
+      setText(id, '—')
+    }
+  }
+
+  const severityClasses = (severity: string): string => {
+    if (severity === 'critical') {
+      return 'bg-primary font-semibold text-primary-foreground'
+    }
+    if (severity === 'high') {
+      return 'border border-ring bg-secondary font-semibold text-foreground'
+    }
+    if (severity === 'medium') {
+      return 'border border-ring bg-secondary font-medium text-foreground'
+    }
+    return 'border border-input bg-secondary text-muted-foreground'
+  }
+
+  const renderRows = (
+    body: HTMLElement | null,
+    events: SecurityEventItem[],
+  ): void => {
+    if (!body) return
+    body.replaceChildren()
+    for (const event of events) {
+      const row = document.createElement('tr')
+      row.className = 'border-t border-border'
+      row.dataset.securityEventId = event.id
+
+      const timeCell = document.createElement('td')
+      timeCell.className =
+        'whitespace-nowrap px-4 py-3 text-sm text-muted-foreground'
+      timeCell.textContent = formatTimestamp(event)
+
+      const typeCell = document.createElement('td')
+      typeCell.className = 'whitespace-nowrap px-4 py-3 text-sm text-foreground'
+      typeCell.textContent = event.type
+
+      const severityCell = document.createElement('td')
+      severityCell.className = 'whitespace-nowrap px-4 py-3 text-sm'
+      const badge = document.createElement('span')
+      badge.className = `inline-flex items-center rounded-none px-2.5 py-0.5 text-xs font-medium ${severityClasses(event.severity)}`
+      badge.textContent = event.severity
+      severityCell.appendChild(badge)
+
+      const detailsCell = document.createElement('td')
+      detailsCell.className = 'px-4 py-3 text-sm text-foreground'
+      detailsCell.textContent = event.metadataDetails
+
+      row.appendChild(timeCell)
+      row.appendChild(typeCell)
+      row.appendChild(severityCell)
+      row.appendChild(detailsCell)
+      body.appendChild(row)
+    }
+  }
+
+  const showUnavailable = (): void => {
+    const status = byId('security-events-status')
+    if (status) {
+      status.textContent = 'Security events could not be loaded.'
+      status.classList.remove('hidden')
+    }
+    byId('security-events-unavailable')?.classList.remove('hidden')
+    byId('security-events-empty')?.classList.add('hidden')
+    renderRows(byId('security-events-body'), [])
+    resetStats()
+  }
+
+  const loadEvents = async (): Promise<void> => {
+    const status = byId('security-events-status')
+    const unavailable = byId('security-events-unavailable')
+    const empty = byId('security-events-empty')
+
+    unavailable?.classList.add('hidden')
+    empty?.classList.add('hidden')
+    if (status) {
+      status.classList.remove('hidden')
+      status.textContent = 'Loading security events...'
+    }
+
+    const params = new URLSearchParams({ limit: '100' })
+    const type = (byId('security-event-type') as HTMLSelectElement | null)
+      ?.value
+    const severity = (
+      byId('security-event-severity') as HTMLSelectElement | null
+    )?.value
+    if (type) params.set('type', type)
+    if (severity) params.set('severity', severity)
+
+    try {
+      const response = await fetch(
+        `/api/security/events?${params.toString()}`,
+        {
+          credentials: 'same-origin',
+          headers: { accept: 'application/json' },
+        },
+      )
+      let data: unknown = null
+      try {
+        data = await response.json()
+      } catch {
+        data = null
+      }
+      if (!response.ok) {
+        showUnavailable()
+        return
+      }
+      const payload = parseResponse(data)
+      if (!payload) {
+        showUnavailable()
+        return
+      }
+
+      setText('security-stat-total', String(payload.stats.total))
+      setText('security-stat-last24h', String(payload.stats.last24h))
+      setText('security-stat-last7d', String(payload.stats.last7d))
+      setText(
+        'security-stat-critical',
+        String(payload.stats.bySeverity.critical),
+      )
+      setText('security-stat-high', String(payload.stats.bySeverity.high))
+      setText('security-stat-medium', String(payload.stats.bySeverity.medium))
+      setText('security-stat-low', String(payload.stats.bySeverity.low))
+      renderRows(byId('security-events-body'), payload.events)
+      empty?.classList.toggle('hidden', payload.events.length > 0)
+      if (status) {
+        status.textContent =
+          payload.events.length === 0
+            ? 'No security events recorded for this workspace.'
+            : `Showing ${payload.events.length} security event${payload.events.length === 1 ? '' : 's'} from the workspace audit log.`
+      }
+    } catch {
+      showUnavailable()
+    }
+  }
+
+  const initSecurityEvents = (): void => {
+    const root = document.querySelector('[data-security-events-root]')
+    if (
+      !(root instanceof HTMLElement) ||
+      root.dataset.securityEventsWired === 'true'
+    ) {
+      return
+    }
+    root.dataset.securityEventsWired = 'true'
+
+    byId('security-event-type')?.addEventListener('change', () => {
+      void loadEvents()
+    })
+    byId('security-event-severity')?.addEventListener('change', () => {
+      void loadEvents()
+    })
+    byId('security-refresh')?.addEventListener('click', () => {
+      void loadEvents()
+    })
+    byId('security-events-retry')?.addEventListener('click', () => {
+      void loadEvents()
+    })
+
+    void loadEvents()
+  }
+
+  document.addEventListener('DOMContentLoaded', initSecurityEvents)
+  document.addEventListener('astro:page-load', initSecurityEvents)
+</script>

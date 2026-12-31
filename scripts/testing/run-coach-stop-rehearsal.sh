@@ -34,14 +34,18 @@ printf '%s\n' "$db" > "$dir/db"
 psql -Xq -h "$socket" -p "$port" -d "$db" -v ON_ERROR_STOP=1 \
   -v coach_release="$COACH_RELEASE" -v coach_opening="$COACH_OPENING" \
   -f db/migrations/001_create_initial_tables.sql -f db/migrations/002_add_auth_tables.sql \
-  -f db/migrations/017_training_session_messages.sql -f docs/production-ready/rehearsal.sql -f - <<'SQL'
-INSERT INTO users(email,password_hash,role,is_active)
-SELECT role || '@example.invalid','not-used','therapist',true FROM unnest(ARRAY['trainee','faculty','unrelated']) role;
+  -f db/migrations/010_create_workspaces_table.sql -f db/migrations/011_add_workspace_id_to_users.sql \
+  -f db/migrations/017_training_session_messages.sql -f db/migrations/031_training_journey_sessions.sql \
+  -f docs/production-ready/rehearsal.sql -f - <<'SQL'
+INSERT INTO users(email,password_hash,role,is_active,workspace_id)
+SELECT role || '@example.invalid','not-used','therapist',true,w.id
+FROM unnest(ARRAY['trainee','faculty','unrelated']) role
+CROSS JOIN workspaces w WHERE w.slug='personal';
 INSERT INTO auth_accounts(id,user_id,provider_id,provider)
 SELECT sub,id,sub,'auth0' FROM (SELECT id,'auth0|fixture-' || split_part(email,'@',1) AS sub FROM users WHERE email LIKE '%@example.invalid') u;
-INSERT INTO sessions(id,therapist_id,session_type,context,state)
-SELECT ids.id, t.id,'training',
-'{"synthetic":true,"difficultyLevel":1,"clientProfile":{"age":30,"name":"Fictional trainee exercise","gender":"unspecified","personalityType":"reserved","presentingProblem":"Practice reflective listening"}}','active'
+INSERT INTO sessions(id,therapist_id,workspace_id,session_type,context,state)
+SELECT ids.id, t.id,t.workspace_id,'training',
+'{"practice":true,"synthetic":true,"difficultyLevel":1,"clientProfile":{"age":30,"name":"Fictional trainee exercise","gender":"unspecified","personalityType":"reserved","presentingProblem":"Practice reflective listening"}}','active'
 FROM users t CROSS JOIN (VALUES
   ('00000000-0000-4000-8000-000000000001'::uuid),
   ('00000000-0000-4000-8000-000000000002'::uuid)

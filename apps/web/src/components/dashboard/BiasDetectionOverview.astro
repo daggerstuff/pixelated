@@ -1,0 +1,249 @@
+---
+import type { BiasDetectionSummary } from '@/lib/dashboard/bias-detection'
+
+interface Props {
+  summary: BiasDetectionSummary | null
+  unavailable?: boolean
+}
+
+const { summary, unavailable = false } = Astro.props
+
+const showUnavailable = unavailable || !summary
+const metrics = summary?.metrics ?? null
+const recentAnalyses = summary?.recentAnalyses ?? []
+const activeAlerts = summary?.activeAlerts ?? []
+const totalSessions = metrics?.['total-sessions'] ?? 0
+const hasAnalyses = totalSessions > 0 || recentAnalyses.length > 0
+
+function formatTimestamp(value: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`
+}
+
+function formatScore(value: number): string {
+  if (!Number.isFinite(value)) return '—'
+  return `${(value * 100).toFixed(1)}%`
+}
+
+function formatWindow(hours: number): string {
+  if (!Number.isFinite(hours) || hours <= 0) return '—'
+  return `${hours.toFixed(1)} h`
+}
+
+function alertChipClass(level: string | null): string {
+  const normalized = (level ?? '').toLowerCase()
+  if (normalized === 'critical' || normalized === 'high') {
+    return 'bg-primary font-semibold text-primary-foreground'
+  }
+  if (normalized === 'medium') {
+    return 'border border-ring bg-secondary font-medium text-foreground'
+  }
+  return 'border border-border bg-secondary text-muted-foreground'
+}
+---
+
+<section class="mx-auto max-w-6xl px-4 py-8">
+  <header class="mb-8">
+    <h1 class="mb-2 text-3xl font-bold tracking-tight text-foreground md:text-4xl">
+      Bias Detection Dashboard
+    </h1>
+    <p class="max-w-3xl text-muted-foreground">
+      Bias analyses persisted for your workspace. Metrics cover the last 24
+      hours of recorded <code>bias_analyses</code> rows; no sample or demo
+      values are shown.
+    </p>
+  </header>
+
+  {showUnavailable ? (
+    <div
+      id="bias-detection-unavailable"
+      role="status"
+      class="rounded-none border border-border bg-secondary p-6"
+    >
+      <h2 class="mb-2 text-xl font-semibold text-foreground">
+        Bias detection data unavailable
+      </h2>
+      <p class="text-muted-foreground">
+        The workspace bias analyses could not be read right now. No placeholder
+        metrics are displayed in their place.
+      </p>
+    </div>
+  ) : (
+    <>
+      <div class="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div class="rounded-none border border-border bg-card p-4 text-center">
+          <div
+            class="mb-1 text-2xl font-bold text-foreground"
+            id="total-sessions"
+          >
+            {totalSessions}
+          </div>
+          <div class="text-sm text-muted-foreground">Total Sessions (24h)</div>
+        </div>
+        <div class="rounded-none border border-border bg-card p-4 text-center">
+          <div
+            class="mb-1 text-2xl font-bold text-foreground"
+            id="avg-bias-score"
+          >
+            {metrics?.['avg-bias-score'] ?? '0.0%'}
+          </div>
+          <div class="text-sm text-muted-foreground">Avg Bias Score (24h)</div>
+        </div>
+        <div class="rounded-none border border-border bg-card p-4 text-center">
+          <div
+            class="mb-1 text-2xl font-bold text-foreground"
+            id="active-alerts-count"
+          >
+            {metrics?.['active-alerts'] ?? 0}
+          </div>
+          <div class="text-sm text-muted-foreground">Active Alerts (24h)</div>
+        </div>
+        <div class="rounded-none border border-border bg-card p-4 text-center">
+          <div
+            class="mb-1 text-2xl font-bold text-foreground"
+            id="data-window-hours"
+          >
+            {formatWindow(metrics?.['data-window-hours'] ?? 0)}
+          </div>
+          <div class="text-sm text-muted-foreground">Data Window (7d)</div>
+        </div>
+      </div>
+
+      {!hasAnalyses && (
+        <div
+          id="bias-detection-empty"
+          role="status"
+          class="mb-8 rounded-none border border-border bg-secondary p-6"
+        >
+          <h2 class="mb-2 text-xl font-semibold text-foreground">
+            No bias analyses yet
+          </h2>
+          <p class="text-muted-foreground">
+            No bias_analyses rows have been recorded for this workspace. The
+            metrics above are zero and recent analyses will appear once analyses
+            are stored.
+          </p>
+        </div>
+      )}
+
+      <div class="mb-8 grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <section
+          class="rounded-none border border-border bg-card p-6"
+          aria-labelledby="recent-analyses-heading"
+        >
+          <div class="mb-4 border-b border-border pb-4">
+            <h2
+              id="recent-analyses-heading"
+              class="mb-1 text-xl font-semibold text-foreground"
+            >
+              Recent Analyses
+            </h2>
+            <p class="text-sm text-muted-foreground">
+              Latest recorded bias analyses for this workspace
+            </p>
+          </div>
+          <div id="recent-analyses">
+            {recentAnalyses.length === 0 ? (
+              <p class="py-8 text-center text-muted-foreground">
+                No bias analyses recorded for this workspace.
+              </p>
+            ) : (
+              <ul class="space-y-4">
+                {recentAnalyses.map((analysis) => (
+                  <li class="rounded-none border border-border bg-secondary p-4">
+                    <div class="mb-2 flex items-center justify-between gap-4">
+                      <span class="font-medium text-foreground">
+                        {analysis.sessionType}
+                      </span>
+                      <span
+                        class={`rounded-none px-2 py-1 text-sm ${alertChipClass(analysis.alertLevel)}`}
+                      >
+                        {formatScore(analysis.biasScore)}
+                      </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                      <span>{formatTimestamp(analysis.timestamp)}</span>
+                      <span>Alert level: {analysis.alertLevel ?? 'none'}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        <section
+          class="rounded-none border border-border bg-card p-6"
+          aria-labelledby="active-alerts-heading"
+        >
+          <div class="mb-4 border-b border-border pb-4">
+            <h2
+              id="active-alerts-heading"
+              class="mb-1 text-xl font-semibold text-foreground"
+            >
+              Active Alerts
+            </h2>
+            <p class="text-sm text-muted-foreground">
+              High and critical alerts from the last 24 hours
+            </p>
+          </div>
+          <div id="active-alerts">
+            {activeAlerts.length === 0 ? (
+              <p class="py-8 text-center text-muted-foreground">
+                No active alerts
+              </p>
+            ) : (
+              <ul class="space-y-4">
+                {activeAlerts.map((alert) => (
+                  <li class="rounded-none border border-ring bg-secondary p-4">
+                    <div class="font-medium text-foreground">{alert.title}</div>
+                    <div class="mt-1 text-sm text-muted-foreground">
+                      {alert.description}
+                    </div>
+                    <div class="mt-2 text-xs text-muted-foreground">
+                      {formatTimestamp(alert.timestamp)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      </div>
+
+      <section
+        class="rounded-none border border-border bg-card p-6"
+        aria-labelledby="related-views-heading"
+      >
+        <h2
+          id="related-views-heading"
+          class="mb-4 text-xl font-semibold text-foreground"
+        >
+          Related Views
+        </h2>
+        <div class="flex flex-wrap gap-3">
+          <a
+            href="/admin/bias-detection"
+            class="inline-flex items-center justify-center rounded-none border border-border bg-secondary px-4 py-2 text-sm font-medium text-foreground transition hover:border-ring"
+          >
+            Admin Bias Dashboard
+          </a>
+          <a
+            href="/components/analytics-dashboard"
+            class="inline-flex items-center justify-center rounded-none border border-border bg-secondary px-4 py-2 text-sm font-medium text-foreground transition hover:border-ring"
+          >
+            Analytics Dashboard
+          </a>
+          <a
+            href="/demo-hub"
+            class="inline-flex items-center justify-center rounded-none border border-border bg-secondary px-4 py-2 text-sm font-medium text-foreground transition hover:border-ring"
+          >
+            Demo Hub
+          </a>
+        </div>
+      </section>
+    </>
+  )}
+</section>

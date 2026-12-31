@@ -1,374 +1,415 @@
 ---
-// BackupSecurityManager.astro
-// Main component for the backup security admin interface
-
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs.tsx'
-
-// Import all types from the backup-types.ts file
-import {
-  BackupType,
-  BackupStatus,
-  RecoveryTestStatus,
-  StorageLocation,
-  TestEnvironmentType,
-} from '../../lib/security/backup/backup-types'
-import BackupConfigurationTab from './backup/BackupConfigurationTab'
-import BackupRecoveryTab from './backup/BackupRecoveryTab'
-import BackupReportTab from './backup/BackupReportTab'
-import BackupStatusTab from './backup/BackupStatusTab'
-
-// Don't import the BackupSecurityManager class as we're not using it now
-
-// Define interfaces needed for components - these don't need to match the backend exactly
-// as we're only using them for the UI components
-interface Backup {
-  id: string
-  type: BackupType
-  timestamp: string
-  size: number
-  location: StorageLocation
-  status: BackupStatus
-  retentionDate: string
+interface Props {
+  title?: string
 }
 
-interface RecoveryTest {
-  id: string
-  backupId: string
-  testDate: string
-  status: RecoveryTestStatus
-  timeTaken: number
-  environment: TestEnvironmentType
-  verificationResults: Array<{
-    testCase: string
-    passed: boolean
-    details: Record<string, unknown>
-  }>
-  issues?: Array<{
-    type: string
-    description: string
-    severity: 'low' | 'medium' | 'high' | 'critical'
-  }>
-}
-
-interface BackupConfig {
-  backupTypes: {
-    [BackupType.FULL]: {
-      schedule: string
-      retention: number
-    }
-    [BackupType.DIFFERENTIAL]: {
-      schedule: string
-      retention: number
-    }
-    [BackupType.TRANSACTION]: {
-      schedule: string
-      retention: number
-    }
-  }
-  storageLocations: {
-    [StorageLocation.PRIMARY]: {
-      provider: string
-      bucket: string
-      region?: string
-    }
-    [StorageLocation.SECONDARY]: {
-      provider: string
-      bucket: string
-    }
-  }
-  encryption: {
-    algorithm: string
-    keyRotationDays: number
-  }
-  recoveryTesting: {
-    enabled: boolean
-    schedule: string
-    environment: {
-      type: TestEnvironmentType
-      config: Record<string, unknown>
-    }
-  }
-}
-
-// Define component prop types to match the expected props by the child components
-export interface BackupConfigurationTabProps {
-  config: BackupConfig
-  onUpdateConfig(config: BackupConfig): void
-}
-
-export interface BackupStatusTabProps {
-  backups: Backup[]
-  onCreateBackup(type: BackupType): Promise<Backup>
-  onVerifyBackup(backupId: string): Promise<boolean>
-}
-
-export interface BackupRecoveryTabProps {
-  backups: Backup[]
-  recoveryTests: RecoveryTest[]
-  onStartRecoveryTest(
-    backupId: string,
-    environmentType: TestEnvironmentType,
-  ): Promise<RecoveryTest>
-  onScheduleRecoveryTests(): Promise<void>
-}
-
-export interface BackupReportTabProps {
-  backups: Backup[]
-  recoveryTests: RecoveryTest[]
-}
-
-// This would be replaced with real data in production
-// Here we're showing mock data for UI development
-const mockBackups: Backup[] = [
-  {
-    id: 'backup-1',
-    type: BackupType.FULL,
-    timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), // Yesterday
-    size: 1024 * 1024 * 50, // 50 MB
-    location: StorageLocation.PRIMARY,
-    status: BackupStatus.COMPLETED,
-    retentionDate: new Date(
-      Date.now() + 365 * 24 * 60 * 60 * 1000,
-    ).toISOString(), // 1 year
-  },
-  {
-    id: 'backup-2',
-    type: BackupType.DIFFERENTIAL,
-    timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(), // 12 hours ago
-    size: 1024 * 1024 * 10, // 10 MB
-    location: StorageLocation.PRIMARY,
-    status: BackupStatus.COMPLETED,
-    retentionDate: new Date(
-      Date.now() + 30 * 24 * 60 * 60 * 1000,
-    ).toISOString(), // 30 days
-  },
-  {
-    id: 'backup-3',
-    type: BackupType.TRANSACTION,
-    timestamp: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(), // 1 hour ago
-    size: 1024 * 1024 * 2, // 2 MB
-    location: StorageLocation.PRIMARY,
-    status: BackupStatus.COMPLETED,
-    retentionDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days
-  },
-]
-
-const mockRecoveryTests: RecoveryTest[] = [
-  {
-    id: 'test-1',
-    backupId: 'backup-1',
-    testDate: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(), // 12 hours ago
-    status: RecoveryTestStatus.PASSED,
-    timeTaken: 2 * 60 * 1000, // 2 minutes
-    environment: TestEnvironmentType.SANDBOX,
-    verificationResults: [
-      {
-        testCase: 'Full Backup Basic Verification',
-        passed: true,
-        details: {
-          description:
-            'Verifies core system functionality after full backup restoration',
-          stepResults: [
-            {
-              step: 'hash-verification',
-              passed: true,
-              actual: '123abc',
-              expected: '123abc',
-            },
-            {
-              step: 'query-verification',
-              passed: true,
-              actual: 1250,
-              details: { query: 'SELECT COUNT(*) FROM users' },
-            },
-          ],
-        },
-      },
-    ],
-  },
-  {
-    id: 'test-2',
-    backupId: 'backup-2',
-    testDate: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(), // 6 hours ago
-    status: RecoveryTestStatus.FAILED,
-    timeTaken: 3 * 60 * 1000, // 3 minutes
-    environment: TestEnvironmentType.SANDBOX,
-    verificationResults: [
-      {
-        testCase: 'Differential Backup Verification',
-        passed: false,
-        details: {
-          description: 'Verifies changes since last full backup',
-          stepResults: [
-            {
-              step: 'query-verification',
-              passed: false,
-              actual: null,
-              details: { error: 'Database connection timeout' },
-            },
-          ],
-        },
-      },
-    ],
-    issues: [
-      {
-        type: 'verification_failed',
-        description:
-          'Verification failed for test case: Differential Backup Verification',
-        severity: 'high',
-      },
-    ],
-  },
-]
-
-const mockBackupConfig: BackupConfig = {
-  backupTypes: {
-    [BackupType.FULL]: {
-      schedule: '0 0 * * 0', // Weekly on Sunday
-      retention: 365, // 1 year
-    },
-    [BackupType.DIFFERENTIAL]: {
-      schedule: '0 0 * * 1-6', // Daily at midnight
-      retention: 30, // 30 days
-    },
-    [BackupType.TRANSACTION]: {
-      schedule: '0 * * * *', // Hourly
-      retention: 7, // 7 days
-    },
-  },
-  storageLocations: {
-    [StorageLocation.PRIMARY]: {
-      provider: 'aws-s3',
-      bucket: 'primary-backup-bucket',
-      region: 'us-west-2',
-    },
-    [StorageLocation.SECONDARY]: {
-      provider: 'google-cloud-storage',
-      bucket: 'secondary-backup-bucket',
-    },
-  },
-  encryption: {
-    algorithm: 'AES-256-GCM',
-    keyRotationDays: 90,
-  },
-  recoveryTesting: {
-    enabled: true,
-    schedule: '0 2 * * 1', // Every Monday at 2 AM
-    environment: {
-      type: TestEnvironmentType.SANDBOX,
-      config: {},
-    },
-  },
-}
-
-// Handler functions for UI interactions
-// In a production environment, these would call the actual backup manager APIs
-const handleCreateBackup = async (type: BackupType): Promise<Backup> => {
-  // In production this would call backupManager.createBackup(type)
-  return (
-    mockBackups[0] || {
-      id: 'default-backup',
-      type: BackupType.FULL,
-      timestamp: new Date().toISOString(),
-      size: 0,
-      location: StorageLocation.PRIMARY,
-      status: BackupStatus.PENDING,
-      retentionDate: new Date(
-        Date.now() + 365 * 24 * 60 * 60 * 1000,
-      ).toISOString(),
-    }
-  )
-}
-
-const handleVerifyBackup = async (backupId: string): Promise<boolean> => {
-  // In production this would call backupManager.verifyBackup(backupId)
-  return true // Mock return
-}
-
-const handleUpdateConfig = (config: BackupConfig): void => {
-  // In production this would update the backup manager configuration
-}
+const { title = 'Backup Security Manager' } = Astro.props
 ---
 
-<div class="container mx-auto p-0">
-  <div id="backup-alert" class="mb-4 hidden"></div>
+<div class="space-y-6" data-backup-security-root>
+  <div
+    id="backup-security-unavailable"
+    data-backup-unavailable
+    class="rounded-none border border-ring bg-secondary p-5"
+  >
+    <h2 class="text-lg font-medium text-foreground">
+      Backup security data unavailable
+    </h2>
+    <p class="mt-1 text-sm text-muted-foreground">
+      Backup status, storage configuration, and recovery verification tests are
+      loaded from the backup APIs. No backup records, storage locations, or
+      recovery results are fabricated in this view.
+    </p>
+  </div>
 
-  <Tabs defaultValue="status" client:load>
-    <TabsList className="mb-4">
-      <TabsTrigger value="status">Backup Status</TabsTrigger>
-      <TabsTrigger value="config">Configuration</TabsTrigger>
-      <TabsTrigger value="recovery">Recovery Testing</TabsTrigger>
-      <TabsTrigger value="reports">Reports</TabsTrigger>
-    </TabsList>
+  <div
+    id="backup-security-status"
+    role="status"
+    aria-live="polite"
+    class="hidden rounded-none border border-border bg-card px-4 py-3 text-sm text-muted-foreground"
+  ></div>
 
-    <TabsContent value="status" className="space-y-4">
-      <BackupStatusTab
-        backups={mockBackups}
-        onCreateBackup={handleCreateBackup}
-        onVerifyBackup={handleVerifyBackup}
-        client:load
-      />
-    </TabsContent>
+  <div class="rounded-none bg-card p-6">
+    <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+      <div>
+        <h3 class="mb-2 text-lg font-semibold text-foreground">{title}</h3>
+        <p class="text-sm text-muted-foreground">
+          Encrypted database backups and restore verification tests recorded in
+          Postgres.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button
+          id="backup-enqueue-button"
+          type="button"
+          data-backup-action="enqueue-backup"
+          class="rounded-none border border-input bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:border-ring disabled:opacity-55"
+        >
+          Queue backup
+        </button>
+        <button
+          id="recovery-enqueue-database-button"
+          type="button"
+          data-backup-action="enqueue-database-recovery"
+          class="rounded-none border border-input bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:border-ring disabled:opacity-55"
+        >
+          Run database recovery test
+        </button>
+        <button
+          id="recovery-enqueue-auth0-button"
+          type="button"
+          data-backup-action="enqueue-auth0-recovery"
+          class="rounded-none border border-input bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:border-ring disabled:opacity-55"
+        >
+          Verify Auth0 recovery config
+        </button>
+      </div>
+    </div>
 
-    <TabsContent value="config" className="space-y-4">
-      <BackupConfigurationTab
-        config={mockBackupConfig}
-        onUpdateConfig={(config: any) => handleUpdateConfig(config)}
-        client:load
-      />
-    </TabsContent>
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <section aria-labelledby="backup-runs-heading">
+        <h4
+          id="backup-runs-heading"
+          class="text-base font-semibold text-foreground"
+        >
+          Backup runs
+        </h4>
+        <p id="backup-config-state" class="mt-1 text-sm text-muted-foreground">
+          Loading backup runs...
+        </p>
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="text-xs uppercase tracking-wide text-muted-foreground">
+                <th class="px-2 py-2 font-medium">Kind</th>
+                <th class="px-2 py-2 font-medium">Status</th>
+                <th class="px-2 py-2 font-medium">Verification</th>
+                <th class="px-2 py-2 font-medium">Size</th>
+                <th class="px-2 py-2 font-medium">Created</th>
+              </tr>
+            </thead>
+            <tbody id="backup-runs-body"></tbody>
+          </table>
+        </div>
+        <p
+          id="backup-runs-empty"
+          class="mt-3 hidden text-sm text-muted-foreground"
+        >
+          No backup runs recorded for this workspace.
+        </p>
+      </section>
 
-    <TabsContent value="recovery" className="space-y-4">
-      <BackupRecoveryTab
-        backups={mockBackups}
-        recoveryHistory={mockRecoveryTests}
-        client:load
-      />
-    </TabsContent>
-
-    <TabsContent value="reports" className="space-y-4">
-      <BackupReportTab
-        backups={mockBackups}
-        recoveryTests={mockRecoveryTests}
-        client:load
-      />
-    </TabsContent>
-  </Tabs>
+      <section aria-labelledby="recovery-runs-heading">
+        <h4
+          id="recovery-runs-heading"
+          class="text-base font-semibold text-foreground"
+        >
+          Recovery tests
+        </h4>
+        <p
+          id="recovery-config-state"
+          class="mt-1 text-sm text-muted-foreground"
+        >
+          Loading recovery tests...
+        </p>
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="text-xs uppercase tracking-wide text-muted-foreground">
+                <th class="px-2 py-2 font-medium">Kind</th>
+                <th class="px-2 py-2 font-medium">Status</th>
+                <th class="px-2 py-2 font-medium">Result</th>
+                <th class="px-2 py-2 font-medium">Created</th>
+              </tr>
+            </thead>
+            <tbody id="recovery-runs-body"></tbody>
+          </table>
+        </div>
+        <p
+          id="recovery-runs-empty"
+          class="mt-3 hidden text-sm text-muted-foreground"
+        >
+          No recovery test runs recorded for this workspace.
+        </p>
+      </section>
+    </div>
+  </div>
 </div>
 
 <script>
-  // Client-side initialization and event handlers
-  document.addEventListener('DOMContentLoaded', (_event: Event) => {
-    // Initialize alert system for backup notifications
-    const alertContainer = document.getElementById('backup-alert')
+  interface BackupRunSummary {
+    id: string
+    kind: string
+    status: string
+    verification: string
+    sizeBytes: number | null
+    createdAt: string | null
+  }
 
-    if (alertContainer) {
-      // Example of showing an alert
-      // In production, this would be triggered by server events or status changes
-      /*
-      alertContainer.classList.remove('hidden');
-      alertContainer.innerHTML = `
-        <div class="bg-secondary border-l-4 border-border p-4">
-          <div class="flex">
-            <div class="flex-shrink-0">
-              <svg class="h-5 w-5 text-muted-foreground" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-              </svg>
-            </div>
-            <div class="ml-3">
-              <p class="text-sm text-foreground">
-                Automated backup verification is in progress. Results will be available shortly.
-              </p>
-            </div>
-          </div>
-        </div>
-      `;
-      */
+  interface RecoveryRunSummary {
+    id: string
+    kind: string
+    status: string
+    errorCode: string | null
+    createdAt: string | null
+  }
+
+  interface BackupResponse {
+    configured: boolean
+    runs: BackupRunSummary[]
+  }
+
+  interface RecoveryResponse {
+    configured: boolean
+    environmentAvailable: boolean
+    backupConfigured: boolean
+    auth0RecoveryConfigured: boolean
+    runs: RecoveryRunSummary[]
+  }
+
+  interface ApiError {
+    error?: string
+    code?: string
+  }
+
+  const byId = (id: string): HTMLElement | null => document.getElementById(id)
+
+  const formatTimestamp = (value: string | null): string => {
+    if (!value) return '-'
+    const parsed = new Date(value)
+    return Number.isNaN(parsed.getTime()) ? '-' : parsed.toLocaleString()
+  }
+
+  const formatSize = (value: number | null): string => {
+    if (value === null || !Number.isFinite(value)) return '-'
+    if (value < 1024) return `${value} B`
+    if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`
+    return `${(value / (1024 * 1024)).toFixed(1)} MB`
+  }
+
+  const setStatus = (message: string, isError = false): void => {
+    const node = byId('backup-security-status')
+    if (!node) return
+    node.textContent = message
+    node.classList.remove('hidden')
+    node.classList.toggle('border-ring', isError)
+    node.classList.toggle('text-foreground', isError)
+    node.classList.toggle('text-muted-foreground', !isError)
+  }
+
+  const renderRows = (body: HTMLElement | null, rows: string[][]): void => {
+    if (!body) return
+    body.replaceChildren()
+    for (const cells of rows) {
+      const row = document.createElement('tr')
+      row.className = 'border-t border-border'
+      for (const value of cells) {
+        const cell = document.createElement('td')
+        cell.className = 'px-2 py-2 text-muted-foreground'
+        cell.textContent = value
+        row.appendChild(cell)
+      }
+      body.appendChild(row)
     }
-  })
+  }
+
+  const fetchJson = async (
+    url: string,
+    init: RequestInit = {},
+  ): Promise<{ ok: boolean; status: number; data: unknown }> => {
+    const headers: Record<string, string> = { accept: 'application/json' }
+    if (init.body) headers['content-type'] = 'application/json'
+    const response = await fetch(url, {
+      credentials: 'same-origin',
+      ...init,
+      headers,
+    })
+    let data: unknown = null
+    try {
+      data = await response.json()
+    } catch {
+      data = null
+    }
+    return {
+      ok: response.ok,
+      status: response.status,
+      data,
+    }
+  }
+
+  const loadBackups = async (): Promise<boolean> => {
+    const configState = byId('backup-config-state')
+    const empty = byId('backup-runs-empty')
+    const body = byId('backup-runs-body')
+    try {
+      const result = await fetchJson('/api/security/backup')
+      if (!result.ok || !result.data) {
+        if (configState) {
+          configState.textContent = 'Backup runs are unavailable right now.'
+        }
+        renderRows(body, [])
+        empty?.classList.add('hidden')
+        return false
+      }
+      const data = result.data as BackupResponse
+      if (!data.configured) {
+        if (configState) {
+          configState.textContent =
+            'Backup storage or encryption key is not configured in this environment.'
+        }
+        renderRows(body, [])
+        empty?.classList.add('hidden')
+        return true
+      }
+      if (configState) configState.textContent = 'Backup storage is configured.'
+      const runs = Array.isArray(data.runs) ? data.runs : []
+      renderRows(
+        body,
+        runs.map((run) => [
+          run.kind,
+          run.status,
+          run.verification,
+          formatSize(run.sizeBytes),
+          formatTimestamp(run.createdAt),
+        ]),
+      )
+      empty?.classList.toggle('hidden', runs.length > 0)
+      return true
+    } catch {
+      if (configState) {
+        configState.textContent = 'Backup runs are unavailable right now.'
+      }
+      renderRows(body, [])
+      empty?.classList.add('hidden')
+      return false
+    }
+  }
+
+  const loadRecovery = async (): Promise<boolean> => {
+    const configState = byId('recovery-config-state')
+    const empty = byId('recovery-runs-empty')
+    const body = byId('recovery-runs-body')
+    try {
+      const result = await fetchJson('/api/security/backup/recovery-tests')
+      if (!result.ok || !result.data) {
+        if (configState) {
+          configState.textContent =
+            'Recovery test results are unavailable right now.'
+        }
+        renderRows(body, [])
+        empty?.classList.add('hidden')
+        return false
+      }
+      const data = result.data as RecoveryResponse
+      const flags = [
+        `Database restore: ${data.environmentAvailable ? 'available' : 'unavailable'}`,
+        `Backup config: ${data.backupConfigured ? 'configured' : 'not configured'}`,
+        `Auth0 recovery config: ${data.auth0RecoveryConfigured ? 'configured' : 'not configured'}`,
+      ]
+      if (configState) {
+        configState.textContent = data.configured
+          ? flags.join(' | ')
+          : `Recovery tests are not configured in this environment. ${flags.join(' | ')}`
+      }
+      const runs = Array.isArray(data.runs) ? data.runs : []
+      renderRows(
+        body,
+        runs.map((run) => [
+          run.kind,
+          run.status,
+          run.errorCode ?? (run.status === 'passed' ? 'ok' : '-'),
+          formatTimestamp(run.createdAt),
+        ]),
+      )
+      empty?.classList.toggle('hidden', runs.length > 0)
+      return true
+    } catch {
+      if (configState) {
+        configState.textContent =
+          'Recovery test results are unavailable right now.'
+      }
+      renderRows(body, [])
+      empty?.classList.add('hidden')
+      return false
+    }
+  }
+
+  const loadAll = async (): Promise<void> => {
+    const results = await Promise.all([loadBackups(), loadRecovery()])
+    if (results.some(Boolean)) {
+      document
+        .querySelector('[data-backup-unavailable]')
+        ?.classList.add('hidden')
+    }
+  }
+
+  const enqueue = async (
+    button: HTMLButtonElement,
+    path: string,
+    payload: Record<string, unknown>,
+  ): Promise<void> => {
+    button.disabled = true
+    try {
+      const result = await fetchJson(path, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      if (result.status === 202) {
+        const runId = (result.data as { runId?: string } | null)?.runId
+        setStatus(`Queued run${runId ? ` ${runId}` : ''}.`)
+        await loadAll()
+        return
+      }
+      const error = (result.data ?? {}) as ApiError
+      setStatus(
+        error.code
+          ? `${error.error ?? 'Request failed'} (${error.code})`
+          : (error.error ?? 'Request failed'),
+        true,
+      )
+    } catch {
+      setStatus('Request failed: network error.', true)
+    } finally {
+      button.disabled = false
+    }
+  }
+
+  const initBackupSecurity = (): void => {
+    const root = document.querySelector('[data-backup-security-root]')
+    if (
+      !(root instanceof HTMLElement) ||
+      root.dataset.backupSecurityWired === 'true'
+    )
+      return
+    root.dataset.backupSecurityWired = 'true'
+
+    const bind = (
+      id: string,
+      path: string,
+      payload: Record<string, unknown>,
+    ): void => {
+      const button = byId(id)
+      if (!(button instanceof HTMLButtonElement)) return
+      button.addEventListener('click', () => {
+        void enqueue(button, path, payload)
+      })
+    }
+
+    bind('backup-enqueue-button', '/api/security/backup', {})
+    bind(
+      'recovery-enqueue-database-button',
+      '/api/security/backup/recovery-tests',
+      { kind: 'database' },
+    )
+    bind(
+      'recovery-enqueue-auth0-button',
+      '/api/security/backup/recovery-tests',
+      { kind: 'auth0_config' },
+    )
+
+    void loadAll()
+  }
+
+  document.addEventListener('DOMContentLoaded', initBackupSecurity)
+  document.addEventListener('astro:page-load', initBackupSecurity)
 </script>

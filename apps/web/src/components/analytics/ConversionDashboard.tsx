@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AnalyticsService } from '@/lib/analytics'
+import { AnalyticsEventType, AnalyticsService } from '@/lib/analytics'
 
 // Types
 interface ConversionEvent {
@@ -58,7 +58,9 @@ export function ConversionDashboard() {
       // Here we're getting data from the AnalyticsService
       const events = analytics
         .getEvents()
-        .filter((event) => event.eventType === 'conversion_event')
+        .filter(
+          (event) => event.eventType === AnalyticsEventType.CONVERSION_EVENT,
+        )
 
       // Transform to our expected format
       const conversions = events.map((event) => ({
@@ -99,7 +101,7 @@ export function ConversionDashboard() {
       void loadConversionData()
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [period, filter, loadConversionData])
+  }, [loadConversionData])
 
   // Calculate summary metrics
   const summaryData = useMemo(() => {
@@ -107,7 +109,7 @@ export function ConversionDashboard() {
     const conversionTypes = {} as Record<string, ConversionEvent[]>
     conversionEvents.forEach((event) => {
       conversionTypes[event.conversionId] ??= []
-      conversionTypes[event.conversionId]!.push(event)
+      conversionTypes[event.conversionId].push(event)
     })
 
     // Generate summary for each conversion type
@@ -133,11 +135,10 @@ export function ConversionDashboard() {
         id,
         count: events.length,
         totalValue,
-        conversionRate: (events.length / 1000) * 100, // Mockup rate based on 1000 page views
         trend,
       }
     })
-  }, [conversionEvents])
+  }, [conversionEvents, now])
 
   // Calculate sources breakdown
   const sourceData = useMemo(() => {
@@ -171,101 +172,73 @@ export function ConversionDashboard() {
       pages[path].value += event.value ?? 0
     })
 
-    // Page views would come from analytics in a real implementation
-    const pageViews = {
-      '/': 300,
-      '/about': 120,
-      '/products': 200,
-      '/contact': 80,
-      '/login': 150,
-      '/signup': 100,
-      '/checkout': 50,
-      '(not set)': 50,
-    }
-
     return Object.entries(pages).map(([path, data]) => ({
       path,
       count: data.count,
       value: data.value,
-      conversionRate:
-        (data.count / (pageViews[path as keyof typeof pageViews] || 1)) * 100,
     }))
-  }, [conversionEvents, now])
+  }, [conversionEvents])
 
-  // Chart data for conversions over time
+  // Aggregate real recorded events into the selected period buckets.
   const timeChartData = useMemo(() => {
-    let labels: string[] = []
-
-    // Generate labels based on selected period (reuse the mount-time
-    // timestamp captured via useState; Date calls during render are impure)
+    const buckets: Array<{ label: string; start: number; end: number }> = []
     const nowDate = new Date(now)
+
     if (period === 'daily') {
-      // Last 7 days
-      labels = Array(7)
-        .fill(0)
-        .map((_, i) => {
-          const date = new Date(now)
-          date.setDate(nowDate.getDate() - (6 - i))
-          return date.toLocaleDateString('en-US', {
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(now)
+        date.setDate(nowDate.getDate() - (6 - i))
+        date.setHours(0, 0, 0, 0)
+        const start = date.getTime()
+        buckets.push({
+          label: date.toLocaleDateString('en-US', {
             month: 'short',
             day: 'numeric',
-          })
+          }),
+          start,
+          end: start + 24 * 60 * 60 * 1000,
         })
+      }
     } else if (period === 'weekly') {
-      // Last 6 weeks
-      labels = Array(6)
-        .fill(0)
-        .map((_, i) => {
-          const date = new Date(now)
-          date.setDate(nowDate.getDate() - (5 - i) * 7)
-          return `Week ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+      for (let i = 0; i < 6; i++) {
+        const date = new Date(now)
+        date.setDate(nowDate.getDate() - (5 - i) * 7)
+        date.setHours(0, 0, 0, 0)
+        const start = date.getTime()
+        buckets.push({
+          label: `Week ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`,
+          start,
+          end: start + 7 * 24 * 60 * 60 * 1000,
         })
+      }
     } else {
-      // Last 6 months
-      labels = Array(6)
-        .fill(0)
-        .map((_, i) => {
-          const date = new Date(now)
-          date.setMonth(nowDate.getMonth() - (5 - i))
-          return date.toLocaleDateString('en-US', { month: 'short' })
+      for (let i = 0; i < 6; i++) {
+        const date = new Date(now)
+        date.setMonth(nowDate.getMonth() - (5 - i))
+        date.setDate(1)
+        date.setHours(0, 0, 0, 0)
+        const start = date.getTime()
+        const next = new Date(date)
+        next.setMonth(date.getMonth() + 1)
+        buckets.push({
+          label: date.toLocaleDateString('en-US', { month: 'short' }),
+          start,
+          end: next.getTime(),
         })
+      }
     }
 
-    // Generate dataset - in a real implementation this would use actual data
-    // Here we're using mock data that would come from an analytics API
     return {
-      labels,
-      datasets: [
-        {
-          label: 'Conversions',
-          data: [12, 19, 15, 22, 24, 28],
-          backgroundColor: 'rgba(99, 102, 241, 0.5)',
-          borderColor: 'rgb(99, 102, 241)',
-          borderWidth: 1,
-        },
-      ],
+      labels: buckets.map((bucket) => bucket.label),
+      counts: buckets.map(
+        (bucket) =>
+          conversionEvents.filter(
+            (event) =>
+              event.timestamp >= bucket.start && event.timestamp < bucket.end,
+          ).length,
+      ),
     }
-  }, [period])
-
-  // Chart data for conversion types
-  const typeChartData = useMemo(() => {
-    return {
-      labels: summaryData.map((item) => item.id),
-      datasets: [
-        {
-          label: 'Count',
-          data: summaryData.map((item) => item.count),
-          backgroundColor: [
-            'rgba(255, 99, 132, 0.6)',
-            'rgba(54, 162, 235, 0.6)',
-            'rgba(255, 206, 86, 0.6)',
-            'rgba(75, 192, 192, 0.6)',
-            'rgba(153, 102, 255, 0.6)',
-          ],
-        },
-      ],
-    }
-  }, [summaryData])
+  }, [conversionEvents, now, period])
 
   // Export data as CSV
   const exportToCsv = () => {
@@ -423,14 +396,6 @@ export function ConversionDashboard() {
                                 ${summary.totalValue.toFixed(2)}
                               </span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-muted-foreground">
-                                Conversion Rate:
-                              </span>
-                              <span className="font-semibold">
-                                {summary.conversionRate.toFixed(2)}%
-                              </span>
-                            </div>
                             <div className="mt-2">
                               <div className="mb-1 text-sm text-muted-foreground">
                                 Last 7 days:
@@ -467,11 +432,44 @@ export function ConversionDashboard() {
                   <CardHeader>
                     <CardTitle>Conversions Over Time</CardTitle>
                   </CardHeader>
-                  <CardContent className="flex h-[300px] items-center justify-center">
-                    <div className="text-center text-muted-foreground">
-                      [Chart Component Would Render Here with{' '}
-                      {timeChartData.labels.join(', ')}]
-                    </div>
+                  <CardContent>
+                    {conversionEvents.length === 0 ? (
+                      <p
+                        id="conversion-time-series-empty"
+                        className="py-8 text-center text-muted-foreground"
+                      >
+                        No conversion time series data available for the
+                        selected period.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {timeChartData.labels.map((label, index) => {
+                          const count = timeChartData.counts[index] ?? 0
+                          const maxCount = Math.max(1, ...timeChartData.counts)
+                          return (
+                            <div
+                              key={`${label}-${index}`}
+                              className="flex items-center gap-3 text-sm"
+                            >
+                              <span className="w-28 shrink-0 text-muted-foreground">
+                                {label}
+                              </span>
+                              <div className="h-2.5 flex-1 rounded-none bg-secondary">
+                                <div
+                                  className="h-2.5 rounded-none bg-primary"
+                                  style={{
+                                    width: `${(count / maxCount) * 100}%`,
+                                  }}
+                                ></div>
+                              </div>
+                              <span className="w-8 text-right font-medium text-foreground">
+                                {count}
+                              </span>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -479,11 +477,31 @@ export function ConversionDashboard() {
                   <CardHeader>
                     <CardTitle>Conversion Types Distribution</CardTitle>
                   </CardHeader>
-                  <CardContent className="flex h-[300px] items-center justify-center">
-                    <div className="text-center text-muted-foreground">
-                      [Pie Chart Would Render Here with{' '}
-                      {typeChartData.labels.join(', ')}]
-                    </div>
+                  <CardContent>
+                    {summaryData.length === 0 ? (
+                      <p
+                        id="conversion-types-empty"
+                        className="py-8 text-center text-muted-foreground"
+                      >
+                        No conversion types available for the selected filters.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {summaryData.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between text-sm"
+                          >
+                            <span className="capitalize text-foreground">
+                              {item.id}
+                            </span>
+                            <span className="font-medium text-foreground">
+                              {item.count}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -581,9 +599,6 @@ export function ConversionDashboard() {
                               <th scope="col" className="px-6 py-3">
                                 Value
                               </th>
-                              <th scope="col" className="px-6 py-3">
-                                Conversion Rate
-                              </th>
                             </tr>
                           </thead>
                           <tbody>
@@ -598,21 +613,6 @@ export function ConversionDashboard() {
                                 <td className="px-6 py-4">{page.count}</td>
                                 <td className="px-6 py-4">
                                   ${page.value.toFixed(2)}
-                                </td>
-                                <td className="px-6 py-4">
-                                  <div className="flex items-center">
-                                    <span className="mr-2">
-                                      {page.conversionRate.toFixed(1)}%
-                                    </span>
-                                    <div className="h-2.5 w-full rounded-none bg-secondary">
-                                      <div
-                                        className="h-2.5 rounded-none bg-primary"
-                                        style={{
-                                          width: `${Math.min(page.conversionRate * 2, 100)}%`,
-                                        }}
-                                      ></div>
-                                    </div>
-                                  </div>
                                 </td>
                               </tr>
                             ))}

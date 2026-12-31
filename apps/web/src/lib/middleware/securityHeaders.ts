@@ -85,8 +85,14 @@ export const securityHeaders: MiddlewareHandler = async (
   }
 
   const applyHeaders = (headers: Headers) => {
-    headers.set('Content-Security-Policy', csp.join('; '))
-    headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+    // Route-level CSP and referrer policies (such as attachment downloads)
+    // are stricter than the site defaults and must not be overwritten here.
+    if (!headers.has('Content-Security-Policy')) {
+      headers.set('Content-Security-Policy', csp.join('; '))
+    }
+    if (!headers.has('Referrer-Policy')) {
+      headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+    }
     headers.set('X-Content-Type-Options', 'nosniff')
     headers.set('X-Frame-Options', 'DENY')
 

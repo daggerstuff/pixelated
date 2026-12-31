@@ -6,6 +6,7 @@ import { ClientRouter } from 'astro:transitions'
 import EmotionDimensionalAnalysis from '@/components/dashboard/EmotionDimensionalAnalysis'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import DashboardLayout from '@/layouts/DashboardLayout.astro'
+import { resolveInternalUserId } from '@/lib/auth/internal-identity'
 import { providerUnavailableResponse } from '@/lib/auth/provider-unavailable'
 import { resolvePageSession } from '@/lib/auth/session'
 
@@ -24,6 +25,8 @@ if (!session) {
 }
 
 const user = session.user
+const internalUserId = await resolveInternalUserId(user)
+const emotionClientId = internalUserId ?? user.id
 
 // Page metadata
 const pageTitle = 'Dimensional Emotion Analysis'
@@ -78,7 +81,7 @@ const pageDescription =
         </div>
       </div>
 
-      <EmotionDimensionalAnalysis client:load userId={user.id} />
+      <EmotionDimensionalAnalysis client:load userId={emotionClientId} />
     </div>
   </DashboardLayout>
 </BaseLayout>

@@ -1,5 +1,5 @@
 import { ChartBar, Search, TrendingUp, Save } from 'lucide-react'
-import React, { useState, useCallback, useEffect, JSX } from 'react'
+import React, { useState, useCallback, JSX } from 'react'
 
 import type {
   SessionData,
@@ -10,11 +10,6 @@ import type {
 } from '../../../lib/types/bias-detection'
 import {
   PRESET_SCENARIOS,
-  calculateBiasFactors,
-  generateCounterfactualScenarios,
-  generateHistoricalComparison,
-  generateRecommendations,
-  createExportData,
   generateSessionId,
 } from '../../../lib/utils/demo-helpers'
 import { BiasAnalysisDisplay } from './BiasAnalysisDisplay'
@@ -48,6 +43,16 @@ type BiasCategoryFilter =
   | 'age'
   | 'linguistic'
   | 'intersectional'
+type AnalyzeApiResponse = {
+  success?: boolean
+  analysis?: Omit<BiasAnalysisResults, 'timestamp'> & { timestamp: string }
+  counterfactualScenarios?: CounterfactualScenario[]
+  historicalComparison?: HistoricalComparison | null
+  error?: string
+  code?: string
+}
+
+const DEMO_THERAPIST_ID = 'demo-therapist'
 
 // Performance optimization: Extract static tabIcons out of component to prevent recreation on every render
 const TAB_ICONS: Record<TabItem['icon'], JSX.Element> = {
@@ -72,20 +77,13 @@ export const EnhancedBiasDetectionInterface: React.FC<
     useState<HistoricalComparison | null>(null)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [activeTab, setActiveTab] = useState<AnalysisTab>('analysis')
-  const [progressPercent, setProgressPercent] = useState(0)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   // Enhanced state for improved UX
   const [savedSessions, setSavedSessions] = useState<SessionData[]>([])
   const [quickFilters, setQuickFilters] = useState<QuickFilterState>({
     riskLevel: 'all',
     category: 'all',
-  })
-  const [showAdvancedSettings, setShowAdvancedSettings] = useState(false)
-  const [analysisSettings, setAnalysisSettings] = useState({
-    sensitivity: 0.7,
-    includeCounterfactuals: true,
-    includeHistorical: true,
-    confidenceThreshold: 0.6,
   })
   const analysisStepOrder: AnalysisStep[] = [
     'input',
@@ -97,140 +95,75 @@ export const EnhancedBiasDetectionInterface: React.FC<
     null,
   )
 
-  // Simulate analysis progress
-  useEffect(() => {
-    if (isAnalyzing) {
-      const interval = setInterval(() => {
-        setProgressPercent((prev) => {
-          if (prev >= 100) {
-            clearInterval(interval)
-            return 100
-          }
-          return prev + Math.random() * 15
-        })
-      }, 200)
+  const handleAnalyze = useCallback(async (data: SessionData) => {
+    setIsAnalyzing(true)
+    setCurrentStep('analyzing')
+    setSessionData(data)
+    setErrorMessage(null)
 
-      return () => clearInterval(interval)
-    }
-    return undefined
-  }, [isAnalyzing])
-
-  const handleAnalyze = useCallback(
-    async (data: SessionData) => {
-      setIsAnalyzing(true)
-      setCurrentStep('analyzing')
-      setSessionData(data)
-      setProgressPercent(0)
-
-      try {
-        // Simulate realistic analysis time
-        await new Promise((resolve) => setTimeout(resolve, 2500))
-
-        // Calculate bias factors with enhanced settings
-        const biasFactors = calculateBiasFactors(data)
-
-        // Apply sensitivity adjustment
-        const adjustedFactors = {
-          ...biasFactors,
-          overall: Math.min(
-            1,
-            biasFactors.overall * analysisSettings.sensitivity,
-          ),
-        }
-
-        // Create comprehensive analysis results
-        const results: BiasAnalysisResults = {
-          sessionId: generateSessionId(),
-          timestamp: new Date(),
-          overallBiasScore: adjustedFactors.overall,
-          alertLevel:
-            adjustedFactors.overall >= 0.8
-              ? 'critical'
-              : adjustedFactors.overall >= 0.6
-                ? 'high'
-                : adjustedFactors.overall >= 0.4
-                  ? 'medium'
-                  : 'low',
-          confidence: Math.min(1, 0.6 + Math.random() * 0.3),
-          layerResults: {
-            preprocessing: {
-              biasScore: adjustedFactors.linguistic,
-              linguisticBias: {
-                genderBiasScore: adjustedFactors.gender,
-                racialBiasScore: adjustedFactors.racial,
-                ageBiasScore: adjustedFactors.age,
-                culturalBiasScore: adjustedFactors.cultural,
-              },
-              representationAnalysis: {
-                diversityIndex: 1 - adjustedFactors.overall,
-                underrepresentedGroups:
-                  adjustedFactors.age > 0.5 ? ['elderly'] : [],
-              },
-            },
-            modelLevel: {
-              biasScore: adjustedFactors.model,
-              fairnessMetrics: {
-                demographicParity: 1 - adjustedFactors.model,
-                equalizedOdds: 1 - adjustedFactors.model * 0.8,
-                calibration: 1 - adjustedFactors.model * 0.6,
-              },
-            },
-            interactive: {
-              biasScore: adjustedFactors.interactive,
-              counterfactualAnalysis: {
-                scenariosAnalyzed: 8,
-                biasDetected: adjustedFactors.interactive > 0.3,
-                consistencyScore: 1 - adjustedFactors.interactive,
-              },
-            },
-            evaluation: {
-              biasScore: adjustedFactors.evaluation,
-              huggingFaceMetrics: {
-                bias: adjustedFactors.evaluation,
-                stereotype: adjustedFactors.cultural,
-                regard: {
-                  positive: 1 - adjustedFactors.overall,
-                  negative: adjustedFactors.overall,
-                },
-              },
-            },
-          },
-          recommendations: generateRecommendations(
-            adjustedFactors,
-            data.demographics,
-          ),
+    try {
+      const response = await fetch('/api/demos/bias-detection/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: data.sessionId,
+          scenario: data.scenario,
+          content: data.content,
           demographics: data.demographics,
-        }
+          therapistId: DEMO_THERAPIST_ID,
+        }),
+      })
 
-        setAnalysisResults(results)
-
-        // Generate additional insights if enabled
-        if (analysisSettings.includeCounterfactuals) {
-          const scenarios = generateCounterfactualScenarios(adjustedFactors)
-          setCounterfactualScenarios(scenarios)
-        }
-
-        if (analysisSettings.includeHistorical) {
-          const historical = generateHistoricalComparison(
-            adjustedFactors.overall,
-          )
-          setHistoricalComparison(historical)
-        }
-
-        // Save session to history
-        setSavedSessions((prev) => [data, ...prev.slice(0, 9)]) // Keep last 10 sessions
-
-        setCurrentStep('results')
-      } catch (error) {
-        console.error('Analysis failed:', error)
-        setCurrentStep('input')
-      } finally {
-        setIsAnalyzing(false)
-        setProgressPercent(0)
+      let payload: AnalyzeApiResponse | null = null
+      try {
+        payload = (await response.json()) as AnalyzeApiResponse
+      } catch {
+        payload = null
       }
-    },
-    [analysisSettings],
-  )
+
+      if (!response.ok) {
+        setErrorMessage(
+          payload?.error ??
+            'Bias detection service is unavailable. Try again later.',
+        )
+        setAnalysisResults(null)
+        setCounterfactualScenarios([])
+        setHistoricalComparison(null)
+        setCurrentStep('input')
+        return
+      }
+
+      if (!payload?.analysis) {
+        setErrorMessage('Bias detection service returned an invalid response.')
+        setAnalysisResults(null)
+        setCounterfactualScenarios([])
+        setHistoricalComparison(null)
+        setCurrentStep('input')
+        return
+      }
+
+      const results: BiasAnalysisResults = {
+        ...payload.analysis,
+        confidence: payload.analysis.confidence ?? null,
+        timestamp: new Date(payload.analysis.timestamp),
+      }
+
+      setAnalysisResults(results)
+      setCounterfactualScenarios(payload.counterfactualScenarios ?? [])
+      setHistoricalComparison(payload.historicalComparison ?? null)
+      setSavedSessions((prev) => [data, ...prev.slice(0, 9)])
+      setActiveTab('analysis')
+      setCurrentStep('results')
+    } catch {
+      setErrorMessage('Bias detection service is unavailable. Try again later.')
+      setAnalysisResults(null)
+      setCounterfactualScenarios([])
+      setHistoricalComparison(null)
+      setCurrentStep('input')
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }, [])
 
   const handleLoadPreset = useCallback(
     (preset: PresetScenario) => {
@@ -261,18 +194,18 @@ export const EnhancedBiasDetectionInterface: React.FC<
 
   const handleExport = useCallback(() => {
     if (analysisResults) {
-      const fallbackHistoricalComparison: HistoricalComparison = {
-        thirtyDayAverage: 0,
-        sevenDayTrend: 'stable',
-        percentileRank: 50,
-        comparisonToAverage: 0,
-        trendDirection: 'neutral',
-      }
-      const exportData = createExportData(
-        analysisResults,
+      const exportData = {
+        timestamp: new Date().toISOString(),
+        sessionId: analysisResults.sessionId,
+        analysis: analysisResults,
         counterfactualScenarios,
-        historicalComparison ?? fallbackHistoricalComparison,
-      )
+        historicalComparison,
+        metadata: {
+          exportedBy: 'demo-user',
+          version: '2.0.0',
+          demoType: 'enhanced-bias-detection',
+        },
+      }
       const blob = new Blob([JSON.stringify(exportData, null, 2)], {
         type: 'application/json',
       })
@@ -379,19 +312,22 @@ export const EnhancedBiasDetectionInterface: React.FC<
         {/* Progress Bar for Analysis */}
         {isAnalyzing && (
           <div className="mt-4">
-            <div className="mb-2 flex items-center justify-between text-sm text-muted-foreground">
-              <span>Analyzing bias patterns...</span>
-              <span>{Math.round(progressPercent)}%</span>
+            <div className="mb-2 text-sm text-muted-foreground">
+              Awaiting the bias detection service...
             </div>
-            <div className="h-2 w-full rounded-none bg-secondary">
-              <div
-                className="h-2 rounded-none bg-primary"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
+            <div className="h-2 w-full animate-pulse rounded-none bg-primary" />
           </div>
         )}
       </div>
+
+      {errorMessage && (
+        <div
+          role="alert"
+          className="mb-6 rounded-none border border-ring bg-secondary p-4 text-sm font-medium text-foreground"
+        >
+          {errorMessage}
+        </div>
+      )}
 
       {/* Main Content Area */}
       {currentStep === 'input' && (
@@ -474,120 +410,6 @@ export const EnhancedBiasDetectionInterface: React.FC<
                   <option value="intersectional">Intersectional</option>
                 </select>
               </div>
-            </div>
-
-            {/* Advanced Settings Toggle */}
-            <div className="border-t pt-4">
-              <button
-                onClick={() => setShowAdvancedSettings(!showAdvancedSettings)}
-                className="flex items-center gap-2 text-sm font-medium text-foreground transition-colors hover:text-foreground"
-              >
-                <span>Advanced Settings</span>
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  style={{
-                    transform: `rotate(${showAdvancedSettings ? 180 : 0}deg)`,
-                    transition: 'transform 150ms ease',
-                  }}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
-              </button>
-
-              {showAdvancedSettings && (
-                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div>
-                    <label className="mb-2 block text-sm font-medium text-foreground">
-                      Sensitivity: {analysisSettings.sensitivity.toFixed(1)}
-                    </label>
-                    <input
-                      type="range"
-                      min="0.3"
-                      max="1.0"
-                      step="0.1"
-                      value={analysisSettings.sensitivity}
-                      onChange={(e) =>
-                        setAnalysisSettings((prev) => ({
-                          ...prev,
-                          sensitivity: parseFloat(e.target.value),
-                        }))
-                      }
-                      className="w-full"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-2 block text-sm font-medium text-foreground">
-                      Confidence Threshold:{' '}
-                      {analysisSettings.confidenceThreshold.toFixed(1)}
-                    </label>
-                    <input
-                      type="range"
-                      min="0.4"
-                      max="0.9"
-                      step="0.1"
-                      value={analysisSettings.confidenceThreshold}
-                      onChange={(e) =>
-                        setAnalysisSettings((prev) => ({
-                          ...prev,
-                          confidenceThreshold: parseFloat(e.target.value),
-                        }))
-                      }
-                      className="w-full"
-                    />
-                  </div>
-
-                  <div className="flex items-center">
-                    <input
-                      type="checkbox"
-                      id="includeCounterfactuals"
-                      checked={analysisSettings.includeCounterfactuals}
-                      onChange={(e) =>
-                        setAnalysisSettings((prev) => ({
-                          ...prev,
-                          includeCounterfactuals: e.target.checked,
-                        }))
-                      }
-                      className="mr-2"
-                    />
-                    <label
-                      htmlFor="includeCounterfactuals"
-                      className="text-sm text-foreground"
-                    >
-                      Include Counterfactual Analysis
-                    </label>
-                  </div>
-
-                  <div className="flex items-center">
-                    <input
-                      type="checkbox"
-                      id="includeHistorical"
-                      checked={analysisSettings.includeHistorical}
-                      onChange={(e) =>
-                        setAnalysisSettings((prev) => ({
-                          ...prev,
-                          includeHistorical: e.target.checked,
-                        }))
-                      }
-                      className="mr-2"
-                    />
-                    <label
-                      htmlFor="includeHistorical"
-                      className="text-sm text-foreground"
-                    >
-                      Include Historical Comparison
-                    </label>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
@@ -684,16 +506,10 @@ export const EnhancedBiasDetectionInterface: React.FC<
             layers...
           </p>
           <div className="mx-auto max-w-md">
-            <div className="mb-2 flex items-center justify-between text-sm text-muted-foreground">
-              <span>Progress</span>
-              <span>{Math.round(progressPercent)}%</span>
+            <div className="mb-2 text-sm text-muted-foreground">
+              Awaiting the bias detection service...
             </div>
-            <div className="h-2 w-full rounded-none bg-secondary">
-              <div
-                className="h-2 rounded-none bg-primary"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
+            <div className="h-2 w-full animate-pulse rounded-none bg-primary" />
           </div>
         </div>
       )}
@@ -711,7 +527,9 @@ export const EnhancedBiasDetectionInterface: React.FC<
                   </h2>
                   <p className="text-muted-foreground">
                     Session ID: {analysisResults.sessionId} • Confidence:{' '}
-                    {(analysisResults.confidence * 100).toFixed(1)}%
+                    {analysisResults.confidence === null
+                      ? 'Not reported'
+                      : `${(analysisResults.confidence * 100).toFixed(1)}%`}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -788,14 +606,28 @@ export const EnhancedBiasDetectionInterface: React.FC<
               </div>
             )}
 
-            {activeTab === 'historical' && historicalComparison && (
-              <div>
-                <HistoricalProgressTracker
-                  comparison={historicalComparison}
-                  currentScore={analysisResults.overallBiasScore}
-                />
-              </div>
-            )}
+            {activeTab === 'historical' &&
+              (historicalComparison ? (
+                <div>
+                  <HistoricalProgressTracker
+                    comparison={historicalComparison}
+                    currentScore={analysisResults.overallBiasScore}
+                  />
+                </div>
+              ) : (
+                <div
+                  data-testid="historical-comparison-unavailable"
+                  className="rounded-none border border-border bg-card p-6"
+                >
+                  <h3 className="mb-2 text-lg font-semibold text-foreground">
+                    Historical comparison unavailable
+                  </h3>
+                  <p className="text-muted-foreground">
+                    The bias detection service does not provide historical
+                    comparison data for this analysis.
+                  </p>
+                </div>
+              ))}
 
             {activeTab === 'export' && (
               <div>

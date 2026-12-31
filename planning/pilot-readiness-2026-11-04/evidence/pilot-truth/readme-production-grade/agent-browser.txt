@@ -1,0 +1,96 @@
+pinned_commit=7b9785c9e5f43c600d8585d2ab954468ae6d753a
+base_url=http://127.0.0.1:18735
+database=pilot_truth_1798652054_1400726
+scenario_id=synthetic-meeting-discomfort
+trainee_session_name=pilot-truth-evidence-20261230T173551Z-1402886-trainee
+faculty_session_name=pilot-truth-evidence-20261230T173551Z-1402886-faculty
+step 1: trainee sign-in
+[agent-browser] launched browser
+✓ Log In | Pixelated Empathy — Pixelated Empathy
+  http://127.0.0.1:18735/login?redirect=/training
+captured 01-login-page
+✓ Training journey | Pixelated Empathy — Pixelated Empathy
+  http://127.0.0.1:18735/training
+captured 02-training-scenarios
+step 2: select scenario and create session
+✓ Done
+captured 03-session-created-opening
+step 3: send two trainee messages and observe model-backed client replies
+✓ Done
+✓ Done
+captured 04-message-one-client-reply
+✓ Done
+✓ Done
+captured 05-message-two-client-reply
+step 4: reload mid-session (transcript persistence)
+http://127.0.0.1:18735/training/session/511bd181-3bd0-444a-b3c3-6084e3608d40
+captured 06-reload-persisted-transcript
+step 5: request model-backed feedback and verify cited trainee turns
+✓ Done
+captured 07-system-feedback-cited-turns
+step 6: retry to attempt 2 (copied opening)
+✓ Done
+captured 08-retry-attempt2-copied-opening
+step 7: send model-backed message in attempt 2 and reload
+✓ Done
+✓ Done
+captured 09-attempt2-message-sent
+http://127.0.0.1:18735/training/session/5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4
+captured 10-attempt2-reload
+step 8: faculty separate session reviews transcript and posts feedback
+[agent-browser] launched browser
+✓ Faculty review - Pixelated Empathy — Pixelated Empathy
+  http://127.0.0.1:18735/training/faculty-review
+captured 11-faculty-review-list
+✓ Done
+captured 12-faculty-transcript
+✓ Done
+✓ Done
+captured 13-faculty-feedback-posted
+step 9: trainee reloads and sees faculty feedback
+http://127.0.0.1:18735/training/session/5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4
+captured 14-trainee-sees-faculty-feedback
+step 10: reconnect — cleared cookie redirect
+http://127.0.0.1:18735/login?redirect=%2Ftraining%2Fsession%2F5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4
+captured 15-reconnect-cleared-cookie-login
+step 10: reconnect — re-authenticate after cleared cookie
+✓ Training Session - Jordan — Pixelated Empathy
+  http://127.0.0.1:18735/training/session/5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4
+captured 16-reconnect-reauth-session-restored
+step 10: reconnect — expired token redirect
+http://127.0.0.1:18735/login?redirect=%2Ftraining%2Fsession%2F5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4
+captured 17-reconnect-expired-token-login
+step 10: reconnect — re-authenticate after expired token
+✓ Training Session - Jordan — Pixelated Empathy
+  http://127.0.0.1:18735/training/session/5d0fd3e8-6b2b-8578-9e93-19ec3bca6ec4
+captured 18-reconnect-reauth-after-expired
+step 11: failure/retry — create a fresh session
+captured 19-failure-session-created
+step 11: failure/retry — inject post-persist 503 once, send, observe retryable error
+✓ Done
+✓ Done
+captured 20-failure-send-error-retryable
+step 11: failure/retry — retry reuses submission identity and yields one trainee row
+✓ Done
+captured 21-failure-retry-single-row
+step 11: failure/retry — reload confirms one trainee row persisted
+http://127.0.0.1:18735/training/session/f15bbc34-7182-4612-b713-884e8dd685fd
+captured 22-failure-reload-single-row
+step 12: model failure — create a fresh session
+captured 23-model-failure-session-created
+step 12: model failure — stop model double, send, observe retryable 503
+✓ Done
+✓ Done
+captured 24-model-failure-503-retryable
+step 12: model failure — restart double, retry, verify one trainee row and one reply
+✓ Done
+captured 25-model-failure-retry-single-row
+step 12: model failure — replay while model double is stopped (no model call)
+captured 26-model-failure-replay-no-model
+step 12: model failure — reload confirms persisted transcript
+http://127.0.0.1:18735/training/session/fd49d47a-baf5-4da1-95c5-95cf0c6aece4
+captured 27-model-failure-reload-persisted
+step 13: new production surfaces smoke
+evidence complete: /home/vivi/pixelated/.worktrees/pix-5255-memory-research-merge/planning/pilot-readiness-2026-11-04/evidence/pilot-truth/readme-production-grade/agent-browser
+screenshots=27
+snapshots=54

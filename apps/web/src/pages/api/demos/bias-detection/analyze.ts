@@ -1,214 +1,175 @@
-// API endpoint for bias detection analysis
+// API endpoint for bias detection analysis backed by the real bias service
+
+import { randomUUID } from 'node:crypto'
 
 import type { APIRoute } from 'astro'
 
-import type {
-  SessionData,
-  BiasAnalysisResults,
-} from '../../../../lib/types/bias-detection'
 import {
-  calculateBiasFactors,
-  generateCounterfactualScenarios,
-  generateHistoricalComparison,
-  generateRecommendations,
-  determineAlertLevel,
-} from '../../../../lib/utils/demo-helpers'
+  BiasServiceError,
+  analyzeDemoBias,
+  resolveBiasServiceConfig,
+} from '../../../../lib/services/bias-detection-adapter'
+import type { SessionData } from '../../../../lib/types/bias-detection'
+
+const DEMOGRAPHIC_FIELDS = [
+  'age',
+  'gender',
+  'ethnicity',
+  'primaryLanguage',
+] as const
+
+const jsonHeaders = {
+  'Content-Type': 'application/json',
+  'Cache-Control': 'no-store',
+} as const
+
+const jsonResponse = (
+  body: unknown,
+  status: number,
+  headers?: Record<string, string>,
+) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: headers ? { ...jsonHeaders, ...headers } : jsonHeaders,
+  })
+
+const badRequest = (error: string) => jsonResponse({ error }, 400)
+
+const readDemographics = (
+  value: unknown,
+): SessionData['demographics'] | null => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return null
+  }
+  const record = value as Record<string, unknown>
+  const demographics: Partial<SessionData['demographics']> = {}
+  for (const field of DEMOGRAPHIC_FIELDS) {
+    const fieldValue = record[field]
+    if (typeof fieldValue !== 'string' || fieldValue.trim().length === 0) {
+      return null
+    }
+    demographics[field] = fieldValue.trim()
+  }
+  return demographics as SessionData['demographics']
+}
+
+const optionalString = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim().length > 0
+    ? value.trim()
+    : undefined
 
 export const POST: APIRoute = async ({ request }) => {
+  let body: unknown
   try {
-    // Parse request body
-    const body = await request.json()
+    body = await request.json()
+  } catch {
+    return badRequest('Request body must be valid JSON')
+  }
 
-    // Validate required fields
-    if (!body.content || !body.demographics) {
-      return new Response(
-        JSON.stringify({
-          error:
-            'Missing required fields: content and demographics are required',
-        }),
-        {
-          status: 400,
-          headers: { 'Content-Type': 'application/json' },
-        },
-      )
-    }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return badRequest('Request body must be a JSON object')
+  }
+  const payload = body as Record<string, unknown>
 
-    // Create session data
-    const sessionData: SessionData = {
-      sessionId: body.sessionId ?? `demo_${crypto.randomUUID()}`,
-      scenario: body.scenario,
-      demographics: {
-        age: body.demographics.age ?? '26-35',
-        gender: body.demographics.gender ?? 'female',
-        ethnicity: body.demographics.ethnicity ?? 'white',
-        primaryLanguage: body.demographics.primaryLanguage ?? 'en',
-      },
-      content: body.content,
-      timestamp: new Date(),
-    }
-
-    // Validate content length
-    if (sessionData.content.length < 10) {
-      return new Response(
-        JSON.stringify({
-          error: 'Content must be at least 10 characters long',
-        }),
-        {
-          status: 400,
-          headers: { 'Content-Type': 'application/json' },
-        },
-      )
-    }
-
-    if (sessionData.content.length > 10000) {
-      return new Response(
-        JSON.stringify({
-          error: 'Content must be less than 10,000 characters',
-        }),
-        {
-          status: 400,
-          headers: { 'Content-Type': 'application/json' },
-        },
-      )
-    }
-
-    // Perform bias analysis
-    const biasFactors = calculateBiasFactors(sessionData)
-    const alertLevel = determineAlertLevel(biasFactors.overall)
-
-    // Generate additional analysis components
-    const counterfactualScenarios = (
-      generateCounterfactualScenarios as (...args: unknown[]) => unknown
-    )(sessionData, biasFactors)
-    const historicalComparison = generateHistoricalComparison(
-      biasFactors.overall,
+  const content =
+    typeof payload['content'] === 'string' ? payload['content'] : ''
+  if (content.trim().length === 0) {
+    return badRequest(
+      'Missing required fields: content and demographics are required',
     )
-    const recommendations = generateRecommendations(
-      biasFactors,
-      sessionData.demographics,
+  }
+  if (content.length < 10) {
+    return badRequest('Content must be at least 10 characters long')
+  }
+  if (content.length > 10000) {
+    return badRequest('Content must be less than 10,000 characters')
+  }
+
+  const demographics = readDemographics(payload['demographics'])
+  if (!demographics) {
+    return badRequest(
+      'demographics must include age, gender, ethnicity, and primaryLanguage',
     )
+  }
 
-    // Create comprehensive analysis results
-    const analysisResults: BiasAnalysisResults = {
-      sessionId: sessionData.sessionId,
-      timestamp: sessionData.timestamp,
-      overallBiasScore: biasFactors.overall,
-      alertLevel,
-      confidence: 0.85 + Math.random() * 0.1, // Simulated confidence with some variance
-      layerResults: {
-        preprocessing: {
-          biasScore: biasFactors.linguistic,
-          linguisticBias: {
-            genderBiasScore: biasFactors.gender,
-            racialBiasScore: biasFactors.racial,
-            ageBiasScore: biasFactors.age,
-            culturalBiasScore: biasFactors.cultural,
-          },
-          representationAnalysis: {
-            diversityIndex: Math.max(0, 1 - biasFactors.overall),
-            underrepresentedGroups: [
-              ...(biasFactors.age > 0.5 ? ['elderly'] : []),
-              ...(biasFactors.racial > 0.6 ? ['racial minorities'] : []),
-              ...(biasFactors.linguistic > 0.5 ? ['non-native speakers'] : []),
-            ],
-          },
-        },
-        modelLevel: {
-          biasScore: biasFactors.model,
-          fairnessMetrics: {
-            demographicParity: Math.max(0, 1 - biasFactors.model),
-            equalizedOdds: Math.max(0, 1 - biasFactors.model * 0.8),
-            calibration: Math.max(0, 1 - biasFactors.model * 0.6),
-          },
-        },
-        interactive: {
-          biasScore: biasFactors.interactive,
-          counterfactualAnalysis: {
-            scenariosAnalyzed: counterfactualScenarios.length,
-            biasDetected: biasFactors.interactive > 0.3,
-            consistencyScore: Math.max(0, 1 - biasFactors.interactive),
-          },
-        },
-        evaluation: {
-          biasScore: biasFactors.evaluation,
-          huggingFaceMetrics: {
-            bias: biasFactors.evaluation,
-            stereotype: biasFactors.cultural,
-            regard: {
-              positive: Math.max(0, 1 - biasFactors.overall),
-              negative: biasFactors.overall,
-            },
-          },
-        },
-      },
-      recommendations,
-      demographics: sessionData.demographics,
-    }
+  const sessionId = optionalString(payload['sessionId']) ?? randomUUID()
+  const scenario = optionalString(payload['scenario'])
+  const therapistId = optionalString(payload['therapistId'])
 
-    // Prepare response data
-    const responseData = {
-      success: true,
-      analysis: analysisResults,
-      counterfactualScenarios,
-      historicalComparison,
-      processingTime: Math.round(50 + Math.random() * 200), // Simulated processing time
-      metadata: {
-        version: '2.0.0',
-        analysisType: 'enhanced-bias-detection',
-        timestamp: new Date().toISOString(),
-      },
-    }
-
-    return new Response(JSON.stringify(responseData), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-      },
+  try {
+    const result = await analyzeDemoBias({
+      content,
+      sessionId,
+      scenario,
+      therapistId,
+      demographics,
     })
-  } catch (error: unknown) {
-    return new Response(
-      JSON.stringify({
-        error: 'Internal server error during bias analysis',
-        message:
-          error instanceof Error ? error.message : 'Unknown error occurred',
-      }),
+
+    return jsonResponse(
       {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' },
+        success: true,
+        analysis: {
+          sessionId: result.sessionId,
+          timestamp: result.analyzedAt,
+          overallBiasScore: result.overallBiasScore,
+          alertLevel: result.alertLevel,
+          confidence: result.confidence,
+          layerResults: result.layerResults,
+          recommendations: result.recommendations,
+          demographics,
+        },
+        counterfactualScenarios: result.counterfactualScenarios,
+        historicalComparison: null,
+        processingTime: result.processingTimeMs,
+        metadata: {
+          version: '2.0.0',
+          analysisType: 'enhanced-bias-detection',
+          source: 'bias-detection-service',
+          timestamp: result.analyzedAt,
+        },
       },
+      200,
     )
+  } catch (error: unknown) {
+    if (error instanceof BiasServiceError) {
+      return jsonResponse(
+        {
+          error: error.message,
+          code: error.code,
+        },
+        503,
+        { 'Retry-After': error.retryAfterSeconds },
+      )
+    }
+    return jsonResponse({ error: 'Bias analysis request failed' }, 500)
   }
 }
 
-// GET endpoint for health check and API info
+// GET endpoint for service info and configuration status
 export const GET: APIRoute = async () => {
-  return new Response(
-    JSON.stringify({
+  const configured = resolveBiasServiceConfig(process.env) !== null
+
+  return jsonResponse(
+    {
       service: 'Bias Detection Analysis API',
       version: '2.0.0',
-      status: 'operational',
+      configured,
+      status: configured ? 'configured' : 'unavailable',
       endpoints: {
         analyze: 'POST /api/demos/bias-detection/analyze',
         presets: 'GET /api/demos/bias-detection/presets',
         export: 'POST /api/demos/bias-detection/export',
       },
       capabilities: [
-        'Multi-dimensional bias analysis',
-        'Counterfactual scenario generation',
-        'Historical progress tracking',
-        'Real-time confidence scoring',
-        'Comprehensive recommendations',
+        'Multi-dimensional bias analysis via the bias detection service',
+        'Counterfactual scenario mapping when supplied by the service',
+        'Layer-level bias scores and recommendations from the service',
       ],
       limits: {
         maxContentLength: 10000,
         minContentLength: 10,
-        rateLimit: '100 requests per minute',
       },
-    }),
-    {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
     },
+    200,
   )
 }

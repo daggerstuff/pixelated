@@ -1,0 +1,34 @@
+{
+  "meta": {
+    "workspaceScoped": true,
+    "latencyScope": "isolate"
+  },
+  "latency": {
+    "scope": "isolate",
+    "label": "per-isolate",
+    "requestCount": 3,
+    "errorCount": 0,
+    "errorRate": 0,
+    "averageResponseTimeMs": 4,
+    "p50LatencyMs": 4,
+    "p95LatencyMs": 4.9,
+    "p99LatencyMs": 4.98,
+    "uptimeMs": 73330,
+    "healthStatus": "healthy"
+  },
+  "aggregates": {
+    "totalAnalyses": 0,
+    "averageBiasScore": 0,
+    "maxBiasScore": 0,
+    "minBiasScore": 0,
+    "alertsTriggered": 0,
+    "alertLevels": {
+      "low": 0,
+      "medium": 0,
+      "high": 0,
+      "critical": 0
+    },
+    "averageProcessingTimeMs": 0,
+    "latestAnalysisAt": null
+  }
+}

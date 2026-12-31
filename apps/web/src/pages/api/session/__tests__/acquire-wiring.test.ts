@@ -18,7 +18,7 @@
  *     the caller's statement succeeds (200) instead of the route answering 503
  *   - a healthy reused client is probed once, handed out unchanged, and not
  *     destroyed
- *   - the `410` absent-schema mapping and the retryable `503` mapping are
+ *   - the absent-schema `500` mapping and the retryable `503` mapping are
  *     unchanged, including their `Retry-After` contract
  *
  * pg is mocked, not `lib/db`: the routes must reach the real `acquireClient()`
@@ -84,12 +84,12 @@ const { FakePool, hooks, mockGetSession, mockResolveInternalUserId } =
         FakePool.instances.push(this)
       }
 
-      on(event: string, listener: (arg: never) => void): this {
+      on(event: string, listener: (err: unknown) => void): this {
         if (event === 'connect') this.connectListener = listener
         return this
       }
 
-      connect(): Promise<FakePoolClient> {
+      connect(): Promise<FakeClient> {
         const behaviour = state.behaviours.shift() ?? { kind: 'resolve' }
         if (behaviour.kind === 'reuse') {
           return Promise.resolve(behaviour.client)
@@ -143,7 +143,6 @@ const AUTH0_SUB = 'auth0|legacy-acquire-caller'
 const USER_ID = '6cf52d73-8188-487f-a1c6-4ebc014328c0'
 const SESSION_ID = '7a62430b-a01a-4eaf-8eb8-517e70ffb20d'
 
-const LEGACY_SURFACE_CODE = 'LEGACY_SESSION_API_UNAVAILABLE'
 const LEGACY_RETRYABLE_CODE = 'LEGACY_SESSION_API_TEMPORARILY_UNAVAILABLE'
 
 /** The probe statement: a trivial round trip, not a caller query. */
@@ -387,7 +386,7 @@ describe.each(ROUTES)('$label client acquisition', (route) => {
   )
 
   it.each(METHODS)(
-    '%s keeps the 410 mapping for absent legacy schema',
+    '%s maps absent legacy schema to an honest 500',
     async (method) => {
       hooks.behaviours = [
         { kind: 'resolve', queryHandler: schemaErrorHandler('42P01') },
@@ -398,11 +397,8 @@ describe.each(ROUTES)('$label client acquisition', (route) => {
         route.requests[method](),
       )
 
-      expect(response.status).toBe(410)
-      expect(await response.json()).toEqual({
-        error: 'Legacy session analytics are not available',
-        code: LEGACY_SURFACE_CODE,
-      })
+      expect(response.status).toBe(500)
+      expect(await response.json()).toEqual({ error: 'Internal server error' })
     },
   )
 
