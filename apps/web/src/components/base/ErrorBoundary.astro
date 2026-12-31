@@ -5,18 +5,35 @@ interface Props {
 
 const { fallback = 'Something went wrong. Please try refreshing the page.' } =
   Astro.props
+const { cspNonce } = Astro.locals
 ---
 
 <error-boundary>
   <slot />
-  <div slot="fallback" class="error-fallback">
+  <div slot="fallback" class="error-fallback" role="alert" hidden>
     <p>{fallback}</p>
   </div>
 </error-boundary>
 
+<script is:inline nonce={cspNonce}>
+  ;(() => {
+    const revealFallback = () => {
+      document
+        .querySelectorAll('error-boundary [slot="fallback"]')
+        .forEach((fallback) => fallback.removeAttribute('hidden'))
+    }
+    window.addEventListener('error', revealFallback)
+    window.addEventListener('unhandledrejection', revealFallback)
+  })()
+</script>
+
 <style>
   error-boundary {
     display: contents;
+  }
+
+  .error-fallback[hidden] {
+    display: none;
   }
 
   .error-fallback {

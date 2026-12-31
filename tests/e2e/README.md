@@ -33,13 +33,13 @@ To run the end-to-end tests:
 pnpm test:e2e
 
 # Run with UI for debugging
-pnpm test:e2e:ui
+pnpm e2e:ui
 
 # Run in debug mode
-pnpm test:e2e:debug
+pnpm e2e:debug
 
 # View the HTML report after running tests
-pnpm test:e2e:report
+pnpm e2e:report
 ```
 
 ## Configuration

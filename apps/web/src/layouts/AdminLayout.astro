@@ -42,10 +42,16 @@ const isAdmin = Boolean(
   user && (user.role === 'admin' || userRoles.includes('admin')),
 )
 const isAuthorized = !providerUnavailable && isAdmin
+const isAuthenticated = Boolean(user)
 
 if (providerUnavailable) {
   Astro.response.status = 503
   Astro.response.headers.set('Retry-After', '30')
+  Astro.response.headers.set('Cache-Control', 'no-store')
+} else if (!isAuthorized && isAuthenticated) {
+  // Authenticated non-admins get a plain 403. Redirecting them to /login
+  // loops because the login page bounces signed-in users back to `redirect`.
+  Astro.response.status = 403
   Astro.response.headers.set('Cache-Control', 'no-store')
 } else if (!isAuthorized) {
   // Layouts cannot safely `return Astro.redirect()` — it causes
@@ -88,13 +94,13 @@ if (providerUnavailable) {
     </head>
     <body
       class="enhanced-dark-theme min-h-screen"
-      style="background: var(--bg-primary); color: var(--text-primary);"
+      style="background: var(--bg-primary); color: var(--text-primary)"
     >
       <!-- Skip to content link for accessibility -->
       <a
         href="#main-content"
         class="sr-only rounded-md transition-transform focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:px-4 focus:py-2 focus:shadow-lg"
-        style="background: var(--accent-primary); color: var(--bg-primary);"
+        style="background: var(--accent-primary); color: var(--bg-primary)"
       >
         Skip to content
       </a>
@@ -103,12 +109,12 @@ if (providerUnavailable) {
         <aside
           id="admin-sidebar"
           class="glass-panel hidden w-64 md:block"
-          style="border-right: 1px solid var(--border-primary);"
+          style="border-right: 1px solid var(--border-primary)"
         >
           <div class="p-6">
             <h1
               class="text-2xl font-bold"
-              style="color: var(--text-primary); font-family: var(--font-sans);"
+              style="color: var(--text-primary); font-family: var(--font-sans)"
             >
               Admin
             </h1>
@@ -127,12 +133,12 @@ if (providerUnavailable) {
         <main
           class="flex-1 overflow-y-auto overflow-x-hidden"
           id="main-content"
-          style="background: var(--bg-primary);"
+          style="background: var(--bg-primary)"
         >
           <!-- Top Navigation -->
           <header
             class="glass-panel px-6 py-4"
-            style="border-bottom: 1px solid var(--border-primary);"
+            style="border-bottom: 1px solid var(--border-primary)"
           >
             <div class="flex items-center justify-between">
               <button
@@ -259,6 +265,17 @@ if (providerUnavailable) {
     </head>
     <body>
       <p>Authentication is temporarily unavailable. Please retry shortly.</p>
+    </body>
+  </html>
+) : isAuthenticated ? (
+  <html lang={SITE.lang}>
+    <head>
+      <meta charset="utf-8" />
+      <title>Forbidden</title>
+    </head>
+    <body>
+      <h1>Forbidden</h1>
+      <p>Admin access required.</p>
     </body>
   </html>
 ) : (
