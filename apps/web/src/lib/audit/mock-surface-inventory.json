@@ -3,13 +3,7 @@
   "inventory": "pilot-truth mock-surface inventory (66 surfaces)",
   "source": "library/mock-inventory.md (from /tmp/pilot-truth-research/surfaces-compact.json)",
   "allowedDispositions": ["real", "removed", "honest-empty"],
-  "allowedTreatments": [
-    "remove",
-    "auth+real",
-    "auth+empty",
-    "empty",
-    "real"
-  ],
+  "allowedTreatments": ["remove", "auth+real", "auth+empty", "empty", "real"],
   "sweptScopes": [
     "apps/web/src/pages/api/patient-rights/",
     "apps/web/src/pages/api/analytics/",
@@ -778,7 +772,10 @@
       "disposition": "honest-empty",
       "state": "auth-unavailable-503",
       "honestMarkers": ["available: false", "503"],
-      "allowed503Markers": ["\"available\":false", "Agent stats backend is unavailable"],
+      "allowed503Markers": [
+        "\"available\":false",
+        "Agent stats backend is unavailable"
+      ],
       "note": "200 hardcoded metrics on backend failure",
       "probes": [
         {
@@ -1404,7 +1401,10 @@
       "disposition": "honest-empty",
       "state": "honest-503-unavailable",
       "honestMarkers": ["status: 503", "unavailable"],
-      "allowed503Markers": ["\"status\":\"unhealthy\"", "\"modelLoaded\":false"],
+      "allowed503Markers": [
+        "\"status\":\"unhealthy\"",
+        "\"modelLoaded\":false"
+      ],
       "note": "already honest 503; keep",
       "probes": [
         {
