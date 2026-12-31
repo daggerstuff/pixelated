@@ -55,6 +55,7 @@ const getCohortMetricsForWorkspace = async (
 const unavailableResponse = () =>
   jsonResponse({ error: 'Cohort metrics temporarily unavailable' }, 503, {
     'Retry-After': RETRY_AFTER_SECONDS,
+    'Cache-Control': 'private, no-store',
   })
 
 const handleGetCohortMetrics = async (request: Request): Promise<Response> => {

@@ -379,7 +379,7 @@ describe('GET /api/training/cohort-metrics', () => {
     expect(body.reconciliation.balanced).toBe(true)
   })
 
-  it('maps database unavailability to 503 with Retry-After', async () => {
+  it('maps database unavailability to 503 with Retry-After and private, no-store', async () => {
     mockQuery.mockRejectedValueOnce(
       Object.assign(new Error('Database connection could not be acquired'), {
         code: 'DB_UNAVAILABLE',
@@ -390,9 +390,10 @@ describe('GET /api/training/cohort-metrics', () => {
 
     expect(response.status).toBe(503)
     expect(response.headers.get('Retry-After')).toBe('1')
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
   })
 
-  it('maps a stalled identity lookup to the 8s deadline 503', async () => {
+  it('maps a stalled identity lookup to the 8s deadline 503 with Retry-After and private, no-store', async () => {
     vi.useFakeTimers()
     mockResolveInternalUserId.mockReturnValue(new Promise(() => {}))
 
@@ -402,5 +403,6 @@ describe('GET /api/training/cohort-metrics', () => {
 
     expect(response.status).toBe(503)
     expect(response.headers.get('Retry-After')).toBe('1')
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
   })
 })
