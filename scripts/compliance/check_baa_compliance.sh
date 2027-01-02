@@ -5,6 +5,28 @@
 # Verifies all AI services handling PHI operate under a signed BAA.
 # Fails CLOSED: missing BAA confirmation blocks AI service deployment.
 #
+# Required assertions (must be supplied by the caller's environment; the CI
+# workflow reads them from repository `vars.*`, never from hardcoded values):
+#   - BAA_NIM_HETZNER_CONFIRMED=true   (NIM on Hetzner, primary inference)
+#   - BAA_NVIDIA_CONFIRMED=true        (NVIDIA NIM, if PHI-processing)
+#   - BAA_EMBEDDING_CONFIRMED=true     (embedding service)
+#   - BAA_TRANSCRIPTION_CONFIRMED=true (transcription service)
+#   - BAA_BIAS_DETECTION_CONFIRMED=true (bias detection, PHI-processing variant)
+#   - PHI_ENCRYPTION_IN_TRANSIT=tls1.3
+#   - PHI_ENCRYPTION_AT_REST=aes-256
+#   - PHI_RETENTION_POLICY=documented
+#   - PHI_REQUIRES_BAA=true
+# Any unset or non-matching value fails the gate with a message naming the
+# variable. These match docs/compliance/baa-compliance-gate.md sections 4 and 6.
+#
+# Optional at-rest evidence gate:
+#   - AT_REST_EVIDENCE_REQUIRED=true requires a dated evidence record at
+#     scripts/compliance/at-rest-verification.json with non-empty string fields
+#     verifiedAt, provider, verifier, and method.
+#   - When unset or "false", provider-side at-rest encryption is not verified
+#     from CI; the script prints an advisory NOTE pointing at SECURITY.md and
+#     does not require the evidence file to exist. Any other value fails closed.
+#
 # Usage:
 #   scripts/compliance/check_baa_compliance.sh          # check env vars
 #   scripts/compliance/check_baa_compliance.sh --strict  # warnings also fail
@@ -187,21 +209,46 @@ else
 fi
 
 # At-rest verification evidence: provider-side encryption cannot be checked from CI.
-# Set AT_REST_EVIDENCE_REQUIRED=true to make a dated evidence record mandatory
-# at scripts/compliance/at-rest-verification.json
-# ({"verifiedAt": "YYYY-MM-DD", "provider": "...", "verifier": "...", "method": "..."}).
+# When AT_REST_EVIDENCE_REQUIRED=true, a dated evidence record is mandatory at
+# scripts/compliance/at-rest-verification.json with non-empty string fields
+# verifiedAt, provider, verifier, and method.
 EVIDENCE_FILE="$REPO_ROOT/scripts/compliance/at-rest-verification.json"
-if [ "${AT_REST_EVIDENCE_REQUIRED:-false}" = "true" ]; then
-  if [ -f "$EVIDENCE_FILE" ] && grep -q '"verifiedAt"' "$EVIDENCE_FILE"; then
-    ok "at-rest encryption evidence present ($EVIDENCE_FILE)"
-  else
-    fail "AT_REST_EVIDENCE_REQUIRED=true but $EVIDENCE_FILE is missing or malformed."
-  fi
-else
-  # Advisory only: CI has no provider-console access, so this is a notice,
-  # not a warning — --strict stays meaningful for the guards above.
-  printf '%sNOTE:%s at-rest encryption cannot be verified from CI — see SECURITY.md for the provider-console checklist. Set AT_REST_EVIDENCE_REQUIRED=true to enforce a dated evidence record.\n' "$YELLOW" "$NC"
-fi
+case "${AT_REST_EVIDENCE_REQUIRED:-false}" in
+  true)
+    if [ -f "$EVIDENCE_FILE" ] && python3 - "$EVIDENCE_FILE" <<'PY'
+import json
+import sys
+
+try:
+    with open(sys.argv[1], encoding='utf-8') as handle:
+        record = json.load(handle)
+except (OSError, ValueError):
+    raise SystemExit(1)
+
+required = ('verifiedAt', 'provider', 'verifier', 'method')
+if not isinstance(record, dict):
+    raise SystemExit(1)
+for field in required:
+    value = record.get(field)
+    if not isinstance(value, str) or not value.strip():
+        raise SystemExit(1)
+PY
+    then
+      ok "at-rest encryption evidence present ($EVIDENCE_FILE)"
+    else
+      fail "AT_REST_EVIDENCE_REQUIRED=true but $EVIDENCE_FILE is missing or malformed (requires non-empty verifiedAt, provider, verifier, method)."
+    fi
+    ;;
+  false|"")
+    # Advisory only: CI has no provider-console access, so this is a notice,
+    # not a warning — --strict stays meaningful for the guards above. Do not
+    # reference the optional evidence path here; it may not exist.
+    printf '%sNOTE:%s at-rest encryption cannot be verified from CI — see SECURITY.md for the provider-console checklist. Set AT_REST_EVIDENCE_REQUIRED=true to require a dated evidence record.\n' "$YELLOW" "$NC"
+    ;;
+  *)
+    fail "AT_REST_EVIDENCE_REQUIRED is '${AT_REST_EVIDENCE_REQUIRED}' (expected 'true' or 'false')."
+    ;;
+esac
 
 echo ""
 

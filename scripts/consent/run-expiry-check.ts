@@ -4,8 +4,10 @@
  * Runs the expiry check and outputs results.
  */
 import { getConsentExpiryService, resetConsentExpiryService } from "../../apps/web/src/lib/consent";
+import type { ExpiryReminder } from "../../apps/web/src/lib/consent/ConsentExpiryService";
 import { initializeDatabase } from "../../apps/web/src/lib/db";
 import { parseDatabaseUrl } from "../../apps/web/src/lib/db/parse-database-url";
+import { formatExpiryCheckOutputs } from "./expiry-check-output";
 
 async function main() {
   // Initialize the connection pool so the consent queries run against a real
@@ -29,22 +31,21 @@ async function main() {
   console.log(`Expiring critical (≤7 days): ${result.summary.expiringCritical}`);
   console.log(`Expired: ${result.summary.expired}`);
 
-  if (result.reminders.length > 0) {
+  const reminders: ExpiryReminder[] = result.reminders;
+  if (reminders.length > 0) {
     console.log("\nReminders:");
-    for (const reminder of result.reminders) {
+    for (const reminder of reminders) {
       console.log(`  [${reminder.reminderType}] ${reminder.clientId}: ${reminder.message}`);
     }
   }
 
   // GitHub Actions outputs
   if (process.env.GITHUB_OUTPUT) {
-    const fs = await import("fs");
-    const output = [
-      `expired-count=${result.summary.expired}`,
-      `expiring-critical=${result.summary.expiringCritical}`,
-      `expiring-soon=${result.summary.expiringSoon}`,
-    ].join("\n");
-    fs.appendFileSync(process.env.GITHUB_OUTPUT, output + "\n");
+    const fs = await import("node:fs");
+    fs.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      formatExpiryCheckOutputs(result.summary),
+    );
   }
 
   resetConsentExpiryService();

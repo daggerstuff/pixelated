@@ -36,8 +36,8 @@ jobs:
         id: expiry-check
         run: pnpm tsx scripts/consent/run-expiry-check.ts
 
-      - name: Create issue if expired consents found
-        if: steps.expiry-check.outputs.expired-count != '0'
+      - name: Create issue if consent expiry follow-up needed
+        if: success() && steps.expiry-check.outputs.needs-issue == 'true'
         uses: actions/github-script@v9
         with:
           script: |
@@ -55,8 +55,9 @@ jobs:
               `| Expiring Critical (≤7 days) | ${critical} |`,
               `| Expiring Soon (≤30 days) | ${soon} |`,
               '',
-              'Re-consent prompts have been triggered for affected clients.',
-              'Run `GET /api/v1/admin/consent/expiry-check` for full details.',
+              'This check only detects and reports expiry states; it does not send re-consent prompts or notifications to clients.',
+              'Follow up with affected clients through the consent management workflow.',
+              'Run `GET /api/v1/admin/consent/expiry-check` (admin-only) for full details.',
             ].join('\n')
 
             // Reuse the open issue (if any) instead of opening a new one every
