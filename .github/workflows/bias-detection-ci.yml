@@ -74,6 +74,7 @@ jobs:
           scan-type: fs
           scan-ref: .
           trivy-config: .github/security/trivy/trivy.yaml
+          trivyignores: .trivyignore.yaml
           format: sarif
           output: trivy-results.sarif
           exit-code: '1'

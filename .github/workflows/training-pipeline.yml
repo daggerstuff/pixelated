@@ -198,10 +198,15 @@ jobs:
     timeout-minutes: 20
     # Repository secrets are not exposed to fork or Dependabot PRs. Skip the
     # job there explicitly instead of reporting a green no-op.
+    # The DVC remote credentials (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY)
+    # are not configured as repository secrets yet. Secrets cannot be read in a
+    # job-level `if`, so the job stays explicitly skipped until the owner adds
+    # them and sets the DVC_REMOTE_CONFIGURED repository variable.
     if: >-
-      github.event_name != 'pull_request' ||
+      vars.DVC_REMOTE_CONFIGURED == 'true' &&
+      (github.event_name != 'pull_request' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]')
+      github.actor != 'dependabot[bot]'))
 
     steps:
       - name: Checkout
@@ -308,7 +313,11 @@ jobs:
           # Only the CPU-resolvable packages these tests import; the full
           # requirements_training.txt (with CUDA-only extras such as
           # flash-attn) is validated by the requirements-check job.
-          pip install transformers datasets peft accelerate pytest hypothesis
+          # triton is installed so `import triton` resolves to the real
+          # package: ai/triton/ is a Triton Inference Server model repository,
+          # and as a namespace directory it shadows the module torch._dynamo
+          # imports (PEP 420 lets the installed regular package win).
+          pip install transformers datasets peft accelerate pytest hypothesis triton
 
       - name: Run ORPO trainer unit tests
         run: |
