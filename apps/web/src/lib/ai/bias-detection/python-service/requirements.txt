@@ -364,7 +364,7 @@ propcache==0.5.2
     #   yarl
 psycopg2-binary==2.9.12
     # via bias-detection-service (pyproject.toml)
-pyarrow==26.0.1
+pyarrow==27.0.0
     # via datasets
 pycparser==3.0
     # via cffi
