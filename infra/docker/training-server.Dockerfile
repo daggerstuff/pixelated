@@ -21,6 +21,9 @@ RUN pnpm install --frozen-lockfile --ignore-scripts 2>/dev/null || \
 COPY apps/web/src/ ./src/
 COPY config/ ./config/
 
+RUN chown -R node:node /app
+USER node
+
 EXPOSE 8004
 
 CMD ["npx", "tsx", "apps/web/src/lib/services/training/server.ts"]
