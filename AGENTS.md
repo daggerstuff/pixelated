@@ -10,30 +10,23 @@
 **Production is deployed off AWS and serves from Cloudflare Workers:
 deploy-cloudflare.yml builds the Worker bundle after green staging CI, syncs
 the production runtime env from the `CF_WORKER_*` repository secrets, and
-routes pixelatedempathy.com to the Worker via a Workers zone route. Vercel stays warm as
-the standby origin (its `*.vercel.app` URL). The Worker also claims
-`www.pixelatedempathy.com/*` and 301s it to the apex, so `www` does not depend
-on the standby: when the Vercel account was billing-blocked, `www` answered 402
-`DEPLOYMENT_DISABLED`. App/agent
-images publish to Docker Hub from green staging CI. The former AWS EKS
-deployment has been retired.** `staging` is the main branch.
+routes both `pixelatedempathy.com` and `www.pixelatedempathy.com/*` (301 to
+apex) to the Worker via Workers zone routes. The former billing-blocked Vercel
+`Wutang` standby and AWS EKS deployment have been retired.** App/agent images
+publish to Docker Hub from green staging CI. `staging` is the main branch.
 
 ### Trigger Rules
 
 - Push to `staging` → CI **+ image publish (backend/agents, Docker Hub) +
-  Cloudflare Workers production deploy (credential-gated, follows CI) +
-  Vercel standby deploy (frontend, path-filtered)**
-- PR to `staging` → Vercel preview (frontend only, path-filtered)
-- Feature branches → no deploys; use staging for previews
+  Cloudflare Workers production deploy (credential-gated, follows CI)**
+- PR to `staging` → CI checks only (no Vercel previews)
+- Feature branches → no deploys
 
 ### Files
 
 - `.github/workflows/deploy-cloudflare.yml` — Cloudflare Workers production deploy
 - `.github/workflows/build-images.yml` — app + agent image publishes
-- `.github/workflows/vercel.yml` — Vercel standby pipeline (path-filtered)
-- `.github/workflows/vercel-policy.md` — full Vercel policy doc
 - `.github/branch-pipeline.md` — branch roles diagram
-- `scripts/ci/get-changed-frontend-files.sh` — path filter helper
 
 ## Skill Home
 
