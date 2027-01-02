@@ -76,6 +76,8 @@ jobs:
           trivy-config: .github/security/trivy/trivy.yaml
           format: sarif
           output: trivy-results.sarif
+          exit-code: '1'
+          ignore-unfixed: true
           severity: CRITICAL,HIGH
           skip-files: ai/training/sliced/stage2_therapeutic_expertise/clinical_diagnosis_mental_health.json,ai/training/sliced/stage2_therapeutic_expertise/cultural_nuances.json,ai/training/v1/stage2_expertise/reasoning/clinical_diagnosis_mental_health.json,ai/training/v1/stage2_expertise/reasoning/cultural_nuances.json
           limit-severities-for-sarif: true
@@ -110,9 +112,16 @@ jobs:
   code-quality:
     name: Code Quality
     runs-on: ubuntu-latest
+    env:
+      GITHUB_EVENT_BEFORE: ${{ github.event.before }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          # The changed-file lint gate diffs against the PR base or the
+          # previous push commit; a shallow checkout makes that diff fail and
+          # the gate silently skip.
+          fetch-depth: 0
 
       - name: Initialize submodules
         env:
@@ -125,29 +134,41 @@ jobs:
           clean-node-modules: 'true'
 
       - name: Lint code
-        continue-on-error: true
-        run: pnpm lint:ci
+        run: |
+          mapfile -t bias_test_files < <(git ls-files 'tests/*bias-detection*' 'tests/**/*bias-detection*')
+          pnpm exec oxlint -c .oxlintrc.json \
+            apps/web/src/lib/ai/bias-detection \
+            apps/web/src/components/admin/bias-detection \
+            apps/web/src/pages/api/bias-detection \
+            "${bias_test_files[@]}"
 
       - name: Lint markdown
-        continue-on-error: true
-        run: pnpm lint:markdown:ci
+        run: |
+          mapfile -t bias_markdown_files < <(
+            find apps/web/src/lib/ai/bias-detection \
+              apps/web/src/components/admin/bias-detection \
+              apps/web/src/pages/api/bias-detection \
+              -type f \( -name '*.md' -o -name '*.mdx' \) | sort
+          )
+          if [ "${#bias_markdown_files[@]}" -eq 0 ]; then
+            echo "No markdown files found in bias-detection paths."
+            exit 0
+          fi
+          pnpm exec markdownlint --config .markdownlint.json "${bias_markdown_files[@]}"
 
       - name: Run oxlint type-aware
-        continue-on-error: true
+        # Changed-file scoped: a full bias-detection type-aware run reports
+        # pre-existing type errors in this tree, so the gate stays incremental.
         run: pnpm lint:ci:type-aware
 
       - name: Check formatting
-        continue-on-error: true
-        env:
-          PR_BASE_SHA: ${{ github.event_name == 'pull_request' &&
-            github.event.pull_request.base.sha || '' }}
         run: |
-          bash scripts/ci/get-changed-files.sh /tmp/changed_files.txt
-          if [ -s /tmp/changed_files.txt ]; then
-            pnpm format:check:changed /tmp/changed_files.txt
-          else
-            echo "No files changed in this commit; skipping formatting check."
-          fi
+          mapfile -t bias_test_files < <(git ls-files 'tests/*bias-detection*' 'tests/**/*bias-detection*')
+          pnpm exec oxfmt --check --ignore-path .gitignore --no-error-on-unmatched-pattern \
+            apps/web/src/lib/ai/bias-detection \
+            apps/web/src/components/admin/bias-detection \
+            apps/web/src/pages/api/bias-detection \
+            "${bias_test_files[@]}"
 
   typescript-tests:
     name: TypeScript Tests
@@ -252,6 +273,8 @@ jobs:
 
       - name: Upload coverage to Qlty
         if: hashFiles('coverage/lcov.info') != ''
+        # Optional third-party coverage reporting; QLTY_COVERAGE_TOKEN is not
+        # available on fork PRs, so this must not fail the required test job.
         continue-on-error: true
         uses: qltysh/qlty-action/coverage@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2
         with:
@@ -361,16 +384,27 @@ jobs:
           uv pip install ${USE_SYSTEM} pytest pytest-cov pytest-asyncio httpx
 
       - name: Run Python linting
-        continue-on-error: true
         run: |
           cd apps/web/src/lib/ai/bias-detection/python-service
-          uv pip install flake8 black isort
-          # Check formatting with black
-          uv run black --check --diff --exclude '.venv' .
+          USE_SYSTEM="${{ steps.prepare-uv.outputs.use-system }}"
+          # Match the repo-root ruff config used by the pre-commit hook;
+          # black/isort at the service's 88-column config disagreed with it.
+          uv pip install ${USE_SYSTEM} 'ruff==0.17.8' 'flake8==7.3.0'
+          # Run the venv binaries directly: `uv run` would sync the project
+          # environment from uv.lock and try to install the full ML stack.
+          if [ -z "${USE_SYSTEM}" ]; then
+            RUFF=".venv/bin/ruff"
+            FLAKE8=".venv/bin/flake8"
+          else
+            RUFF="ruff"
+            FLAKE8="flake8"
+          fi
+          # Check formatting, including Python examples in Markdown.
+          "$RUFF" format --check .
           # Check import sorting
-          uv run isort --check-only --diff --skip .venv .
+          "$RUFF" check --select I .
           # Run flake8 for code quality
-          uv run flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics --exclude=.venv
+          "$FLAKE8" . --count --select=E9,F63,F7,F82 --show-source --statistics --exclude=.venv
 
       - name: Run Python tests
         run: |

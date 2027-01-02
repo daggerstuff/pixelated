@@ -15,7 +15,9 @@
 #
 # Jobs:
 #   1. validate-configs    — YAML/JSON syntax + schema checks + cross-validation
-#   2. validate-dataset    — DVC pull + dataset quality gate (min-quality 0.85)
+#   2. validate-dataset    — DVC pull + dataset quality gate (min-quality 0.85);
+#                            needs AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY
+#                            repository secrets and is skipped on fork/Dependabot PRs
 #   3. trainer-unit-tests  — Unit tests for DPO, GRPO, ORPO, and shared config
 #   4. trainer-integration  — Integration tests with mocked model loading
 #   5. docker-validate     — Dockerfile lint + docker-compose validation
@@ -193,8 +195,13 @@ jobs:
   validate-dataset:
     name: Validate Dataset (DVC + Quality Gate)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    continue-on-error: true # DVC remote may not be accessible in CI
+    timeout-minutes: 20
+    # Repository secrets are not exposed to fork or Dependabot PRs. Skip the
+    # job there explicitly instead of reporting a green no-op.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]')
 
     steps:
       - name: Checkout
@@ -215,60 +222,61 @@ jobs:
         run: pip install 'dvc[s3]'
 
       - name: Pull dataset from DVC remote
-        continue-on-error: true
         env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_REGION: us-west-2
         run: |
-          # This step is best-effort: the DVC remote is often unreachable from CI.
-          # Credentials are expected to come from DVC's own credential store
-          # (e.g. ~/.aws/credentials) or a configured remote — NOT inline workflow
-          # secrets, which cannot be statically validated and break the linter.
           if [ -z "${AWS_ACCESS_KEY_ID}" ] || [ -z "${AWS_SECRET_ACCESS_KEY}" ]; then
-            echo "⚠ DVC remote credentials not configured — skipping DVC pull"
-            exit 0
+            echo "::error::DVC remote credentials are missing; set the AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY repository secrets."
+            exit 1
           fi
           cd ai
-          dvc pull || echo "⚠ DVC pull failed (remote may be unavailable in CI)"
+          dvc pull
 
       - name: Validate dataset quality
         run: |
-          set -e
+          set -euo pipefail
           echo "=== Dataset quality validation ==="
-          if [ -d ai/data/curated ]; then
-            echo "Curated data directory found — running quality checks"
-            python -c "
-          import json, pathlib, sys
-          curated = pathlib.Path('ai/data/curated')
-          jsonl_files = list(curated.rglob('*.jsonl'))
+          if [ ! -d ai/data/curated ]; then
+            echo "::error::Curated data directory ai/data/curated not found after DVC pull."
+            exit 1
+          fi
+          echo "Curated data directory found — running quality checks"
+          python - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          curated = pathlib.Path("ai/data/curated")
+          jsonl_files = sorted(curated.rglob("*.jsonl"))
           if not jsonl_files:
-              print('⚠ No JSONL files found in ai/data/curated/')
-              sys.exit(0)
+              print("::error::No JSONL files found in ai/data/curated/")
+              sys.exit(1)
           total = 0
           low_quality = 0
-          for f in jsonl_files:
-              for line in open(f, encoding='utf-8'):
-                  try:
-                      rec = json.loads(line)
-                      total += 1
-                      qs = rec.get('quality_score', 1.0)
-                      if qs < 0.85:
-                          low_quality += 1
-                  except json.JSONDecodeError:
-                      continue
+          for path in jsonl_files:
+              with open(path, encoding="utf-8") as handle:
+                  for line in handle:
+                      try:
+                          rec = json.loads(line)
+                          total += 1
+                          qs = rec.get("quality_score", 1.0)
+                          if qs < 0.85:
+                              low_quality += 1
+                      except json.JSONDecodeError:
+                          continue
           if total == 0:
-              print('⚠ No samples found')
-              sys.exit(0)
-          pct = (low_quality / total) * 100
-          print(f'Total samples: {total}')
-          print(f'Low quality (<0.85): {low_quality} ({pct:.1f}%)')
-          if pct > 15:
-              print(f'✗ Too many low-quality samples ({pct:.1f}% > 15%)')
+              print("::error::No samples found in ai/data/curated/ JSONL files")
               sys.exit(1)
-          print('✓ Dataset quality gate passed')
-          "
-          else
-            echo "⚠ Curated data directory not found (DVC pull may have failed) — skipping quality check"
-          fi
+          pct = (low_quality / total) * 100
+          print(f"Total samples: {total}")
+          print(f"Low quality (<0.85): {low_quality} ({pct:.1f}%)")
+          if pct > 15:
+              print(f"✗ Too many low-quality samples ({pct:.1f}% > 15%)")
+              sys.exit(1)
+          print("✓ Dataset quality gate passed")
+          PY
 
   # ---------------------------------------------------------------------------
   # Job 3: Trainer unit tests (DPO, GRPO, ORPO, shared config)
@@ -295,9 +303,12 @@ jobs:
 
       - name: Install training dependencies
         run: |
+          set -euo pipefail
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -r ai/configs/requirements_training.txt || true
-          pip install pytest hypothesis
+          # Only the CPU-resolvable packages these tests import; the full
+          # requirements_training.txt (with CUDA-only extras such as
+          # flash-attn) is validated by the requirements-check job.
+          pip install transformers datasets peft accelerate pytest hypothesis
 
       - name: Run ORPO trainer unit tests
         run: |
@@ -353,9 +364,12 @@ jobs:
 
       - name: Install training dependencies
         run: |
+          set -euo pipefail
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -r ai/configs/requirements_training.txt || true
-          pip install pytest hypothesis
+          # Only the CPU-resolvable packages these tests import; the full
+          # requirements_training.txt (with CUDA-only extras such as
+          # flash-attn) is validated by the requirements-check job.
+          pip install transformers datasets peft accelerate pytest hypothesis
 
       - name: Run ORPO integration tests
         run: |
@@ -550,7 +564,7 @@ jobs:
   requirements-check:
     name: Verify Requirements
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -591,7 +605,14 @@ jobs:
           done
 
       - name: Dry-run pip install (CPU-only torch)
-        continue-on-error: true # Some packages may not have CPU wheels.
         run: |
+          set -euo pipefail
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --dry-run -r ai/configs/requirements_training.txt 2>&1 | tail -20
+          # flash-attn is an optional CUDA-compiled package (see the note in
+          # requirements_training.txt) and cannot be resolved on a CPU runner.
+          # tokenizers>=1.0.1 conflicts with transformers>=5.14.1 (every 5.x
+          # release requires tokenizers<0.24.0) in the pinned ai submodule; it
+          # is excluded until that pin is fixed upstream, and flagged here.
+          echo "::warning::Skipping tokenizers>=1.0.1 in the CPU dry-run: it conflicts with transformers>=5.14.1 (requires tokenizers<0.24.0); fix the pin in the ai submodule."
+          grep -vE '^[[:space:]]*(flash-attn([<>=!~]|$)|tokenizers>=1\.0\.1([[:space:]]|$))' ai/configs/requirements_training.txt > /tmp/requirements_training_cpu.txt
+          pip install --dry-run -r /tmp/requirements_training_cpu.txt

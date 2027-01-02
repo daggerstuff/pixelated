@@ -57,7 +57,7 @@ class BiasType(StrEnum):
 # Reviewer decision (PIX-4078, resolved inline): map local "ethnicity" →
 # RACIAL (no split). Local "language" → LANGUAGE. constants.py "racial" →
 # RACIAL. TechDeck "disability" → ABILITY.
-BIAS_TAXONOMY_MAPPING: dict[str, "BiasType"] = {
+BIAS_TAXONOMY_MAPPING: dict[str, BiasType] = {
     # ai-services/security/bias_detector.py bare strings
     "gender": BiasType.GENDER,
     "age": BiasType.AGE,

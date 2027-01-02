@@ -46,9 +46,7 @@ from bias_detection.services.nvidia_api_service import NvidiaAPIService
 service = NvidiaAPIService()
 
 # Create messages
-messages = [
-    {"role": "user", "content": "Hello, how are you?"}
-]
+messages = [{"role": "user", "content": "Hello, how are you?"}]
 
 # Get response
 response = await service.chat_completion(messages)
@@ -73,9 +71,7 @@ async for chunk in response_generator:
 ```python
 from bias_detection.services.nvidia_api_service import kimi_chat_completion
 
-messages = [
-    {"role": "user", "content": "Explain quantum computing in simple terms."}
-]
+messages = [{"role": "user", "content": "Explain quantum computing in simple terms."}]
 
 response = await kimi_chat_completion(messages)
 print(response["choices"][0]["message"]["content"])
