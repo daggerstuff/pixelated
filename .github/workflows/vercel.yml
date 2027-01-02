@@ -80,7 +80,6 @@ jobs:
             --token ${{ secrets.VERCEL_TOKEN }} \
             --yes \
             ${{ env.VERCEL_PROJECT_ID && format('--project={0}', env.VERCEL_PROJECT_ID) || '' }}
-        continue-on-error: true
 
   production:
     name: Production (Vercel)
@@ -115,9 +114,8 @@ jobs:
             echo "Aliasing $DEPLOYMENT_URL to pixelatedempathy.com..."
             npx vercel alias set "$DEPLOYMENT_URL" pixelatedempathy.com \
               --token ${{ secrets.VERCEL_TOKEN }} \
-              --scope pixelthis || true
+              --scope pixelthis
             npx vercel alias set "$DEPLOYMENT_URL" www.pixelatedempathy.com \
               --token ${{ secrets.VERCEL_TOKEN }} \
-              --scope pixelthis || true
+              --scope pixelthis
           fi
-        continue-on-error: true

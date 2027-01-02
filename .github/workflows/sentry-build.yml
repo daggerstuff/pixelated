@@ -7,8 +7,9 @@ permissions:
 on:
   # A production build + Sentry release should track what actually shipped,
   # not every push. It fires when a staging image publish completes (the
-  # publish workflow builds the same commit), so SENTRY_RELEASE
-  # (github.sha) always matches a deployed version.
+  # publish workflow builds the same commit), so SENTRY_RELEASE and the image
+  # tag both pin to the triggering run's head_sha rather than the branch head
+  # that happens to be current when this workflow starts.
   workflow_run:
     workflows: [Build and Publish Images]
     types: [completed]
@@ -32,6 +33,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Assert checkout matches triggering commit
+        env:
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error::Checked out $ACTUAL_SHA, expected triggering commit $EXPECTED_SHA"
+            exit 1
+          fi
+          echo "Checked out triggering commit $ACTUAL_SHA"
 
       - name: Initialize submodules
         env:
@@ -53,7 +67,7 @@ jobs:
           PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_PUBLIC_DSN }}
           SENTRY_PUBLIC_DSN: ${{ secrets.SENTRY_PUBLIC_DSN }}
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_PUBLIC_DSN }}
-          SENTRY_RELEASE: ${{ github.sha }}
+          SENTRY_RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
@@ -79,5 +93,5 @@ jobs:
           # fails with "failed to reserve cache".
           cache-from: type=gha
           cache-to: ''
-          tags: ghcr.io/${{ github.repository_owner }}/pixelated:${{ github.sha }}
+          tags: ghcr.io/${{ github.repository_owner }}/pixelated:${{ github.event.workflow_run.head_sha || github.sha }}
           provenance: false
