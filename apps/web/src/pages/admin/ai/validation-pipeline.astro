@@ -58,8 +58,7 @@ try {
   const state = validationRunner.getState()
   runnerState = {
     ...state,
-    isScheduled: false,
-    schedule: undefined,
+    schedule: state.schedule ?? undefined,
     nextScheduledRun: undefined,
   } as RunnerState
 } catch (error: unknown) {
