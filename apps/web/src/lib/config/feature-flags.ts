@@ -36,6 +36,10 @@ export const FEATURE_FLAG_REGISTRY = {
 
 export type FeatureFlagName = keyof typeof FEATURE_FLAG_REGISTRY
 
+// Mapped alias, not `Record<FeatureFlagName, boolean>`: Record collapses to the
+// empty object type while the registry is empty, which trips lint.
+type FeatureFlags = { [K in FeatureFlagName]: boolean }
+
 /** Explicit `"true"`/`"false"` strings; anything else falls back to the default. */
 export function parseOverride(raw: string | undefined): boolean | undefined {
   if (raw === undefined) return undefined
@@ -65,12 +69,14 @@ export function resolveFeatureFlag(
 /** All flags at once, e.g. for config bootstrap or diagnostics endpoints. */
 export function getFeatureFlags(
   env: Record<string, string | undefined> = process.env,
-): Record<FeatureFlagName, boolean> {
-  const flags = {} as Record<FeatureFlagName, boolean>
-  for (const name of Object.keys(FEATURE_FLAG_REGISTRY) as FeatureFlagName[]) {
-    flags[name] = resolveFeatureFlag(name, env)
-  }
-  return flags
+): FeatureFlags {
+  const entries = Object.entries<FeatureFlagDefinition>(
+    FEATURE_FLAG_REGISTRY,
+  ).map(([name, definition]): [string, boolean] => [
+    name,
+    evaluateFlag(definition, env),
+  ])
+  return Object.fromEntries(entries) as FeatureFlags
 }
 
 /** Read a flag at runtime. Prefer this over caching `getFeatureFlags()`. */
