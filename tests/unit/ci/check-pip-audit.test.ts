@@ -1,12 +1,14 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
+  buildMarkdownSummary,
   evaluatePipAudit,
+  evaluatePipAuditProjects,
   extractSkippedDependencies,
   extractVulnerabilities,
   validateAuditDocument,
@@ -32,11 +34,23 @@ function writeFixture(content: unknown, name = 'pip-audit.json'): string {
   return filePath
 }
 
-function runCli(args: string[]) {
+function makeTempPath(name: string): string {
+  const root = mkdtempSync(path.join(tmpdir(), 'pip-audit-'))
+  fixtureRoots.push(root)
+  return path.join(root, name)
+}
+
+function runCli(args: string[], env: Record<string, string | undefined> = {}) {
   return spawnSync(process.execPath, [scriptPath, ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
     timeout: 30_000,
+    env: {
+      ...process.env,
+      GITHUB_ACTIONS: '',
+      GITHUB_STEP_SUMMARY: '',
+      ...env,
+    },
   })
 }
 
@@ -47,7 +61,7 @@ afterEach(() => {
   fixtureRoots = []
 })
 
-const pipAuditRealShape = {
+const fixableFinding = {
   dependencies: [
     {
       name: 'requests',
@@ -70,9 +84,45 @@ const pipAuditRealShape = {
   fixes: [],
 }
 
+const unfixedFinding = {
+  dependencies: [
+    {
+      name: 'pillow',
+      version: '13.0.0',
+      vulns: [
+        {
+          id: 'CVE-2026-137940',
+          fix_versions: [],
+          aliases: ['GHSA-rr9w-vmjp-9cg9'],
+          description: 'No fixed release is available.',
+        },
+      ],
+    },
+  ],
+  fixes: [],
+}
+
+const reportOnlyFixableFinding = {
+  dependencies: [
+    {
+      name: 'wcmatch',
+      version: '11.2',
+      vulns: [
+        {
+          id: 'CVE-2026-141598',
+          fix_versions: ['13.0.0'],
+          aliases: [],
+          description: 'Fix exists upstream, but ai/uv.lock is pinned.',
+        },
+      ],
+    },
+  ],
+  fixes: [],
+}
+
 describe('validateAuditDocument', () => {
   it('accepts the real pip-audit dependencies/vulns shape', () => {
-    expect(validateAuditDocument(pipAuditRealShape)).toEqual({
+    expect(validateAuditDocument(fixableFinding)).toEqual({
       valid: true,
       shape: 'dependencies',
     })
@@ -115,6 +165,17 @@ describe('validateAuditDocument', () => {
     expect(result.reason).toContain('no id')
   })
 
+  it('rejects a vuln without a fix_versions array', () => {
+    const result = validateAuditDocument({
+      dependencies: [
+        { name: 'pkg', version: '1.0.0', vulns: [{ id: 'CVE-1' }] },
+      ],
+    })
+
+    expect(result.valid).toBe(false)
+    expect(result.reason).toContain('fix_versions')
+  })
+
   it('accepts a dependency pip-audit skipped with skip_reason and no version', () => {
     const result = validateAuditDocument({
       dependencies: [
@@ -143,7 +204,7 @@ describe('validateAuditDocument', () => {
 
 describe('extractVulnerabilities', () => {
   it('reads dependencies[].vulns[] with fix versions, aliases and description', () => {
-    const vulns = extractVulnerabilities(pipAuditRealShape)
+    const vulns = extractVulnerabilities(fixableFinding)
 
     expect(vulns).toHaveLength(1)
     expect(vulns[0]).toMatchObject({
@@ -151,6 +212,7 @@ describe('extractVulnerabilities', () => {
       package: 'requests',
       version: '2.31.0',
       fix_versions: ['2.32.0'],
+      fixable: true,
       aliases: ['GHSA-9wx4-h78v-vm56', 'CVE-2024-35195'],
       severity: 'unknown',
     })
@@ -176,6 +238,7 @@ describe('extractVulnerabilities', () => {
       severity: 'moderate',
       package: 'pkg',
       version: '1.0.0',
+      fixable: true,
     })
   })
 
@@ -205,6 +268,7 @@ describe('extractVulnerabilities', () => {
 
     expect(vulns).toHaveLength(1)
     expect(vulns[0].fix_versions).toEqual(['3.12.1'])
+    expect(vulns[0].fixable).toBe(true)
     expect(vulns[0].aliases).toEqual(['CVE-2026-120506', 'GHSA-x24x-6cph-g679'])
     expect(vulns[0].description).toContain('much longer')
   })
@@ -227,16 +291,56 @@ describe('extractVulnerabilities', () => {
 })
 
 describe('evaluatePipAudit', () => {
-  it('fails every real-shape vulnerability because pip-audit has no severity', () => {
-    const result = evaluatePipAudit(pipAuditRealShape, 'high')
+  it('fails a fixable finding in a blocking project', () => {
+    const result = evaluatePipAudit(fixableFinding, 'high')
 
     expect(result.vulnerabilities).toHaveLength(1)
     expect(result.failing).toHaveLength(1)
+    expect(result.unfixed).toEqual([])
+    expect(result.reportOnly).toEqual([])
     expect(result.summary.unknown).toBe(1)
   })
 
-  it('still fails unknown severity when the threshold is critical', () => {
-    const result = evaluatePipAudit(pipAuditRealShape, 'critical')
+  it('reports an unfixed finding without failing the gate', () => {
+    const result = evaluatePipAudit(unfixedFinding, 'high')
+
+    expect(result.vulnerabilities).toHaveLength(1)
+    expect(result.failing).toEqual([])
+    expect(result.unfixed).toHaveLength(1)
+    expect(result.unfixed[0]).toMatchObject({
+      package: 'pillow',
+      version: '13.0.0',
+      fixable: false,
+      blockingScope: true,
+    })
+  })
+
+  it('reports but does not fail a fixable finding in a report-only project', () => {
+    const result = evaluatePipAudit(reportOnlyFixableFinding, 'high', {
+      project: 'ai',
+      blocking: false,
+      reason: 'pinned ai submodule',
+    })
+
+    expect(result.failing).toEqual([])
+    expect(result.unfixed).toEqual([])
+    expect(result.reportOnly).toHaveLength(1)
+    expect(result.reportOnly[0]).toMatchObject({
+      project: 'ai',
+      package: 'wcmatch',
+      fixable: true,
+      blockingScope: false,
+      scopeReason: 'pinned ai submodule',
+    })
+  })
+
+  it('fails closed on legacy records with unknown severity', () => {
+    const result = evaluatePipAudit(
+      {
+        vulnerabilities: [{ id: 'CVE-1', package: 'pkg', version: '1.0.0' }],
+      },
+      'critical',
+    )
 
     expect(result.failing).toHaveLength(1)
   })
@@ -269,16 +373,211 @@ describe('evaluatePipAudit', () => {
   })
 })
 
+describe('evaluatePipAuditProjects', () => {
+  it('aggregates blocking, unfixed, report-only and skipped findings', () => {
+    const skipped = {
+      dependencies: [
+        { name: 'torchaudio', skip_reason: 'not on PyPI' },
+        { name: 'safe-package', version: '1.0.0', vulns: [] },
+      ],
+      fixes: [],
+    }
+    const result = evaluatePipAuditProjects(
+      [
+        {
+          label: 'bias',
+          mode: 'blocking',
+          blocking: true,
+          reason: '',
+          data: unfixedFinding,
+        },
+        {
+          label: 'ai',
+          mode: 'report-only',
+          blocking: false,
+          reason: 'pinned ai submodule',
+          data: reportOnlyFixableFinding,
+        },
+        {
+          label: 'torch',
+          mode: 'blocking',
+          blocking: true,
+          reason: '',
+          data: skipped,
+        },
+      ],
+      'high',
+    )
+
+    expect(result.vulnerabilities).toHaveLength(2)
+    expect(result.failing).toEqual([])
+    expect(result.unfixed).toHaveLength(1)
+    expect(result.reportOnly).toHaveLength(1)
+    expect(result.skipped).toEqual([
+      {
+        name: 'torchaudio',
+        skip_reason: 'not on PyPI',
+        project: 'torch',
+        blockingScope: true,
+        scopeReason: '',
+      },
+    ])
+  })
+})
+
+describe('buildMarkdownSummary', () => {
+  it('shows unfixed and report-only findings with projects and reasons', () => {
+    const result = evaluatePipAuditProjects(
+      [
+        {
+          label: 'bias',
+          mode: 'blocking',
+          blocking: true,
+          reason: '',
+          data: unfixedFinding,
+        },
+        {
+          label: 'ai',
+          mode: 'report-only',
+          blocking: false,
+          reason: 'pinned ai submodule',
+          data: reportOnlyFixableFinding,
+        },
+      ],
+      'high',
+    )
+    const markdown = buildMarkdownSummary(result)
+
+    expect(markdown).toContain('## Python Dependency Audit')
+    expect(markdown).toContain('- Unfixed findings (no fix available): 1')
+    expect(markdown).toContain('- Report-only findings: 1')
+    expect(markdown).toContain(
+      '| ai | report-only: pinned ai submodule | 1 | 1 | 0 |',
+    )
+    expect(markdown).toContain(
+      '[bias] pillow@13.0.0: CVE-2026-137940 (no fix available)',
+    )
+    expect(markdown).toContain(
+      '[ai] wcmatch@11.2: CVE-2026-141598 (fix: 13.0.0; report-only: pinned ai submodule)',
+    )
+  })
+})
+
 describe('check-pip-audit CLI', () => {
-  it('fails on real pip-audit findings and prints package details', () => {
-    const file = writeFixture(pipAuditRealShape)
-    const result = runCli(['--fail-on', 'high', file])
+  it('fails a fixable finding in a blocking project and prints package details', () => {
+    const file = writeFixture(fixableFinding)
+    const result = runCli(
+      ['--fail-on', 'high', '--project', `bias:blocking:${file}`],
+      { GITHUB_ACTIONS: 'true' },
+    )
 
     expect(result.status).toBe(1)
     expect(result.stdout).toContain('Total vulnerabilities: 1')
-    expect(result.stdout).toContain('unknown: 1')
-    expect(result.stderr).toContain('requests@2.31.0: PYSEC-2026-1873')
-    expect(result.stderr).toContain('fix: 2.32.0')
+    expect(result.stdout).toContain(
+      'bias [blocking]: 1 findings (fixable: 1, unfixed: 0)',
+    )
+    expect(result.stderr).toContain(
+      '- [bias] requests@2.31.0: PYSEC-2026-1873 (fix: 2.32.0)',
+    )
+    expect(result.stdout).toContain(
+      '::error::Blocking vulnerability [bias] requests@2.31.0: PYSEC-2026-1873 (fix: 2.32.0)',
+    )
+  })
+
+  it('reports an unfixed finding but passes the gate', () => {
+    const file = writeFixture(unfixedFinding)
+    const result = runCli([
+      '--fail-on',
+      'high',
+      '--project',
+      `bias:blocking:${file}`,
+    ])
+
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain(
+      'Unfixed findings (no fix available; reported, not blocking): 1',
+    )
+    expect(result.stdout).toContain(
+      '[bias] pillow@13.0.0: CVE-2026-137940 (no fix available)',
+    )
+    expect(result.stdout).toContain(
+      'No fixable vulnerabilities in blocking projects.',
+    )
+  })
+
+  it('reports a fixable finding in a report-only project but passes', () => {
+    const file = writeFixture(reportOnlyFixableFinding)
+    const result = runCli([
+      '--fail-on',
+      'high',
+      '--project',
+      `ai:report-only:${file}:pinned ai submodule`,
+    ])
+
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain(
+      'ai [report-only: pinned ai submodule]: 1 findings (fixable: 1, unfixed: 0)',
+    )
+    expect(result.stdout).toContain(
+      'Report-only findings with fixes available (non-blocking scope): 1',
+    )
+    expect(result.stdout).toContain(
+      '[ai] wcmatch@11.2: CVE-2026-141598 (fix: 13.0.0; report-only: pinned ai submodule)',
+    )
+  })
+
+  it('writes the job summary and annotations for unfixed, report-only and skipped findings', () => {
+    const summaryPath = makeTempPath('summary.md')
+    const bias = writeFixture(unfixedFinding, 'bias.json')
+    const ai = writeFixture(reportOnlyFixableFinding, 'ai.json')
+    const skipped = writeFixture(
+      {
+        dependencies: [
+          { name: 'torchaudio', skip_reason: 'not on PyPI' },
+          { name: 'safe-package', version: '1.0.0', vulns: [] },
+        ],
+        fixes: [],
+      },
+      'skip.json',
+    )
+    const result = runCli(
+      [
+        '--fail-on',
+        'high',
+        '--project',
+        `ai:report-only:${ai}:pinned ai submodule`,
+        '--project',
+        `bias:blocking:${bias}`,
+        '--project',
+        `torch:blocking:${skipped}`,
+      ],
+      { GITHUB_ACTIONS: 'true', GITHUB_STEP_SUMMARY: summaryPath },
+    )
+
+    expect(result.status).toBe(0)
+    const summary = readFileSync(summaryPath, 'utf8')
+    expect(summary).toContain('## Python Dependency Audit')
+    expect(summary).toContain('- Unfixed findings (no fix available): 1')
+    expect(summary).toContain('- Report-only findings: 1')
+    expect(summary).toContain(
+      '| ai | report-only: pinned ai submodule | 1 | 1 | 0 |',
+    )
+    expect(summary).toContain(
+      '[bias] pillow@13.0.0: CVE-2026-137940 (no fix available)',
+    )
+    expect(summary).toContain(
+      '[ai] wcmatch@11.2: CVE-2026-141598 (fix: 13.0.0; report-only: pinned ai submodule)',
+    )
+    expect(summary).toContain('[torch] torchaudio: not on PyPI')
+    expect(result.stdout).toContain(
+      '::warning::Unfixed vulnerability (no fix available) [bias] pillow@13.0.0: CVE-2026-137940 (no fix available)',
+    )
+    expect(result.stdout).toContain(
+      '::warning::Report-only vulnerability [ai] wcmatch@11.2: CVE-2026-141598 (fix: 13.0.0; report-only: pinned ai submodule)',
+    )
+    expect(result.stdout).toContain(
+      '::warning::Skipped dependency [torch] torchaudio: not on PyPI',
+    )
   })
 
   it('passes a real audit with dependencies and no vulns', () => {
@@ -318,7 +617,7 @@ describe('check-pip-audit CLI', () => {
 
     expect(result.status).toBe(0)
     expect(result.stdout).toContain(
-      'No vulnerabilities at or above the threshold.',
+      'No fixable vulnerabilities in blocking projects.',
     )
   })
 
@@ -344,8 +643,31 @@ describe('check-pip-audit CLI', () => {
       'high',
       writeFixture({ dependencies: [], vulnerabilities: [] }, 'fallback.json'),
     ])
+    const missingFixVersions = runCli([
+      '--fail-on',
+      'high',
+      writeFixture(
+        {
+          dependencies: [
+            {
+              name: 'pkg',
+              version: '1.0.0',
+              vulns: [{ id: 'CVE-1' }],
+            },
+          ],
+        },
+        'missing-fix-versions.json',
+      ),
+    ])
 
-    for (const result of [missing, empty, malformed, invalid, fallback]) {
+    for (const result of [
+      missing,
+      empty,
+      malformed,
+      invalid,
+      fallback,
+      missingFixVersions,
+    ]) {
       expect(result.status).toBe(1)
     }
     expect(missing.stderr).toContain('File not found')
@@ -353,6 +675,7 @@ describe('check-pip-audit CLI', () => {
     expect(malformed.stderr).toContain('Error parsing JSON')
     expect(invalid.stderr).toContain('Invalid pip-audit schema')
     expect(fallback.stderr).toContain('empty')
+    expect(missingFixVersions.stderr).toContain('fix_versions')
     expect(invalid.stdout).not.toContain('No vulnerabilities')
   })
 

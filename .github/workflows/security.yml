@@ -185,13 +185,20 @@ jobs:
           audit_project bias "$workspace/pip-audit-bias-requirements.txt" "$workspace/pip-audit-bias.json"
           audit_project multimodal "$workspace/pip-audit-multimodal-requirements.txt" "$workspace/pip-audit-multimodal.json"
 
-      - name: Enforce Python vulnerability threshold
+      # Policy (analogous to Trivy's ignore-unfixed):
+      # - Fixable findings in parent projects fail the gate (actionable).
+      # - Findings with no fix available are reported in the job summary and
+      #   warning annotations but do not fail the gate.
+      # - ai/uv.lock is a pinned submodule the parent repo cannot edit, so its
+      #   findings (including fixable wcmatch) are report-only and never block
+      #   this gate. The summary labels every project and the non-blocking reason.
+      - name: Enforce Python vulnerability policy
         run: |
           node scripts/ci/check-pip-audit.js \
             --fail-on high \
-            pip-audit-ai.json \
-            pip-audit-bias.json \
-            pip-audit-multimodal.json
+            --project 'ai:report-only:pip-audit-ai.json:pinned ai submodule (parent repo cannot edit ai/uv.lock)' \
+            --project 'bias:blocking:pip-audit-bias.json' \
+            --project 'multimodal:blocking:pip-audit-multimodal.json'
 
       - name: Upload Python audit results
         if: always()
