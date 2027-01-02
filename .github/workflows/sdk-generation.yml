@@ -8,9 +8,14 @@ on:
       - 'packages/sdk-typescript/**'
       - 'packages/sdk-python/**'
       - 'scripts/ci/generate-sdks.sh'
+      - 'scripts/ci/check-spectral-results.mjs'
+      - '.github/workflows/sdk-generation.yml'
   pull_request:
     paths:
       - 'apps/web/src/content-store/docs/api-reference/openapi.yaml'
+      - 'scripts/ci/generate-sdks.sh'
+      - 'scripts/ci/check-spectral-results.mjs'
+      - '.github/workflows/sdk-generation.yml'
   schedule:
     # Daily at 4 AM UTC
     - cron: '0 4 * * *'
@@ -34,6 +39,35 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Publishing is a manual, explicitly requested operation. Resolve token
+      # availability here so publish steps are skipped (not failed or silently
+      # successful) when a secret is missing.
+      - name: Check publish configuration
+        id: publish-preflight
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish }}" = "true" ]; then
+            if [ -n "$NPM_TOKEN" ]; then
+              echo "npm=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "npm=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::NPM_TOKEN is not configured; skipping npm publish."
+            fi
+            if [ -n "$PYPI_TOKEN" ]; then
+              echo "pypi=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "pypi=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::PYPI_TOKEN is not configured; skipping PyPI publish."
+            fi
+          else
+            echo "npm=false" >> "$GITHUB_OUTPUT"
+            echo "pypi=false" >> "$GITHUB_OUTPUT"
+            echo "Publish not requested (event=${{ github.event_name }}); skipping npm and PyPI publishes."
+          fi
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -64,9 +98,11 @@ jobs:
 
       - name: Validate OpenAPI spec
         run: |
-          npx @stoplight/spectral-cli lint apps/web/src/content-store/docs/api-reference/openapi.yaml \
-            --ruleset .spectral.yaml --format json > spectral-results.json || true
-          echo "Spectral validation complete"
+          set -euo pipefail
+          status=0
+          npx --yes @stoplight/spectral-cli lint apps/web/src/content-store/docs/api-reference/openapi.yaml \
+            --ruleset .spectral.yaml --format json > spectral-results.json || status=$?
+          node scripts/ci/check-spectral-results.mjs spectral-results.json "$status"
 
       - name: Generate SDKs
         run: ./scripts/ci/generate-sdks.sh
@@ -75,42 +111,47 @@ jobs:
         working-directory: packages/sdk-typescript
         run: |
           npm install
-          npm run build || echo "Build may fail without generated code — expected on first run"
+          npm run build
 
       - name: Build Python SDK
         working-directory: packages/sdk-python
         run: |
           pip install build
-          python -m build || echo "Build may fail without generated code — expected on first run"
+          python -m build
 
       - name: Commit generated code
         if: github.event_name == 'push' || github.event_name == 'schedule'
         run: |
+          set -euo pipefail
           git config --local user.email "sdk-bot@pixelatedempathy.com"
           git config --local user.name "SDK Generation Bot"
           git add packages/sdk-typescript/src/ packages/sdk-python/pixelated_empathy_sdk/
-          git diff --staged --quiet || git commit -m "chore(sdk): auto-generate SDKs from OpenAPI spec"
-          git push || echo "No changes to commit"
+          if git diff --staged --quiet; then
+            echo "No generated SDK changes to commit"
+          else
+            git commit -m "chore(sdk): auto-generate SDKs from OpenAPI spec"
+            git push
+          fi
 
       - name: Publish to npm
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && steps.publish-preflight.outputs.npm == 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         working-directory: packages/sdk-typescript
         run: |
           npm install
           npm run build
-          npm publish --access public || echo "npm publish skipped (may already exist)"
+          npm publish --access public
 
       - name: Publish to PyPI
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && steps.publish-preflight.outputs.pypi == 'true'
         env:
           TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
         working-directory: packages/sdk-python
         run: |
           pip install build twine
           python -m build
-          twine upload dist/* -u __token__ || echo "PyPI publish skipped (may already exist)"
+          twine upload dist/* -u __token__
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
