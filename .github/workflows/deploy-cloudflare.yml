@@ -1,8 +1,8 @@
 name: Deploy to Cloudflare Workers
 
-# Cloudflare Workers is the production origin for pixelatedempathy.com
-# (Vercel remains the warm standby at its vercel.app URL and issues the www
-# redirect). Auto-deploys follow a successful CI run, but only when the
+# Cloudflare Workers is the sole production origin for pixelatedempathy.com
+# (and 301-redirects www to the apex). The former Vercel standby and AWS EKS
+# deployments are retired. Auto-deploys follow a successful CI run, but only when the
 # compare against the last deployed head shows app-facing changes — a docs-only
 # or agents-only push skips the rebuild. The runtime env is synced from the
 # CF_WORKER_* repository secrets before every deploy.
