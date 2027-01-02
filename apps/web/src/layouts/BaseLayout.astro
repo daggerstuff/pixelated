@@ -216,6 +216,12 @@ mixpanel.init('${mixpanelToken}', { autocapture: true });
     <a class="np-skip-link" href="#main-content">
       Skip to main content
     </a>
+    <span
+      id="theme-status"
+      class="visually-hidden"
+      role="status"
+      aria-live="polite"
+    ></span>
 
     <header class="site-header">
       <nav class="nav" aria-label="Primary navigation">
@@ -373,6 +379,11 @@ mixpanel.init('${mixpanelToken}', { autocapture: true });
           'content',
           next === 'dark' ? '#0b0b0c' : '#f6f5f0',
         )
+        const status = document.getElementById('theme-status')
+        if (status) {
+          status.textContent =
+            next === 'dark' ? 'Dark theme enabled' : 'Light theme enabled'
+        }
         window.dispatchEvent(
           new CustomEvent('theme-changed', { detail: { theme: next } }),
         )
