@@ -1,4 +1,6 @@
 import { validationRunner } from '@/lib/ai/validation/ContinuousValidationRunner'
+import { getAiValidationSecret } from '@/lib/ai/validation/token'
+import { verifyWebhookSignature } from '@/lib/ai/validation/webhook-signature'
 import { createBuildSafeLogger } from '@/lib/logging/build-safe-logger'
 
 import {
@@ -15,18 +17,69 @@ export const POST = async ({
   const logger = createBuildSafeLogger('validation-webhook')
 
   try {
-    // Initialize the validation runner if needed
-    await validationRunner.initialize()
+    const secret = getAiValidationSecret()
+    if (!secret) {
+      logger.error('AI_VALIDATION_SECRET is not configured')
+      return new Response(
+        JSON.stringify({
+          error: 'Service Unavailable',
+          message: 'Webhook verification is not configured',
+        }),
+        {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      )
+    }
 
-    // Get webhook details from request
-    const payload = await request.json()
+    const rawBody = await request.text()
+    const signature = request.headers.get('x-hub-signature-256')
     const event = request.headers.get('x-github-event') ?? 'unknown'
-    const signature = request.headers.get('x-hub-signature-256') ?? ''
 
-    // Validate the webhook and handle the event
+    if (!verifyWebhookSignature(secret, rawBody, signature)) {
+      await createAuditLog(
+        AuditEventType.AI_OPERATION,
+        'validation-webhook',
+        'system',
+        'validation-api',
+        {
+          event,
+          signature: signature ? 'invalid' : 'missing',
+        },
+        AuditEventStatus.FAILURE,
+      )
+      return new Response(
+        JSON.stringify({
+          error: 'Unauthorized',
+          message: 'Missing or invalid webhook signature',
+        }),
+        {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      )
+    }
+
+    let payload: unknown
+    try {
+      payload = JSON.parse(rawBody)
+    } catch {
+      return new Response(
+        JSON.stringify({
+          error: 'Bad Request',
+          message: 'Webhook body must be valid JSON',
+        }),
+        {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      )
+    }
+
+    await validationRunner.initialize()
     const result = await validationRunner.handleWebhook(payload)
 
-    // Create audit log
+    const runSucceeded = result.run?.success === true
     await createAuditLog(
       AuditEventType.AI_OPERATION,
       'validation-webhook',
@@ -35,9 +88,11 @@ export const POST = async ({
       {
         event,
         status: result.status,
-        signature: signature ? 'present' : 'missing',
+        runId: result.run?.runId,
+        runStatus: result.run?.status,
+        signature: 'valid',
       },
-      result.status === 'handled'
+      result.status === 'handled' && runSucceeded
         ? AuditEventStatus.SUCCESS
         : AuditEventStatus.FAILURE,
     )
@@ -48,36 +103,33 @@ export const POST = async ({
           success: true,
           message: 'Webhook processed successfully',
           status: result.status,
+          runId: result.run?.runId ?? null,
+          runStatus: result.run?.status ?? null,
+          run: result.run ?? null,
         }),
         {
           status: 200,
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        },
-      )
-    } else {
-      return new Response(
-        JSON.stringify({
-          success: false,
-          message: 'Webhook processing failed',
-          status: result.status,
-        }),
-        {
-          status: 400,
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers: { 'Content-Type': 'application/json' },
         },
       )
     }
+
+    return new Response(
+      JSON.stringify({
+        success: false,
+        message: result.reason ?? 'Webhook processing failed',
+        status: result.status,
+      }),
+      {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    )
   } catch (error: unknown) {
-    // Log the error
     const errorMessage =
       error instanceof Error ? String(error) : 'Unknown error'
     logger.error(`Webhook processing error: ${errorMessage}`)
 
-    // Create audit log
     await createAuditLog(
       AuditEventType.AI_OPERATION,
       'validation-webhook',
@@ -96,9 +148,7 @@ export const POST = async ({
       }),
       {
         status: 500,
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
       },
     )
   }

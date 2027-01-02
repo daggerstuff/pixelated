@@ -1,8 +1,8 @@
-import { isAuthenticated } from '@/lib/auth'
+import { getCurrentUser } from '@/lib/auth'
 import { createBuildSafeLogger } from '@/lib/logging/build-safe-logger'
 
 // Note: APIRoute type not available in current Astro version
-import { emotionValidationPipeline } from '../../../../lib/ai/emotions/EmotionValidationPipeline'
+import { validationRunner } from '../../../../lib/ai/validation/ContinuousValidationRunner'
 import {
   createAuditLog,
   AuditEventType,
@@ -18,8 +18,8 @@ export const POST = async ({
 
   try {
     // Authenticate the request
-    const authResult = await isAuthenticated(request)
-    if (!authResult || !authResult['authenticated']) {
+    const user = await getCurrentUser(request)
+    if (!user) {
       return new Response(
         JSON.stringify({
           error: 'Unauthorized',
@@ -35,16 +35,16 @@ export const POST = async ({
     }
 
     // Check user permissions (must be admin)
-    if (!authResult['user']?.['isAdmin']) {
+    if (user.role !== 'admin') {
       // Create audit log for unauthorized access attempt
       await createAuditLog(
         AuditEventType.SECURITY,
         'validation-pipeline-run-unauthorized',
-        authResult['user']?.['id'] ?? 'unknown',
+        user.id,
         'validation-api',
         {
-          userId: authResult['user']?.['id'],
-          email: authResult['user']?.['email'],
+          userId: user.id,
+          role: user.role,
         },
         AuditEventStatus.FAILURE,
       )
@@ -63,41 +63,38 @@ export const POST = async ({
       )
     }
 
-    // Initialize if not already
-    if (!emotionValidationPipeline.isInitialized) {
-      await emotionValidationPipeline.initialize()
-    }
-
-    // Run validation
+    // Run validation through the real runner
     logger.info('Starting validation run')
-    const results = await (
-      emotionValidationPipeline as unknown as {
-        runValidation?: () => Promise<unknown[]>
-      }
-    )?.runValidation?.()
+    const run = await validationRunner.runValidation({ trigger: 'manual' })
+    const userId = user.id
 
-    // Create audit log for successful run
+    // Create audit log for the run outcome
     await createAuditLog(
       AuditEventType.AI_OPERATION,
       'validation-pipeline-run',
-      (authResult as unknown as { user?: { id?: string } })?.user?.id ??
-        'system',
+      userId,
       'validation-api',
       {
-        userId: (authResult as unknown as { user?: { id?: string } })?.user?.id,
-        resultsCount: results?.length ?? 0,
-        passedCount:
-          results?.filter?.((r: unknown) => (r as { passed?: boolean })?.passed)
-            ?.length ?? 0,
+        userId,
+        runId: run.runId,
+        status: run.status,
+        resultsCount: run.resultsCount,
+        passedCount: run.passedCount,
       },
-      AuditEventStatus.SUCCESS,
+      run.success ? AuditEventStatus.SUCCESS : AuditEventStatus.FAILURE,
     )
 
     return new Response(
       JSON.stringify({
-        success: true,
-        message: 'Validation run completed successfully',
-        resultsCount: results?.length ?? 0,
+        success: run.success,
+        message: run.success
+          ? 'Validation run completed successfully'
+          : 'Validation run completed with failures',
+        runId: run.runId,
+        status: run.status,
+        resultsCount: run.resultsCount,
+        passedCount: run.passedCount,
+        results: run.results,
       }),
       {
         status: 200,
