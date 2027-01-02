@@ -17,20 +17,66 @@ const testConfig = {
   ],
 }
 
-// Theme variables to test
-const themeVariables = {
-  light: {
-    '--color-background': 'rgb(246, 246, 246)', // #f6f6f6
-    '--color-foreground': 'rgb(33, 33, 33)', // #212121
-    '--color-card': 'rgb(255, 255, 255)', // #ffffff
-    '--color-border': 'rgb(224, 224, 224)', // #e0e0e0
-  },
-  dark: {
-    '--color-background': 'rgb(18, 18, 18)', // #121212
-    '--color-foreground': 'rgb(255, 255, 255)', // #ffffff
-    '--color-card': 'rgb(33, 33, 33)', // #212121
-    '--color-border': 'rgb(51, 51, 51)', // #333333
-  },
+function getLuminance(color: string): number {
+  const rgb = color.match(/\d+/g)?.map(Number) ?? [0, 0, 0]
+  const [r = 0, g = 0, b = 0] = rgb.map((c) => {
+    c = c / 255
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function getContrastRatio(color1: string, color2: string): number {
+  const lum1 = getLuminance(color1)
+  const lum2 = getLuminance(color2)
+  const brightest = Math.max(lum1, lum2)
+  const darkest = Math.min(lum1, lum2)
+  return (brightest + 0.05) / (darkest + 0.05)
+}
+
+function parseDurationMs(value: string): number[] {
+  return value.split(',').map((part) => {
+    const trimmed = part.trim()
+    if (trimmed.endsWith('ms')) return parseFloat(trimmed)
+    if (trimmed.endsWith('s')) return parseFloat(trimmed) * 1000
+    return Number.NaN
+  })
+}
+
+async function focusThemeToggleByKeyboard(page: Page): Promise<boolean> {
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab')
+    const focused = await page.evaluate(
+      () => document.activeElement?.hasAttribute('data-theme-toggle') ?? false,
+    )
+    if (focused) return true
+  }
+  return false
+}
+
+async function resolvePageColors(page: Page) {
+  return page.evaluate(() => {
+    const toRgb = (color: string) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1
+      canvas.height = 1
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return color
+      ctx.fillStyle = '#000'
+      ctx.fillRect(0, 0, 1, 1)
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, 1, 1)
+      const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data
+      return `rgb(${r}, ${g}, ${b})`
+    }
+
+    const bodyStyle = window.getComputedStyle(document.body)
+    return {
+      theme: document.documentElement.getAttribute('data-theme'),
+      textColor: toRgb(bodyStyle.color),
+      bgColor: toRgb(bodyStyle.backgroundColor),
+    }
+  })
 }
 
 test.describe('Theme Compatibility Tests', () => {
@@ -54,8 +100,11 @@ test.describe('Theme Compatibility Tests', () => {
     await context.close()
   })
 
-  test.beforeEach(async () => {
-    await page.goto('http://localhost:3000')
+  test.beforeEach(async ({ baseURL }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.goto(baseURL ?? 'http://localhost:5173')
+    await page.evaluate(() => localStorage.removeItem('theme'))
+    await page.reload()
     await page.waitForLoadState('networkidle')
   })
 
@@ -66,26 +115,18 @@ test.describe('Theme Compatibility Tests', () => {
       // Set light theme
       await page.evaluate(() => {
         localStorage.setItem('theme', 'light')
-        document.documentElement.classList.remove(
-          'dark',
-          'system',
-          'enhanced-dark-theme',
-        )
-        document.documentElement.classList.add('light')
-        document.body.classList.remove('dark', 'system', 'enhanced-dark-theme')
-        document.body.classList.add('light')
       })
 
       await page.reload()
 
-      // Verify CSS variables are applied correctly
-      const bgColor = await page.evaluate(() => {
-        return window
-          .getComputedStyle(document.documentElement)
-          .getPropertyValue('--color-background')
-      })
-
-      expect(bgColor.trim()).toBe(themeVariables.light['--color-background'])
+      // Verify the light theme tokens are applied
+      const colors = await resolvePageColors(page)
+      expect(colors.theme).toBe('light')
+      expect(getLuminance(colors.bgColor)).toBeGreaterThan(0.8)
+      expect(getLuminance(colors.textColor)).toBeLessThan(0.1)
+      expect(
+        getContrastRatio(colors.textColor, colors.bgColor),
+      ).toBeGreaterThanOrEqual(4.5)
 
       // Screenshot for visual regression testing
       await page.screenshot({
@@ -100,22 +141,18 @@ test.describe('Theme Compatibility Tests', () => {
       // Set dark theme
       await page.evaluate(() => {
         localStorage.setItem('theme', 'dark')
-        document.documentElement.classList.remove('light', 'system')
-        document.documentElement.classList.add('dark', 'enhanced-dark-theme')
-        document.body.classList.remove('light', 'system')
-        document.body.classList.add('dark', 'enhanced-dark-theme')
       })
 
       await page.reload()
 
-      // Verify CSS variables are applied correctly
-      const bgColor = await page.evaluate(() => {
-        return window
-          .getComputedStyle(document.documentElement)
-          .getPropertyValue('--color-background')
-      })
-
-      expect(bgColor.trim()).toBe(themeVariables.dark['--color-background'])
+      // Verify the dark theme tokens are applied
+      const colors = await resolvePageColors(page)
+      expect(colors.theme).toBe('dark')
+      expect(getLuminance(colors.bgColor)).toBeLessThan(0.05)
+      expect(getLuminance(colors.textColor)).toBeGreaterThan(0.5)
+      expect(
+        getContrastRatio(colors.textColor, colors.bgColor),
+      ).toBeGreaterThanOrEqual(4.5)
 
       // Screenshot for visual regression testing
       await page.screenshot({
@@ -139,7 +176,7 @@ test.describe('Theme Compatibility Tests', () => {
             removeListener: () => {},
             addEventListener: () => {},
             removeEventListener: () => {},
-            dispatchEvent: () => {},
+            dispatchEvent: () => false,
           }),
         })
       })
@@ -150,46 +187,57 @@ test.describe('Theme Compatibility Tests', () => {
 
       await page.reload()
 
-      // Should apply dark theme based on system preference
-      const hasDarkClass = await page.evaluate(() => {
-        return document.documentElement.classList.contains(
-          'enhanced-dark-theme',
-        )
-      })
-
-      expect(hasDarkClass).toBe(true)
+      // The site is dark-first: a "system" preference resolves to the
+      // authored dark tokens.
+      const colors = await resolvePageColors(page)
+      expect(['dark', 'system']).toContain(colors.theme)
+      expect(getLuminance(colors.bgColor)).toBeLessThan(0.05)
+      expect(getLuminance(colors.textColor)).toBeGreaterThan(0.5)
     })
   })
 
   test.describe('Theme Toggle Functionality', () => {
     test('should switch between themes correctly', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
+      const themeToggle = page.locator('[data-theme-toggle]')
 
-      // Initial state
-      const initialTheme = await page.evaluate(() =>
-        localStorage.getItem('theme'),
-      )
+      const readState = () =>
+        page.evaluate(() => {
+          const sun = document.querySelector('.nav-toggle-sun')
+          const moon = document.querySelector('.nav-toggle-moon')
+          return {
+            theme: document.documentElement.getAttribute('data-theme'),
+            stored: localStorage.getItem('theme'),
+            sunDisplay: sun ? window.getComputedStyle(sun).display : '',
+            moonDisplay: moon ? window.getComputedStyle(moon).display : '',
+            meta: document
+              .querySelector('meta[name="theme-color"]')
+              ?.getAttribute('content'),
+          }
+        })
+
+      const before = await readState()
 
       // Click to switch themes
       await themeToggle.click()
 
-      // Verify theme changed
-      const newTheme = await page.evaluate(() => localStorage.getItem('theme'))
-      expect(newTheme).not.toBe(initialTheme)
+      // Verify theme changed and persisted
+      const after = await readState()
+      expect(after.theme).not.toBe(before.theme)
+      expect(after.stored).toBe(after.theme)
+      expect(after.meta).toBe(after.theme === 'light' ? '#f6f5f0' : '#0b0b0c')
 
-      // Verify visual feedback
-      const toggleTransform = await themeToggle.evaluate((el) => {
-        return window.getComputedStyle(el).transform
-      })
-
-      expect(toggleTransform).not.toBe('none')
+      // Verify visual feedback (the sun/moon icon swaps)
+      expect(after.sunDisplay).not.toBe(before.sunDisplay)
+      expect(after.moonDisplay).not.toBe(before.moonDisplay)
     })
 
     test('should persist theme preference', async () => {
-      // Set theme
-      await page.evaluate(() => {
-        localStorage.setItem('theme', 'dark')
-      })
+      // Switch via the real toggle, then reload
+      await page.locator('[data-theme-toggle]').click()
+      const storedTheme = await page.evaluate(() =>
+        localStorage.getItem('theme'),
+      )
+      expect(['light', 'dark']).toContain(storedTheme)
 
       // Reload page
       await page.reload()
@@ -198,12 +246,10 @@ test.describe('Theme Compatibility Tests', () => {
       const persistedTheme = await page.evaluate(() =>
         localStorage.getItem('theme'),
       )
-      expect(persistedTheme).toBe('dark')
+      expect(persistedTheme).toBe(storedTheme)
 
-      const hasDarkClass = await page.evaluate(() => {
-        return document.documentElement.classList.contains('dark')
-      })
-      expect(hasDarkClass).toBe(true)
+      const colors = await resolvePageColors(page)
+      expect(colors.theme).toBe(storedTheme)
     })
 
     test('should update meta theme-color', async () => {
@@ -216,7 +262,7 @@ test.describe('Theme Compatibility Tests', () => {
       await page.reload()
 
       const lightThemeColor = await metaThemeColor.getAttribute('content')
-      expect(lightThemeColor).toBe('#ffffff')
+      expect(lightThemeColor).toBe('#f6f5f0')
 
       // Test dark theme
       await page.evaluate(() => {
@@ -225,7 +271,7 @@ test.describe('Theme Compatibility Tests', () => {
       await page.reload()
 
       const darkThemeColor = await metaThemeColor.getAttribute('content')
-      expect(darkThemeColor).toBe('#0a0a0a')
+      expect(darkThemeColor).toBe('#0b0b0c')
     })
   })
 
@@ -241,16 +287,15 @@ test.describe('Theme Compatibility Tests', () => {
         await page.reload()
 
         // Test theme toggle visibility
-        const themeToggle = page.locator('#theme-toggle-v2')
-        const isVisible = await themeToggle.isVisible()
-        expect(isVisible).toBe(true)
+        const themeToggle = page.locator('[data-theme-toggle]')
+        await expect(themeToggle).toBeVisible()
 
-        // Test layout stability
-        const bodyOverflow = await page.evaluate(() => {
-          return window.getComputedStyle(document.body).overflowX
-        })
-
-        expect(bodyOverflow).toBe('hidden')
+        // Test layout stability: no horizontal overflow
+        const overflow = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }))
+        expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth)
 
         // Screenshot for visual regression testing
         await page.screenshot({
@@ -300,23 +345,31 @@ test.describe('Theme Compatibility Tests', () => {
 
   test.describe('Accessibility', () => {
     test('should have proper ARIA labels', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
-      const ariaLabel = await themeToggle.getAttribute('aria-label')
-      expect(ariaLabel).toBe('Toggle theme')
+      const themeToggle = page.locator('[data-theme-toggle]')
+      await expect(themeToggle).toHaveAttribute(
+        'aria-label',
+        'Toggle color theme',
+      )
     })
 
     test('should be keyboard navigable', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
+      // Tab to the toggle so :focus-visible applies
+      expect(await focusThemeToggleByKeyboard(page)).toBe(true)
 
-      // Focus the toggle
-      await themeToggle.focus()
+      const themeToggle = page.locator('[data-theme-toggle]')
+      await expect(themeToggle).toBeFocused()
 
       // Check focus styles
       const focusStyles = await themeToggle.evaluate((el) => {
-        return window.getComputedStyle(el, ':focus-visible')
+        const computedStyle = window.getComputedStyle(el)
+        return {
+          outline: computedStyle.outline,
+          outlineWidth: computedStyle.outlineWidth,
+        }
       })
 
       expect(focusStyles.outline).not.toBe('none')
+      expect(focusStyles.outlineWidth).not.toBe('0px')
     })
 
     test('should support reduced motion preferences', async () => {
@@ -325,34 +378,31 @@ test.describe('Theme Compatibility Tests', () => {
       await page.reload()
 
       const transitionDuration = await page.evaluate(() => {
-        const toggle = document.getElementById('theme-toggle-v2')
-        return window.getComputedStyle(toggle!).transitionDuration
+        const toggle = document.querySelector('[data-theme-toggle]')
+        return toggle
+          ? window.getComputedStyle(toggle).transitionDuration
+          : null
       })
 
-      // Should have minimal or no transitions
-      expect(transitionDuration).toMatch(/0|0\.01ms/)
+      expect(transitionDuration).not.toBeNull()
+      for (const duration of parseDurationMs(transitionDuration!)) {
+        expect(duration).toBeLessThanOrEqual(0.01)
+      }
     })
 
     test('should have sufficient color contrast', async () => {
-      // Test dark theme contrast
-      await page.evaluate(() => {
-        localStorage.setItem('theme', 'dark')
-      })
-      await page.reload()
+      for (const theme of ['dark', 'light']) {
+        await page.evaluate((t) => {
+          localStorage.setItem('theme', t)
+        }, theme)
+        await page.reload()
 
-      const contrastRatio = await page.evaluate(() => {
-        const text = document.querySelector('body')
-        const bg = document.querySelector('body')
-
-        const textColor = window.getComputedStyle(text!).color
-        const bgColor = window.getComputedStyle(bg!).backgroundColor
-
-        // Simple contrast calculation (would need proper library for accurate results)
-        return { textColor, bgColor }
-      })
-
-      expect(contrastRatio.textColor).toBe('rgb(255, 255, 255)')
-      expect(contrastRatio.bgColor).toBe('rgb(18, 18, 18)')
+        const colors = await resolvePageColors(page)
+        expect(colors.theme).toBe(theme)
+        expect(
+          getContrastRatio(colors.textColor, colors.bgColor),
+        ).toBeGreaterThanOrEqual(4.5)
+      }
     })
   })
 
@@ -379,7 +429,7 @@ test.describe('Theme Compatibility Tests', () => {
       // Measure layout performance during theme switch
       await page.evaluate(() => {
         performance.mark('theme-switch-start')
-        document.getElementById('theme-toggle-v2')?.click()
+        document.querySelector<HTMLElement>('[data-theme-toggle]')?.click()
         performance.mark('theme-switch-end')
       })
 

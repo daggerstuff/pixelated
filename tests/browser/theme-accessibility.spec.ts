@@ -41,6 +41,58 @@ function getContrastRatio(color1: string, color2: string): number {
   return (brightest + 0.05) / (darkest + 0.05)
 }
 
+function parseDurationMs(value: string): number[] {
+  return value.split(',').map((part) => {
+    const trimmed = part.trim()
+    if (trimmed.endsWith('ms')) return parseFloat(trimmed)
+    if (trimmed.endsWith('s')) return parseFloat(trimmed) * 1000
+    return Number.NaN
+  })
+}
+
+async function focusThemeToggleByKeyboard(page: Page): Promise<boolean> {
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab')
+    const focused = await page.evaluate(
+      () => document.activeElement?.hasAttribute('data-theme-toggle') ?? false,
+    )
+    if (focused) return true
+  }
+  return false
+}
+
+async function resolvePageColors(page: Page) {
+  return page.evaluate(() => {
+    const toRgb = (color: string) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1
+      canvas.height = 1
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return color
+      ctx.fillStyle = '#000'
+      ctx.fillRect(0, 0, 1, 1)
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, 1, 1)
+      const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data
+      return `rgb(${r}, ${g}, ${b})`
+    }
+
+    const bodyStyle = window.getComputedStyle(document.body)
+    const probe = document.createElement('div')
+    probe.style.color = 'var(--accent-primary)'
+    document.body.appendChild(probe)
+    const accentColor = window.getComputedStyle(probe).color
+    probe.remove()
+
+    return {
+      theme: document.documentElement.getAttribute('data-theme'),
+      textColor: toRgb(bodyStyle.color),
+      bgColor: toRgb(bodyStyle.backgroundColor),
+      accentColor: toRgb(accentColor),
+    }
+  })
+}
+
 // Type definitions for evaluate return types
 interface TextContrast {
   textColor: string
@@ -96,31 +148,13 @@ test.describe('Theme Accessibility Tests', () => {
   test.describe('Color Contrast Analysis', () => {
     test('light theme should meet WCAG contrast requirements', async () => {
       // Set light theme
-      await page.evaluate(() => {
-        localStorage.setItem('theme', 'light')
-        document.documentElement.classList.remove(
-          'dark',
-          'system',
-          'enhanced-dark-theme',
-        )
-        document.documentElement.classList.add('light')
-        document.body.classList.remove('dark', 'system', 'enhanced-dark-theme')
-        document.body.classList.add('light')
-      })
+      await page.evaluate(() => localStorage.setItem('theme', 'light'))
       await page.reload()
 
       // Test text contrast against background
-      const textContrast = await page.evaluate(() => {
-        const body = document.body
-        const textColor = window.getComputedStyle(body).color
-        const bgColor = window.getComputedStyle(body).backgroundColor
-        return { textColor, bgColor }
-      })
-
-      const contrastRatio = getContrastRatio(
-        textContrast.textColor,
-        textContrast.bgColor,
-      )
+      const colors = await resolvePageColors(page)
+      expect(colors.theme).toBe('light')
+      const contrastRatio = getContrastRatio(colors.textColor, colors.bgColor)
       expect(contrastRatio).toBeGreaterThanOrEqual(
         accessibilityTests.contrastRatios.normal,
       )
@@ -128,27 +162,13 @@ test.describe('Theme Accessibility Tests', () => {
 
     test('dark theme should meet WCAG contrast requirements', async () => {
       // Set dark theme
-      await page.evaluate(() => {
-        localStorage.setItem('theme', 'dark')
-        document.documentElement.classList.remove('light', 'system')
-        document.documentElement.classList.add('dark', 'enhanced-dark-theme')
-        document.body.classList.remove('light', 'system')
-        document.body.classList.add('dark', 'enhanced-dark-theme')
-      })
+      await page.evaluate(() => localStorage.setItem('theme', 'dark'))
       await page.reload()
 
       // Test text contrast against background
-      const textContrast = await page.evaluate(() => {
-        const body = document.body
-        const textColor = window.getComputedStyle(body).color
-        const bgColor = window.getComputedStyle(body).backgroundColor
-        return { textColor, bgColor }
-      })
-
-      const contrastRatio = getContrastRatio(
-        textContrast.textColor,
-        textContrast.bgColor,
-      )
+      const colors = await resolvePageColors(page)
+      expect(colors.theme).toBe('dark')
+      const contrastRatio = getContrastRatio(colors.textColor, colors.bgColor)
       expect(contrastRatio).toBeGreaterThanOrEqual(
         accessibilityTests.contrastRatios.normal,
       )
@@ -159,46 +179,14 @@ test.describe('Theme Accessibility Tests', () => {
       const themes = ['light', 'dark']
 
       for (const theme of themes) {
-        await page.evaluate((t) => {
-          localStorage.setItem('theme', t)
-          document.documentElement.classList.remove(
-            'light',
-            'dark',
-            'system',
-            'enhanced-dark-theme',
-          )
-          document.body.classList.remove(
-            'light',
-            'dark',
-            'system',
-            'enhanced-dark-theme',
-          )
-
-          if (t === 'dark') {
-            document.documentElement.classList.add(
-              'dark',
-              'enhanced-dark-theme',
-            )
-            document.body.classList.add('dark', 'enhanced-dark-theme')
-          } else {
-            document.documentElement.classList.add('light')
-            document.body.classList.add('light')
-          }
-        }, theme)
+        await page.evaluate((t) => localStorage.setItem('theme', t), theme)
         await page.reload()
 
-        const accentContrast = await page.evaluate(() => {
-          const accentColor =
-            window
-              .getComputedStyle(document.documentElement)
-              .getPropertyValue('--accent-primary') || '#10b981'
-          const bgColor = window.getComputedStyle(document.body).backgroundColor
-          return { accentColor, bgColor }
-        })
-
+        const colors = await resolvePageColors(page)
+        expect(colors.theme).toBe(theme)
         const contrastRatio = getContrastRatio(
-          accentContrast.accentColor,
-          accentContrast.bgColor,
+          colors.accentColor,
+          colors.bgColor,
         )
         expect(contrastRatio).toBeGreaterThanOrEqual(
           accessibilityTests.contrastRatios.ui,
@@ -209,25 +197,32 @@ test.describe('Theme Accessibility Tests', () => {
 
   test.describe('Keyboard Navigation', () => {
     test('theme toggle should be keyboard accessible', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
+      const themeToggle = page.locator('[data-theme-toggle]')
 
-      // Test tab navigation
-      await page.keyboard.press('Tab')
-      const isFocused = await themeToggle.evaluate(
-        (el) => el === document.activeElement,
+      // Test tab navigation reaches the toggle
+      expect(await focusThemeToggleByKeyboard(page)).toBe(true)
+      await expect(themeToggle).toBeFocused()
+
+      const themeBefore = await page.evaluate(
+        () => document.documentElement.dataset['theme'],
       )
-      expect(isFocused).toBe(true)
 
       // Test keyboard activation
       await page.keyboard.press('Enter')
-      const themeAfterEnter = await page.evaluate(() =>
-        localStorage.getItem('theme'),
-      )
-      expect(themeAfterEnter).toBeTruthy()
+      const afterEnter = await page.evaluate(() => ({
+        theme: document.documentElement.dataset['theme'],
+        stored: localStorage.getItem('theme'),
+      }))
+      expect(afterEnter.theme).not.toBe(themeBefore)
+      expect(afterEnter.stored).toBe(afterEnter.theme)
 
       // Test focus styles
       const focusStyles = await themeToggle.evaluate((el) => {
-        return window.getComputedStyle(el, ':focus-visible')
+        const computedStyle = window.getComputedStyle(el)
+        return {
+          outline: computedStyle.outline,
+          outlineWidth: computedStyle.outlineWidth,
+        }
       })
 
       expect(focusStyles.outline).not.toBe('none')
@@ -235,38 +230,55 @@ test.describe('Theme Accessibility Tests', () => {
     })
 
     test('focus should be visible and high contrast', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
-      await themeToggle.focus()
+      expect(await focusThemeToggleByKeyboard(page)).toBe(true)
 
       const focusContrast = await page.evaluate(() => {
+        const toRgb = (color: string) => {
+          const canvas = document.createElement('canvas')
+          canvas.width = 1
+          canvas.height = 1
+          const ctx = canvas.getContext('2d')
+          if (!ctx) return color
+          ctx.fillStyle = '#000'
+          ctx.fillRect(0, 0, 1, 1)
+          ctx.fillStyle = color
+          ctx.fillRect(0, 0, 1, 1)
+          const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data
+          return `rgb(${r}, ${g}, ${b})`
+        }
+
         const focusedElement = document.activeElement
         if (!focusedElement) return null
 
-        const focusColor = window.getComputedStyle(
-          focusedElement,
-          ':focus-visible',
-        ).outlineColor
-        const bgColor = window.getComputedStyle(document.body).backgroundColor
-        return { focusColor, bgColor }
+        const focusStyle = window.getComputedStyle(focusedElement)
+        return {
+          outlineStyle: focusStyle.outlineStyle,
+          outlineWidth: focusStyle.outlineWidth,
+          focusColor: toRgb(focusStyle.outlineColor),
+          bgColor: toRgb(
+            window.getComputedStyle(document.body).backgroundColor,
+          ),
+        }
       })
 
-      if (focusContrast) {
-        const contrastRatio = getContrastRatio(
-          focusContrast.focusColor,
-          focusContrast.bgColor,
-        )
-        expect(contrastRatio).toBeGreaterThanOrEqual(3.0) // UI component requirement
-      }
+      expect(focusContrast).not.toBeNull()
+      expect(focusContrast!.outlineStyle).not.toBe('none')
+      expect(focusContrast!.outlineWidth).not.toBe('0px')
+      const contrastRatio = getContrastRatio(
+        focusContrast!.focusColor,
+        focusContrast!.bgColor,
+      )
+      expect(contrastRatio).toBeGreaterThanOrEqual(3.0) // UI component requirement
     })
   })
 
   test.describe('Screen Reader Support', () => {
     test('theme toggle should have proper ARIA attributes', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
+      const themeToggle = page.locator('[data-theme-toggle]')
 
       // Check aria-label
       const ariaLabel = await themeToggle.getAttribute('aria-label')
-      expect(ariaLabel).toBe('Toggle theme')
+      expect(ariaLabel).toBe('Toggle color theme')
 
       // Check role (should be button or have implicit button role)
       const role = await themeToggle.getAttribute('role')
@@ -274,6 +286,7 @@ test.describe('Theme Accessibility Tests', () => {
         el.tagName.toLowerCase(),
       )
 
+      expect(tagName).toBe('button')
       if (tagName !== 'button') {
         expect(role).toBe('button')
       }
@@ -286,20 +299,17 @@ test.describe('Theme Accessibility Tests', () => {
     })
 
     test('theme state should be announced', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
+      const themeToggle = page.locator('[data-theme-toggle]')
 
       // Click to change theme
       await themeToggle.click()
 
-      // Check if aria-live region exists for announcements
-      const hasAriaLive = await page.evaluate(() => {
-        return document.querySelector('[aria-live]') !== null
-      })
-
-      if (hasAriaLive) {
-        const ariaLiveContent = await page.locator('[aria-live]').textContent()
-        expect(ariaLiveContent).toBeTruthy()
-      }
+      // The theme status region announces the new state
+      const announcer = page.locator('#theme-status')
+      await expect(announcer).toHaveAttribute('aria-live', 'polite')
+      const ariaLiveContent = await announcer.textContent()
+      expect(ariaLiveContent).toBeTruthy()
+      expect(ariaLiveContent?.toLowerCase()).toContain('theme')
     })
   })
 
@@ -311,7 +321,7 @@ test.describe('Theme Accessibility Tests', () => {
 
       // Check transition durations
       const transitionDurations = await page.evaluate(() => {
-        const toggle = document.getElementById('theme-toggle-v2')
+        const toggle = document.querySelector('[data-theme-toggle]')
         if (!toggle) return null
 
         return {
@@ -320,9 +330,12 @@ test.describe('Theme Accessibility Tests', () => {
         }
       })
 
-      if (transitionDurations) {
-        expect(transitionDurations.transition).toMatch(/0|0\.01ms/)
-        expect(transitionDurations.animation).toMatch(/0|0\.01ms/)
+      expect(transitionDurations).not.toBeNull()
+      for (const duration of parseDurationMs(transitionDurations!.transition)) {
+        expect(duration).toBeLessThanOrEqual(0.01)
+      }
+      for (const duration of parseDurationMs(transitionDurations!.animation)) {
+        expect(duration).toBeLessThanOrEqual(0.01)
       }
     })
 
@@ -333,7 +346,7 @@ test.describe('Theme Accessibility Tests', () => {
 
       // Check that transitions are enabled
       const transitionDurations = await page.evaluate(() => {
-        const toggle = document.getElementById('theme-toggle-v2')
+        const toggle = document.querySelector('[data-theme-toggle]')
         if (!toggle) return null
 
         return {
@@ -342,16 +355,18 @@ test.describe('Theme Accessibility Tests', () => {
         }
       })
 
-      if (transitionDurations) {
-        expect(transitionDurations.transition).not.toMatch(/0|0\.01ms/)
-      }
+      expect(transitionDurations).not.toBeNull()
+      const transitionDurationsMs = parseDurationMs(
+        transitionDurations!.transition,
+      )
+      expect(transitionDurationsMs.some((duration) => duration > 0)).toBe(true)
     })
   })
 
   test.describe('Color Blindness Considerations', () => {
     test('should not rely solely on color for theme indication', async () => {
       // Test that theme toggle has visual indicators beyond color
-      const themeToggle = page.locator('#theme-toggle-v2')
+      const themeToggle = page.locator('[data-theme-toggle]')
 
       const visualIndicators = await themeToggle.evaluate((el) => {
         const computedStyle = window.getComputedStyle(el)
