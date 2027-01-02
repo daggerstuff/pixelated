@@ -24,8 +24,11 @@ describe('Security Scanning Configuration', () => {
 
       expect(fastWorkflowContent).toContain('name: Security Scanning')
       expect(deepWorkflowContent).toContain('trivy-action')
-      expect(deepWorkflowContent).toContain('checkov-action')
+      expect(deepWorkflowContent).toContain('codeql-action')
       expect(deepWorkflowContent).toContain('sarif')
+      expect(deepWorkflowContent).toMatch(/exit-code:\s*['"]1['"]/)
+      expect(deepWorkflowContent).not.toContain('continue-on-error')
+      expect(deepWorkflowContent).not.toContain('scan_failed')
     })
 
     it('should have security baseline configuration', () => {
