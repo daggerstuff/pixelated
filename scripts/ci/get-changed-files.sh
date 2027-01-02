@@ -6,6 +6,8 @@
 # Base resolution:
 #   1. PR_BASE_SHA (explicit override) or the pull_request payload's
 #      `pull_request.base.sha` for pull_request/pull_request_target events.
+#      If no payload is available locally, fall back to the merge base of
+#      `origin/$GITHUB_BASE_REF` and HEAD.
 #   2. The push payload's `before` for push events (unless it is the all-zero
 #      sentinel used for branch creation).
 #   3. The first parent of GITHUB_SHA (`<sha>^1`) as a fallback for
@@ -25,19 +27,15 @@
 #   1 — failed to determine the base/head or to compute the diff
 #
 # Required env:
-#   GITHUB_SHA  — current commit SHA
+#   none; GITHUB_SHA defaults to HEAD when run locally
 # Optional env:
-#   GITHUB_EVENT_NAME, GITHUB_EVENT_PATH, PR_BASE_SHA
+#   GITHUB_SHA, GITHUB_EVENT_NAME, GITHUB_EVENT_PATH, GITHUB_BASE_REF,
+#   PR_BASE_SHA
 
 set -euo pipefail
 
 OUTPUT_PATH="${1:-/tmp/changed_files.txt}"
 : "${OUTPUT_PATH:?missing output path}"
-
-if [ -z "${GITHUB_SHA:-}" ]; then
-  echo "Error: GITHUB_SHA is empty; cannot determine changed files." >&2
-  exit 1
-fi
 
 log() {
   printf '%s\n' "$*" >&2
@@ -139,7 +137,7 @@ event_field() {
   return 1
 }
 
-HEAD_SHA="$GITHUB_SHA"
+HEAD_SHA="${GITHUB_SHA:-HEAD}"
 if ! ensure_object_exists "$HEAD_SHA"; then
   echo "Error: head commit $HEAD_SHA is not available locally and could not be fetched." >&2
   exit 1
@@ -155,8 +153,18 @@ elif [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "pull_request_targe
   if [ -n "$EVENT_PATH" ] && [ -f "$EVENT_PATH" ]; then
     BASE_SHA="$(event_field "$EVENT_PATH" "pull_request.base.sha" || true)"
   fi
+  if [ -z "$BASE_SHA" ] && [ -n "${GITHUB_BASE_REF:-}" ]; then
+    BASE_REF="origin/${GITHUB_BASE_REF}"
+    if ! git rev-parse --verify "${BASE_REF}^{commit}" >/dev/null 2>&1; then
+      log "Warning: Base ref $BASE_REF is not present locally. Attempting to fetch..."
+      git fetch --no-tags origin "$GITHUB_BASE_REF" >/dev/null 2>&1 || true
+    fi
+    if git rev-parse --verify "${BASE_REF}^{commit}" >/dev/null 2>&1; then
+      BASE_SHA="$(git merge-base "$BASE_REF" "$HEAD_SHA" 2>/dev/null || true)"
+    fi
+  fi
   if [ -z "$BASE_SHA" ]; then
-    echo "Error: pull_request event has no pull_request.base.sha (and PR_BASE_SHA is unset); cannot determine the diff base." >&2
+    echo "Error: pull_request event has no pull_request.base.sha and GITHUB_BASE_REF did not resolve to a merge base (PR_BASE_SHA is unset); cannot determine the diff base." >&2
     exit 1
   fi
 elif [ "$EVENT_NAME" = "push" ]; then

@@ -9,17 +9,17 @@ const require = createRequire(import.meta.url)
 const blockingRunner = require(
   resolve(REPO_ROOT, 'scripts/testing/blocking-test-runner.cjs'),
 ) as {
-  BLOCKING_BUCKETS: Record<string, string[]>
+  BLOCKING_BUCKETS: { core: string[]; security: string[] }
   ALL_BLOCKING_TESTS: string[]
   resolveBlockingTests: (bucket?: string) => string[]
 }
 
 function cleanEnv(overrides: Record<string, string>): NodeJS.ProcessEnv {
   const env = { ...process.env }
-  delete env.VITEST_BUCKET
-  delete env.VITEST_SUITE
-  delete env.SKIP_TESTS
-  delete env.ALLOW_TEST_SKIP
+  delete env['VITEST_BUCKET']
+  delete env['VITEST_SUITE']
+  delete env['SKIP_TESTS']
+  delete env['ALLOW_TEST_SKIP']
   return { ...env, ...overrides }
 }
 

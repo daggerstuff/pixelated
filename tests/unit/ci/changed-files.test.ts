@@ -146,6 +146,24 @@ describe('get-changed-files.sh', () => {
     expect(result.files).toEqual(['pr.ts'])
   })
 
+  it('falls back to the origin base ref merge base for local PR runs', () => {
+    const repo = initRepo()
+    const base = git(repo, ['rev-parse', 'HEAD'])
+    git(repo, ['checkout', '-q', '-b', 'feature'])
+    writeFileSync(join(repo, 'local-pr.ts'), 'export const localPr = 1\n')
+    git(repo, ['add', '.'])
+    git(repo, ['commit', '-q', '-m', 'local pr change'])
+    git(repo, ['update-ref', 'refs/remotes/origin/staging', base])
+
+    const result = runChangedFiles(repo, {
+      GITHUB_EVENT_NAME: 'pull_request',
+      GITHUB_BASE_REF: 'staging',
+    })
+
+    expect(result.status).toBe(0)
+    expect(result.files).toEqual(['local-pr.ts'])
+  })
+
   it('diffs a merge commit against its first parent when no event base is usable', () => {
     const repo = initRepo()
     git(repo, ['checkout', '-q', '-b', 'feature'])
