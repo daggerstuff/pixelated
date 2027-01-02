@@ -73,10 +73,15 @@ jobs:
       - name: Run ZAP baseline scan
         run: |
           set -euo pipefail
-          mkdir -p zap/report
+          rm -f zap/report.html zap/report.xml zap/report.json
+          mkdir -p zap
           # $PWD/zap is mounted at /zap/wrk, which is the container working
           # directory, so -c zap-baseline.conf resolves to the copied file.
           cp zap-baseline.conf zap/
+          # The container runs as its own zap user, not the runner user, so the
+          # mounted directory must be writable by it or report generation fails
+          # with AccessDeniedException.
+          chmod -R a+rwX zap
           code=0
           docker run --rm --network host \
             -v "$PWD/zap:/zap/wrk:rw" \
@@ -85,12 +90,32 @@ jobs:
               -c zap-baseline.conf \
               -r report.html -x report.xml -J report.json || code=$?
           echo "ZAP exit code: ${code}"
-          bash scripts/ci/check-zap-exit-code.sh "${code}"
+
+          scan_gate=0
+          bash scripts/ci/check-zap-exit-code.sh "${code}" || scan_gate=$?
+
+          report_gate=0
+          for report in zap/report.html zap/report.xml zap/report.json; do
+            if [ ! -s "${report}" ]; then
+              echo "::error::ZAP report file was not generated or is empty: ${report}"
+              report_gate=1
+            else
+              echo "ZAP report generated: ${report} ($(wc -c < "${report}") bytes)"
+            fi
+          done
+
+          if [ "${scan_gate}" -ne 0 ] || [ "${report_gate}" -ne 0 ]; then
+            exit 1
+          fi
 
       - name: Upload ZAP report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: zap-baseline-report
-          path: zap/
+          path: |
+            zap/report.html
+            zap/report.xml
+            zap/report.json
           retention-days: 7
+          if-no-files-found: error
