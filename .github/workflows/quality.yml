@@ -8,9 +8,12 @@ on:
     branches: [staging]
     paths:
       - 'apps/web/src/**'
+      - 'apps/web/tests/**'
+      - 'apps/web/package.json'
       # Gitlink: a submodule bump can change pinned strict-typing debt.
       - 'ai'
       - 'agents/**'
+      - 'db/**'
       - 'packages/**'
       - 'scripts/ci/**'
       - 'scripts/**/*.py'
@@ -22,8 +25,11 @@ on:
       - '.eslintrc.naming.mjs'
       - 'astro.config.*'
       - 'config/**'
+      - 'vitest.config.ts'
       - 'pyproject.toml'
+      - 'uv.lock'
       - 'package.json'
+      - 'pnpm-lock.yaml'
       - '.github/workflows/quality.yml'
   pull_request:
     branches: [staging]

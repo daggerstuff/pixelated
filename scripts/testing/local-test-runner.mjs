@@ -10,8 +10,9 @@
 // If SKIP_TESTS is set to "true" (case-insensitive) or "1", the script exits 0 without running tests.
 
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
  * @typedef {import('node:child_process').ChildProcess} LocalChildProcess
@@ -22,12 +23,6 @@ import { resolve } from "node:path";
 const scriptDir = resolve(process.cwd(), "scripts", "testing");
 /** Test files only: these are what the config can route to one project. */
 const TEST_FILE_PATTERN = /\.(test|spec)\.(js|mjs|cjs|ts|mts|cts|jsx|tsx)$/;
-/** @type {string} */
-const skip = (process.env.SKIP_TESTS ?? "").toLowerCase();
-if (skip === "true" || skip === "1") {
-  console.log("SKIP_TESTS is set - skipping tests (local only)");
-  process.exit(0);
-}
 
 /**
  * Bucket definitions for advisory sharding. Each bucket targets a disjoint set
@@ -40,7 +35,7 @@ if (skip === "true" || skip === "1") {
 // so CI matrices can run them in parallel with no overlap. Each bucket owns
 // specific top-level dirs; vitest's --include is additive across flags so we
 // must pin disjoint segments (no overlapping dir may appear in two buckets).
-const ADVISORY_BUCKET_DIRS = {
+export const ADVISORY_BUCKET_DIRS = {
   // Bucket 1: api/simulator + small/medium lib dirs (~64 files)
   core: [
     "apps/web/src/lib/api",
@@ -66,8 +61,6 @@ const ADVISORY_BUCKET_DIRS = {
     "apps/web/src/lib/rate-limit",
     // src/lib/providers intentionally excluded — React component tests need jsdom env + setup.ts (jest-dom, matchMedia), but /lib/ heuristic routes to node project
     "apps/web/src/lib/sentry",
-    "apps/web/src/lib/styles",
-    "apps/web/src/lib/security/threat-intelligence",
     "apps/web/src/lib/crypto",
   ],
   // Bucket 2: the former ~248-file `lib` bucket, split into four balanced
@@ -88,7 +81,6 @@ const ADVISORY_BUCKET_DIRS = {
     "apps/web/src/lib/hooks",
     "apps/web/src/lib/memory",
     "tests/memory",
-    "tests/hooks",
     // tests/usability intentionally excluded — Playwright specs, not Vitest
     // (importing @playwright/test at collection time hangs the vitest process
     // for ~15 minutes with 0 tests collected; same reason as tests/api). They
@@ -119,6 +111,101 @@ const ADVISORY_BUCKET_DIRS = {
   // Bucket 4: agents (~17 files)
   agents: ["agents"],
 };
+
+/**
+ * Recursively list test files under a configured bucket directory.
+ * Returns null when the directory does not exist so callers can distinguish a
+ * missing path from a path that exists but contains no tests.
+ * @param {string} root
+ * @param {string} dir
+ * @returns {string[] | null}
+ */
+export function findTestFilesInDir(root, dir) {
+  const abs = resolve(root, dir);
+  if (!existsSync(abs)) return null;
+  /** @type {string[]} */
+  const files = [];
+  /** @param {string} current */
+  const walk = (current) => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const full = join(current, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.isFile() && TEST_FILE_PATTERN.test(entry.name)) {
+        files.push(relative(root, full).split(sep).join("/"));
+      }
+    }
+  };
+  walk(abs);
+  return files.sort();
+}
+
+/**
+ * Validate that every configured directory exists and contains at least one
+ * test file. A bucket with a typo or an emptied directory must fail loudly
+ * instead of letting Vitest report "no tests found" as a green run.
+ * @param {string[]} dirs
+ * @param {string} [root]
+ * @returns {{ missingDirs: string[], emptyDirs: string[], matchedFiles: string[] }}
+ */
+export function validateBucketDirs(dirs, root = process.cwd()) {
+  /** @type {string[]} */
+  const missingDirs = [];
+  /** @type {string[]} */
+  const emptyDirs = [];
+  /** @type {string[]} */
+  const matchedFiles = [];
+  for (const dir of dirs) {
+    const files = findTestFilesInDir(root, dir);
+    if (files === null) {
+      missingDirs.push(dir);
+    } else if (files.length === 0) {
+      emptyDirs.push(dir);
+    } else {
+      matchedFiles.push(...files);
+    }
+  }
+  return { missingDirs, emptyDirs, matchedFiles };
+}
+
+/**
+ * Resolve an advisory bucket to its Vitest target globs, refusing to proceed
+ * when the bucket is unknown or does not resolve to at least one test file.
+ * @param {string} bucket
+ * @param {string} [root]
+ * @returns {{ dirs?: string[], patterns?: string[], matchedFiles?: string[], error?: string }}
+ */
+export function buildAdvisoryTargets(bucket, root = process.cwd()) {
+  const dirs = ADVISORY_BUCKET_DIRS[bucket];
+  if (!dirs || dirs.length === 0) {
+    return {
+      error: `Unknown VITEST_BUCKET="${bucket}". Known buckets: ${Object.keys(ADVISORY_BUCKET_DIRS).join(", ")}`,
+    };
+  }
+  const { missingDirs, emptyDirs, matchedFiles } = validateBucketDirs(dirs, root);
+  const problems = [];
+  if (missingDirs.length > 0) {
+    problems.push(`missing directories: ${missingDirs.join(", ")}`);
+  }
+  if (emptyDirs.length > 0) {
+    problems.push(`directories with no test files: ${emptyDirs.join(", ")}`);
+  }
+  if (matchedFiles.length === 0) {
+    problems.push("bucket matched zero test files");
+  }
+  if (problems.length > 0) {
+    return {
+      error: `Advisory bucket "${bucket}" is misconfigured: ${problems.join("; ")}`,
+    };
+  }
+  return {
+    dirs,
+    patterns: dirs.map(
+      (dir) => `${dir}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`,
+    ),
+    matchedFiles,
+  };
+}
 
 /**
  * Build vitest arguments based on VITEST_SUITE.
@@ -152,7 +239,8 @@ function buildVitestArgs(suite, passedArgs) {
     // pattern that matches nothing. Anything else stays a positional argument
     // and keeps vitest's own path filtering.
     const isTargetEntry = (arg) =>
-      /[*?{]/.test(arg) || (TEST_FILE_PATTERN.test(arg) && existsSync(resolve(process.cwd(), arg)));
+      /[*?{]/.test(arg) ||
+      (TEST_FILE_PATTERN.test(arg) && existsSync(resolve(process.cwd(), arg)));
     if (positionalArgs.every(isTargetEntry)) {
       process.env["VITEST_TARGET_TESTS"] = positionalArgs.join(";");
     }
@@ -170,21 +258,17 @@ function buildVitestArgs(suite, passedArgs) {
     );
     const bucket = process.env.VITEST_BUCKET;
     if (bucket) {
-      const dirs = ADVISORY_BUCKET_DIRS[bucket];
-      if (!dirs || dirs.length === 0) {
-        console.error(
-          `Unknown VITEST_BUCKET="${bucket}". Known buckets: ${Object.keys(ADVISORY_BUCKET_DIRS).join(", ")}`,
-        );
-        process.exit(2);
-      }
-      console.log(`Advisory bucket: ${bucket} (${dirs.length} ${dirs.length === 1 ? 'dir' : 'dirs'})`);
+      const target = buildAdvisoryTargets(bucket);
+      if (target.error) throw new Error(target.error);
+      const dirs = target.dirs ?? [];
+      console.log(
+        `Advisory bucket: ${bucket} (${dirs.length} ${dirs.length === 1 ? "dir" : "dirs"}, ${target.matchedFiles?.length ?? 0} test files)`,
+      );
       // Vitest 4 lacks --include/exclude CLI flags at the top level; bucket
       // selection is communicated via VITEST_TARGET_TESTS env (read by the
       // project's vitest.config.ts) which sets include under the hood.
       // Each entry must be a glob; bare dirs don't expand.
-      process.env["VITEST_TARGET_TESTS"] = dirs
-        .map((dir) => `${dir}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`)
-        .join(";");
+      process.env["VITEST_TARGET_TESTS"] = (target.patterns ?? []).join(";");
     }
     return passedArgs;
   }
@@ -202,32 +286,65 @@ function buildVitestArgs(suite, passedArgs) {
   return passedArgs;
 }
 
-const vitestBin = `${scriptDir}/../../node_modules/.bin/${process.platform === "win32" ? "vitest.cmd" : "vitest"}`;
-/** @type {string[]} */
-const forwardedArgs = process.argv.slice(2);
-const hasPositionalArg = forwardedArgs.some((arg) => !arg.startsWith("-"));
-if (hasPositionalArg && !process.env.VITEST_COVERAGE_ENABLED) {
-  process.env.VITEST_COVERAGE_ENABLED = "false";
+function main() {
+  /** @type {string} */
+  const skip = (process.env.SKIP_TESTS ?? "").toLowerCase();
+  if (skip === "true" || skip === "1") {
+    console.log("SKIP_TESTS is set - skipping tests (local only)");
+    process.exit(0);
+  }
+
+  const vitestBin = `${scriptDir}/../../node_modules/.bin/${process.platform === "win32" ? "vitest.cmd" : "vitest"}`;
+  /** @type {string[]} */
+  const forwardedArgs = process.argv.slice(2);
+  const hasPositionalArg = forwardedArgs.some((arg) => !arg.startsWith("-"));
+  if (hasPositionalArg && !process.env.VITEST_COVERAGE_ENABLED) {
+    process.env.VITEST_COVERAGE_ENABLED = "false";
+  }
+
+  // Build vitest args based on VITEST_SUITE
+  const suite = process.env.VITEST_SUITE;
+  /** @type {string[]} */
+  let vitestArgs;
+  try {
+    vitestArgs = buildVitestArgs(suite, forwardedArgs);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(2);
+  }
+  const args = ["--config", `${scriptDir}/../../vitest.config.ts`, ...vitestArgs];
+
+  /** @type {LocalChildProcess} */
+  const child = spawn(vitestBin, args, {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      NODE_ENV:
+        process.env.NODE_ENV && process.env.NODE_ENV !== "production"
+          ? process.env.NODE_ENV
+          : "test",
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --max-old-space-size=8192`.trim(),
+    },
+  });
+
+  child.on("exit", (code) => process.exit(code ?? 0));
+  child.on("error", (err) => {
+    console.error("Failed to run vitest:", err);
+    process.exit(1);
+  });
 }
 
-// Build vitest args based on VITEST_SUITE
-const suite = process.env.VITEST_SUITE;
-const vitestArgs = buildVitestArgs(suite, forwardedArgs);
-const args = ["--config", `${scriptDir}/../../vitest.config.ts`, ...vitestArgs];
+function isDirectInvocation() {
+  try {
+    return (
+      realpathSync(process.argv[1]) ===
+      realpathSync(fileURLToPath(import.meta.url))
+    );
+  } catch {
+    return false;
+  }
+}
 
-/** @type {LocalChildProcess} */
-const child = spawn(vitestBin, args, {
-  stdio: "inherit",
-  env: {
-    ...process.env,
-    NODE_ENV:
-      process.env.NODE_ENV && process.env.NODE_ENV !== "production" ? process.env.NODE_ENV : "test",
-    NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --max-old-space-size=8192`.trim(),
-  },
-});
-
-child.on("exit", (code) => process.exit(code ?? 0));
-child.on("error", (err) => {
-  console.error("Failed to run vitest:", err);
-  process.exit(1);
-});
+if (isDirectInvocation()) {
+  main();
+}

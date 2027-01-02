@@ -444,6 +444,9 @@ export default defineConfig({
         '.next/**',
         'coverage/**',
         '**/*.d.ts',
+        // Schema SQL lives beside TS modules and is not instrumentable JS;
+        // V8 coverage fails to parse it when a directory include matches it.
+        '**/*.sql',
         'test/**',
         'tests/**',
         'vitest.config.ts',

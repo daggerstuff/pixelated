@@ -6,8 +6,10 @@
  * so flags resolve identically on the server, in scripts, and under test.
  *
  * The registry is intentionally empty: a flag that no production code reads is
- * dead config, and `scripts/ci/flag-audit.mjs` fails on flags born dead. The
- * first real flag lands here together with the code it gates.
+ * dead config, and `scripts/ci/flag-audit.mjs` fails on flags born dead (and
+ * warns loudly when the registry is empty, so an empty audit is never reported
+ * as a silent pass). The first real flag lands here together with the code it
+ * gates.
  *
  * Adding a flag:
  *   1. Add an entry to `FEATURE_FLAG_REGISTRY` below with a default of `false`.

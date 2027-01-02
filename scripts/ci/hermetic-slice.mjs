@@ -31,9 +31,16 @@ export const HERMETIC_TEST_TARGETS = [
   'apps/web/src/lib/utils',
 ]
 
-/** Coverage scopes matching the slice, for the coverage ratchet. */
+/**
+ * Coverage scopes matching the slice, for the coverage ratchet.
+ *
+ * Restricted to JS/TS extensions: these trees also hold non-JS assets (e.g.
+ * schema .sql files under lib/db), and V8 coverage tries to parse every
+ * included file, failing the run on files it cannot instrument.
+ */
 export const HERMETIC_COVERAGE_INCLUDES = HERMETIC_TEST_TARGETS.map(
-  (target) => `--coverage.include=${target}/**`,
+  (target) =>
+    `--coverage.include=${target}/**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}`,
 )
 
 /**
