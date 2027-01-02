@@ -14,15 +14,22 @@ env:
 jobs:
   copilot-setup-steps:
     runs-on: ubuntu-24.04
-    continue-on-error: true
     permissions:
       contents: read
       pull-requests: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          # lint-changed.mjs diffs against origin/<base> on PRs and against
+          # the merge base on pushes; a shallow clone leaves those refs
+          # missing and makes the changed-file lint steps skip.
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Initialize submodules
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/devops/init-submodules.sh
 
       - uses: ./.github/actions/setup-node-pnpm
@@ -30,36 +37,56 @@ jobs:
           node-version: '26.13.1'
 
       - name: Lint code
-        continue-on-error: true
+        id: lint_code
         run: pnpm lint:ci
 
       - name: Lint markdown
-        continue-on-error: true
+        id: lint_markdown
         run: pnpm lint:markdown:ci
 
       - name: Format check (oxfmt)
-        run: pnpm format:check || true
+        id: format_check
+        run: pnpm format:check
 
       - name: Run tests
-        continue-on-error: true
+        id: tests
         run: |
-          if pnpm exec vitest --version 2>/dev/null; then
+          if pnpm exec vitest --version >/dev/null 2>&1; then
             pnpm exec vitest run --reporter=dot
-          elif pnpm exec jest --version 2>/dev/null; then
+          elif pnpm exec jest --version >/dev/null 2>&1; then
             pnpm exec jest --ci
           else
-            echo "No supported test runner found (vitest/jest)."
+            echo "::error::No supported test runner found (vitest/jest)."
+            exit 1
           fi
 
       - name: Run oxlint type-aware
-        run: pnpm lint:ci:type-aware || true
+        id: type_aware
+        run: pnpm lint:ci:type-aware
 
       - name: Summary
+        if: always()
+        env:
+          LINT_CODE: ${{ (steps.lint_code.outputs.skipped == 'true' && 'skipped (no changed lintable files)') || steps.lint_code.outcome }}
+          LINT_MARKDOWN: ${{ (steps.lint_markdown.outputs.skipped == 'true' && 'skipped (no changed markdown files)') || steps.lint_markdown.outcome }}
+          FORMAT_CHECK: ${{ steps.format_check.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+          TYPE_AWARE: ${{ (steps.type_aware.outputs.skipped == 'true' && 'skipped (no changed lintable files)') || steps.type_aware.outcome }}
         run: |
-          echo "=== Code Quality Check Summary ==="
-          echo "Lint: Oxlint completed (non-blocking)"
-          echo "Markdown lint completed (non-blocking)"
-          echo "Format: oxfmt check completed"
-          echo "Tests: Unit tests completed (non-blocking)"
-          echo "Type Check: TypeScript validation completed"
-          echo "Code quality checks completed. Review log output for any failures."
+          {
+            echo "=== Code Quality Check Summary ==="
+            echo "Lint code: ${LINT_CODE}"
+            echo "Markdown lint: ${LINT_MARKDOWN}"
+            echo "Format (oxfmt): ${FORMAT_CHECK}"
+            echo "Tests: ${TESTS}"
+            echo "Type-aware lint: ${TYPE_AWARE}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          for outcome in "$LINT_CODE" "$LINT_MARKDOWN" "$FORMAT_CHECK" "$TESTS" "$TYPE_AWARE"; do
+            case "$outcome" in
+              success|skipped\ *) ;;
+              *)
+                echo "One or more checks did not succeed."
+                exit 1
+                ;;
+            esac
+          done
