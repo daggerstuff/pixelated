@@ -26,26 +26,27 @@ env:
   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
 jobs:
-  # The pipeline lands before the credentials exist, so it must be a no-op
-  # rather than a red X on every green staging CI run. A job-level `if` cannot
-  # read the secrets context reliably, so gate through a step output instead.
+  # A deploy run must not conclude green without a token: a skipped build and
+  # deploy look identical to a successful deploy in the run history. Fail the
+  # run explicitly instead. Scoped to the cases that would actually deploy so
+  # a failed CI run on staging does not turn into a spurious red deploy run.
   preflight:
     name: Check deploy credentials
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'staging')
     runs-on: ubuntu-latest
-    outputs:
-      enabled: ${{ steps.check.outputs.enabled }}
     steps:
-      - name: Check for Cloudflare API token
-        id: check
+      - name: Require Cloudflare API token
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [ -n "${CLOUDFLARE_API_TOKEN}" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::CLOUDFLARE_API_TOKEN is not configured; skipping the Cloudflare deploy."
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not configured; refusing to report a green deploy."
+            exit 1
           fi
+          echo "CLOUDFLARE_API_TOKEN is configured."
 
   # The Worker only serves the web app, so a green CI run that changed no
   # app-facing file (docs-only, agents-only, submodule-pointer pushes) does
@@ -119,7 +120,6 @@ jobs:
     name: Build Cloudflare bundle
     needs: [preflight, paths]
     if: >-
-      needs.preflight.outputs.enabled == 'true' &&
       needs.paths.outputs.needed == 'true' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' &&
@@ -130,6 +130,19 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Assert checkout matches triggering commit
+        env:
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error::Checked out $ACTUAL_SHA, expected triggering commit $EXPECTED_SHA"
+            exit 1
+          fi
+          echo "Checked out triggering commit $ACTUAL_SHA"
 
       - name: Setup Node.js with pnpm
         uses: ./.github/actions/setup-node-pnpm
@@ -184,15 +197,24 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     needs: [preflight, paths, build]
-    if: >-
-      needs.preflight.outputs.enabled == 'true' &&
-      needs.paths.outputs.needed == 'true'
+    if: needs.paths.outputs.needed == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Assert checkout matches triggering commit
+        env:
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error::Checked out $ACTUAL_SHA, expected triggering commit $EXPECTED_SHA"
+            exit 1
+          fi
+          echo "Checked out triggering commit $ACTUAL_SHA"
 
       # wrangler is a devDependency, so the CLI has to be installed before
       # `pnpm exec wrangler` can run.
@@ -309,10 +331,14 @@ jobs:
             for (const [key, value] of Object.entries(process.env)) {
               if (!key.startsWith(prefix)) continue;
               if (value) secrets[key.slice(prefix.length)] = value;
-              else missing.push(key.slice(prefix.length));
+              else missing.push(key);
             }
             if (missing.length) {
-              console.log("::warning::unset repository secrets skipped: " + missing.join(", "));
+              console.error(
+                "::error::missing required CF_WORKER_* repository secrets: " +
+                  missing.join(", ")
+              );
+              process.exit(1);
             }
             fs.writeFileSync("worker-secrets.json", JSON.stringify(secrets));
             console.log("secret bulk payload keys:", Object.keys(secrets).join(", "));
@@ -341,16 +367,23 @@ jobs:
           WORKER_URL: ${{ steps.deploy.outputs.url }}
         run: |
           set -euo pipefail
+          BASE="${WORKER_URL%/}"
+          HEALTH_BODY="$RUNNER_TEMP/smoke-health.json"
+          HOME_BODY="$RUNNER_TEMP/smoke-home.html"
           for i in 1 2 3 4 5; do
-            STATUS=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$WORKER_URL/" || true)
-            if [ "$STATUS" = "200" ]; then
-              echo "Smoke test passed: $WORKER_URL returned 200"
+            HEALTH_STATUS=$(curl --silent --show-error --output "$HEALTH_BODY" --write-out '%{http_code}' --max-time 30 "$BASE/api/health" || true)
+            HOME_STATUS=$(curl --silent --show-error --output "$HOME_BODY" --write-out '%{http_code}' --max-time 30 "$BASE/" || true)
+            if [ "$HEALTH_STATUS" = "200" ] \
+              && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); raise SystemExit(0 if d.get("status") == "healthy" else 1)' "$HEALTH_BODY" 2>/dev/null \
+              && [ "$HOME_STATUS" = "200" ] \
+              && grep -q 'Pixelated Empathy' "$HOME_BODY"; then
+              echo "Smoke test passed: $BASE/api/health returned healthy JSON and / served the app"
               exit 0
             fi
-            echo "Attempt $i: $WORKER_URL returned $STATUS; retrying in 15s..."
+            echo "Attempt $i: $BASE/api/health=$HEALTH_STATUS, $BASE/=$HOME_STATUS; expected healthy health JSON and app marker. Retrying in 15s..."
             sleep 15
           done
-          echo "::error::Smoke test failed: $WORKER_URL did not return 200 after 5 attempts"
+          echo "::error::Smoke test failed: $BASE did not serve a healthy /api/health payload and app homepage after 5 attempts"
           exit 1
 
       - name: Smoke test production domain
@@ -358,14 +391,21 @@ jobs:
           WORKER_URL: https://pixelatedempathy.com
         run: |
           set -euo pipefail
+          BASE="${WORKER_URL%/}"
+          HEALTH_BODY="$RUNNER_TEMP/smoke-prod-health.json"
+          HOME_BODY="$RUNNER_TEMP/smoke-prod-home.html"
           for i in 1 2 3 4 5; do
-            STATUS=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$WORKER_URL/" || true)
-            if [ "$STATUS" = "200" ]; then
-              echo "Production domain smoke test passed: $WORKER_URL returned 200"
+            HEALTH_STATUS=$(curl --silent --show-error --output "$HEALTH_BODY" --write-out '%{http_code}' --max-time 30 "$BASE/api/health" || true)
+            HOME_STATUS=$(curl --silent --show-error --output "$HOME_BODY" --write-out '%{http_code}' --max-time 30 "$BASE/" || true)
+            if [ "$HEALTH_STATUS" = "200" ] \
+              && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); raise SystemExit(0 if d.get("status") == "healthy" else 1)' "$HEALTH_BODY" 2>/dev/null \
+              && [ "$HOME_STATUS" = "200" ] \
+              && grep -q 'Pixelated Empathy' "$HOME_BODY"; then
+              echo "Production domain smoke test passed: $BASE/api/health returned healthy JSON and / served the app"
               exit 0
             fi
-            echo "Attempt $i: $WORKER_URL returned $STATUS; retrying in 15s..."
+            echo "Attempt $i: $BASE/api/health=$HEALTH_STATUS, $BASE/=$HOME_STATUS; expected healthy health JSON and app marker. Retrying in 15s..."
             sleep 15
           done
-          echo "::error::Production domain smoke test failed: $WORKER_URL did not return 200 after 5 attempts"
+          echo "::error::Production domain smoke test failed: $BASE did not serve a healthy /api/health payload and app homepage after 5 attempts"
           exit 1

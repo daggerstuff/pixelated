@@ -1,0 +1,81 @@
+# Path-scoped, time-bounded suppressions for findings that cannot be fixed in
+# this repository's parent tree. Paths are relative to the scan root (`.`).
+# Trivy expires each entry automatically; re-evaluate before the expiry date.
+vulnerabilities:
+  - id: CVE-2026-111497
+    paths:
+      - ai/uv.lock
+      - ai/ops/uv.lock
+    statement: >-
+      pyarrow 25.0.1 (ai/uv.lock) and 26.0.0 (ai/ops/uv.lock) in the pinned ai
+      submodule; fixed in 26.0.1. Parent uv.lock and the bias-detection
+      python-service lockfile are on fixed versions. Track the submodule bump
+      separately.
+    expired_at: 2027-04-02
+  - id: CVE-2026-145808
+    paths:
+      - ai/ops/uv.lock
+    statement: >-
+      transformers 5.22.1 in the pinned ai submodule; fixed in 5.25.0. Parent
+      uv.lock is on 5.27.1. Track the submodule bump separately.
+    expired_at: 2027-04-02
+  - id: CVE-2026-162278
+    paths:
+      - foresight/apps/docs/pnpm-lock.yaml
+    statement: >-
+      js-yaml 4.3.2 in the pinned foresight submodule; fixed in 4.3.3. Track the
+      submodule bump separately.
+    expired_at: 2027-04-02
+  - id: CVE-2026-162250
+    paths:
+      - foresight/apps/docs/pnpm-lock.yaml
+      - foresight/plugins/mastracode/pnpm-lock.yaml
+    statement: >-
+      ws 7.5.14/8.23.0 in the pinned foresight submodule; fixed in 7.5.16 and
+      8.23.4. Root pnpm-lock.yaml is already on 8.23.4. Track the submodule
+      bump separately.
+    expired_at: 2027-04-02
+  - id: CVE-2026-162251
+    paths:
+      - foresight/apps/docs/pnpm-lock.yaml
+      - foresight/plugins/mastracode/pnpm-lock.yaml
+    statement: >-
+      ws 7.5.14/8.23.0 in the pinned foresight submodule; fixed in 7.5.16 and
+      8.23.4. Root pnpm-lock.yaml is already on 8.23.4. Track the submodule
+      bump separately.
+    expired_at: 2027-04-02
+  - id: CVE-2026-162252
+    paths:
+      - foresight/apps/docs/pnpm-lock.yaml
+      - foresight/plugins/mastracode/pnpm-lock.yaml
+    statement: >-
+      ws 7.5.14/8.23.0 in the pinned foresight submodule; fixed in 7.5.15 and
+      8.23.2. Root pnpm-lock.yaml is already on 8.23.4. Track the submodule
+      bump separately.
+    expired_at: 2027-04-02
+  - id: CVE-2026-162253
+    paths:
+      - foresight/apps/docs/pnpm-lock.yaml
+      - foresight/plugins/mastracode/pnpm-lock.yaml
+    statement: >-
+      ws 7.5.14/8.23.0 in the pinned foresight submodule; fixed in 7.5.15 and
+      8.23.2. Root pnpm-lock.yaml is already on 8.23.4. Track the submodule
+      bump separately.
+    expired_at: 2027-04-02
+  - id: CVE-2026-115563
+    paths:
+      - uv.lock
+    statement: >-
+      mcp 1.29.0 is pinned transitively by semgrep (dev tooling). Semgrep
+      releases through 1.190.0 require mcp==1.29.0, so the lockfile cannot move
+      to the fixed 1.30.0 without replacing semgrep. Not shipped at runtime;
+      revisit when semgrep lifts the pin.
+    expired_at: 2027-04-02
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - foresight/Dockerfile
+    statement: >-
+      The pinned foresight submodule Dockerfile runs as root. Parent-repo
+      Dockerfiles now set USER; track the submodule fix separately.
+    expired_at: 2027-04-02
