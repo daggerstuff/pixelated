@@ -29,6 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # get-changed-files.sh resolves PR_BASE_SHA / the first parent;
+          # depth 1 leaves the base commit unavailable and fails closed.
+          fetch-depth: 0
           persist-credentials: false
           submodules: false
 

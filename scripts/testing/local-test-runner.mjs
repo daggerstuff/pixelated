@@ -7,7 +7,8 @@
 //   - "blocking": Run specific critical blocking tests
 //   - (unset): Run all tests normally
 //
-// If SKIP_TESTS is set to "true" (case-insensitive) or "1", the script exits 0 without running tests.
+// SKIP_TESTS=true/1 is rejected unless ALLOW_TEST_SKIP=1 is set outside CI,
+// so an inherited SKIP_TESTS cannot silently turn required tests into success.
 
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -25,8 +26,15 @@ const TEST_FILE_PATTERN = /\.(test|spec)\.(js|mjs|cjs|ts|mts|cts|jsx|tsx)$/;
 /** @type {string} */
 const skip = (process.env.SKIP_TESTS ?? "").toLowerCase();
 if (skip === "true" || skip === "1") {
-  console.log("SKIP_TESTS is set - skipping tests (local only)");
-  process.exit(0);
+  if (process.env.ALLOW_TEST_SKIP === "1" && process.env.CI !== "true") {
+    console.log("SKIP_TESTS is set with ALLOW_TEST_SKIP=1 - skipping tests (local only)");
+    process.exit(0);
+  }
+  console.error(
+    "SKIP_TESTS is set, but skipping required tests is not allowed. " +
+      "Unset SKIP_TESTS, or set ALLOW_TEST_SKIP=1 outside CI for an explicit local-only skip.",
+  );
+  process.exit(2);
 }
 
 /**
@@ -190,11 +198,13 @@ function buildVitestArgs(suite, passedArgs) {
   }
 
   if (suite === "blocking") {
-    console.log("Running blocking test suite (critical path tests only)");
-    // Blocking tests are defined in blocking-test-runner.cjs
-    // Those tests should be passed as positional args to this script
-    // If we get here without positional args, something is wrong
-    return passedArgs;
+    // Blocking tests are defined in blocking-test-runner.cjs and passed as
+    // positional args. Reaching this branch without any means the caller would
+    // otherwise run the entire corpus as "blocking" — fail instead.
+    console.error(
+      "VITEST_SUITE=blocking requires explicit test files. Run `pnpm test:blocking` (with VITEST_BUCKET=core|security to select a bucket).",
+    );
+    process.exit(2);
   }
 
   // Unknown suite - run as normal
@@ -226,7 +236,7 @@ const child = spawn(vitestBin, args, {
   },
 });
 
-child.on("exit", (code) => process.exit(code ?? 0));
+child.on("exit", (code) => process.exit(code ?? 1));
 child.on("error", (err) => {
   console.error("Failed to run vitest:", err);
   process.exit(1);

@@ -23,17 +23,17 @@
  * gated here, because pass/fail of the suite is the main test job's signal.
  */
 
-import { renameSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { renameSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import {
   HERMETIC_TEST_TARGETS,
-  ROOT,
+  RELIABILITY_OUT_DIR,
   readTestOutcomes,
   runVitestJson,
 } from './hermetic-slice.mjs'
 
-const OUT_DIR = resolve(ROOT, '.test-reliability')
+const OUT_DIR = RELIABILITY_OUT_DIR
 const BASELINE_PATH = resolve(import.meta.dirname, 'flaky-baseline.json')
 
 function reportPath(runIndex) {
@@ -75,22 +75,60 @@ function main() {
   const update = args.includes('--update')
   const noRun = args.includes('--no-run')
   const runsArg = args.find((a) => a.startsWith('--runs='))
-  const runCount = Math.max(2, Number(runsArg?.slice('--runs='.length) ?? 3))
+  const parsedRuns = Number(runsArg?.slice('--runs='.length) ?? 3)
+  const runCount = Number.isFinite(parsedRuns) && parsedRuns >= 2 ? Math.floor(parsedRuns) : 3
 
+  /** @type {number[]} */
+  const runExitCodes = []
   if (!noRun) {
+    for (let i = 0; i < runCount; i++) {
+      rmSync(reportPath(i), { force: true })
+    }
     for (let i = 0; i < runCount; i++) {
       console.log(`\n━━━ flaky audit: run ${i + 1}/${runCount} ━━━`)
       const code = runVitestJson(reportPath(i))
+      runExitCodes[i] = code
       if (code !== 0) {
         console.warn(`⚠️  run ${i + 1} exited ${code}; failures are recorded for comparison`)
       }
     }
   }
 
-  const { outcomes, seen } = collectRuns(runCount)
-  if (seen.length < 2) {
-    console.error(`Need at least 2 run reports to compare (found ${seen.length}).`)
+  const missingReports = []
+  for (let i = 0; i < runCount; i++) {
+    if (!existsSync(reportPath(i))) missingReports.push(reportPath(i))
+  }
+  if (missingReports.length > 0) {
+    console.error(
+      `Missing flaky-audit report(s) for ${missingReports.length}/${runCount} run(s): ` +
+        missingReports.join(', '),
+    )
     process.exit(1)
+  }
+
+  const { outcomes, seen } = collectRuns(runCount)
+  if (seen.length !== runCount) {
+    console.error(`Expected ${runCount} run reports to compare (found ${seen.length}).`)
+    process.exit(1)
+  }
+  if (outcomes.size === 0) {
+    console.error('Flaky-audit reports contain no test outcomes; refusing to pass.')
+    process.exit(1)
+  }
+
+  if (!noRun) {
+    for (let i = 0; i < runCount; i++) {
+      if (runExitCodes[i] === 0) continue
+      const { tests, files } = readTestOutcomes(reportPath(i))
+      const recordedFailure =
+        tests.some((t) => t.status === 'failed') || files.some((f) => f.status === 'failed')
+      if (!recordedFailure) {
+        console.error(
+          `Run ${i + 1} exited ${runExitCodes[i]} but its report records no failed test; failing.`,
+        )
+        process.exit(1)
+      }
+    }
   }
 
   /** @type {Array<{kind: string, name: string, file: string, statuses: string[]}>} */
@@ -132,6 +170,14 @@ function main() {
   if (broken.length > 0) {
     console.log('\n──── Broken in every run (not flaky — the suite is red) ────\n')
     for (const b of broken) console.log(`  ⛔ ${b.kind}: ${b.name}  (${b.file})`)
+  }
+
+  if (broken.length > 0) {
+    console.error(
+      `\n❌ ${broken.length} test outcome(s) failed in every run. A consistently ` +
+        'failing test is a broken suite, not a tolerable flake; fix it before re-running.',
+    )
+    process.exit(1)
   }
 
   const baseline = existsSync(BASELINE_PATH)

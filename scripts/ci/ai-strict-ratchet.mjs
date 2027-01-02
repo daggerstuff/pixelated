@@ -239,6 +239,14 @@ function main() {
   const update = args.includes('--update')
   const prune = args.includes('--prune')
 
+  if (!update && !prune && !existsSync(BASELINE_PATH)) {
+    console.error(
+      `Error: ai strict-typing baseline not found at ${BASELINE_PATH}. ` +
+        'Refusing to treat a missing baseline as an empty legacy set; run with --update to pin it intentionally.',
+    )
+    return 1
+  }
+
   const tracked = trackedFiles()
   const allFiles = TREES.flatMap((tree) =>
     existsSync(join(AI_DIR, tree)) ? collectPythonFiles(join(AI_DIR, tree)) : [],

@@ -23,6 +23,14 @@ const BATCH_SIZE = 200
 
 const update = process.argv.slice(2).includes('--update')
 
+if (!update && !existsSync(BASELINE_PATH)) {
+  console.error(
+    `Error: oxlint warning baseline not found at ${BASELINE_PATH}. ` +
+      'Refusing to self-create a baseline; run with --update to pin it intentionally.',
+  )
+  process.exit(1)
+}
+
 function run(args) {
   try {
     return execFileSync(OXLINT, args, {
@@ -31,15 +39,18 @@ function run(args) {
       maxBuffer: 256 * 1024 * 1024,
     })
   } catch (err) {
-    if (!err.stdout) throw err
-    return err.stdout.toString()
+    // oxlint exits 1 when it reports diagnostics; the report is still on stdout.
+    if (err.status === 1 && err.stdout) return err.stdout.toString()
+    throw err
   }
 }
 
 function parseReport(output) {
   const start = output.indexOf('{')
   const end = output.lastIndexOf('}')
-  if (start === -1 || end === -1) return { diagnostics: [] }
+  if (start === -1 || end === -1) {
+    throw new Error('oxlint did not emit a JSON report')
+  }
   return JSON.parse(output.slice(start, end + 1))
 }
 
@@ -49,8 +60,8 @@ const files = run(['-c', CONFIG, '--debug=files', '.'])
   .filter(Boolean)
 
 if (files.length === 0) {
-  console.log('No lint targets found.')
-  process.exit(0)
+  console.error('Error: no lint targets found while running the oxlint warning ratchet.')
+  process.exit(1)
 }
 
 const byRule = {}
@@ -82,7 +93,7 @@ if (errors > 0) {
   process.exit(1)
 }
 
-if (update || !existsSync(BASELINE_PATH)) {
+if (update) {
   const ordered = Object.fromEntries(
     Object.entries(byRule).sort(([a], [b]) => a.localeCompare(b)),
   )

@@ -21,6 +21,10 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          # lint:ci resolves changed files against the PR base / first parent;
+          # depth 1 leaves the base commit unavailable.
+          fetch-depth: 0
 
       - name: Initialize submodules
         run: bash scripts/devops/init-submodules.sh

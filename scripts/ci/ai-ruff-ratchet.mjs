@@ -22,6 +22,14 @@ const TARGET = 'ai/'
 
 const update = process.argv.slice(2).includes('--update')
 
+if (!update && !existsSync(BASELINE_PATH)) {
+  console.error(
+    `Error: ai ruff baseline not found at ${BASELINE_PATH}. ` +
+      'Refusing to self-create a baseline; run with --update to pin it intentionally.',
+  )
+  process.exit(1)
+}
+
 /**
  * Read ruff's version out of the lockfile, so the gate runs the same ruff a
  * developer runs without resolving the project environment for a lint pass.
@@ -81,7 +89,7 @@ function countByRule() {
 const { byRule: current, filesByRule } = countByRule()
 const total = Object.values(current).reduce((sum, n) => sum + n, 0)
 
-if (update || !existsSync(BASELINE_PATH)) {
+if (update) {
   const ordered = Object.fromEntries(
     Object.entries(current).sort(([a], [b]) => a.localeCompare(b)),
   )

@@ -82,23 +82,36 @@ function runCommand(command, args) {
   const result = spawnSync("pnpm", ["--silent", command, ...args], {
     stdio: "inherit",
   });
-  const exitCode = typeof result.status === "number" ? result.status : 0;
-  if (exitCode !== 0) {
-    process.exit(exitCode);
+  if (result.error) {
+    console.error(`Failed to run pnpm ${command}: ${result.error.message}`);
+    process.exit(1);
+  }
+  if (typeof result.status !== "number") {
+    console.error(`pnpm ${command} terminated without an exit code.`);
+    process.exit(1);
+  }
+  if (result.status !== 0) {
+    process.exit(result.status);
   }
 }
 
 /** @param {string} filePath @returns {string[]} */
 function readFilesFromPath(filePath) {
   if (!existsSync(filePath)) {
-    return [];
+    console.error(`Changed-files list not found: ${filePath}`);
+    process.exit(1);
   }
 
-  const fileContents = readFileSync(filePath, "utf8");
-  return fileContents
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+  try {
+    const fileContents = readFileSync(filePath, "utf8");
+    return fileContents
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+  } catch (error) {
+    console.error(`Failed to read changed-files list ${filePath}: ${error}`);
+    process.exit(1);
+  }
 }
 
 /** @returns {string[]} */
@@ -107,11 +120,16 @@ function readChangedFilesFromGit() {
   const result = spawnSync("git", ["diff", "--name-only", "--diff-filter=ACMRTUXB", "--"], {
     encoding: "utf8",
   });
-  const exitCode = typeof result.status === "number" ? result.status : 0;
 
-  if (exitCode !== 0 || typeof result.stdout !== "string") {
-    console.error("Failed to read changed files from git");
-    process.exit(exitCode || 1);
+  if (result.error) {
+    console.error(`Failed to read changed files from git: ${result.error.message}`);
+    process.exit(1);
+  }
+  if (result.status !== 0 || typeof result.stdout !== "string") {
+    console.error(
+      `Failed to read changed files from git${result.stderr ? `: ${result.stderr.trim()}` : ""}`,
+    );
+    process.exit(typeof result.status === "number" && result.status !== 0 ? result.status : 1);
   }
 
   return result.stdout
@@ -132,7 +150,13 @@ const rawChangedFiles =
 const changedFiles = dedupeAndFilterExisting(rawChangedFiles);
 
 if (changedFiles.length === 0) {
-  console.log(writeMode ? "No files to format." : "No files to format-check.");
+  if (rawChangedFiles.length === 0) {
+    console.log(writeMode ? "No files to format." : "No files to format-check.");
+  } else {
+    console.log(
+      `Changed ${rawChangedFiles.length} file(s), but none are existing regular files; skipping format check.`,
+    );
+  }
   process.exit(0);
 }
 
@@ -154,4 +178,8 @@ if (oxfmtFiles.length > 0) {
     "--no-error-on-unmatched-pattern",
     ...oxfmtFiles,
   ]);
+} else {
+  console.log(
+    `Checked ${changedFiles.length} changed file(s), but none match oxfmt's extensions; skipping format check.`,
+  );
 }

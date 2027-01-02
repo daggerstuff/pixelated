@@ -18,6 +18,10 @@ import { resolve } from 'node:path'
 
 export const ROOT = resolve(import.meta.dirname, '../..')
 export const VITEST_BIN = resolve(ROOT, 'node_modules/.bin/vitest')
+/** Output directory for reliability reports; overridable for focused tests. */
+export const RELIABILITY_OUT_DIR = process.env.TEST_RELIABILITY_OUT_DIR
+  ? resolve(process.env.TEST_RELIABILITY_OUT_DIR)
+  : resolve(ROOT, '.test-reliability')
 
 /**
  * Hermetic slice of pure unit-test directories. Chosen because they run

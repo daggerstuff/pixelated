@@ -113,6 +113,10 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          # Changed-file lint/format checks need the PR base / push before
+          # commit available locally.
+          fetch-depth: 0
 
       - name: Initialize submodules
         env:
