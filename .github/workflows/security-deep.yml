@@ -9,10 +9,10 @@ env:
   NODE_VERSION: 26.13.1
   PYTHON_VERSION: 3.14.7
 
-# The heavyweight security scanners — CodeQL, Trivy filesystem, Checkov
-# infra/Helm, SBOM, container base images, Dockerfile config — are too slow
-# to justify on every push (security.yml's fast lane covers push with the
-# regression gate + dependency audits). They run:
+# The heavyweight security scanners — CodeQL, Trivy filesystem, SBOM,
+# container base images, Dockerfile config — are too slow to justify on every
+# push (security.yml's fast lane covers push with the regression gate +
+# dependency audits). They run:
 #
 #   - nightly, so findings and SARIF uploads stay fresh, and
 #   - on push when the surfaces they scan actually change (infra, Dockerfiles,
@@ -29,7 +29,10 @@ on:
       - 'Dockerfile'
       - 'docker-compose.yml'
       - 'pyproject.toml'
+      - 'uv.lock'
+      - '**/uv.lock'
       - '**/requirements*.txt'
+      - '.trivyignore*'
       - '.github/security/**'
       - '.github/codeql/**'
       - '.github/workflows/security-deep.yml'
@@ -146,45 +149,9 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Prepare uv venv
-        if: matrix.language == 'python'
-        id: prepare-uv
-        uses: ./.github/actions/prepare-uv-venv
-        with:
-          service-dir: apps/web/src/lib/ai/bias-detection/python-service
-
-      - name: Install Python dependencies
-        if: matrix.language == 'python'
-        env:
-          VIRTUAL_ENV: ${{ github.workspace
-            }}/apps/web/src/lib/ai/bias-detection/python-service/.venv
-        run: |
-          if [ -d "apps/web/src/lib/ai/bias-detection/python-service" ]; then
-            cd apps/web/src/lib/ai/bias-detection/python-service
-            USE_SYSTEM="${{ steps.prepare-uv.outputs.use-system }}"
-            uv pip install ${USE_SYSTEM} --upgrade 'pip>=25.3' setuptools wheel
-            uv pip install ${USE_SYSTEM} -r requirements.txt || true
-            cd - > /dev/null
-          fi
-          find . -name "requirements.txt" \
-            -not -path "*/node_modules/*" \
-            -not -path "*/.venv/*" \
-            -not -path "*/site-packages/*" \
-            -not -path "*/apps/web/src/lib/ai/bias-detection/*" \
-            -not -path "*/ai/data/*" \
-            | head -5 | while read req; do
-            dir=$(dirname "$req")
-            cd "$dir"
-            if [ -d ".venv" ]; then
-              DIR_USE_SYSTEM=""
-              DIR_VIRTUAL_ENV="${PWD}/.venv"
-            else
-              DIR_USE_SYSTEM="--system"
-              DIR_VIRTUAL_ENV=""
-            fi
-            VIRTUAL_ENV="${DIR_VIRTUAL_ENV}" uv pip install ${DIR_USE_SYSTEM} -r requirements.txt || true
-            cd - > /dev/null
-          done || true
+      # CodeQL Python extraction is static and does not need third-party
+      # packages installed. Installing the service requirements here failed on
+      # Python 3.14 (spacy has no cp314 wheel) and was masked with `|| true`.
 
       - name: Autobuild Python
         if: matrix.language == 'python'
@@ -192,6 +159,7 @@ jobs:
 
       # --- Analysis ---
       - name: Perform CodeQL Analysis
+        id: codeql-analyze
         uses: github/codeql-action/analyze@v4
         with:
           category: '/language:${{ matrix.language }}'
@@ -203,13 +171,28 @@ jobs:
         if: always()
         shell: bash
         run: |
-          mapfile -t SARIF_FILES < <(find "${RUNNER_TEMP}/codeql_databases" -type f -name "*.sarif")
+          set -euo pipefail
+          mapfile -t SARIF_FILES < <(
+            for dir in \
+              "${GITHUB_WORKSPACE}/sarif-latest" \
+              "${RUNNER_TEMP}"; do
+              if [ -d "$dir" ]; then
+                find "$dir" -type f -name "*.sarif"
+              fi
+            done | sort -u
+          )
           if [ "${#SARIF_FILES[@]}" -eq 0 ]; then
             echo "found=false" >> "${GITHUB_OUTPUT}"
-          else
-            echo "found=true" >> "${GITHUB_OUTPUT}"
-            { echo "paths<<EOF"; printf "%s\n" "${SARIF_FILES[@]}"; echo "EOF"; } >> "${GITHUB_OUTPUT}"
+            if [ "${{ steps.codeql-analyze.outcome }}" = "success" ]; then
+              echo "::error::CodeQL analysis succeeded but produced no SARIF files"
+              exit 1
+            fi
+            echo "::warning::CodeQL analysis did not succeed; no SARIF files to upload"
+            exit 0
           fi
+          echo "found=true" >> "${GITHUB_OUTPUT}"
+          { echo "paths<<EOF"; printf "%s\n" "${SARIF_FILES[@]}"; echo "EOF"; } >> "${GITHUB_OUTPUT}"
+          printf 'Collected SARIF files:\n%s\n' "${SARIF_FILES[@]}"
 
       - name: Upload CodeQL SARIF artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -217,13 +200,14 @@ jobs:
         with:
           name: codeql-sarif-${{ matrix.language }}
           path: ${{ steps.codeql-sarif.outputs.paths }}
+          if-no-files-found: error
           retention-days: 7
 
   # -----------------------------------------------------------------------
-  # Trivy filesystem scan + Checkov infrastructure/Helm scan
+  # Trivy filesystem scan
   # -----------------------------------------------------------------------
   trivy-checkov-scan:
-    name: Trivy & Checkov Scan
+    name: Trivy Scan
     runs-on: ubuntu-24.04
     permissions:
       security-events: write
@@ -259,6 +243,8 @@ jobs:
           format: 'sarif'
           output: 'trivy-results.sarif'
           exit-code: '1'
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
           severity: 'CRITICAL,HIGH'
           skip-files: >-
             ai/training/sliced/stage2_therapeutic_expertise/clinical_diagnosis_mental_health.json,
@@ -266,61 +252,34 @@ jobs:
             ai/training/v1/stage2_expertise/reasoning/clinical_diagnosis_mental_health.json,
             ai/training/v1/stage2_expertise/reasoning/cultural_nuances.json
           limit-severities-for-sarif: true
-        continue-on-error: true
 
-      - name: Run Checkov infrastructure scan
-        if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
-        id: checkov_infra
-        uses: bridgecrewio/checkov-action@13f0728da4f4b0f911cd01a766dd929ba15d6604 # v12.3153.0
-        with:
-          directory: .
-          framework: terraform,terraform_plan,bicep
-          output_format: sarif
-          output_file_path: checkov-infra-results.sarif
-          skip_path: 'clusters,ai/training/defense_mechanisms,infra/docker/traefik,ai/config,ai/monitoring,ai/training/configs,ai/training/ready_packages,ai/training_data_unified'
-          log_level: WARNING
-          container_user: 0
-        continue-on-error: true
+      # Checkov is not run here: the repo has no Terraform/Bicep files and
+      # infra/metoro-exporter is not a renderable Helm chart (no values.yaml,
+      # library subchart, missing dependencies), so both previous scans
+      # checked zero resources and reported success.
 
-      - name: Run Checkov Helm scan (metoro-exporter)
-        if: ${{ env['GHA_LOCAL_RUN'] != 'true' }}
-        id: checkov_helm_metoro
-        uses: bridgecrewio/checkov-action@13f0728da4f4b0f911cd01a766dd929ba15d6604 # v12.3153.0
-        with:
-          directory: infra/metoro-exporter
-          framework: kubernetes,helm
-          output_format: sarif
-          output_file_path: checkov-helm-metoro-results.sarif
-          log_level: WARNING
-          container_user: 0
-        continue-on-error: true
-
-      # --- SARIF uploads ---
-      - name: Check for Trivy SARIF
+      - name: Validate Trivy SARIF results
         id: trivy_sarif
+        if: always()
+        shell: bash
         run: |
-          if [ -s trivy-results.sarif ]; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "found=false" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          file=trivy-results.sarif
+          if [ ! -s "$file" ]; then
+            echo "::error::Trivy produced no SARIF output at $file"
+            exit 1
           fi
-
-      - name: Check for Checkov infra SARIF
-        id: checkov_infra_sarif
-        run: |
-          if [ -s checkov-infra-results.sarif ]; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "found=false" >> "$GITHUB_OUTPUT"
+          if ! jq -e '.runs | type == "array" and length > 0 and all(.[]; .results | type == "array")' "$file" > /dev/null; then
+            echo "::error::Trivy SARIF output is missing runs/results arrays"
+            exit 1
           fi
-
-      - name: Check for Checkov Helm SARIF (metoro-exporter)
-        id: checkov_helm_metoro_sarif
-        run: |
-          if [ -s checkov-helm-metoro-results.sarif ]; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "found=false" >> "$GITHUB_OUTPUT"
+          findings=$(jq '[.runs[].results[]?] | length' "$file")
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "findings=$findings" >> "$GITHUB_OUTPUT"
+          echo "Trivy SARIF findings: ${findings}"
+          if [ "$findings" -gt 0 ]; then
+            echo "::error::Trivy found ${findings} CRITICAL/HIGH finding(s); see the Security tab or trivy-sarif artifact"
+            exit 1
           fi
 
       - name: Upload Trivy SARIF to Security tab
@@ -336,39 +295,16 @@ jobs:
         with:
           name: trivy-sarif
           path: trivy-results.sarif
-          retention-days: 7
-
-      - name: Upload Checkov infra SARIF to Security tab
-        uses: github/codeql-action/upload-sarif@v4
-        if: always() && steps.checkov_infra_sarif.outputs.found == 'true'
-        with:
-          sarif_file: checkov-infra-results.sarif
-          category: checkov-infra
-
-      - name: Upload Checkov Helm (metoro-exporter) SARIF to Security tab
-        uses: github/codeql-action/upload-sarif@v4
-        if: always() && steps.checkov_helm_metoro_sarif.outputs.found == 'true'
-        with:
-          sarif_file: checkov-helm-metoro-results.sarif
-          category: checkov-helm-metoro
-
-      - name: Upload Checkov artifacts
-        if: always() && (steps.checkov_infra_sarif.outputs.found == 'true' ||
-          steps.checkov_helm_metoro_sarif.outputs.found == 'true')
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: checkov-sarif
-          path: |
-            checkov-infra-results.sarif
-            checkov-helm-metoro-results.sarif
+          if-no-files-found: error
           retention-days: 7
 
       - name: Trivy security gate notice
         if: always() && steps.trivy_sarif.outputs.found == 'true'
         env:
           TRIVY_OUTCOME: ${{ steps.trivy.outcome }}
+          TRIVY_FINDINGS: ${{ steps.trivy_sarif.outputs.findings }}
         run: |
-          echo "::notice::Trivy scan completed. Outcome: ${TRIVY_OUTCOME}. Findings at: https://github.com/${{ github.repository }}/security/code-scanning"
+          echo "::notice::Trivy scan completed. Outcome: ${TRIVY_OUTCOME}. Findings: ${TRIVY_FINDINGS}. See https://github.com/${{ github.repository }}/security/code-scanning"
 
   # -----------------------------------------------------------------------
   # SBOM generation
@@ -396,12 +332,31 @@ jobs:
         with:
           name: sbom-cyclonedx
           path: sbom.cyclonedx.json
+          if-no-files-found: error
           retention-days: 7
 
       - name: Summarize SBOM
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        shell: bash
         run: |
-          cat sbom-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "No SBOM summary available" >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          if [ ! -s sbom.cyclonedx.json ]; then
+            echo "::error::SBOM file sbom.cyclonedx.json is missing or empty"
+            exit 1
+          fi
+          if ! jq -e '.bomFormat == "CycloneDX" and (.components | type == "array")' sbom.cyclonedx.json > /dev/null; then
+            echo "::error::SBOM is not a valid CycloneDX document with a components array"
+            exit 1
+          fi
+          components=$(jq '.components | length' sbom.cyclonedx.json)
+          bom_version=$(jq -er '.bomFormat' sbom.cyclonedx.json)
+          {
+            echo "## SBOM Summary"
+            echo ""
+            echo "- Format: ${bom_version} (CycloneDX JSON)"
+            echo "- Components: ${components}"
+            echo "- Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # -----------------------------------------------------------------------
   # Container base image vulnerability scan
@@ -435,6 +390,15 @@ jobs:
       - name: Create output directory
         run: mkdir -p "$(dirname 'trivy-image-${{ matrix.dockerfile }}.json')"
 
+      - name: Compute artifact name
+        id: artifact_name
+        env:
+          DOCKERFILE: ${{ matrix.dockerfile }}
+        run: |
+          set -euo pipefail
+          safe=$(printf '%s' "$DOCKERFILE" | tr -c 'A-Za-z0-9._-' '-')
+          echo "name=container-scan-${safe}" >> "$GITHUB_OUTPUT"
+
       - name: Scan base image with Trivy
         id: trivy_image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -445,42 +409,48 @@ jobs:
           format: json
           output: trivy-image-${{ matrix.dockerfile }}.json
           severity: CRITICAL,HIGH
-          exit-code: '0'
-        continue-on-error: true
+          ignore-unfixed: true
+          exit-code: '1'
 
-      - name: Create fallback result if scan produced no output
-        if: always()
-        run: |
-          if [ ! -s "trivy-image-${{ matrix.dockerfile }}.json" ]; then
-            echo '{"Results":[],"Metadata":{"Image":{"RepoTag":"${{ matrix.image }}"}},"scan_failed":true}' > "trivy-image-${{ matrix.dockerfile }}.json"
-            echo "::notice::Trivy produced no output for ${{ matrix.image }} — fallback JSON created"
-          fi
-
-      - name: Check scan results
+      - name: Validate image scan results
         id: scan_result
+        if: always()
+        shell: bash
+        env:
+          OUTPUT: trivy-image-${{ matrix.dockerfile }}.json
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          IMAGE: ${{ matrix.image }}
         run: |
-          if [ -s trivy-image-${{ matrix.dockerfile }}.json ]; then
-            vulns=$(jq '[.Results[]? | .Vulnerabilities[]?] | length' trivy-image-${{ matrix.dockerfile }}.json 2>/dev/null || echo "0")
-            critical=$(jq '[.Results[]? | .Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' trivy-image-${{ matrix.dockerfile }}.json 2>/dev/null || echo "0")
-            high=$(jq '[.Results[]? | .Vulnerabilities[]? | select(.Severity=="HIGH")] | length' trivy-image-${{ matrix.dockerfile }}.json 2>/dev/null || echo "0")
-            echo "total=$vulns" >> $GITHUB_OUTPUT
-            echo "critical=$critical" >> $GITHUB_OUTPUT
-            echo "high=$high" >> $GITHUB_OUTPUT
-            echo "::warning::${{ matrix.dockerfile }} (${{ matrix.image }}): $critical CRITICAL, $high HIGH"
-          else
-            echo "total=0" >> $GITHUB_OUTPUT
-            echo "critical=0" >> $GITHUB_OUTPUT
-            echo "high=0" >> $GITHUB_OUTPUT
+          set -euo pipefail
+          if [ ! -s "$OUTPUT" ]; then
+            echo "::error::Trivy produced no output for ${IMAGE} at ${OUTPUT}"
+            exit 1
+          fi
+          if ! jq -e '.Results | type == "array"' "$OUTPUT" > /dev/null; then
+            echo "::error::Trivy output for ${IMAGE} is missing a Results array"
+            exit 1
+          fi
+          vulns=$(jq '[.Results[]? | .Vulnerabilities[]?] | length' "$OUTPUT")
+          critical=$(jq '[.Results[]? | .Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' "$OUTPUT")
+          high=$(jq '[.Results[]? | .Vulnerabilities[]? | select(.Severity=="HIGH")] | length' "$OUTPUT")
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "total=$vulns" >> "$GITHUB_OUTPUT"
+          echo "critical=$critical" >> "$GITHUB_OUTPUT"
+          echo "high=$high" >> "$GITHUB_OUTPUT"
+          echo "${DOCKERFILE} (${IMAGE}): ${critical} CRITICAL, ${high} HIGH"
+          if [ "$critical" -gt 0 ] || [ "$high" -gt 0 ]; then
+            echo "::error::${DOCKERFILE} (${IMAGE}): ${critical} CRITICAL, ${high} HIGH vulnerabilities"
+            exit 1
           fi
 
       - name: Upload image scan results
-        if: always()
+        if: always() && steps.scan_result.outputs.found == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: container-scan-${{ matrix.dockerfile }}
+          name: ${{ steps.artifact_name.outputs.name }}
           path: trivy-image-${{ matrix.dockerfile }}.json
+          if-no-files-found: error
           retention-days: 7
-        continue-on-error: true
 
   # -----------------------------------------------------------------------
   # Dockerfile configuration scan
@@ -499,19 +469,36 @@ jobs:
         with:
           scan-type: config
           scanners: misconfig,secret
+          trivy-config: .github/security/trivy/trivy.yaml
+          trivyignores: .trivyignore.yaml
           format: sarif
           output: dockerfile-config-results.sarif
           severity: CRITICAL,HIGH,MEDIUM
-          exit-code: '0'
-        continue-on-error: true
+          limit-severities-for-sarif: true
+          exit-code: '1'
 
-      - name: Check for SARIF
+      - name: Validate Dockerfile config SARIF
         id: config_sarif
+        if: always()
+        shell: bash
         run: |
-          if [ -s dockerfile-config-results.sarif ]; then
-            echo "found=true" >> $GITHUB_OUTPUT
-          else
-            echo "found=false" >> $GITHUB_OUTPUT
+          set -euo pipefail
+          file=dockerfile-config-results.sarif
+          if [ ! -s "$file" ]; then
+            echo "::error::Trivy config scan produced no SARIF output at $file"
+            exit 1
+          fi
+          if ! jq -e '.runs | type == "array" and length > 0 and all(.[]; .results | type == "array")' "$file" > /dev/null; then
+            echo "::error::Trivy config SARIF output is missing runs/results arrays"
+            exit 1
+          fi
+          findings=$(jq '[.runs[].results[]?] | length' "$file")
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "findings=$findings" >> "$GITHUB_OUTPUT"
+          echo "Trivy config SARIF findings: ${findings}"
+          if [ "$findings" -gt 0 ]; then
+            echo "::error::Trivy config scan found ${findings} CRITICAL/HIGH/MEDIUM finding(s)"
+            exit 1
           fi
 
       - name: Upload Dockerfile config SARIF to Security tab
@@ -527,4 +514,5 @@ jobs:
         with:
           name: dockerfile-config-sarif
           path: dockerfile-config-results.sarif
+          if-no-files-found: error
           retention-days: 7

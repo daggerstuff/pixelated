@@ -89,6 +89,10 @@ exec uvicorn src.pe.main:app --host 0.0.0.0 --port 8000
 ENTRYPOINT
 RUN chmod +x /app/entrypoint.sh
 
+RUN groupadd -g 1001 app && useradd -u 1001 -g app -m app && \
+    chown -R app:app /app
+USER app
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=30s \

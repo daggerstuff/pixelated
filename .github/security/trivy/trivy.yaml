@@ -1,5 +1,7 @@
-# Filesystem misconfig scans omit kubernetes/helm: cluster manifests were
-# removed from the repo root (Checkov still covers ai/inference/deployment/pixel-voice).
+# Misconfig scans omit kubernetes/helm: there are no plain Kubernetes manifests
+# in the repo, and infra/metoro-exporter is not a renderable Helm chart (no
+# values.yaml, library subchart, missing chart dependencies), so scanning it
+# only produced render errors.
 misconfiguration:
   scanners:
     - azure-arm

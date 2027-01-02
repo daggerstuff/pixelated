@@ -1,9 +1,11 @@
 ---
 name: Release Notes
 
-# Release-notes automation: when a version tag is pushed, create a GitHub
-# Release with notes generated from the commits/PRs between tags. The notes
-# land in the release (and the GitHub release feed) without manual writing.
+# Release-notes automation: when a version tag (vX.Y.Z) is pushed, verify the
+# tagged revision builds, then create a GitHub Release with notes generated
+# from the commits/PRs between tags. This is the single release-creation path;
+# the older tag-only Release workflow (v*, no build verification) was removed
+# so two workflows cannot race to create the same release.
 #
 # Tagging a release:
 #   git tag vX.Y.Z && git push origin vX.Y.Z
