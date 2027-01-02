@@ -9,8 +9,9 @@ permissions:
 # safe to run on every push.
 #
 # zap-baseline exit codes: 0 = clean, 1 = FAIL-level findings, 2 = only
-# WARN-level findings. This gate fails the workflow only on FAIL-level
-# findings; WARNs are uploaded as an artifact for review.
+# WARN-level findings, 3+ = config or runtime error. This gate accepts only
+# 0 and 2; FAIL findings and any non-completed scan fail the workflow, and
+# reports are uploaded as an artifact for review.
 on:
   push:
     branches: [staging]
@@ -19,6 +20,9 @@ on:
       - 'infra/docker/**'
       - 'config/**'
       - 'package.json'
+      - 'zap-baseline.conf'
+      - 'scripts/ci/validate-zap-baseline-config.mjs'
+      - 'scripts/ci/check-zap-exit-code.sh'
       - '.github/workflows/dast.yml'
   schedule:
     # Weekly full pass (Tue 03:00 UTC)
@@ -46,6 +50,9 @@ jobs:
           node-version: '26.13.1'
           cache-key-prefix: 'dast-v1'
 
+      - name: Validate ZAP baseline config
+        run: node scripts/ci/validate-zap-baseline-config.mjs zap-baseline.conf
+
       - name: Build production bundle
         run: pnpm build
 
@@ -65,7 +72,10 @@ jobs:
 
       - name: Run ZAP baseline scan
         run: |
+          set -euo pipefail
           mkdir -p zap/report
+          # $PWD/zap is mounted at /zap/wrk, which is the container working
+          # directory, so -c zap-baseline.conf resolves to the copied file.
           cp zap-baseline.conf zap/
           code=0
           docker run --rm --network host \
@@ -74,13 +84,8 @@ jobs:
             zap-baseline.py -t http://127.0.0.1:4321/ \
               -c zap-baseline.conf \
               -r report.html -x report.xml -J report.json || code=$?
-          # zap-baseline: 0 clean, 1 FAIL findings, 2 WARN only
-          echo "ZAP exit code: $code"
-          if [ "$code" -eq 1 ]; then
-            echo "::error::ZAP found FAIL-level security findings. See the zap/ artifact."
-            exit 1
-          fi
-          exit 0
+          echo "ZAP exit code: ${code}"
+          bash scripts/ci/check-zap-exit-code.sh "${code}"
 
       - name: Upload ZAP report
         if: always()
