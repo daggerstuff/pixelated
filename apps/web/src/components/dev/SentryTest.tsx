@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 /**
  * Sentry Test Component
  *
@@ -77,7 +79,7 @@ export default function SentryTest({ className = '' }: SentryTestProps) {
         <p className="mt-2 text-xs text-muted-foreground">
           Check your Sentry dashboard at{' '}
           <a
-            href="https://pixelated-empathy-dq.sentry.io/projects/pixel-astro/"
+            href="https://pixelated-empathy.sentry.io/projects/pixel-astro/"
             target="_blank"
             rel="noopener noreferrer"
             className="underline"
