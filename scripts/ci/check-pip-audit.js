@@ -411,7 +411,14 @@ export function evaluatePipAudit(data, failOn, options = {}) {
     : vulnerabilities.filter((vulnerability) => !vulnerability.fixable);
   const reportOnly = blocking ? [] : vulnerabilities;
 
-  const summary = {};
+  const summary = {
+    info: 0,
+    low: 0,
+    moderate: 0,
+    high: 0,
+    critical: 0,
+    unknown: 0,
+  };
   for (const vulnerability of vulnerabilities) {
     summary[vulnerability.severity] =
       (summary[vulnerability.severity] || 0) + 1;
