@@ -1264,6 +1264,20 @@ interface MigrationStatusResult {
   pending: string[]
 }
 
+function compareMigrationFileNames(a: string, b: string): number {
+  const aNumbered = /^(\d+)_/.exec(a)
+  const bNumbered = /^(\d+)_/.exec(b)
+  if (aNumbered && bNumbered) {
+    const delta = Number(aNumbered[1]) - Number(bNumbered[1])
+    if (delta !== 0) return delta
+  } else if (aNumbered) {
+    return -1
+  } else if (bNumbered) {
+    return 1
+  }
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
 /**
  * Database migration utilities
  */
@@ -1352,9 +1366,10 @@ export class DatabaseMigration {
   }
 
   /**
-   * Run all pending migrations from a directory of NNN_*.sql files.
-   * Skips any migration whose filename is already in schema_migrations.
-   * Returns the names of migrations that were applied and skipped.
+   * Run all pending migrations from a directory of forward `.sql` files
+   * (`.rollback.sql` files are excluded). Skips any migration whose filename
+   * is already in schema_migrations. Returns the names of migrations that
+   * were applied and skipped.
    */
   async runMigrationsFromDirectory(
     dir: string,
@@ -1418,8 +1433,8 @@ export class DatabaseMigration {
 
   /**
    * Report which migrations from the directory are applied vs pending.
-   * Files in the directory are sorted by name; a migration is "applied"
-   * if its filename is recorded in schema_migrations.
+   * Files in the directory follow the runner's migration order; a migration
+   * is "applied" if its filename is recorded in schema_migrations.
    */
   async getStatus(
     dir: string,
@@ -1461,10 +1476,12 @@ export class DatabaseMigration {
     fsAdapter: Pick<typeof import('node:fs/promises'), 'readdir' | 'readFile'>,
   ): Promise<Array<{ name: string; sql: string }>> {
     const entries = await fsAdapter.readdir(dir)
+    // Every forward .sql file is a migration, matching what Migration
+    // Validation applies. Numeric-prefixed migrations run first in numeric
+    // order, then legacy non-numbered files in a stable name order.
     const sqlFiles = entries
-      .filter((f) => /^\d{3}_.+\.sql$/.test(f))
-      .filter((f) => !f.endsWith('.rollback.sql'))
-      .sort()
+      .filter((f) => f.endsWith('.sql') && !f.endsWith('.rollback.sql'))
+      .sort(compareMigrationFileNames)
     const out: Array<{ name: string; sql: string }> = []
     for (const file of sqlFiles) {
       const sql = await fsAdapter.readFile(path.join(dir, file), 'utf8')
