@@ -148,7 +148,7 @@ function createScopedSentryVitePlugins({
   filesToDeleteAfterUpload,
 }) {
   return sentryVitePlugin({
-    org: process.env.SENTRY_ORG ?? 'pixelated-empathy-dq',
+    org: process.env.SENTRY_ORG ?? 'pixelated-empathy',
     project: process.env.SENTRY_PROJECT ?? 'pixel-astro',
     authToken: process.env.SENTRY_AUTH_TOKEN,
     telemetry: false,
@@ -822,7 +822,7 @@ export default defineConfig({
         ? [
             sentry({
               telemetry: false,
-              org: process.env.SENTRY_ORG ?? 'pixelated-empathy-dq',
+              org: process.env.SENTRY_ORG ?? 'pixelated-empathy',
               project: process.env.SENTRY_PROJECT ?? 'pixel-astro',
               authToken: process.env.SENTRY_AUTH_TOKEN,
               // The deprecated `release` option was removed: runtime
