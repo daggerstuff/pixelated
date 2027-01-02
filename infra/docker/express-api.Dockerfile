@@ -25,6 +25,9 @@ COPY apps/web/src/ ./src/
 COPY config/ ./config/
 COPY types/ ./types/
 
+RUN chown -R node:node /app
+USER node
+
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=30s \
     CMD curl -sf http://localhost:5000/api/health || exit 1
 

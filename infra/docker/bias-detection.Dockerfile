@@ -21,6 +21,9 @@ RUN pnpm install --frozen-lockfile --ignore-scripts 2>/dev/null || \
 COPY apps/web/src/ ./src/
 COPY config/ ./config/
 
+RUN chown -R node:node /app
+USER node
+
 HEALTHCHECK --interval=15s --timeout=5s --retries=3 --start-period=20s \
     CMD curl -sf http://localhost:8001/health || exit 1
 

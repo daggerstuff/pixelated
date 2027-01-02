@@ -11,13 +11,18 @@ vi.mock('@/lib/logging/build-safe-logger', () => ({
 }))
 
 describe('useTherapistAnalytics', () => {
+  // Relative timestamps keep the hook's Date.now()-based timeRange filter
+  // (shortest tested range is 7d) from aging these fixtures out.
+  const hoursAgo = (hours: number) =>
+    new Date(Date.now() - hours * 60 * 60 * 1000).toISOString()
+
   const mockSessions: TherapistSession[] = [
     {
       id: 'session-1',
       clientId: 'client-1',
       therapistId: 'therapist-1',
-      startTime: '2026-01-01T10:00:00Z',
-      endTime: '2026-01-01T11:00:00Z',
+      startTime: hoursAgo(50),
+      endTime: hoursAgo(49),
       status: 'completed',
       progress: 85,
       progressMetrics: {
@@ -40,7 +45,7 @@ describe('useTherapistAnalytics', () => {
       id: 'session-2',
       clientId: 'client-2',
       therapistId: 'therapist-1',
-      startTime: '2026-01-02T10:00Z',
+      startTime: hoursAgo(26),
       status: 'active' as const,
       progress: 60,
       progressMetrics: {
@@ -249,7 +254,7 @@ describe('useTherapistAnalytics', () => {
       id: 'session-3',
       clientId: 'client-3',
       therapistId: 'therapist-1',
-      startTime: '2026-01-03T10:00Z',
+      startTime: hoursAgo(2),
       status: 'completed' as const,
       progress: 95,
       progressMetrics: {

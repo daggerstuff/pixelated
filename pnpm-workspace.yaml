@@ -280,10 +280,17 @@ overrides:
   rolldown: 1.4.0
   # The production-minor group pins astro 7.5.1 (the patch target) and
   # vite 8.4.2; keep the resolver from drifting the pair on a rebase.
-  astro: 7.5.1
+  astro: 7.5.4
   vite: 8.4.2
   package-manager-detector: 1.10.0
   '@rolldown/pluginutils': 1.1.2
+  # Drift consolidation: the production-patches group moves @astrojs/cloudflare
+  # to 15.0.1 and astro to 7.5.4, which ask for @astrojs/internal-helpers
+  # ^0.14.1 while @astrojs/markdoc still resolves 0.14.0, so the lock carries
+  # two 0.14.x copies. Pin every 0.14.x request to the newest patch; the 0.13.x
+  # consumers keep their majors.
+  '@astrojs/internal-helpers@0.14.0': 0.14.2
+  '@astrojs/internal-helpers@0.14.1': 0.14.2
   '@astrojs/node>@astrojs/internal-helpers': 0.13.3
   '@astrojs/react>@astrojs/internal-helpers': 0.13.3
   '@astrojs/react-renderer>@astrojs/internal-helpers': 0.13.3
