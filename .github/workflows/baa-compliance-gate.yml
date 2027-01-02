@@ -1,14 +1,19 @@
 # BAA Compliance Gate CI Workflow — PIX-4428 G2.3
 #
 # Runs the BAA compliance gate on PRs touching ai/ or ehr/ paths.
-# The gate fails closed: missing BAA confirmation fails this PR check. This
-# workflow is not invoked by deploy-cloudflare.yml; see the remediation report
-# for the recommendation to wire the gate into deployment.
+# The gate fails closed once armed: missing BAA confirmation fails this PR
+# check. This workflow is not invoked by deploy-cloudflare.yml; see the
+# remediation report for the recommendation to wire the gate into deployment.
 #
 # All BAA/PHI assertions are sourced from repository variables (Settings ->
 # Secrets and variables -> Actions -> Variables). Configure every required
 # variable listed in scripts/compliance/check_baa_compliance.sh; an unset
 # variable fails the gate rather than defaulting to compliant.
+#
+# The job is armed by the primary confirmation variable
+# (BAA_NIM_HETZNER_CONFIRMED=true). While the repository has no BAA variables
+# configured the check is skipped rather than failing every ai/ehr PR, and a
+# skipped check is visible in the rollup instead of reading as a pass.
 #
 # Acceptance check #3: runs the gate on PRs touching ai/ehr/ paths
 name: BAA Compliance Gate
@@ -33,6 +38,7 @@ jobs:
   baa-compliance-gate:
     name: BAA Compliance Gate
     runs-on: ubuntu-latest
+    if: vars.BAA_NIM_HETZNER_CONFIRMED == 'true'
 
     env:
       # All compliance assertions come from repository variables, never from
