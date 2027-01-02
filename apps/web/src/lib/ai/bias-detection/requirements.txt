@@ -674,7 +674,7 @@ pexpect==4.9.0
     # via
     #   -r requirements.txt
     #   ipython
-pillow==13.0.0
+pillow==13.1.0
     # via
     #   -r requirements.txt
     #   imageio
