@@ -24,7 +24,7 @@ const navLinks = [
             fetchpriority="high"
             loading="eager"
             decoding="async"
-            style="display: block;"
+            style="display: block"
           />
         </div>
         <div class="np-brand-text">
@@ -91,7 +91,7 @@ const navLinks = [
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
-          style="display:none"
+          style="display: none"
         >
           <path
             stroke-linecap="round"
@@ -107,9 +107,26 @@ const navLinks = [
   <!-- Mobile menu -->
   <div id="np-mobile-menu" class="np-mobile-menu" aria-hidden="true">
     <div class="np-mobile-menu-inner">
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:32px;padding-bottom:16px;border-bottom:1px solid var(--np-line);">
+      <div
+        style="
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 32px;
+          padding-bottom: 16px;
+          border-bottom: 1px solid var(--np-line);
+        "
+      >
         <img src="/apple-touch-icon.png" alt="PE" width="28" height="28" />
-        <span style="font-family:var(--np-font-display);font-size:1.25rem;font-weight:700;letter-spacing:-0.02em;color:var(--np-text)">
+        <span
+          style="
+            font-family: var(--np-font-display);
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--np-text);
+          "
+        >
           Pixelated Empathy
         </span>
       </div>
@@ -119,7 +136,14 @@ const navLinks = [
           <a
             href={link.href}
             class="np-mobile-link"
-            onclick="document.getElementById('np-mobile-menu').classList.remove('np-mobile-menu--open'); document.getElementById('np-mobile-btn').setAttribute('aria-expanded','false');"
+            onclick="
+              document
+                .getElementById('np-mobile-menu')
+                .classList.remove('np-mobile-menu--open')
+              document
+                .getElementById('np-mobile-btn')
+                .setAttribute('aria-expanded', 'false')
+            "
           >
             {link.highlight && <span class="np-badge">NEW</span>}
             {link.name}
@@ -127,12 +151,25 @@ const navLinks = [
         ))}
       </nav>
 
-      <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--np-line);">
+      <div
+        style="
+          margin-top: 24px;
+          padding-top: 16px;
+          border-top: 1px solid var(--np-line);
+        "
+      >
         <a
           href="/contact"
           class="np-header-cta"
-          style="display:block;text-align:center"
-          onclick="document.getElementById('np-mobile-menu').classList.remove('np-mobile-menu--open'); document.getElementById('np-mobile-btn').setAttribute('aria-expanded','false');"
+          style="display: block; text-align: center"
+          onclick="
+            document
+              .getElementById('np-mobile-menu')
+              .classList.remove('np-mobile-menu--open')
+            document
+              .getElementById('np-mobile-btn')
+              .setAttribute('aria-expanded', 'false')
+          "
         >
           Get Started
         </a>

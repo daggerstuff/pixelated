@@ -63,7 +63,7 @@ const pathname = `/${basePath}/${getContentSlug(entry)}`
       <div class="mb-6">
         <div
           class="mb-4 flex items-center text-sm"
-          style="color: var(--text-muted);"
+          style="color: var(--text-muted)"
         >
           <time datetime={formattedDate.toISOString()}>
             {formatDate(formattedDate)}
@@ -92,9 +92,21 @@ const pathname = `/${basePath}/${getContentSlug(entry)}`
             <a
               href={`/blog/tags/${tag}`}
               class="eyebrow-text rounded-full px-3 py-1 transition-colors"
-              style="background: var(--bg-elevated); border: 1px solid var(--border-primary); color: var(--text-secondary);"
-              onmouseover="this.style.background='var(--bg-card)'; this.style.borderColor='var(--accent-primary)'; this.style.color='var(--accent-primary)'"
-              onmouseout="this.style.background='var(--bg-elevated)'; this.style.borderColor='var(--border-primary)'; this.style.color='var(--text-secondary)'"
+              style="
+                background: var(--bg-elevated);
+                border: 1px solid var(--border-primary);
+                color: var(--text-secondary);
+              "
+              onmouseover="
+                this.style.background = 'var(--bg-card)'
+                this.style.borderColor = 'var(--accent-primary)'
+                this.style.color = 'var(--accent-primary)'
+              "
+              onmouseout="
+                this.style.background = 'var(--bg-elevated)'
+                this.style.borderColor = 'var(--border-primary)'
+                this.style.color = 'var(--text-secondary)'
+              "
               transition:animate="slide"
               data-astro-prefetch
             >
@@ -120,14 +132,14 @@ const pathname = `/${basePath}/${getContentSlug(entry)}`
 
     <footer
       class="mt-12 border-t pt-8"
-      style="border-color: var(--border-primary);"
+      style="border-color: var(--border-primary)"
     >
       <!-- Social Share Section -->
       <div class="flex items-center justify-between">
         <a
           href="/blog"
           class="nav-link-refined flex items-center"
-          style="color: var(--text-secondary);"
+          style="color: var(--text-secondary)"
           data-astro-prefetch
         >
           <svg

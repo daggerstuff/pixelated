@@ -176,9 +176,12 @@ const integrations = [
         {cards.map((card) => (
           <div
             class="flex flex-col overflow-hidden"
-            style="background: var(--np-surface); border: 1px solid var(--np-line);"
+            style="
+              background: var(--np-surface);
+              border: 1px solid var(--np-line);
+            "
           >
-            <div class="p-6" style="background: var(--np-elevated);">
+            <div class="p-6" style="background: var(--np-elevated)">
               <div class="mb-3 text-4xl">{card.icon}</div>
               <h3 class="np-text mb-2 text-xl font-bold">{card.title}</h3>
               <p class="np-muted">{card.blurb}</p>
@@ -203,7 +206,7 @@ const integrations = [
       <!-- Enterprise Features -->
       <div
         class="mb-16 p-8"
-        style="background: var(--np-surface); border: 1px solid var(--np-line);"
+        style="background: var(--np-surface); border: 1px solid var(--np-line)"
       >
         <h2 class="np-text mb-8 text-center text-3xl font-bold">
           Enterprise-Grade Features
@@ -212,7 +215,10 @@ const integrations = [
           <div class="text-center">
             <div
               class="mx-auto mb-4 flex h-16 w-16 items-center justify-center"
-              style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+              style="
+                background: var(--np-elevated);
+                border: 1px solid var(--np-line);
+              "
             >
               <span class="text-2xl">🏥</span>
             </div>
@@ -224,7 +230,10 @@ const integrations = [
           <div class="text-center">
             <div
               class="mx-auto mb-4 flex h-16 w-16 items-center justify-center"
-              style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+              style="
+                background: var(--np-elevated);
+                border: 1px solid var(--np-line);
+              "
             >
               <span class="text-2xl">📱</span>
             </div>
@@ -236,7 +245,10 @@ const integrations = [
           <div class="text-center">
             <div
               class="mx-auto mb-4 flex h-16 w-16 items-center justify-center"
-              style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+              style="
+                background: var(--np-elevated);
+                border: 1px solid var(--np-line);
+              "
             >
               <span class="text-2xl">♿</span>
             </div>
@@ -248,7 +260,10 @@ const integrations = [
           <div class="text-center">
             <div
               class="mx-auto mb-4 flex h-16 w-16 items-center justify-center"
-              style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+              style="
+                background: var(--np-elevated);
+                border: 1px solid var(--np-line);
+              "
             >
               <span class="text-2xl">⚡</span>
             </div>
@@ -263,7 +278,7 @@ const integrations = [
       <!-- Integration Status -->
       <div
         class="mb-12 p-8"
-        style="background: var(--np-surface); border: 1px solid var(--np-line);"
+        style="background: var(--np-surface); border: 1px solid var(--np-line)"
       >
         <h2 class="np-text mb-6 text-center text-2xl font-bold">
           Platform Integration Status
@@ -272,13 +287,13 @@ const integrations = [
           {integrations.map((row) => (
             <div
               class="flex items-center justify-between p-4"
-              style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+              style="
+                background: var(--np-elevated);
+                border: 1px solid var(--np-line);
+              "
             >
               <div class="flex items-center space-x-3">
-                <div
-                  class="np-mid h-3 w-3"
-                  style="background: var(--np-mid);"
-                />
+                <div class="np-mid h-3 w-3" style="background: var(--np-mid)" />
                 <span class="np-text font-medium">{row.name}</span>
               </div>
               <span class="np-mid font-semibold">
@@ -302,21 +317,29 @@ const integrations = [
           <a
             href="/demo-hub"
             class="np-cta px-8 py-3 text-lg font-semibold"
-            style="background: var(--np-elevated);"
+            style="background: var(--np-elevated)"
           >
             Interactive Demo Hub
           </a>
           <a
             href="/dashboard"
             class="px-8 py-3 text-lg font-semibold"
-            style="background: var(--np-surface); color: var(--np-text); border: 1px solid var(--np-line);"
+            style="
+              background: var(--np-surface);
+              color: var(--np-text);
+              border: 1px solid var(--np-line);
+            "
           >
             Platform Dashboard
           </a>
           <a
             href="/mental-health-demo"
             class="px-8 py-3 text-lg font-semibold"
-            style="background: var(--np-bg); color: var(--np-text); border: 1px solid var(--np-line);"
+            style="
+              background: var(--np-bg);
+              color: var(--np-text);
+              border: 1px solid var(--np-line);
+            "
           >
             Mental Health Demo
           </a>

@@ -36,8 +36,10 @@ tocEnabled && (
     <GroupItem items={projects[key]} />
   </div>
 ))}
-{showGroupItemColorOnHover && <style>
-  .link:hover .icon {
-    filter: saturate(1);
-  }
-</style>}
+{showGroupItemColorOnHover && (
+  <style>
+    .link:hover .icon {
+      filter: saturate(1);
+    }
+  </style>
+)}
