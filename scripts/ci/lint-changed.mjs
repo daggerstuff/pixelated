@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /// <reference types="node" />
 
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
@@ -252,8 +252,11 @@ const changedFiles = getCandidateFileDiffs()
 if (changedFiles.length === 0) {
   if (process.env.GITHUB_ACTIONS === "true") {
     const modeLabel = isMarkdown ? "markdown" : isTypeAware ? "type-aware" : "standard";
+    if (process.env.GITHUB_OUTPUT) {
+      appendFileSync(process.env.GITHUB_OUTPUT, "skipped=true\n");
+    }
     console.log(
-      `No changed files detected for lint:ci (${modeLabel}); skipping lint checks in CI.`,
+      `::notice title=Lint skipped::No changed files detected for lint:ci (${modeLabel}); skipping lint checks in CI.`,
     );
     process.exit(0);
   }

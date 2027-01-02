@@ -12,6 +12,7 @@ permissions:
       - tests/**
       - package.json
       - pnpm-lock.yaml
+      - vitest.config.ts
       - scripts/testing/**
       - .github/workflows/advisory-core-lib.yml
   pull_request:
@@ -27,6 +28,9 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      # Buckets live in scripts/testing/local-test-runner.mjs; the runner fails
+      # before Vitest starts if a bucket is unknown, has missing directories, or
+      # resolves to zero test files.
       matrix:
         bucket:
           - core

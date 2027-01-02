@@ -763,74 +763,80 @@ const maxItems = parseSearchTuple(maxItemsPerPage, 'maxItemsPerPage')
 </script>
 
 <!-- https://github.com/pagefind/pagefind/blob/production-docs/pagefind_web_js/types/index.d.ts -->
-{import.meta.env.PROD && <script
-  is:inline
-  define:vars={{
-    scriptUrl: withBasePath('/pagefind/pagefind.js'),
-    navHighlight,
-  }}
->
-  async function loadPagefind() {
-    const module = await import(scriptUrl)
-    const pagefind = module.default || module
+{import.meta.env.PROD && (
+  <script
+    is:inline
+    define:vars={{
+      scriptUrl: withBasePath('/pagefind/pagefind.js'),
+      navHighlight,
+    }}
+  >
+    async function loadPagefind() {
+      const module = await import(scriptUrl)
+      const pagefind = module.default || module
 
-    // https://pagefind.app/docs/search-config/
-    await pagefind.options({
-      excerptLength: 20,
-      ...(navHighlight && {
+      // https://pagefind.app/docs/search-config/
+      await pagefind.options({
+        excerptLength: 20,
+        ...(navHighlight && {
+          highlightParam: 'search',
+        }),
+
+        // https://pagefind.app/docs/ranking/
+        ranking: {
+          termFrequency: 0.6,
+          termSimilarity: 1.0,
+          pageLength: 0.0,
+          termSaturation: 1.4,
+        },
+      })
+
+      await pagefind.init()
+      window.pagefind = pagefind
+    }
+
+    if (!window.pagefind) loadPagefind()
+  </script>
+)}
+
+{import.meta.env.PROD && navHighlight && (
+  <script
+    is:inline
+    define:vars={{ scriptUrl: withBasePath('/pagefind/pagefind-highlight.js') }}
+  >
+    async function loadPagefindHighlight() {
+      await import(scriptUrl)
+
+      const PagefindHighlight = window.PagefindHighlight
+      if (!PagefindHighlight) return
+      const pagefindHighlight = new PagefindHighlight({
+        // https://pagefind.app/docs/highlight-config
         highlightParam: 'search',
-      }),
+        markContext: '[data-pagefind-body]',
+        markOptions: {
+          // https://markjs.io/#mark
+          className: 'pagefind-highlight',
+          exclude: ['[data-pagefind-ignore]', '[data-pagefind-ignore] *'],
+        },
+        addStyles: false,
+      })
 
-      // https://pagefind.app/docs/ranking/
-      ranking: {
-        termFrequency: 0.6,
-        termSimilarity: 1.0,
-        pageLength: 0.0,
-        termSaturation: 1.4,
-      },
+      window.pagefindHighlight = pagefindHighlight
+    }
+
+    if (!window.pagefindHighlight) loadPagefindHighlight()
+  </script>
+)}
+
+{import.meta.env.PROD && navHighlight && (
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const params = new URLSearchParams(location.search)
+      if (!params.has('search')) return
+
+      ;(
+        window as { pagefindHighlight?: { highlight: () => void } }
+      ).pagefindHighlight?.highlight()
     })
-
-    await pagefind.init()
-    window.pagefind = pagefind
-  }
-
-  if (!window.pagefind) loadPagefind()
-</script>}
-
-{import.meta.env.PROD && navHighlight && <script
-  is:inline
-  define:vars={{ scriptUrl: withBasePath('/pagefind/pagefind-highlight.js') }}
->
-  async function loadPagefindHighlight() {
-    await import(scriptUrl)
-
-    const PagefindHighlight = window.PagefindHighlight
-    if (!PagefindHighlight) return
-    const pagefindHighlight = new PagefindHighlight({
-      // https://pagefind.app/docs/highlight-config
-      highlightParam: 'search',
-      markContext: '[data-pagefind-body]',
-      markOptions: {
-        // https://markjs.io/#mark
-        className: 'pagefind-highlight',
-        exclude: ['[data-pagefind-ignore]', '[data-pagefind-ignore] *'],
-      },
-      addStyles: false,
-    })
-
-    window.pagefindHighlight = pagefindHighlight
-  }
-
-  if (!window.pagefindHighlight) loadPagefindHighlight()
-</script>}
-
-{import.meta.env.PROD && navHighlight && <script>
-  document.addEventListener('astro:page-load', () => {
-    const params = new URLSearchParams(location.search)
-    if (!params.has('search')) return
-
-    ;(
-      window as { pagefindHighlight?: { highlight: () => void } }
-    ).pagefindHighlight?.highlight()
-  })
-</script>}
+  </script>
+)}

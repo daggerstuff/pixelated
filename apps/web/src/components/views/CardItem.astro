@@ -178,7 +178,7 @@ const sanitizedDetails = details
       )}
       {text && <p class="prose card-item-prose">{text}</p>}
       {sanitizedDetails && (
-        <div class="card-item-details" style="max-height: 0; overflow-y: clip;">
+        <div class="card-item-details" style="max-height: 0; overflow-y: clip">
           <ol class="relative border-s border-border">
             {sanitizedDetails
               .slice(0, MAX_DETAILS + 1)

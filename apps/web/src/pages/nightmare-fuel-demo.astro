@@ -73,13 +73,13 @@ const trainingMetrics = {
   <!-- Hero Section -->
   <section
     class="relative flex min-h-screen items-center justify-center overflow-hidden"
-    style="background: var(--np-bg);"
+    style="background: var(--np-bg)"
   >
     <div class="container relative z-10 mx-auto px-6 text-center">
       <div class="mb-12">
         <div
           class="np-elevated mb-8 inline-flex items-center gap-4 px-6 py-3"
-          style="border: 1px solid var(--np-line);"
+          style="border: 1px solid var(--np-line)"
         >
           <span class="np-mid" aria-hidden="true">
             ⚠️
@@ -137,7 +137,7 @@ const trainingMetrics = {
       <button
         id="startDemoBtn"
         class="np-cta np-ring px-12 py-6 text-xl font-bold"
-        style="background: var(--np-elevated);"
+        style="background: var(--np-elevated)"
       >
         START TRAINING →
       </button>
@@ -153,12 +153,15 @@ const trainingMetrics = {
   <section
     id="demoInterface"
     class="relative hidden min-h-screen"
-    style="background: var(--np-bg);"
+    style="background: var(--np-bg)"
   >
     <!-- Header -->
     <div
       class="fixed left-0 right-0 top-0 z-50"
-      style="background: var(--np-surface); border-bottom: 1px solid var(--np-line);"
+      style="
+        background: var(--np-surface);
+        border-bottom: 1px solid var(--np-line);
+      "
     >
       <div class="container mx-auto px-6 py-4">
         <div class="flex items-center justify-between">
@@ -198,7 +201,10 @@ const trainingMetrics = {
           <div
             id="scenarioPanel"
             class="p-6"
-            style="background: var(--np-surface); border: 1px solid var(--np-line);"
+            style="
+              background: var(--np-surface);
+              border: 1px solid var(--np-line);
+            "
           >
             <div class="mb-6 flex items-center justify-between">
               <h2 id="scenarioTitle" class="np-text text-2xl font-bold">
@@ -207,7 +213,10 @@ const trainingMetrics = {
               <div
                 id="crisisBadge"
                 class="np-text px-3 py-1 text-sm font-bold uppercase"
-                style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+                style="
+                  background: var(--np-elevated);
+                  border: 1px solid var(--np-line);
+                "
               >
                 EXTREME
               </div>
@@ -227,7 +236,7 @@ const trainingMetrics = {
             <div
               id="aiAnalysisPanel"
               class="mb-6 p-4"
-              style="background: var(--np-bg); border: 1px solid var(--np-line);"
+              style="background: var(--np-bg); border: 1px solid var(--np-line)"
             >
               <h3 class="np-text mb-3 flex items-center gap-2 text-lg font-semibold">
                 <span class="np-mid" aria-hidden="true">
@@ -246,7 +255,7 @@ const trainingMetrics = {
             <!-- Conversation/Client Input -->
             <div
               class="p-4"
-              style="background: var(--np-bg); border: 1px solid var(--np-line);"
+              style="background: var(--np-bg); border: 1px solid var(--np-line)"
             >
               <h4 class="np-text mb-3 text-lg font-semibold">
                 CLIENT SIMULATOR
@@ -257,7 +266,10 @@ const trainingMetrics = {
               >
                 <div
                   class="p-3"
-                  style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+                  style="
+                    background: var(--np-elevated);
+                    border: 1px solid var(--np-line);
+                  "
                 >
                   <p class="np-muted">Awaiting scenario selection...</p>
                 </div>
@@ -269,7 +281,11 @@ const trainingMetrics = {
                   id="counselorInput"
                   placeholder="Type your therapeutic response..."
                   class="min-h-[80px] flex-1 resize-none p-3 focus:outline-none"
-                  style="background: var(--np-bg); color: var(--np-text); border: 1px solid var(--np-line);"
+                  style="
+                    background: var(--np-bg);
+                    color: var(--np-text);
+                    border: 1px solid var(--np-line);
+                  "
                 ></textarea>
                 <button
                   id="sendResponseBtn"
@@ -287,7 +303,10 @@ const trainingMetrics = {
           <!-- Scenario Selector -->
           <div
             class="p-6"
-            style="background: var(--np-surface); border: 1px solid var(--np-line);"
+            style="
+              background: var(--np-surface);
+              border: 1px solid var(--np-line);
+            "
           >
             <h3 class="np-text mb-4 flex items-center gap-2 text-xl font-bold">
               <span class="np-mid" aria-hidden="true">
@@ -300,13 +319,19 @@ const trainingMetrics = {
                 <div
                   class="scenario-item group cursor-pointer p-4 transition-all"
                   data-scenario={scenario.id}
-                  style="background: var(--np-bg); border: 1px solid var(--np-line);"
+                  style="
+                    background: var(--np-bg);
+                    border: 1px solid var(--np-line);
+                  "
                 >
                   <div class="mb-2 flex items-center justify-between">
                     <h4 class="np-text font-semibold">{scenario.title}</h4>
                     <div
                       class="np-mid px-2 py-1 text-xs"
-                      style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+                      style="
+                        background: var(--np-elevated);
+                        border: 1px solid var(--np-line);
+                      "
                     >
                       {scenario.stephenKingFactor}/10 Stephen King Factor
                     </div>
@@ -316,7 +341,7 @@ const trainingMetrics = {
                     {scenario.tags.map((tag) => (
                       <span
                         class="np-muted px-1 py-0.5 text-xs"
-                        style="background: var(--np-elevated);"
+                        style="background: var(--np-elevated)"
                       >
                         {tag}
                       </span>
@@ -330,7 +355,10 @@ const trainingMetrics = {
           <!-- Performance Metrics -->
           <div
             class="p-6"
-            style="background: var(--np-surface); border: 1px solid var(--np-line);"
+            style="
+              background: var(--np-surface);
+              border: 1px solid var(--np-line);
+            "
           >
             <h3 class="np-text mb-4 text-xl font-bold">PERFORMANCE TRACKING</h3>
             <div class="space-y-4">
@@ -340,11 +368,11 @@ const trainingMetrics = {
                   <div
                     id="crisisRecognitionBar"
                     class="h-2 w-20"
-                    style="background: var(--np-elevated);"
+                    style="background: var(--np-elevated)"
                   >
                     <div
                       class="h-full"
-                      style="width: 0%; background: var(--np-text);"
+                      style="width: 0%; background: var(--np-text)"
                     ></div>
                   </div>
                   <span id="crisisRecognitionValue" class="np-text font-bold">
@@ -358,11 +386,11 @@ const trainingMetrics = {
                   <div
                     id="interventionQualityBar"
                     class="h-2 w-20"
-                    style="background: var(--np-elevated);"
+                    style="background: var(--np-elevated)"
                   >
                     <div
                       class="h-full"
-                      style="width: 0%; background: var(--np-text);"
+                      style="width: 0%; background: var(--np-text)"
                     ></div>
                   </div>
                   <span id="interventionQualityValue" class="np-text font-bold">
@@ -376,11 +404,11 @@ const trainingMetrics = {
                   <div
                     id="empathyScoreBar"
                     class="h-2 w-20"
-                    style="background: var(--np-elevated);"
+                    style="background: var(--np-elevated)"
                   >
                     <div
                       class="h-full"
-                      style="width: 0%; background: var(--np-text);"
+                      style="width: 0%; background: var(--np-text)"
                     ></div>
                   </div>
                   <span id="empathyScoreValue" class="np-text font-bold">
@@ -394,11 +422,11 @@ const trainingMetrics = {
                   <div
                     id="boundariesBar"
                     class="h-2 w-20"
-                    style="background: var(--np-elevated);"
+                    style="background: var(--np-elevated)"
                   >
                     <div
                       class="h-full"
-                      style="width: 0%; background: var(--np-text);"
+                      style="width: 0%; background: var(--np-text)"
                     ></div>
                   </div>
                   <span id="boundariesValue" class="np-text font-bold">
@@ -412,7 +440,7 @@ const trainingMetrics = {
           <!-- Session Status -->
           <div
             class="p-6"
-            style="background: var(--np-bg); border: 1px solid var(--np-line);"
+            style="background: var(--np-bg); border: 1px solid var(--np-line)"
           >
             <h3 class="np-text mb-4 text-xl font-bold">AI SUPERVISOR STATUS</h3>
             <div class="space-y-3">
@@ -455,7 +483,10 @@ const trainingMetrics = {
             <div
               id="alertPanel"
               class="mt-4 hidden p-3"
-              style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+              style="
+                background: var(--np-elevated);
+                border: 1px solid var(--np-line);
+              "
             >
               <div class="flex items-center gap-2">
                 <span class="np-text font-bold" aria-hidden="true">
@@ -469,7 +500,10 @@ const trainingMetrics = {
           <!-- Quick Actions -->
           <div
             class="p-6"
-            style="background: var(--np-surface); border: 1px solid var(--np-line);"
+            style="
+              background: var(--np-surface);
+              border: 1px solid var(--np-line);
+            "
           >
             <h3 class="np-text mb-4 text-xl font-bold">QUICK ACTIONS</h3>
             <div class="grid grid-cols-2 gap-3">
@@ -496,11 +530,11 @@ const trainingMetrics = {
   <div
     id="welcomeModal"
     class="fixed inset-0 z-50 flex items-center justify-center"
-    style="background: rgba(0, 0, 0, 0.8);"
+    style="background: rgba(0, 0, 0, 0.8)"
   >
     <div
       class="mx-6 max-w-2xl p-8"
-      style="background: var(--np-surface); border: 2px solid var(--np-line);"
+      style="background: var(--np-surface); border: 2px solid var(--np-line)"
     >
       <div class="mb-6 text-center">
         <div class="mb-4 text-6xl">⚠️</div>
@@ -527,7 +561,7 @@ const trainingMetrics = {
 
       <div
         class="mb-6 p-4"
-        style="background: var(--np-elevated); border: 1px solid var(--np-line);"
+        style="background: var(--np-elevated); border: 1px solid var(--np-line)"
       >
         <p class="np-text text-center text-sm font-semibold">
           ⚠️ DO NOT PROCEED if you have active PTSD, trauma history, or
@@ -539,14 +573,14 @@ const trainingMetrics = {
         <button
           id="declineBtn"
           class="np-cta flex-1 px-6 py-3 font-bold"
-          style="background: var(--np-bg);"
+          style="background: var(--np-bg)"
         >
           I DECLINE - EXIT NOW
         </button>
         <button
           id="acceptBtn"
           class="np-cta flex-1 px-6 py-3 font-bold"
-          style="background: var(--np-elevated);"
+          style="background: var(--np-elevated)"
         >
           I ACCEPT - SHOW ME THE HORROR
         </button>

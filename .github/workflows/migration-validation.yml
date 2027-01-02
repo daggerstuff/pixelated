@@ -74,6 +74,12 @@ jobs:
           done
           cat migration-checksums.md
 
+      - name: Validate rollback pairing
+        run: |
+          node scripts/ci/migration-validation.mjs \
+            --plan migration-rollback-plan.txt \
+            --dropped-tables migration-dropped-tables.txt
+
       - name: Dry-run migrations (transaction + ROLLBACK)
         run: |
           MIGRATIONS=$(ls db/migrations/*.sql 2>/dev/null | grep -v '.rollback.sql' | sort)
@@ -84,18 +90,29 @@ jobs:
           echo "::group::Dry-run: all migrations in single transaction"
           # Wrap ALL migration files in a single BEGIN/ROLLBACK so that later
           # migrations can reference objects (tables, functions, etc.) created
-          # by earlier ones. Each file piped through cat avoids shell variable
+          # by earlier ones. Each file piped through sed avoids shell variable
           # expansion of $ signs in SQL literals (e.g. bcrypt hashes).
           # -- FILE: markers help trace psql line errors back to source files.
-          # set -o pipefail ensures the pipeline exits non-zero if psql fails,
-          # instead of masking errors behind grep's exit code.
+          # Strip per-file top-level transaction control (025-028 carry their
+          # own BEGIN/COMMIT); left in place, a COMMIT would end this dry-run
+          # transaction and leave schema changes behind.
           set -o pipefail
-          if ! { echo 'BEGIN;'; for f in $MIGRATIONS; do echo "-- FILE: $(basename "$f")"; cat "$f"; done; echo 'ROLLBACK;'; } | psql -v ON_ERROR_STOP=1 -q 2>&1 | grep -v '^BEGIN$' | grep -v '^ROLLBACK$' | grep -v '^-- FILE:'; then
+          DRY_RUN_LOG=$(mktemp)
+          if ! { echo 'BEGIN;'; for f in $MIGRATIONS; do echo "-- FILE: $(basename "$f")"; sed -E '/^[[:space:]]*(BEGIN|COMMIT|START[[:space:]]+TRANSACTION|ROLLBACK)[[:space:]]*;[[:space:]]*$/Id' "$f"; done; echo 'ROLLBACK;'; } | psql -v ON_ERROR_STOP=1 -q > "$DRY_RUN_LOG" 2>&1; then
+            cat "$DRY_RUN_LOG"
+            rm -f "$DRY_RUN_LOG"
             echo "::error::Dry-run failed"
             exit 1
           fi
+          grep -vE '^(BEGIN|ROLLBACK|-- FILE:)' "$DRY_RUN_LOG" || true
+          rm -f "$DRY_RUN_LOG"
+          LEFTOVER_TABLES=$(psql -tA -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';")
+          if [ "$LEFTOVER_TABLES" != "0" ]; then
+            echo "::error::Dry-run left ${LEFTOVER_TABLES} table(s) behind — transaction was not rolled back"
+            exit 1
+          fi
           echo "::endgroup::"
-          echo "::notice::All migrations dry-run validated"
+          echo "::notice::All migrations dry-run validated and rolled back cleanly"
 
       - name: Apply forward migrations
         run: |
@@ -120,24 +137,54 @@ jobs:
 
       - name: Test rollbacks (reverse order)
         run: |
-          ROLLBACKS=$(ls db/migrations/*.rollback.sql 2>/dev/null | sort -r)
-          if [ -z "$ROLLBACKS" ]; then
-            echo "::warning::No rollback files found — skipping rollback test"
-            exit 0
+          if [ ! -s migration-rollback-plan.txt ]; then
+            echo "::error::Rollback plan is missing or empty — refusing to skip the rollback test"
+            exit 1
           fi
-          for f in $ROLLBACKS; do
-            echo "::group::Rolling back: $(basename "$f")"
-            if ! psql -v ON_ERROR_STOP=1 < "$f" 2>&1; then
-              echo "::error::Rollback failed: $(basename "$f")"
+          APPLIED=0
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            if [ ! -f "db/migrations/$f" ]; then
+              echo "::error::Rollback plan references a missing file: $f"
+              exit 1
+            fi
+            echo "::group::Rolling back: $f"
+            if ! psql -v ON_ERROR_STOP=1 < "db/migrations/$f" 2>&1; then
+              echo "::error::Rollback failed: $f"
               exit 1
             fi
             echo "::endgroup::"
-          done
-          echo "::notice::All rollback migrations applied successfully"
+            APPLIED=$((APPLIED + 1))
+          done < migration-rollback-plan.txt
+          if [ "$APPLIED" -eq 0 ]; then
+            echo "::error::No rollback migrations were applied"
+            exit 1
+          fi
+          echo "::notice::Applied ${APPLIED} rollback migration(s) in reverse order"
 
       - name: Verify schema integrity
         run: |
-          # After rollback, verify no orphaned constraints or indexes.
+          # After rollback, verify every table that a paired rollback declares it
+          # drops is actually gone. A rollback that silently no-ops (or was
+          # skipped) must fail here instead of reporting a green rollback test.
+          if [ ! -s migration-dropped-tables.txt ]; then
+            echo "::error::No rollback drop expectations were generated — verification would be vacuous"
+            exit 1
+          fi
+          LEFTOVER=0
+          while IFS= read -r table; do
+            [ -n "$table" ] || continue
+            EXISTS=$(psql -tA -c "SELECT to_regclass('public.${table}') IS NOT NULL;")
+            if [ "$EXISTS" = "t" ]; then
+              echo "::error::Rollback left table behind: ${table}"
+              LEFTOVER=$((LEFTOVER + 1))
+            fi
+          done < migration-dropped-tables.txt
+          if [ "$LEFTOVER" -gt 0 ]; then
+            echo "::error::${LEFTOVER} table(s) declared dropped by rollbacks still exist"
+            exit 1
+          fi
+
           # Exclude domain constraints (contypid != 0) — they have conrelid = 0
           # by design and are valid constraints on custom DOMAIN types.
           ORPHANED=$(psql -t -c "
@@ -149,7 +196,7 @@ jobs:
             echo "::error::Orphaned constraints found: $ORPHANED"
             exit 1
           fi
-          echo "::notice::Schema integrity verified — no orphaned constraints"
+          echo "::notice::Schema integrity verified — rolled-back tables removed, no orphaned constraints"
 
       - name: Upload migration artifacts
         uses: actions/upload-artifact@v7
@@ -159,12 +206,21 @@ jobs:
           path: |
             migration-checksums.md
             schema-snapshot.md
+            migration-rollback-plan.txt
+            migration-dropped-tables.txt
           retention-days: 7
 
       - name: Post migration validation summary
         if: github.event_name == 'pull_request'
         run: |
-          echo "## Migration Validation Results" >> "$GITHUB_STEP_SUMMARY"
-          echo "✅ All forward migrations applied successfully" >> "$GITHUB_STEP_SUMMARY"
-          echo "✅ Rollback migrations tested (where available)" >> "$GITHUB_STEP_SUMMARY"
-          echo "✅ Schema integrity verified · checksums in artifacts" >> "$GITHUB_STEP_SUMMARY"
+          FORWARD_COUNT=$(ls db/migrations/*.sql | grep -v '.rollback.sql' | wc -l)
+          ROLLBACK_COUNT=$(wc -l < migration-rollback-plan.txt)
+          DROPPED_COUNT=$(wc -l < migration-dropped-tables.txt)
+          {
+            echo "## Migration Validation Results"
+            echo "✅ Forward migrations applied: ${FORWARD_COUNT}"
+            echo "✅ Rollbacks applied in reverse order: ${ROLLBACK_COUNT}"
+            echo "✅ Declared rollback drops verified absent: ${DROPPED_COUNT} table(s)"
+            echo "✅ Schema integrity verified — no orphaned constraints · checksums in artifacts"
+            echo "⚠ Pre-existing unpaired forward migrations are reported as warning annotations in the pairing step; new unpaired migrations fail the gate."
+          } >> "$GITHUB_STEP_SUMMARY"
