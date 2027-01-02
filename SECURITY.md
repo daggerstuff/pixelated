@@ -101,8 +101,9 @@ We transparently track risks that cannot be addressed by simple upgrades.
 - **Two-lane scanning**: every push runs the fast lane (`security.yml`) — the
   Security Regression Gate (required by branch protection, fails on reintroduced
   CVEs) plus npm and Python dependency audits. Heavyweight scanners (CodeQL,
-  Trivy filesystem, Checkov infra/Helm, SBOM, container base images, Dockerfile
-  config) run nightly and on infra-path pushes in `security-deep.yml`.
+  Trivy filesystem, SBOM, Dockerfile config) run nightly and on infra-path
+  pushes in `security-deep.yml`. Trivy scans the built app and agent images in
+  `build-images.yml` before they are pushed to Docker Hub.
 - **DAST**: OWASP ZAP baseline scans the served production build (weekly and on
   app/docker changes).
 - **Local scans**: `pnpm security:scan` and `pnpm security:check` run the same

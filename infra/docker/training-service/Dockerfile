@@ -5,6 +5,9 @@ FROM nvidia/cuda:12.6.3-devel-ubuntu22.04 AS base
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=America/New_York
 
+# Apply OS-level security updates before installing runtime dependencies
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 # Install Python 3.14 and system dependencies
 # Ubuntu 22.04 doesn't ship 3.14 — add deadsnakes PPA first
 RUN apt-get update && \

@@ -9,10 +9,11 @@ env:
   NODE_VERSION: 26.13.1
   PYTHON_VERSION: 3.14.7
 
-# The heavyweight security scanners — CodeQL, Trivy filesystem, SBOM,
-# container base images, Dockerfile config — are too slow to justify on every
-# push (security.yml's fast lane covers push with the regression gate +
-# dependency audits). They run:
+# The heavyweight security scanners — CodeQL, Trivy filesystem, SBOM, and
+# Dockerfile config — are too slow to justify on every push (security.yml's
+# fast lane covers push with the regression gate + dependency audits). Container
+# images are scanned after build in build-images.yml before push. The deep
+# scanners run:
 #
 #   - nightly, so findings and SARIF uploads stay fresh, and
 #   - on push when the surfaces they scan actually change (infra, Dockerfiles,
@@ -358,99 +359,9 @@ jobs:
             echo "- Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # -----------------------------------------------------------------------
-  # Container base image vulnerability scan
-  # -----------------------------------------------------------------------
-  container-image-scan:
-    name: Container Image Scan
-    runs-on: ubuntu-24.04
-    permissions:
-      security-events: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image: node:26-bookworm-slim
-            dockerfile: infra/Dockerfile
-          - image: python:3.14-slim
-            dockerfile: infra/docker/backend.Dockerfile
-          - image: mcr.microsoft.com/playwright:v1.60.0-jammy
-            dockerfile: infra/docker/Dockerfile.playwright
-          - image: debian:bookworm-slim
-            dockerfile: infra/docker/traefik/Dockerfile
-          - image: nvcr.io/nvidia/pytorch:26.07-py3
-            dockerfile: ai/Dockerfile
-          - image: nvidia/cuda:12.8.1-runtime-ubuntu24.04
-            dockerfile: infra/docker/training-service/Dockerfile
-          - image: nvidia/cuda:12.9.2-runtime-ubuntu24.04
-            dockerfile: ai/nemo/gpu/Dockerfile
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Create output directory
-        run: mkdir -p "$(dirname 'trivy-image-${{ matrix.dockerfile }}.json')"
-
-      - name: Compute artifact name
-        id: artifact_name
-        env:
-          DOCKERFILE: ${{ matrix.dockerfile }}
-        run: |
-          set -euo pipefail
-          safe=$(printf '%s' "$DOCKERFILE" | tr -c 'A-Za-z0-9._-' '-')
-          echo "name=container-scan-${safe}" >> "$GITHUB_OUTPUT"
-
-      - name: Scan base image with Trivy
-        id: trivy_image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: ${{ matrix.image }}
-          scan-type: image
-          scanners: vuln
-          format: json
-          output: trivy-image-${{ matrix.dockerfile }}.json
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: '1'
-
-      - name: Validate image scan results
-        id: scan_result
-        if: always()
-        shell: bash
-        env:
-          OUTPUT: trivy-image-${{ matrix.dockerfile }}.json
-          DOCKERFILE: ${{ matrix.dockerfile }}
-          IMAGE: ${{ matrix.image }}
-        run: |
-          set -euo pipefail
-          if [ ! -s "$OUTPUT" ]; then
-            echo "::error::Trivy produced no output for ${IMAGE} at ${OUTPUT}"
-            exit 1
-          fi
-          if ! jq -e '.Results | type == "array"' "$OUTPUT" > /dev/null; then
-            echo "::error::Trivy output for ${IMAGE} is missing a Results array"
-            exit 1
-          fi
-          vulns=$(jq '[.Results[]? | .Vulnerabilities[]?] | length' "$OUTPUT")
-          critical=$(jq '[.Results[]? | .Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' "$OUTPUT")
-          high=$(jq '[.Results[]? | .Vulnerabilities[]? | select(.Severity=="HIGH")] | length' "$OUTPUT")
-          echo "found=true" >> "$GITHUB_OUTPUT"
-          echo "total=$vulns" >> "$GITHUB_OUTPUT"
-          echo "critical=$critical" >> "$GITHUB_OUTPUT"
-          echo "high=$high" >> "$GITHUB_OUTPUT"
-          echo "${DOCKERFILE} (${IMAGE}): ${critical} CRITICAL, ${high} HIGH"
-          if [ "$critical" -gt 0 ] || [ "$high" -gt 0 ]; then
-            echo "::error::${DOCKERFILE} (${IMAGE}): ${critical} CRITICAL, ${high} HIGH vulnerabilities"
-            exit 1
-          fi
-
-      - name: Upload image scan results
-        if: always() && steps.scan_result.outputs.found == 'true'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: ${{ steps.artifact_name.outputs.name }}
-          path: trivy-image-${{ matrix.dockerfile }}.json
-          if-no-files-found: error
-          retention-days: 7
+  # Container image scanning lives in build-images.yml: Trivy scans the app and
+  # agent images after build and before push, so the gate covers images this
+  # repository actually builds and publishes rather than upstream base tags.
 
   # -----------------------------------------------------------------------
   # Dockerfile configuration scan

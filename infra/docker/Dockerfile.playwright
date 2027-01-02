@@ -1,6 +1,9 @@
 # Use Playwright's official Docker image which comes with all browsers pre-installed
 FROM mcr.microsoft.com/playwright:v1.57.0-jammy
 
+# Apply OS-level security updates before installing Node 26
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 # The repository pins Node 26; this image is built on Node 24 (Playwright's own
 # Dockerfile sets NODE_VERSION=24). NodeSource replaces the bundled node/npm in
 # place; the baked browsers and their system dependencies stay untouched.
