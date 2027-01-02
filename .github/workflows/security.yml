@@ -71,14 +71,23 @@ jobs:
 
       - name: Run security audit
         run: |
-          if pnpm audit --help 2>/dev/null | rg -q -- "--prod"; then
-            pnpm audit --json --prod --audit-level moderate > audit-results.json || true
+          set +e
+          if pnpm audit --help 2>/dev/null | grep -q -- "--prod"; then
+            pnpm audit --json --prod --audit-level moderate > audit-results.json
           else
-            pnpm audit --json --audit-level moderate > audit-results.json || true
+            pnpm audit --json --audit-level moderate > audit-results.json
           fi
+          audit_status=$?
+          set -e
           if [ ! -s audit-results.json ]; then
-            echo "pnpm audit returned empty output." >&2; exit 1
+            echo "pnpm audit returned empty output (exit ${audit_status})." >&2
+            exit 1
           fi
+          if [ "$audit_status" -ne 0 ] && [ "$audit_status" -ne 1 ]; then
+            echo "pnpm audit failed with exit code ${audit_status}." >&2
+            exit 1
+          fi
+          echo "pnpm audit exited ${audit_status}; findings will be evaluated by the threshold gate."
 
       - name: Enforce high+ vulnerability threshold
         run: node scripts/utils/check-pnpm-audit.js --fail-on high
@@ -92,10 +101,13 @@ jobs:
           retention-days: 7
 
       - name: Summarize dependency vulnerabilities
-        if: github.event_name == 'pull_request'
         run: |
-          node scripts/ci/generate-vuln-comment.js audit-results.json > pr-comment.md || true
-          cat pr-comment.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "No vulnerability summary available" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/generate-vuln-comment.js audit-results.json > pr-comment.md
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat pr-comment.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            cat pr-comment.md
+          fi
 
   # -----------------------------------------------------------------------
   # Python dependency vulnerability scan
@@ -122,42 +134,56 @@ jobs:
       - name: Install pip-audit
         run: uv pip install --system pip-audit
 
-      - name: Scan Python dependencies (ai submodule)
-        id: pip_audit_ai
-        continue-on-error: true
+      - name: Export locked Python requirements
         run: |
-          cd ai
-          uv pip install --system -r requirements-voice.txt 2>/dev/null || true
-          pip-audit -r requirements-voice.txt --format json -o ../pip-audit-ai.json || true
-
-      - name: Scan Python dependencies (bias-detection)
-        id: pip_audit_bias
-        continue-on-error: true
-        run: |
-          cd apps/web/src/lib/ai/bias-detection/python-service
-          pip-audit -r requirements.txt --format json -o ../../../pip-audit-bias.json || true
-
-      - name: Scan Python dependencies (multimodal)
-        id: pip_audit_multimodal
-        continue-on-error: true
-        run: |
-          if [ -d "apps/web/src/lib/ai/multimodal-bias-detection/python-service" ] && \
-             [ -f "apps/web/src/lib/ai/multimodal-bias-detection/python-service/pyproject.toml" ]; then
-            cd apps/web/src/lib/ai/multimodal-bias-detection/python-service
-            pip-audit --format json -o ../../../pip-audit-multimodal.json || true
-          else
-            echo '{"dependencies":[],"vulnerabilities":[]}' > pip-audit-multimodal.json
-          fi
-
-      - name: Create fallback results for missing pip-audit outputs
-        if: always()
-        run: |
-          for f in pip-audit-ai.json pip-audit-bias.json pip-audit-multimodal.json; do
-            if [ ! -s "$f" ]; then
-              echo '{"dependencies":[],"vulnerabilities":[]}' > "$f"
-              echo "::notice::Created fallback JSON for $f"
+          set -euo pipefail
+          workspace="${GITHUB_WORKSPACE:-$PWD}"
+          export_requirements() {
+            local name="$1"
+            local project="$2"
+            local output="$3"
+            if [ ! -f "$project/uv.lock" ]; then
+              echo "::error::Missing $project/uv.lock; cannot produce a locked audit for $name." >&2
+              exit 1
             fi
-          done
+            (cd "$project" && uv export --frozen --no-dev --no-emit-project --no-hashes --format requirements-txt -o "$output")
+            if [ ! -s "$output" ]; then
+              echo "::error::uv export produced no requirements for $name ($project/uv.lock)." >&2
+              exit 1
+            fi
+          }
+          export_requirements ai ai "$workspace/pip-audit-ai-requirements.txt"
+          export_requirements bias apps/web/src/lib/ai/bias-detection/python-service "$workspace/pip-audit-bias-requirements.txt"
+          export_requirements multimodal apps/web/src/lib/ai/multimodal-bias-detection/python-service "$workspace/pip-audit-multimodal-requirements.txt"
+
+      - name: Scan Python dependencies
+        run: |
+          set -euo pipefail
+          workspace="${GITHUB_WORKSPACE:-$PWD}"
+          audit_project() {
+            local name="$1"
+            local requirements="$2"
+            local output="$3"
+            local status=0
+            rm -f "$output"
+            pip-audit -r "$requirements" --no-deps --disable-pip --format json -o "$output" || status=$?
+            if [ ! -s "$output" ]; then
+              echo "::error::pip-audit produced no output for $name (exit ${status})." >&2
+              return 1
+            fi
+            if ! python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$output"; then
+              echo "::error::pip-audit produced invalid JSON for $name." >&2
+              return 1
+            fi
+            if [ "$status" -ne 0 ] && [ "$status" -ne 1 ]; then
+              echo "::error::pip-audit failed for $name with exit code ${status}." >&2
+              return 1
+            fi
+            echo "pip-audit ${name}: exit ${status}; wrote ${output}"
+          }
+          audit_project ai "$workspace/pip-audit-ai-requirements.txt" "$workspace/pip-audit-ai.json"
+          audit_project bias "$workspace/pip-audit-bias-requirements.txt" "$workspace/pip-audit-bias.json"
+          audit_project multimodal "$workspace/pip-audit-multimodal-requirements.txt" "$workspace/pip-audit-multimodal.json"
 
       - name: Enforce Python vulnerability threshold
         run: |
@@ -176,8 +202,10 @@ jobs:
             pip-audit-ai.json
             pip-audit-bias.json
             pip-audit-multimodal.json
+            pip-audit-ai-requirements.txt
+            pip-audit-bias-requirements.txt
+            pip-audit-multimodal-requirements.txt
           retention-days: 7
-        continue-on-error: true
 
   # -----------------------------------------------------------------------
   # Security regression gate (PIX-4143 S9)

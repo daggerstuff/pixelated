@@ -6,12 +6,22 @@
  * Parses pnpm audit --json output and generates a markdown summary
  * suitable for posting as a GitHub PR comment.
  *
+ * Uses the same extraction logic as check-pnpm-audit.js so the PR comment and
+ * the enforcement gate agree on which advisories exist.
+ *
  * Usage: node generate-vuln-comment.js <audit-results.json> > pr-comment.md
  */
 
 import { readFileSync, existsSync } from 'node:fs';
 
-const SEVERITY_ORDER = ['info', 'low', 'moderate', 'high', 'critical'];
+import {
+  SEVERITY_ORDER,
+  extractVulnerabilities,
+  hasValidAuditShape,
+  isAtOrAboveThreshold,
+  severityIndex,
+} from '../utils/check-pnpm-audit.js';
+
 const SEVERITY_EMOJI = {
   critical: '🔴',
   high: '🟠',
@@ -35,14 +45,24 @@ function main() {
     process.exit(1);
   }
 
+  if (!hasValidAuditShape(data)) {
+    console.error(
+      `Error: Unrecognized pnpm audit JSON schema in ${filePath}. Expected "advisories" (pnpm 12) or "vulnerabilities" (pnpm 11).`,
+    );
+    process.exit(1);
+  }
+
   const vulnerabilities = extractVulnerabilities(data);
   const summary = {};
   for (const v of vulnerabilities) {
     summary[v.severity] = (summary[v.severity] || 0) + 1;
   }
 
-  const hasHighOrCritical =
-    (summary.high || 0) > 0 || (summary.critical || 0) > 0;
+  const highThreshold = severityIndex('high');
+  const highPlus = vulnerabilities.filter((v) =>
+    isAtOrAboveThreshold(v.severity, highThreshold),
+  );
+  const hasHighOrCritical = highPlus.length > 0;
 
   const lines = [];
   lines.push('## 🔒 Dependency Vulnerability Scan');
@@ -67,6 +87,9 @@ function main() {
       );
     }
   }
+  if (summary.unknown) {
+    lines.push(`| ${SEVERITY_EMOJI.unknown || ''} unknown | ${summary.unknown} |`);
+  }
   lines.push('');
 
   if (hasHighOrCritical) {
@@ -74,13 +97,7 @@ function main() {
     lines.push('');
   }
 
-  // List high+ vulnerabilities
-  const highPlus = vulnerabilities.filter(
-    (v) =>
-      SEVERITY_ORDER.indexOf(v.severity) >=
-      SEVERITY_ORDER.indexOf('high'),
-  );
-
+  // List high+ vulnerabilities (unknown severity fails closed and is listed too)
   if (highPlus.length > 0) {
     lines.push('### High & Critical Vulnerabilities');
     lines.push('');
@@ -113,41 +130,6 @@ function main() {
 
   console.log(lines.join('\n'));
   process.exit(0);
-}
-
-function extractVulnerabilities(data) {
-  const vulnerabilities = [];
-
-  if (data.vulnerabilities) {
-    if (Array.isArray(data.vulnerabilities)) {
-      for (const v of data.vulnerabilities) {
-        vulnerabilities.push({
-          id: v.id || v.cve || 'unknown',
-          severity: v.severity || 'unknown',
-          title: v.title || v.name || 'No title',
-          module_name: v.module_name || v.moduleName || v.name || 'unknown',
-          url: v.url || (v.cves && v.cves[0]) || '',
-        });
-      }
-    } else if (typeof data.vulnerabilities === 'object') {
-      for (const [name, info] of Object.entries(data.vulnerabilities)) {
-        const severity =
-          info.severity ||
-          (info.severityCount
-            ? Object.keys(info.severityCount || {}).pop()
-            : 'unknown');
-        vulnerabilities.push({
-          id: (info.cves && info.cves[0]) || name,
-          severity,
-          title: info.title || name,
-          module_name: name,
-          url: (info.via && info.via[0] && info.via[0].url) || info.url || '',
-        });
-      }
-    }
-  }
-
-  return vulnerabilities;
 }
 
 main();

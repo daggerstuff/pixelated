@@ -48,13 +48,22 @@ while IFS= read -r project; do
   echo -e "\n${BLUE}└─ Auditing: ${project_label}${NC}"
 
   AUDIT_RESULTS_FILE="$(mktemp)"
+  set +e
   if pnpm -C "$project_dir" audit --help 2>/dev/null | grep -q -- "--prod"; then
-    pnpm -C "$project_dir" audit --json --prod --audit-level moderate > "$AUDIT_RESULTS_FILE" || true
+    pnpm -C "$project_dir" audit --json --prod --audit-level moderate > "$AUDIT_RESULTS_FILE"
   else
-    pnpm -C "$project_dir" audit --json --audit-level moderate > "$AUDIT_RESULTS_FILE" || true
+    pnpm -C "$project_dir" audit --json --audit-level moderate > "$AUDIT_RESULTS_FILE"
   fi
+  audit_status=$?
+  set -e
 
-  if node "$ROOT_DIR/scripts/utils/check-pnpm-audit.js" "$AUDIT_RESULTS_FILE"; then
+  if [ ! -s "$AUDIT_RESULTS_FILE" ]; then
+    echo -e "${RED}❌ pnpm audit produced no output for ${project_label} (exit ${audit_status}).${NC}"
+    EXIT_CODE=1
+  elif [ "$audit_status" -ne 0 ] && [ "$audit_status" -ne 1 ]; then
+    echo -e "${RED}❌ pnpm audit failed for ${project_label} with exit code ${audit_status}.${NC}"
+    EXIT_CODE=1
+  elif node "$ROOT_DIR/scripts/utils/check-pnpm-audit.js" "$AUDIT_RESULTS_FILE"; then
     echo -e "${GREEN}✅ No Node.js vulnerabilities found in ${project_label}.${NC}"
   else
     echo -e "${RED}⚠️  Node.js vulnerabilities detected above in ${project_label}.${NC}"
