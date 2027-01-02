@@ -14,12 +14,11 @@ import { join, resolve } from "node:path";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..", "..");
 
-// All OpenAPI spec files in the repo (relative to repo root)
+// All checked-in OpenAPI spec files in the repo (relative to repo root)
 const SPEC_FILES = [
   "apps/web/src/content-store/docs/api-reference/openapi.yaml",
-  "apps/web/src/pages/docs/api/_openapi.yaml",
   "apps/web/src/content-store/docs/api/openapi/openapi.yaml",
-  "docs/api/memory-v1.openapi.yaml",
+  "apps/web/openapi/ehr-api.yaml",
 ];
 
 // Colors for terminal output
@@ -38,8 +37,8 @@ function validateSpec(specPath) {
   const fullPath = join(REPO_ROOT, specPath);
 
   if (!existsSync(fullPath)) {
-    console.log(`${YELLOW}  SKIP${RESET} ${specPath} (file not found)`);
-    return { file: specPath, errors: 0, warnings: 0, infos: 0, passed: true, skipped: true };
+    console.log(`${RED}  FAIL${RESET} ${specPath} (file not found)`);
+    return { file: specPath, errors: 1, warnings: 0, infos: 0, passed: false, skipped: false };
   }
 
   try {
@@ -47,6 +46,7 @@ function validateSpec(specPath) {
     const output = execFileSync(
       "npx",
       [
+        "--yes",
         "@stoplight/spectral-cli",
         "lint",
         fullPath,

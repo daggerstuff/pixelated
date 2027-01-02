@@ -1,7 +1,14 @@
 # BAA Compliance Gate CI Workflow — PIX-4428 G2.3
 #
 # Runs the BAA compliance gate on PRs touching ai/ or ehr/ paths.
-# The gate fails closed: missing BAA confirmation blocks deployment.
+# The gate fails closed: missing BAA confirmation fails this PR check. This
+# workflow is not invoked by deploy-cloudflare.yml; see the remediation report
+# for the recommendation to wire the gate into deployment.
+#
+# All BAA/PHI assertions are sourced from repository variables (Settings ->
+# Secrets and variables -> Actions -> Variables). Configure every required
+# variable listed in scripts/compliance/check_baa_compliance.sh; an unset
+# variable fails the gate rather than defaulting to compliant.
 #
 # Acceptance check #3: runs the gate on PRs touching ai/ehr/ paths
 name: BAA Compliance Gate
@@ -28,24 +35,20 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      # BAA confirmation env vars — set by the deployment environment.
-      # In CI, these are set to confirm BAA is in place before PRs touching
-      # AI/EHR paths can merge. Missing or false causes the gate to fail closed.
-      BAA_NIM_HETZNER_CONFIRMED: 'true'
-      BAA_NVIDIA_CONFIRMED: 'true'
-      BAA_EMBEDDING_CONFIRMED: 'true'
-      BAA_TRANSCRIPTION_CONFIRMED: 'true'
-      BAA_BIAS_DETECTION_CONFIRMED: 'true'
+      # All compliance assertions come from repository variables, never from
+      # hardcoded workflow values. Unset variables reach the gate as empty
+      # strings and fail closed with a message naming the missing variable.
+      BAA_NIM_HETZNER_CONFIRMED: ${{ vars.BAA_NIM_HETZNER_CONFIRMED }}
+      BAA_NVIDIA_CONFIRMED: ${{ vars.BAA_NVIDIA_CONFIRMED }}
+      BAA_EMBEDDING_CONFIRMED: ${{ vars.BAA_EMBEDDING_CONFIRMED }}
+      BAA_TRANSCRIPTION_CONFIRMED: ${{ vars.BAA_TRANSCRIPTION_CONFIRMED }}
+      BAA_BIAS_DETECTION_CONFIRMED: ${{ vars.BAA_BIAS_DETECTION_CONFIRMED }}
 
-      # Encryption configuration
-      PHI_ENCRYPTION_IN_TRANSIT: 'tls1.3'
-      PHI_ENCRYPTION_AT_REST: 'aes-256'
-
-      # Data retention policy
-      PHI_RETENTION_POLICY: 'documented'
-
-      # PHI routing gate — no PHI to services without BAA
-      PHI_REQUIRES_BAA: 'true'
+      PHI_ENCRYPTION_IN_TRANSIT: ${{ vars.PHI_ENCRYPTION_IN_TRANSIT }}
+      PHI_ENCRYPTION_AT_REST: ${{ vars.PHI_ENCRYPTION_AT_REST }}
+      PHI_RETENTION_POLICY: ${{ vars.PHI_RETENTION_POLICY }}
+      PHI_REQUIRES_BAA: ${{ vars.PHI_REQUIRES_BAA }}
+      AT_REST_EVIDENCE_REQUIRED: ${{ vars.AT_REST_EVIDENCE_REQUIRED }}
 
     steps:
       - name: Checkout
@@ -83,6 +86,10 @@ jobs:
         if: success()
         run: |
           echo "BAA Compliance Gate PASSED — BAA confirmations present, regression guards green."
-          echo "Note: at-rest encryption is provider-managed and is NOT verified here;"
-          echo "see SECURITY.md (EHR/FHIR at-rest risk) for the verification checklist."
-          echo "Gate behavior: fails closed (blocks deployment if BAA missing)"
+          if [ "${AT_REST_EVIDENCE_REQUIRED:-false}" = "true" ]; then
+            echo "At-rest evidence gate was enforced: scripts/compliance/at-rest-verification.json validated."
+          else
+            echo "Note: at-rest encryption is provider-managed and is NOT verified here;"
+            echo "see SECURITY.md (EHR/FHIR at-rest risk) for the verification checklist."
+          fi
+          echo "Gate behavior: fails closed when required BAA/PHI variables are missing or false"

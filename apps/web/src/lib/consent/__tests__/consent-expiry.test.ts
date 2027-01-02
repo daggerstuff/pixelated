@@ -302,6 +302,10 @@ describe('ConsentExpiryService', () => {
       )
       expect(expiredReminders.length).toBe(1)
       expect(expiredReminders[0].clientId).toBe('expired-client')
+      expect(expiredReminders[0].message).toContain('Re-consent required')
+      expect(expiredReminders[0].message).not.toMatch(
+        /\b(?:prompt|sent|triggered)\b/i,
+      )
     })
 
     it('should detect expiring-critical consents (≤7 days)', async () => {
@@ -321,6 +325,12 @@ describe('ConsentExpiryService', () => {
       )
       expect(criticalReminders.length).toBe(1)
       expect(criticalReminders[0].clientId).toBe('critical-client')
+      expect(criticalReminders[0].message).toContain(
+        'Re-consent required within the 7-day critical window',
+      )
+      expect(criticalReminders[0].message).not.toMatch(
+        /\b(?:prompt|sent|triggered)\b/i,
+      )
     })
 
     it('should detect expiring-soon consents (≤30 days, >7 days)', async () => {
@@ -337,6 +347,12 @@ describe('ConsentExpiryService', () => {
       )
       expect(soonReminders.length).toBe(1)
       expect(soonReminders[0].clientId).toBe('soon-client')
+      expect(soonReminders[0].message).toContain(
+        'warning window for re-consent follow-up',
+      )
+      expect(soonReminders[0].message).not.toMatch(
+        /\b(?:prompt|sent|triggered)\b/i,
+      )
     })
 
     it('should skip withdrawn consents', async () => {
