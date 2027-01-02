@@ -37,7 +37,7 @@ inputs:
     default: 'false'
   install-deps:
     description: |
-      Run PNPM_CONFIG_TRUST_LOCKFILE=true pnpm install --no-frozen-lockfile
+      Run PNPM_CONFIG_TRUST_LOCKFILE=true pnpm install --frozen-lockfile
       after setup is complete. Set to 'false' when a custom install command
       (e.g. --ignore-scripts) is needed. Such a caller installs on its own and
       therefore never publishes the store either: the save is gated on this
@@ -107,7 +107,7 @@ runs:
       shell: bash
       env:
         PNPM_CONFIG_TRUST_LOCKFILE: 'true'
-      run: pnpm install --no-frozen-lockfile
+      run: pnpm install --frozen-lockfile
 
     # Only staging publishes the store. Every branch used to save its own
     # ~770 MB entry keyed by its lockfile hash, and the account's Actions
@@ -115,8 +115,9 @@ runs:
     # newest matching store; only staging writes new entries.
     #
     # This runs after the install so the entry holds the populated store, and it
-    # reuses the key the restore looked up: pnpm can rewrite the lockfile during
-    # install, and the save must not land under a hash nobody will look up.
+    # reuses the key the restore looked up. The frozen install cannot rewrite
+    # the lockfile, so the key still matches the tree the store was populated
+    # from.
     - name: Save pnpm store
       if: >-
         github.ref == 'refs/heads/staging' && inputs.install-deps == 'true' &&

@@ -12,19 +12,15 @@ permissions:
   issues: write
 
 jobs:
-  pr-agent:
-    name: AI PR Code Review
-    # Self-gating: without Workers AI credentials there is nothing to
-    # call — skip silently instead of failing every run and posting a
-    # failure comment on every PR. Gate is a step output (evaluated per run).
-    if: github.event_name == 'pull_request' || (github.event.issue.pull_request && startsWith(github.event.comment.body, '/'))
+  preflight:
+    name: Check Workers AI credentials
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    timeout-minutes: 5
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
     steps:
-      - name: Check Workers AI credentials
-        id: gateway
+      - name: Check CLOUDFLARE_AI_API_KEY
+        id: check
         env:
           CLOUDFLARE_AI_API_KEY: ${{ secrets.CLOUDFLARE_AI_API_KEY }}
         run: |
@@ -32,11 +28,25 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::CLOUDFLARE_AI_API_KEY is not set — skipping PR-Agent"
+            echo "::notice::CLOUDFLARE_AI_API_KEY is not set; the PR-Agent job will be skipped."
           fi
 
+  pr-agent:
+    name: AI PR Code Review
+    needs: preflight
+    # Without Workers AI credentials the job is skipped at the job level
+    # instead of reporting a green success for a no-op. It still does not fail
+    # every PR — the missing key is a repo configuration gap, not a PR defect.
+    if: >-
+      needs.preflight.outputs.configured == 'true' &&
+      (github.event_name == 'pull_request' ||
+       (github.event.issue.pull_request && startsWith(github.event.comment.body, '/')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
       - name: Run PR Agent
-        if: steps.gateway.outputs.configured == 'true'
         uses: Codium-ai/pr-agent@7d2f080b63e2cd0d8f783491baac9e6b89b834e2 # main (pinned)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
