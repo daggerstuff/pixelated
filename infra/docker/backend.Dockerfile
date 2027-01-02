@@ -12,7 +12,8 @@ WORKDIR /app
 
 # Install Python deps
 COPY pyproject.toml .
-RUN pip install --no-cache-dir -e ".[pe]"
+RUN pip install --no-cache-dir --upgrade pip "setuptools>=78.1.1" \
+    && pip install --no-cache-dir -e ".[pe]"
 
 # Copy application code
 COPY apps/web/src/pe/ src/pe/

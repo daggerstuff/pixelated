@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       image_tag: ${{ steps.vars.outputs.image_tag }}
-      app_digest: ${{ steps.build-app.outputs.digest }}
+      app_digest: ${{ steps.push_app.outputs.digest }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -74,13 +74,14 @@ jobs:
           echo "image_tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
           echo "Built image tag: $IMAGE_TAG"
 
-      - name: Build and push app
+      - name: Build app image
         id: build-app
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: ./infra/Dockerfile
-          push: true
+          load: true
+          push: false
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{
             steps.vars.outputs.image_tag }},${{ env.REGISTRY }}/${{
             env.IMAGE_NAME }}:latest
@@ -88,8 +89,55 @@ jobs:
           cache-to: type=gha,mode=max
           platforms: linux/amd64
 
+      - name: Scan built app image with Trivy
+        id: trivy_app
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{
+            steps.vars.outputs.image_tag }}
+          scan-type: image
+          scanners: vuln
+          format: json
+          output: trivy-app-image.json
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Upload app image scan results
+        if: always() && steps.trivy_app.outcome != 'skipped'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: container-scan-app
+          path: trivy-app-image.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Push app image
+        id: push_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}"
+          tag="${{ steps.vars.outputs.image_tag }}"
+          if ! push_output="$(docker push "${image}:${tag}" 2>&1)"; then
+            printf '%s\n' "$push_output"
+            exit 1
+          fi
+          printf '%s\n' "$push_output"
+          docker push "${image}:latest"
+          digest="$(docker inspect --format='{{index .RepoDigests 0}}' "${image}:${tag}" 2>/dev/null || true)"
+          if [ -z "$digest" ]; then
+            digest="$(printf '%s\n' "$push_output" | awk '/digest: sha256:/ {for (i = 1; i <= NF; i++) if ($i ~ /^sha256:/) d = $i} END {print d}')"
+          fi
+          if [ -z "$digest" ]; then
+            echo "::error::Could not determine pushed digest for ${image}:${tag}"
+            exit 1
+          fi
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "Pushed ${image}:${tag} (${digest})"
+
       - name: Image digest
-        run: 'echo "app: ${{ steps.build-app.outputs.digest }}"'
+        run: 'echo "app: ${{ steps.push_app.outputs.digest }}"'
 
   # Every agent in the fleet is published, not just the three the retired
   # EKS manifests used: agents/deploy/docker-compose.yaml pulls all eight
@@ -152,7 +200,7 @@ jobs:
           echo "image_tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
           echo "Built image tag: $IMAGE_TAG"
 
-      - name: Build and push ${{ matrix.agent }} agent
+      - name: Build ${{ matrix.agent }} agent image
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -160,7 +208,8 @@ jobs:
           file: ./agents/Dockerfile
           build-args: |
             AGENT_DIR=agents/${{ matrix.agent }}-agent
-          push: true
+          load: true
+          push: false
           tags: >-
             ${{ env.REGISTRY }}/pixelatedempathy/${{
             matrix.agent }}-agent:${{
@@ -171,5 +220,53 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.agent }}-agent
           platforms: linux/amd64
 
+      - name: Scan built ${{ matrix.agent }} agent image with Trivy
+        id: trivy_agent
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/pixelatedempathy/${{
+            matrix.agent }}-agent:${{
+            steps.vars.outputs.image_tag }}
+          scan-type: image
+          scanners: vuln
+          format: json
+          output: trivy-agent-${{ matrix.agent }}-image.json
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Upload ${{ matrix.agent }} agent image scan results
+        if: always() && steps.trivy_agent.outcome != 'skipped'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: container-scan-agent-${{ matrix.agent }}
+          path: trivy-agent-${{ matrix.agent }}-image.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Push ${{ matrix.agent }} agent image
+        id: push_agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="${{ env.REGISTRY }}/pixelatedempathy/${{ matrix.agent }}-agent"
+          tag="${{ steps.vars.outputs.image_tag }}"
+          if ! push_output="$(docker push "${image}:${tag}" 2>&1)"; then
+            printf '%s\n' "$push_output"
+            exit 1
+          fi
+          printf '%s\n' "$push_output"
+          docker push "${image}:latest"
+          digest="$(docker inspect --format='{{index .RepoDigests 0}}' "${image}:${tag}" 2>/dev/null || true)"
+          if [ -z "$digest" ]; then
+            digest="$(printf '%s\n' "$push_output" | awk '/digest: sha256:/ {for (i = 1; i <= NF; i++) if ($i ~ /^sha256:/) d = $i} END {print d}')"
+          fi
+          if [ -z "$digest" ]; then
+            echo "::error::Could not determine pushed digest for ${image}:${tag}"
+            exit 1
+          fi
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "${{ matrix.agent }}: ${digest}"
+
       - name: Image digest
-        run: 'echo "${{ matrix.agent }}: ${{ steps.build.outputs.digest }}"'
+        run: 'echo "${{ matrix.agent }}: ${{ steps.push_agent.outputs.digest }}"'

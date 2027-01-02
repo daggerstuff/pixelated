@@ -37,7 +37,14 @@ FROM node:26.13.1-bookworm-slim AS runtime
 
 WORKDIR /agent
 
-RUN groupadd -g 1001 agent \
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx \
+    && rm -rf /usr/local/lib/node_modules/pnpm \
+    && rm -f /usr/local/bin/pnpm /usr/local/bin/pnpx \
+    && rm -rf /usr/local/lib/node_modules/corepack \
+    && rm -f /usr/local/bin/corepack \
+    && groupadd -g 1001 agent \
     && useradd -u 1001 -g agent -m agent
 
 COPY --from=builder --chown=agent:agent /agent/.output ./.output

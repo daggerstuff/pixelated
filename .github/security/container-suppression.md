@@ -7,10 +7,10 @@ known risks in container image vulnerability scanning results.
 
 ## Scanning Tools
 
-| Tool                | Scope                                   | Job                      |
-| ------------------- | --------------------------------------- | ------------------------ |
-| Trivy (image scan)  | Base image OS + library vulnerabilities | `container-image-scan`   |
-| Trivy (config scan) | Dockerfile misconfigurations + secrets  | `dockerfile-config-scan` |
+| Tool                | Scope                                              | Job                                                        |
+| ------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| Trivy (image scan)  | Built app/agent image OS + library vulnerabilities | `build-images.yml` (`build-and-push`, `build-agent-images`) |
+| Trivy (config scan) | Dockerfile misconfigurations + secrets             | `security-deep.yml` (`dockerfile-config-scan`)              |
 
 ## Suppression Criteria
 
@@ -27,8 +27,11 @@ A vulnerability may be suppressed if **ALL** of the following are true:
 
 ### For Trivy Image Scan Results
 
-1. Identify the vulnerability in the scan artifact (`container-scan-*`
-   artifacts)
+Image scans run in `build-images.yml` on the locally built app and agent images
+before they are pushed to Docker Hub. A failed scan blocks the push.
+
+1. Identify the vulnerability in the scan artifact (`container-scan-app` or
+   `container-scan-agent-<agent>` from `build-images.yml`)
 2. Verify the vulnerability is not exploitable in the container context
 3. Add the vulnerability to the accepted risks table below
 4. Create a `.trivyignore` file or use `--ignore-unfixed` flag

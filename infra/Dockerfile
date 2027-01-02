@@ -88,11 +88,13 @@ WORKDIR /app
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends curl && \
     rm -rf /var/lib/apt/lists/*
 
-# Runtime only needs `node`; drop bundled npm/pnpm so Trivy does not flag unused toolchain CVEs.
+# Runtime only needs `node`; drop bundled npm/pnpm/corepack so Trivy does not flag unused toolchain CVEs.
 RUN rm -rf /usr/local/lib/node_modules/npm \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx \
     && rm -rf /usr/local/lib/node_modules/pnpm \
-    && rm -f /usr/local/bin/pnpm /usr/local/bin/pnpx
+    && rm -f /usr/local/bin/pnpm /usr/local/bin/pnpx \
+    && rm -rf /usr/local/lib/node_modules/corepack \
+    && rm -f /usr/local/bin/corepack
 
 # Pruned deps still include packages required at SSR runtime (see prod-deps stage).
 COPY --from=prod-deps /app/node_modules ./node_modules
