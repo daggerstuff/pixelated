@@ -118,28 +118,16 @@ test.describe('Theme Performance Tests', () => {
 
   test.describe('Theme Switching Performance', () => {
     test('should switch themes quickly', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
-
-      // Measure theme switch performance
-      await page.evaluate(async () => {
-        return new Promise<{ marks: PerformanceEntry[] }>((resolve) => {
-          const marks: PerformanceEntry[] = []
-
-          // Add performance observer
-          new PerformanceObserver((list) => {
-            marks.push(...list.getEntries())
-          }).observe({ entryTypes: ['mark', 'measure'] })
-
-          resolve({ marks })
-        })
-      })
-
-      // Time the theme switch
-      await page.evaluate(() => performance.mark('theme-switch-start'))
-      await themeToggle.click()
-      await page.evaluate(() => performance.mark('theme-switch-end'))
-
+      // Time the theme switch in-page so Playwright actionability latency is
+      // not counted against the switch handler.
       const themeSwitchTime = await page.evaluate(() => {
+        const toggle = document.querySelector(
+          '[data-theme-toggle]',
+        ) as HTMLElement | null
+        if (!toggle) throw new Error('Theme toggle not found')
+        performance.mark('theme-switch-start')
+        toggle.click()
+        performance.mark('theme-switch-end')
         return performance.measure(
           'theme-switch',
           'theme-switch-start',
@@ -153,82 +141,90 @@ test.describe('Theme Performance Tests', () => {
     })
 
     test('should not cause layout thrashing during theme switch', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
+      const themeToggle = page.locator('[data-theme-toggle]')
 
-      // Measure layout performance during theme switch
-      const layoutMetrics = await page.evaluate(async () => {
-        return new Promise<{ layoutCount: number; styleCount: number }>(
-          (resolve) => {
-            let layoutCount = 0
-            let styleCount = 0
-
-            new PerformanceObserver((list) => {
-              for (const entry of list.getEntries()) {
-                if (entry.entryType === 'measure') {
-                  if (entry.name.includes('layout')) layoutCount++
-                  if (entry.name.includes('style')) styleCount++
-                }
-              }
-            }).observe({ entryTypes: ['measure'] })
-
-            // Wait and collect metrics
-            setTimeout(() => {
-              resolve({ layoutCount, styleCount })
-            }, 500)
-          },
-        )
+      // Observe layout shifts while the theme switches
+      await page.evaluate(() => {
+        const w = window as any
+        w.__themeLayoutShifts = { count: 0, value: 0 }
+        w.__themeLayoutObserver = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            const shift = entry as PerformanceEntry & {
+              value?: number
+              hadRecentInput?: boolean
+            }
+            if (!shift.hadRecentInput) {
+              w.__themeLayoutShifts.count++
+              w.__themeLayoutShifts.value += shift.value ?? 0
+            }
+          }
+        })
+        w.__themeLayoutObserver.observe({ entryTypes: ['layout-shift'] })
       })
 
       await themeToggle.click()
+      await page.waitForTimeout(500)
 
-      // Should not cause excessive layout recalculations
-      expect(layoutMetrics.layoutCount).toBeLessThan(5)
-      expect(layoutMetrics.styleCount).toBeLessThan(10)
+      const layoutMetrics = await page.evaluate(() => {
+        const w = window as any
+        w.__themeLayoutObserver?.disconnect()
+        const result = w.__themeLayoutShifts
+        delete w.__themeLayoutObserver
+        delete w.__themeLayoutShifts
+        return result
+      })
+
+      // Switching theme is a colour change; it must not reflow the page
+      expect(layoutMetrics.value).toBeLessThan(0.05)
+      expect(layoutMetrics.count).toBeLessThan(5)
     })
 
     test('should batch DOM updates efficiently', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
+      const themeToggle = page.locator('[data-theme-toggle]')
 
-      // Check for efficient DOM batching
-      const domBatches = await page.evaluate(async () => {
-        return new Promise<{ mutationCount: number; batchCount: number }>(
-          (resolve) => {
-            let mutationCount = 0
-            let batchCount = 0
-            let lastMutationTime = 0
+      // Observe attribute mutations while the theme switches
+      await page.evaluate(() => {
+        const w = window as any
+        w.__themeMutations = {
+          mutationCount: 0,
+          batchCount: 0,
+          lastMutationTime: 0,
+        }
+        w.__themeMutationObserver = new MutationObserver(
+          (mutations: MutationRecord[]) => {
+            const now = performance.now()
+            w.__themeMutations.mutationCount += mutations.length
 
-            const observer = new MutationObserver(
-              (mutations: MutationRecord[]) => {
-                const now = performance.now()
-                mutationCount += mutations.length
-
-                // Count batches (mutations within 16ms of each other)
-                if (now - lastMutationTime > 16) {
-                  batchCount++
-                }
-                lastMutationTime = now
-              },
-            )
-
-            observer.observe(document.documentElement, {
-              attributes: true,
-              attributeFilter: ['class'],
-              childList: false,
-              subtree: false,
-            })
-
-            // Wait for mutations to complete
-            setTimeout(() => {
-              observer.disconnect()
-              resolve({ mutationCount, batchCount })
-            }, 500)
+            // Count batches (mutations within 16ms of each other)
+            if (now - w.__themeMutations.lastMutationTime > 16) {
+              w.__themeMutations.batchCount++
+            }
+            w.__themeMutations.lastMutationTime = now
           },
         )
+
+        w.__themeMutationObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['class', 'data-theme'],
+          childList: false,
+          subtree: false,
+        })
       })
 
       await themeToggle.click()
+      await page.waitForTimeout(300)
+
+      const domBatches = await page.evaluate(() => {
+        const w = window as any
+        w.__themeMutationObserver?.disconnect()
+        const result = w.__themeMutations
+        delete w.__themeMutationObserver
+        delete w.__themeMutations
+        return result
+      })
 
       // Should batch mutations efficiently
+      expect(domBatches.mutationCount).toBeGreaterThan(0)
       expect(domBatches.batchCount).toBeLessThan(3)
     })
   })
@@ -277,26 +273,28 @@ test.describe('Theme Performance Tests', () => {
     })
 
     test('should use hardware acceleration for animations', async () => {
-      // Check for hardware-accelerated properties
-      const hardwareAcceleration = await page.evaluate(() => {
-        const testElement = document.createElement('div')
-        testElement.style.transform = 'translateZ(0)' // Force hardware acceleration
-        document.body.appendChild(testElement)
+      const cta = page.locator('.np-btn-primary').first()
+      await expect(cta).toBeVisible()
 
-        const computedStyle = window.getComputedStyle(testElement)
+      // Hovering a CTA animates a composited transform instead of layout
+      await cta.hover()
+      await page.waitForTimeout(250)
+      const animated = await cta.evaluate((el) => {
+        const computedStyle = window.getComputedStyle(el)
         return {
           transform: computedStyle.transform,
-          willChange: computedStyle.willChange,
-          backfaceVisibility: computedStyle.backfaceVisibility,
+          transitionProperty: computedStyle.transitionProperty,
         }
       })
 
-      // Should use transform-based animations for performance
-      expect(hardwareAcceleration.transform).toContain('translateZ')
+      // Computed transforms serialize to a matrix, not the authored keyword
+      expect(animated.transform).not.toBe('none')
+      expect(animated.transform).toMatch(/^matrix/)
+      expect(animated.transitionProperty).toMatch(/transform|all/)
     })
 
     test('should optimize transition properties', async () => {
-      const themeToggle = page.locator('#theme-toggle-v2')
+      const themeToggle = page.locator('[data-theme-toggle]')
 
       // Check for optimized transition properties
       const transitionProperties = await themeToggle.evaluate(
@@ -328,7 +326,7 @@ test.describe('Theme Performance Tests', () => {
       }
 
       // Perform multiple theme switches
-      const themeToggle = page.locator('#theme-toggle-v2')
+      const themeToggle = page.locator('[data-theme-toggle]')
       for (let i = 0; i < 10; i++) {
         await themeToggle.click()
         await page.waitForTimeout(100)
@@ -345,7 +343,7 @@ test.describe('Theme Performance Tests', () => {
 
     test('should clean up event listeners', async () => {
       // Perform theme operations
-      const themeToggle = page.locator('#theme-toggle-v2')
+      const themeToggle = page.locator('[data-theme-toggle]')
       await themeToggle.click()
 
       // Check listener cleanup

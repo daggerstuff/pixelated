@@ -5,8 +5,9 @@ test('homepage has correct layout on desktop', async ({ page }) => {
 
   // Check navigation is visible
   await expect(
-    page.getByRole('navigation', { name: 'Main navigation' }),
+    page.getByRole('navigation', { name: 'Primary navigation' }),
   ).toBeVisible()
+  await expect(page.locator('.nav-links')).toBeVisible()
 
   // Check main sections of the page
   await expect(page.locator('main')).toBeVisible()
@@ -26,22 +27,17 @@ test('homepage navigation is correctly transformed on mobile', async ({
   await page.goto('/')
 
   // Check that mobile menu button is visible
-  await expect(
-    page.locator('.mobile-menu-button, .hamburger, [aria-label="Menu"]'),
-  ).toBeVisible()
+  const menuButton = page.locator('.nav-menu-button')
+  await expect(menuButton).toBeVisible()
 
   // Desktop navigation should be hidden on mobile
-  await expect(page.locator('nav.desktop-nav, nav > ul')).not.toBeVisible()
+  await expect(page.locator('.nav-links')).not.toBeVisible()
 
   // Click on the mobile menu button
-  await page
-    .locator('.mobile-menu-button, .hamburger, [aria-label="Menu"]')
-    .click()
+  await menuButton.click()
 
   // After clicking, the mobile menu should be visible
-  await expect(
-    page.locator('.mobile-menu-content, nav.mobile-menu'),
-  ).toBeVisible()
+  await expect(page.locator('.nav-menu-panel')).toBeVisible()
 })
 
 // Test for visual regression

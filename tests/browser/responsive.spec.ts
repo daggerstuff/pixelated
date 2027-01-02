@@ -18,6 +18,10 @@ const breakpoints = [
   { width: 1920, height: 1080, name: 'desktop-large' },
 ]
 
+// public/css/style.css collapses the desktop nav below 861px and shows the
+// details-based mobile menu instead.
+const MOBILE_NAV_MAX_WIDTH = 860
+
 // Test homepage responsive layout
 for (const bp of breakpoints) {
   test(`homepage layout at ${bp.name} (${bp.width}x${bp.height})`, async ({
@@ -35,19 +39,37 @@ for (const bp of breakpoints) {
     await expect(page.locator('footer')).toBeVisible()
 
     // Check for specific elements based on breakpoint
-    if (bp.width < 768) {
+    if (bp.width <= MOBILE_NAV_MAX_WIDTH) {
       // Mobile specific checks
-      await expect(
-        page.locator('.mobile-menu-button, .hamburger, [aria-label="Menu"]'),
-      ).toBeVisible()
-      await expect(page.locator('nav.desktop-nav, nav > ul')).not.toBeVisible()
+      const menuButton = page.locator('.nav-menu-button')
+      await expect(menuButton).toBeVisible()
+      await expect(page.locator('.nav-links')).not.toBeVisible()
+
+      // The mobile menu opens and exposes the primary navigation links
+      await menuButton.click()
+      await expect(page.locator('.nav-menu-panel')).toBeVisible()
+      await expect(page.locator('.nav-menu-panel a').first()).toBeVisible()
+
+      // Close it again so the screenshot captures the resting page
+      await menuButton.click()
+      await expect(page.locator('.nav-menu-panel')).not.toBeVisible()
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur()
+        }
+      })
     } else {
       // Desktop specific checks
-      await expect(page.locator('nav > ul, .desktop-nav')).toBeVisible()
-      await expect(
-        page.locator('.mobile-menu-button, .hamburger, [aria-label="Menu"]'),
-      ).not.toBeVisible()
+      await expect(page.locator('.nav-links')).toBeVisible()
+      await expect(page.locator('.nav-menu')).not.toBeVisible()
     }
+
+    // No horizontal overflow at any breakpoint
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }))
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth)
 
     // Take screenshot for visual comparison
     await expect(page).toHaveScreenshot(`homepage-${bp.name}.png`, {
