@@ -11,6 +11,8 @@ import traceback
 from collections.abc import Coroutine
 from typing import Any
 
+# Module imports from the 'bias_detection' package
+from bias_detection.bootstrap import configure as configure_observability
 from bias_detection.compat import (
     AuditLogger,
     BiasDetectionConfig,
@@ -18,9 +20,6 @@ from bias_detection.compat import (
     SecurityManager,
     SessionData,
 )
-
-# Module imports from the 'bias_detection' package
-from bias_detection.bootstrap import configure as configure_observability
 from bias_detection.config import settings
 from bias_detection.services.analysis_orchestrator import AnalysisOrchestrator
 from bias_detection.services.database_service import DatabaseService
