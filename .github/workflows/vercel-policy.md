@@ -78,7 +78,7 @@ pnpm-lock.yaml
 - `ai/**` — Python ML (submodule, typecheck/ratchet gates)
 - `infra/**` — local/VPS infrastructure (docker-compose)
 - `scripts/**` — tooling and CI scripts
-- `docs/**` — static content (docs-deploy.yml)
+- `docs/**` — static content (docs-validation.yml)
 - `agents/**` — agent code (Docker images via build-images.yml)
 
 ## Cost Control
