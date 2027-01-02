@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "typeRoots": ["../node_modules/@types"],
+    "incremental": false,
+    "noEmit": true
+  },
+  "include": ["./unit/**/*.ts", "./unit/**/*.tsx"]
+}

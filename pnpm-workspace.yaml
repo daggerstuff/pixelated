@@ -341,10 +341,10 @@ overrides:
   # Dependabot can manage patch/minor updates normally.
   '@azure/openai': ^2.0.0
   '@foresight/core>esbuild': 0.25.0
-  '@foresight/core>minimatch': 9.0.7
+  '@foresight/core>minimatch': 11.0.33
   '@foresight/core>vite': 6.4.2
-  fast-uri: 3.1.8
-  '@foresight/docs>fast-uri': 3.1.8
+  fast-uri: 3.1.9
+  '@foresight/docs>fast-uri': 3.1.9
   '@foresight/docs>serialize-javascript': ^7.0.5
   '@google-cloud/storage>uuid': '>=11.1.1'
   gcp-metadata>uuid: '>=11.1.1'
@@ -361,7 +361,7 @@ overrides:
   '@opentelemetry/propagator-jaeger': ^2.10.0
   '@opentelemetry/otlp-transformer>protobufjs': '>=8.4.1'
   '@tootallnate/once': ^3.0.1
-  '@typescript-eslint/typescript-estree>minimatch': ^9.0.9
+  '@typescript-eslint/typescript-estree>minimatch': 11.0.33
   '@unocss/astro': ^66.7.0
   '@unocss/core': ^66.7.0
   '@unocss/reset': ^66.7.0
@@ -393,7 +393,7 @@ overrides:
   astro>devalue: ^5.9.4
   axios: '>=1.15.1'
   adm-zip: 0.6.0
-  brace-expansion: ^5.0.8
+  brace-expansion: ^5.1.6
   astro>cookie: ^2.0.0
   cookie: '^0.7.2'
   msw>cookie: ^2.0.1
@@ -411,7 +411,8 @@ overrides:
   eslint>ajv: ^6.14.0
   eslint>minimatch: ^3.1.4
   express: '>=4.20.0'
-  fast-xml-parser: 5.7.0
+  # Advisory 1251098 (moderate, fixed in 5.12.1).
+  fast-xml-parser: 5.12.1
   follow-redirects: '>=1.16.3'
   glob: ^15.0.2
   h3: '>=1.15.9'
@@ -426,9 +427,13 @@ overrides:
   'devframe>h3': 2.0.1-rc.32
   hono: ^4.12.14
   ip-address: '>=10.1.1'
-  # CVE-2026-84375 (HIGH, fixed in 4.3.2).
-  js-yaml: 4.3.2
-  markdown-it: 14.2.0
+  # CVE-2026-84375 (HIGH, fixed in 4.3.2) and advisory 1255210 (HIGH, fixed in 4.3.3).
+  js-yaml: 4.3.3
+  # Advisories 1242600 / 1242672 (HIGH, fixed in 14.3.3) and 1244221 (moderate).
+  markdown-it: 14.3.3
+  # Advisory 1253787 (HIGH, fixed in 8.1.1); jsdom already resolves 8.1.1, and
+  # the remaining CJS consumer runs on Node 26 (require(esm) is supported).
+  parse5: 8.1.1
   '@opentelemetry/core': 2.12.1
   joi: 17.13.9
   # Version-drift ratchet: consolidate duplicate resolutions introduced by
@@ -447,14 +452,21 @@ overrides:
   basic-ftp: '>=5.2.0'
   flatted: ^3.4.2
   serialize-javascript: ^8.0.0
-  shell-quote: 1.9.0
+  # Advisory 1241332 (CRITICAL, fixed in 1.11.0).
+  shell-quote: 1.11.0
   body-parser: '>=1.20.3'
   express-rate-limit: '>=8.2.2'
   send: '>=0.19.0'
   serve-static: '>=1.16.0'
   handlebars: '>=4.7.9'
   smol-toml: '>=1.6.1'
-  minimatch: ^10.2.3
+  # Advisories 1244623 / 1251034 and the later 11.0.x advisories (fixed by
+  # 11.0.33). The eslint 3.x pins above stay scoped because advisory coverage
+  # starts at minimatch 7.
+  minimatch: 11.0.33
+  # Advisories 1253088 / 1253089 (moderate): patch the 6.x and 7.x lines in place.
+  semver@6.3.1: 6.3.2
+  semver@7.8.5: 7.8.6
   # 2.x is a side-effect-only polyfill with no module exports, so
   # `import DOMException from 'node-domexception'` (fetch-blob 3.x/4.x,
   # formdata-node) fails to bundle. Every consumer here wants the 1.x
@@ -507,9 +519,10 @@ overrides:
   # lines. Force the patched versions; drop when the agents peer ranges move.
   '@modelcontextprotocol/node': ^2.1.0
   '@modelcontextprotocol/server': ^2.3.0
-  # seroval 1.5.6 carries five advisories that 1.6.8 fixes, while solid-js
-  # pins ~1.5.0 and the plugin's own range is ^1.0: authorize one version.
-  seroval: 1.6.8
+  # seroval 1.5.6 carries five advisories that 1.6.8 fixes, and advisories
+  # 1243609 / 1243611 are fixed in 1.6.11; solid-js pins ~1.5.0 and the
+  # plugin's own range is ^1.0, so authorize one version.
+  seroval: 1.6.11
 patchedDependencies:
   # Patched for URL-unsafe characters in file paths. 0.10–0.12 retired; 0.13.1 pinned.
   '@astrojs/internal-helpers@0.13.1': patches/@astrojs__internal-helpers@0.13.0.patch
