@@ -46,6 +46,14 @@ export class ConsentExpiryService {
     this.config = config
   }
 
+  /**
+   * Detect consent records that are expired or approaching expiry.
+   *
+   * This method only classifies records and builds reminder records; it does
+   * not send notifications or trigger client-facing re-consent prompts (no
+   * delivery channel is wired here). Downstream consumers decide how to act on
+   * the returned reminders.
+   */
   async checkExpiries(): Promise<ExpiryCheckResult> {
     logger.info('Running consent expiry check')
 
@@ -82,7 +90,7 @@ export class ConsentExpiryService {
           expirationDate: record.expirationDate,
           daysUntilExpiry,
           reminderType: 'expiring-critical',
-          message: `Consent for ${record.clientId} expires in ${daysUntilExpiry} day(s). Re-consent prompt triggered.`,
+          message: `Consent for ${record.clientId} expires in ${daysUntilExpiry} day(s). Re-consent required within the ${this.config.criticalDays}-day critical window.`,
         })
       } else if (daysUntilExpiry <= this.config.warningDays) {
         reminders.push({
@@ -91,7 +99,7 @@ export class ConsentExpiryService {
           expirationDate: record.expirationDate,
           daysUntilExpiry,
           reminderType: 'expiring-soon',
-          message: `Consent for ${record.clientId} expires in ${daysUntilExpiry} day(s). Upcoming re-consent reminder sent.`,
+          message: `Consent for ${record.clientId} expires in ${daysUntilExpiry} day(s). Within the ${this.config.warningDays}-day warning window for re-consent follow-up.`,
         })
       }
     }

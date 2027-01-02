@@ -1,60 +1,33 @@
-import type { APIRoute } from "astro";
-
 import { createBuildSafeLogger } from "@/lib/logging/build-safe-logger";
 
 import { validationRunner } from "../../../../lib/ai/validation/ContinuousValidationRunner";
+import { resolveValidationActor } from "../../../../lib/ai/validation/request-auth";
 import { createAuditLog, AuditEventType, AuditEventStatus } from "../../../../lib/audit";
-import { getSession } from "../../../../lib/auth/session";
-import { verifySecureToken } from "../../../../lib/security";
 
-export const GET: APIRoute = async ({ request }) => {
+export const GET = async ({
+  request,
+}: {
+  request: Request
+}): Promise<Response> => {
   const logger = createBuildSafeLogger("validation-history");
 
   try {
-    let userId = "system";
-    let authenticatedViaToken = false;
-
-    // Try API token authentication first (for GitHub Actions)
-    const authHeader = request.headers.get("authorization");
-    if (authHeader?.startsWith("Bearer ")) {
-      const token = authHeader.substring(7);
-
-      try {
-        const tokenPayload = (await verifySecureToken(token)) as Record<string, unknown> | null;
-        if (
-          tokenPayload?.["purpose"] === "ai-validation" &&
-          tokenPayload?.["scope"] === "validation:read"
-        ) {
-          userId = "github-actions";
-          authenticatedViaToken = true;
-          logger.info("Authenticated via API token for validation history");
-        } else {
-          logger.warn("Invalid API token provided for validation history");
-        }
-      } catch (error: unknown) {
-        logger.warn("Failed to verify API token:", error);
-      }
-    }
-
-    // If not authenticated via token, try session authentication
-    if (!authenticatedViaToken) {
-      const sessionData = await getSession(request);
-      if (!sessionData) {
-        return new Response(
-          JSON.stringify({
-            error: "Unauthorized",
-            message: "You must be authenticated to access this endpoint",
-          }),
-          {
-            status: 401,
-            headers: {
-              "Content-Type": "application/json",
-            },
+    const actor = await resolveValidationActor(request);
+    if (!actor) {
+      return new Response(
+        JSON.stringify({
+          error: "Unauthorized",
+          message: "You must be authenticated to access this endpoint",
+        }),
+        {
+          status: 401,
+          headers: {
+            "Content-Type": "application/json",
           },
-        );
-      }
-      userId = sessionData.user?.id || "system";
+        },
+      );
     }
+    const { userId, authenticatedViaToken } = actor;
 
     // Parse query parameters for limit
     const url = new URL(request.url);

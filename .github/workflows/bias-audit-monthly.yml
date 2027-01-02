@@ -43,6 +43,7 @@ jobs:
           pnpm tsx scripts/bias-audit/run-monthly-audit.ts "$MONTH"
         env:
           NODE_ENV: production
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       # Runs before the upload: an artifact failure must not swallow the alert.
       - name: Create alert issue if threshold exceeded
