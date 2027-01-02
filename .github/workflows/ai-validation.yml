@@ -3,13 +3,13 @@ name: AI Model Validation Pipeline
 permissions:
   contents: read
   actions: read
-
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   checks: read
   pull-requests: read
   security-events: write
   issues: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
   schedule:
@@ -35,42 +35,16 @@ jobs:
       - name: Initialize submodules
         run: bash scripts/devops/init-submodules.sh
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26.13.1
-
-      - name: Generate validation token
-        id: generate-token
-        run: |
-          # Generate a valid secure token for API authentication
-          # Token payload: { purpose: 'ai-validation', scope: 'validation:read' }
-          TOKEN_PAYLOAD=$(echo -n '{"purpose":"ai-validation","scope":"validation:read"}' | base64 -w0 | tr -d '\n\r')
-          if [[ -z "${AI_VALIDATION_SECRET}" ]]; then
-            echo "::error::secrets.AI_VALIDATION_SECRET is required for AI validation token generation"
-            exit 1
-          fi
-          SIGNING_KEY="${AI_VALIDATION_SECRET}"
-          SIGNATURE=$(
-            printf '%s' "${TOKEN_PAYLOAD}${SIGNING_KEY}" \
-            | openssl dgst -sha256 -hmac "${SIGNING_KEY}" -binary \
-            | base64 -w0 \
-            | tr -d '\n\r'
-          )
-          VALIDATION_TOKEN="${TOKEN_PAYLOAD}.${SIGNATURE}"
-          # Sanitize token in case any unexpected linebreak/space is introduced
-          VALIDATION_TOKEN=$(printf '%s' "${VALIDATION_TOKEN}" | tr -d '\n\r\t ')
-          echo "::add-mask::${TOKEN_PAYLOAD}"
-          echo "::add-mask::${SIGNATURE}"
-          echo "::add-mask::${VALIDATION_TOKEN}"
-          printf 'token=%s\n' "${VALIDATION_TOKEN}" >> "$GITHUB_OUTPUT"
-        env:
-          AI_VALIDATION_SECRET: ${{ secrets.AI_VALIDATION_SECRET }}
-
       - uses: ./.github/actions/setup-node-pnpm
         with:
           node-version: '26.13.1'
           clean-node-modules: 'true'
+
+      - name: Generate validation token
+        id: generate-token
+        env:
+          AI_VALIDATION_SECRET: ${{ secrets.AI_VALIDATION_SECRET }}
+        run: pnpm tsx scripts/ci/generate-ai-validation-token.ts
 
       - name: Install system tools (jq, bc)
         run: |
@@ -81,29 +55,29 @@ jobs:
 
       - name: Set environment variables
         run: |
-          # Default environment if not provided
-          if [[ -z "${ENV_NAME}" ]]; then
-            echo "ENV_NAME=staging" >> $GITHUB_ENV
-          fi
-
           APP_URL="${{ secrets.APP_URL }}"
           if [[ -z "${APP_URL}" ]]; then
             APP_URL="https://pixelatedempathy.com"
             echo "::notice::APP_URL not configured; defaulting to ${APP_URL}"
           fi
-          echo "APP_URL=${APP_URL}" >> $GITHUB_ENV
+          echo "APP_URL=${APP_URL}" >> "$GITHUB_ENV"
 
       - name: Run model validation
         id: validation
+        env:
+          AI_VALIDATION_SECRET: ${{ secrets.AI_VALIDATION_SECRET }}
         run: |
-          # Generate webhook validation token
-          WEBHOOK_TOKEN=$(openssl rand -base64 32)
-          echo "::add-mask::${WEBHOOK_TOKEN}"
-          echo "WEBHOOK_TOKEN=${WEBHOOK_TOKEN}" >> $GITHUB_ENV
+          if [[ -z "${AI_VALIDATION_SECRET}" ]]; then
+            echo "::error::secrets.AI_VALIDATION_SECRET is required for webhook signing"
+            exit 1
+          fi
+
+          REQUEST_BODY=$(jq -cn --arg environment "${ENV_NAME}" '{action: "validate", environment: $environment}')
+          SIGNATURE=$(printf '%s' "${REQUEST_BODY}" | openssl dgst -sha256 -hmac "${AI_VALIDATION_SECRET}" | awk '{print $NF}')
+          echo "::add-mask::${SIGNATURE}"
 
           # Trigger validation via webhook
           echo "Triggering validation via webhook..."
-          # Disable 'exit on error' just for this call to capture curl failures without aborting the step
           set +e
           STATUS_CODE=$(
             curl --http1.1 -4 --tlsv1.2 --retry 3 --retry-all-errors --max-time 30 -sS \
@@ -111,155 +85,235 @@ jobs:
               -X POST "${APP_URL}/api/ai/validation/webhook" \
               -H "Content-Type: application/json" \
               -H "x-github-event: workflow_dispatch" \
-              -H "x-hub-signature-256: ${WEBHOOK_TOKEN}" \
-              -d '{"action":"validate","environment":"'"${ENV_NAME}"'"}')
+              -H "x-hub-signature-256: sha256=${SIGNATURE}" \
+              --data-raw "${REQUEST_BODY}")
           CURL_EXIT=$?
           set -e
 
           if [[ ${CURL_EXIT} -ne 0 ]]; then
-            echo "success=false" >> "$GITHUB_OUTPUT"
-            echo "Validation trigger request failed (curl exit ${CURL_EXIT})."
-            # Show verbose diagnostics on TLS/connection errors
-            echo "Diagnosing with curl --verbose (redacting body)..."
+            echo "::error::Validation trigger request failed (curl exit ${CURL_EXIT})."
             set +e
-            # Run verbose diagnostics without sending any authentication headers or secret values.
-            # This helps debug TLS/connection issues while avoiding hardcoded secrets in the workflow.
+            # Verbose diagnostics without the signature header.
             curl --http1.1 -4 --tlsv1.2 --max-time 15 -v -o /dev/null \
               -X POST "${APP_URL}/api/ai/validation/webhook" \
               -H "Content-Type: application/json" \
               -H "x-github-event: workflow_dispatch" \
-              --data '{}' || true
-            echo "Attempting TLS 1.3 as fallback (verbosity, no auth headers)..."
-            curl --http1.1 -4 --tlsv1.3 --max-time 15 -v -o /dev/null \
-              -X POST "${APP_URL}/api/ai/validation/webhook" \
-              -H "Content-Type: application/json" \
-              -H "x-github-event: workflow_dispatch" \
-              --data '{}' || true
+              --data-raw '{}' || true
             set -e
-          elif [[ $STATUS_CODE -ge 200 && $STATUS_CODE -lt 300 ]]; then
-            echo "success=true" >> "$GITHUB_OUTPUT"
-            echo "Validation triggered successfully (HTTP ${STATUS_CODE})"
-            cat response.json
-          else
             echo "success=false" >> "$GITHUB_OUTPUT"
-            echo "Validation trigger failed (HTTP ${STATUS_CODE})"
-            cat response.json
-            # Continue the workflow anyway, don't fail the build
+            exit 1
           fi
 
+          if [[ $STATUS_CODE -lt 200 || $STATUS_CODE -ge 300 ]]; then
+            echo "::error::Validation trigger failed (HTTP ${STATUS_CODE})"
+            cat response.json || true
+            echo "success=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          echo "Validation triggered successfully (HTTP ${STATUS_CODE})"
+          cat response.json
+
+          RUN_ID=$(jq -r '.runId // empty' response.json)
+          if [[ -z "${RUN_ID}" ]]; then
+            echo "::error::Validation trigger response did not include a runId"
+            echo "success=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          echo "run_id=${RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "success=true" >> "$GITHUB_OUTPUT"
+
       - name: Wait for validation to complete
+        id: wait
         if: steps.validation.outputs.success == 'true'
+        env:
+          VALIDATION_TOKEN: ${{ steps.generate-token.outputs.token }}
+          RUN_ID: ${{ steps.validation.outputs.run_id }}
         run: |
-          echo "Waiting for validation to complete..."
+          echo "Waiting for validation run ${RUN_ID} to complete..."
           MAX_RETRIES=120
           RETRY_COUNT=0
-          while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
-            STATUS=$(curl -sSf -o /dev/null -w "%{http_code}" "${APP_URL}/api/ai/validation/status" 2>/dev/null || echo "000")
-            if [ "$STATUS" = "200" ]; then
-              echo "Validation completed!"
-              exit 0
+          while [ "${RETRY_COUNT}" -lt "${MAX_RETRIES}" ]; do
+            set +e
+            STATUS_CODE=$(curl --http1.1 -4 --tlsv1.2 --max-time 30 -sS \
+              -o status.json -w "%{http_code}" \
+              "${APP_URL}/api/ai/validation/status?runId=${RUN_ID}" \
+              -H "Authorization: Bearer ${VALIDATION_TOKEN}")
+            CURL_EXIT=$?
+            set -e
+
+            if [[ ${CURL_EXIT} -ne 0 ]]; then
+              echo "::error::Status request failed (curl exit ${CURL_EXIT})"
+              exit 1
             fi
+            if [[ "${STATUS_CODE}" != "200" ]]; then
+              echo "::error::Status endpoint returned HTTP ${STATUS_CODE}"
+              cat status.json || true
+              exit 1
+            fi
+
+            RUN_STATUS=$(jq -r '.status // empty' status.json)
+            case "${RUN_STATUS}" in
+              passed)
+                echo "Validation run ${RUN_ID} passed."
+                exit 0
+                ;;
+              failed)
+                echo "run_failed=true" >> "$GITHUB_OUTPUT"
+                echo "::error::Validation run ${RUN_ID} failed."
+                cat status.json || true
+                exit 1
+                ;;
+              running|idle)
+                ;;
+              *)
+                echo "::warning::Unexpected validation run status: ${RUN_STATUS}"
+                ;;
+            esac
+
             RETRY_COUNT=$((RETRY_COUNT + 1))
-            echo "Attempt $RETRY_COUNT/$MAX_RETRIES - validation status: $STATUS"
+            echo "Attempt ${RETRY_COUNT}/${MAX_RETRIES} - validation status: ${RUN_STATUS:-unknown}"
             sleep 1
           done
-          echo "Validation did not complete within ${MAX_RETRIES} seconds"
-          # Don't fail - continue to fetch results anyway
-          exit 0
+
+          echo "::error::Validation did not complete within ${MAX_RETRIES} seconds"
+          exit 1
 
       - name: Fetch validation results
-        if: steps.validation.outputs.success == 'true'
         id: results
+        if: always() && steps.validation.outputs.success == 'true' && (steps.wait.outcome == 'success' || steps.wait.outputs.run_failed == 'true')
+        env:
+          VALIDATION_TOKEN: ${{ steps.generate-token.outputs.token }}
+          EXPECTED_RUN_ID: ${{ steps.validation.outputs.run_id }}
         run: |
-          # Use the generated token from previous step
-          VALIDATION_TOKEN="${{ steps.generate-token.outputs.token }}"
-
-          # Get validation history and results
           set +e
-          STATUS_CODE=$(curl --http1.1 -4 --tlsv1.2 --retry 3 --retry-all-errors --max-time 30 -sS -o validation_history.json -w "%{http_code}" \
+          STATUS_CODE=$(curl --http1.1 -4 --tlsv1.2 --retry 3 --retry-all-errors --max-time 30 -sS \
+            -o validation_history.json -w "%{http_code}" \
             "${APP_URL}/api/ai/validation/history?limit=1" \
             -H "Authorization: Bearer ${VALIDATION_TOKEN}")
           CURL_EXIT=$?
           set -e
 
           if [[ ${CURL_EXIT} -ne 0 ]]; then
+            echo "::error::Failed to fetch validation results (curl exit ${CURL_EXIT})"
             echo "success=false" >> "$GITHUB_OUTPUT"
-            echo "Failed to fetch validation results (curl exit ${CURL_EXIT})"
-            echo "Diagnosing fetch with curl --verbose (no auth headers)..."
-            # Diagnostic fetch without Authorization header to avoid leaking hardcoded tokens.
-            # We only need to validate connectivity/TLS here; authentication is performed in the main step.
-            set +e
-            curl --http1.1 -4 --tlsv1.2 --max-time 15 -v -o /dev/null \
-              "${APP_URL}/api/ai/validation/history?limit=1" || true
-            set -e
-          elif [[ $STATUS_CODE -ge 200 && $STATUS_CODE -lt 300 ]]; then
-            echo "success=true" >> "$GITHUB_OUTPUT"
-            # Extract success rate and last run info
-            PASS_RATE=$(jq -r '.history[0].passedCount / .history[0].resultsCount * 100' validation_history.json)
-            RUN_ID=$(jq -r '.history[0].runId' validation_history.json)
-            RUN_SUCCESS=$(jq -r '.history[0].success' validation_history.json)
-            echo "Last validation run: ${RUN_ID}, Success: ${RUN_SUCCESS}, Pass rate: ${PASS_RATE}%"
+            exit 1
+          fi
+          if [[ $STATUS_CODE -lt 200 || $STATUS_CODE -ge 300 ]]; then
+            echo "::error::Failed to fetch validation results (HTTP ${STATUS_CODE})"
+            cat validation_history.json || true
+            echo "success=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
 
-            # Store metrics for the summary
-            echo "PASS_RATE=${PASS_RATE}" >> $GITHUB_ENV
-            echo "RUN_ID=${RUN_ID}" >> $GITHUB_ENV
-            echo "RUN_SUCCESS=${RUN_SUCCESS}" >> $GITHUB_ENV
+          RUN_ID=$(jq -r '.history[0].runId // empty' validation_history.json)
+          RUN_SUCCESS=$(jq -r '.history[0].success // false' validation_history.json)
+          RESULTS_COUNT=$(jq -r '.history[0].resultsCount // 0' validation_history.json)
+          PASSED_COUNT=$(jq -r '.history[0].passedCount // 0' validation_history.json)
 
-            # Check if pass rate is below threshold for alerting
-            if (( $(echo "${PASS_RATE} < 85" | bc -l) )); then
-              echo "needs_alert=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "needs_alert=false" >> "$GITHUB_OUTPUT"
-            fi
+          if [[ -z "${RUN_ID}" ]]; then
+            echo "::error::Validation history is empty"
+            echo "success=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          if [[ "${RUN_ID}" != "${EXPECTED_RUN_ID}" ]]; then
+            echo "::error::Latest validation run (${RUN_ID}) does not match the triggered run (${EXPECTED_RUN_ID})"
+            echo "success=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          if [[ "${RESULTS_COUNT}" -le 0 ]]; then
+            echo "::error::Validation run ${RUN_ID} reported no test results"
+            echo "success=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          if [[ "${RUN_SUCCESS}" != "true" ]]; then
+            echo "::warning::Validation run ${RUN_ID} did not succeed (${PASSED_COUNT}/${RESULTS_COUNT} passed)"
+          fi
+
+          PASS_RATE=$(jq -r '.history[0].passedCount / .history[0].resultsCount * 100' validation_history.json)
+          PASS_RATE=$(printf '%.2f' "${PASS_RATE}")
+          echo "Last validation run: ${RUN_ID}, Success: ${RUN_SUCCESS}, Pass rate: ${PASS_RATE}%"
+
+          echo "PASS_RATE=${PASS_RATE}" >> "$GITHUB_ENV"
+          echo "RUN_ID=${RUN_ID}" >> "$GITHUB_ENV"
+          echo "RUN_SUCCESS=${RUN_SUCCESS}" >> "$GITHUB_ENV"
+          echo "success=true" >> "$GITHUB_OUTPUT"
+
+          if [[ "${RUN_SUCCESS}" != "true" ]] || (( $(echo "${PASS_RATE} < 85" | bc -l) )); then
+            echo "needs_alert=true" >> "$GITHUB_OUTPUT"
           else
-            echo "success=false" >> "$GITHUB_OUTPUT"
             echo "needs_alert=false" >> "$GITHUB_OUTPUT"
-            echo "Failed to fetch validation results (HTTP ${STATUS_CODE})"
           fi
 
       - name: Create summary
+        if: always()
         run: |
-          echo "# AI Model Validation Results" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "# AI Model Validation Results" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
 
-          if [[ "${{ steps.validation.outputs.success }}" == "true" && "${{ steps.results.outputs.success }}" == "true" ]]; then
-            echo "✅ **Validation completed successfully**" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "- **Environment:** ${ENV_NAME}" >> $GITHUB_STEP_SUMMARY
-            echo "- **Run ID:** ${RUN_ID}" >> $GITHUB_STEP_SUMMARY
-            echo "- **Success Rate:** ${PASS_RATE}%" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "[View AI Validation Dashboard](${APP_URL}/admin/ai/validation-pipeline)" >> $GITHUB_STEP_SUMMARY
+          if [[ "${{ steps.validation.outcome }}" == "success" && "${{ steps.wait.outcome }}" == "success" && "${{ steps.results.outcome }}" == "success" && "${RUN_SUCCESS:-false}" == "true" ]]; then
+            echo "**Validation completed successfully**" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Environment:** ${ENV_NAME}" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Run ID:** ${RUN_ID:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Success Rate:** ${PASS_RATE:-unknown}%" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "[View AI Validation Dashboard](${APP_URL}/admin/ai/validation-pipeline)" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "⚠️ **Validation process encountered issues**" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "Please check the validation pipeline manually to verify model accuracy." >> $GITHUB_STEP_SUMMARY
-            echo "[AI Validation Dashboard](${APP_URL}/admin/ai/validation-pipeline)" >> $GITHUB_STEP_SUMMARY
+            echo "**Validation failed or did not complete**" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Environment:** ${ENV_NAME}" >> "$GITHUB_STEP_SUMMARY"
+            if [[ -n "${RUN_ID:-}" ]]; then
+              echo "- **Run ID:** ${RUN_ID}" >> "$GITHUB_STEP_SUMMARY"
+              echo "- **Success Rate:** ${PASS_RATE:-unknown}%" >> "$GITHUB_STEP_SUMMARY"
+              echo "- **Run Success:** ${RUN_SUCCESS:-false}" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "- **Trigger step:** ${{ steps.validation.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Wait step:** ${{ steps.wait.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Results step:** ${{ steps.results.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "[AI Validation Dashboard](${APP_URL}/admin/ai/validation-pipeline)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Send notification on validation issues
-        if: ${{ steps.results.outputs.needs_alert == 'true' }}
+        if: always() && steps.results.outputs.needs_alert == 'true'
         uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const { repo, owner } = context.repo;
-            github.rest.issues.create({
+            const passRate = process.env.PASS_RATE;
+            const runId = process.env.RUN_ID;
+            const runSuccess = process.env.RUN_SUCCESS;
+            if (!passRate || !runId) {
+              throw new Error('Missing PASS_RATE or RUN_ID for validation alert');
+            }
+            const reason =
+              runSuccess === 'true'
+                ? 'fell below the 85% pass-rate threshold'
+                : 'failed validation';
+            const created = await github.rest.issues.create({
               owner,
               repo,
-              title: `⚠️ AI Model Validation Alert: ${process.env.PASS_RATE}% success rate`,
-              body: `
-              # AI Model Validation Alert
-
-              A recent validation run found potential issues with AI model accuracy.
-
-              - **Environment:** ${process.env.ENV_NAME}
-              - **Run ID:** ${process.env.RUN_ID}
-              - **Success Rate:** ${process.env.PASS_RATE}%
-              - **Threshold:** 85%
-
-              Please investigate this issue by checking the [AI Validation Dashboard](${process.env.APP_URL}/admin/ai/validation-pipeline).
-
-              This issue was automatically created by the AI validation pipeline.
-              `
+              title: `AI Model Validation Alert: run ${runId} ${reason} (${passRate}% pass rate)`,
+              body: [
+                '# AI Model Validation Alert',
+                '',
+                `A recent validation run ${reason}.`,
+                '',
+                `- **Environment:** ${process.env.ENV_NAME}`,
+                `- **Run ID:** ${runId}`,
+                `- **Success Rate:** ${passRate}%`,
+                `- **Run Success:** ${runSuccess ?? 'false'}`,
+                '- **Threshold:** 85%',
+                '',
+                `Please investigate this issue by checking the [AI Validation Dashboard](${process.env.APP_URL}/admin/ai/validation-pipeline).`,
+                '',
+                'This issue was automatically created by the AI validation pipeline.',
+              ].join('\n'),
             });
+            if (!created?.data?.number) {
+              throw new Error('GitHub issue creation did not return an issue number');
+            }
+            core.info(`Created validation alert issue #${created.data.number}`);
