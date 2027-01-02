@@ -1,4 +1,9 @@
-name: Docs Build & Deploy
+name: Docs Validation
+
+# Docs are part of the main Astro app (apps/web/src/pages/docs) and ship with
+# the Cloudflare Workers production deploy / Vercel standby. There is no
+# separate docs deployment target, so this workflow validates the docs build
+# and does not deploy.
 
 on:
   push:
@@ -9,10 +14,18 @@ on:
       - 'apps/web/src/content-store/docs/api-reference/**'
       - 'packages/sdk-typescript/README.md'
       - 'packages/sdk-python/README.md'
+      - '.github/workflows/docs-validation.yml'
+      - '.spectral.yaml'
+      - 'scripts/ci/check-internal-links.mjs'
+      - 'scripts/ci/check-spectral-results.mjs'
   pull_request:
     paths:
       - 'apps/web/src/pages/docs/**'
       - 'apps/web/src/content-store/docs/**'
+      - '.github/workflows/docs-validation.yml'
+      - '.spectral.yaml'
+      - 'scripts/ci/check-internal-links.mjs'
+      - 'scripts/ci/check-spectral-results.mjs'
   schedule:
     - cron: '0 4 * * *' # Daily at 4 AM UTC
   workflow_dispatch:
@@ -24,6 +37,7 @@ jobs:
   validate-docs:
     name: Validate Documentation
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,22 +51,19 @@ jobs:
       - name: Build site
         id: build
         run: pnpm build
-        continue-on-error: true
 
       - name: Validate OpenAPI spec
         run: |
-          npx @stoplight/spectral-cli lint apps/web/src/content-store/docs/api-reference/openapi.yaml \
+          set -euo pipefail
+          status=0
+          npx --yes @stoplight/spectral-cli lint apps/web/src/content-store/docs/api-reference/openapi.yaml \
             --ruleset .spectral.yaml \
-            --format json \
-            > spectral-results.json 2>/dev/null || true
-          node -e "const r=require('./spectral-results.json');const e=r.filter(x=>x.severity===0);if(e.length>0){console.error(e.length+' errors found');process.exit(1)}"
+            --format json > spectral-results.json || status=$?
+          node scripts/ci/check-spectral-results.mjs spectral-results.json "$status"
 
       - name: Check for broken internal links
         id: linkcheck
-        continue-on-error: true
-        run: |
-          pnpm build 2>&1 | tee build.log
-          grep -i "error.*404" build.log && exit 1 || true
+        run: node scripts/ci/check-internal-links.mjs dist
 
       - name: Upload build artifact
         if: github.event_name == 'pull_request'

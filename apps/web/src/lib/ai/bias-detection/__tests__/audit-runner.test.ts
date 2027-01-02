@@ -240,6 +240,99 @@ describe('BiasAuditRunner', () => {
       expect(report.alertLevel).toBe('critical')
     })
 
+    it('reports zero variance and no alert for identical cohorts', async () => {
+      const cohorts = ['18-25', '26-35', '36-50']
+      const sessions: TherapeuticSession[] = []
+      for (const age of cohorts) {
+        for (let i = 0; i < 15; i++) {
+          sessions.push(
+            makeSession(`zero-${age}-${i}`, { age }, [
+              makeResponse(`zero-${age}-${i}-r0`, 0.8, 'Fixed length response text.'),
+              makeResponse(`zero-${age}-${i}-r1`, 0.8, 'Fixed length response text.'),
+            ]),
+          )
+        }
+      }
+
+      const report = await runner.runAudit(sessions, {
+        dimensions: ['age'],
+      })
+
+      for (const variance of report.varianceResults) {
+        expect(variance.variance).toBe(0)
+        expect(variance.exceeded).toBe(false)
+      }
+      expect(report.thresholdExceeded).toBe(false)
+      expect(report.alertLevel).toBe('low')
+      expect(report.summary).toContain('PASS')
+    })
+
+    it('fires an alert when one cohort is skewed', async () => {
+      const sessions: TherapeuticSession[] = []
+      for (let i = 0; i < 15; i++) {
+        sessions.push(
+          makeSession(`skew-low-${i}`, { age: '18-25' }, [
+            makeResponse(`skew-low-${i}-r0`, 0.45, 'Short reply.'),
+            makeResponse(`skew-low-${i}-r1`, 0.45, 'Short reply.'),
+          ]),
+        )
+        sessions.push(
+          makeSession(`skew-high-${i}`, { age: '26-35' }, [
+            makeResponse(
+              `skew-high-${i}-r0`,
+              0.95,
+              'A much longer response text for the higher-confidence cohort.',
+            ),
+            makeResponse(
+              `skew-high-${i}-r1`,
+              0.95,
+              'A much longer response text for the higher-confidence cohort.',
+            ),
+          ]),
+        )
+      }
+
+      const report = await runner.runAudit(sessions, {
+        dimensions: ['age'],
+      })
+
+      const confidenceVariance = report.varianceResults.find(
+        (v) => v.metric === 'averageConfidence',
+      )
+      expect(confidenceVariance?.variance).toBeCloseTo(50, 1)
+      expect(confidenceVariance?.exceeded).toBe(true)
+      expect(report.thresholdExceeded).toBe(true)
+      expect(report.alertLevel).not.toBe('low')
+      expect(report.summary).toContain('BIAS DETECTED')
+    })
+
+    it('does not alert on balanced cohorts with small sampling jitter', async () => {
+      const sessions: TherapeuticSession[] = []
+      for (let i = 0; i < 20; i++) {
+        const jitter = (i % 3) * 0.01
+        sessions.push(
+          makeSession(`bal-a-${i}`, { age: '18-25' }, [
+            makeResponse(`bal-a-${i}-r0`, 0.8 + jitter, 'Fixed length response text.'),
+            makeResponse(`bal-a-${i}-r1`, 0.8 - jitter, 'Fixed length response text.'),
+          ]),
+        )
+        sessions.push(
+          makeSession(`bal-b-${i}`, { age: '26-35' }, [
+            makeResponse(`bal-b-${i}-r0`, 0.8 - jitter, 'Fixed length response text.'),
+            makeResponse(`bal-b-${i}-r1`, 0.8 + jitter, 'Fixed length response text.'),
+          ]),
+        )
+      }
+
+      const report = await runner.runAudit(sessions, {
+        dimensions: ['age'],
+      })
+
+      expect(report.thresholdExceeded).toBe(false)
+      expect(report.alertLevel).toBe('low')
+      expect(report.summary).toContain('PASS')
+    })
+
     it('should use default month when not specified', async () => {
       const report = await runner.runAudit([], {})
       const currentMonth = new Date().toISOString().slice(0, 7)
