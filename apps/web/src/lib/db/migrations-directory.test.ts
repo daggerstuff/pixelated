@@ -8,6 +8,9 @@
  * control every SQL the migration runner issues.
  */
 
+import { readdirSync } from 'node:fs'
+import path from 'node:path'
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { mockQueryFn, MockPoolCtor } = vi.hoisted(() => {
@@ -148,12 +151,43 @@ describe('DatabaseMigration directory methods', () => {
       expect(result.skipped).toEqual(['010_workspaces.sql'])
     })
 
-    it('ignores files that do not match the NNN_*.sql pattern', async () => {
+    it('applies legacy named migrations after numbered ones and ignores non-SQL/rollback files', async () => {
+      const fs = buildFsAdapter({
+        'create_contacts.sql': 'CREATE TABLE contacts (id UUID);',
+        'create_calendar_events.sql': 'CREATE TABLE calendar_events (id UUID);',
+        '010_workspaces.sql': 'CREATE TABLE workspaces (id UUID);',
+        '010_workspaces.rollback.sql': 'DROP TABLE workspaces;',
+        'README.md': 'docs',
+      })
+
+      const result = await migration.runMigrationsFromDirectory(
+        '/migrations',
+        fs as unknown as Parameters<
+          typeof migration.runMigrationsFromDirectory
+        >[1],
+      )
+
+      expect(result.applied).toEqual([
+        '010_workspaces.sql',
+        'create_calendar_events.sql',
+        'create_contacts.sql',
+      ])
+    })
+
+    it('skips legacy named migrations recorded in schema_migrations', async () => {
+      mockQueryFn.mockImplementation(async (text: string) => {
+        if (text.includes('CREATE TABLE IF NOT EXISTS schema_migrations')) {
+          return { rows: [], rowCount: 0 }
+        }
+        if (text.startsWith('SELECT name FROM schema_migrations')) {
+          return { rows: [{ name: 'create_contacts.sql' }], rowCount: 1 }
+        }
+        return { rows: [], rowCount: 0 }
+      })
+
       const fs = buildFsAdapter({
         '010_workspaces.sql': 'CREATE TABLE workspaces (id UUID);',
-        'README.md': 'docs',
-        'scratch.sql': 'not numbered',
-        'not_a_migration.sql': 'no NNN_ prefix',
+        'create_contacts.sql': 'CREATE TABLE contacts (id UUID);',
       })
 
       const result = await migration.runMigrationsFromDirectory(
@@ -164,6 +198,44 @@ describe('DatabaseMigration directory methods', () => {
       )
 
       expect(result.applied).toEqual(['010_workspaces.sql'])
+      expect(result.skipped).toEqual(['create_contacts.sql'])
+    })
+
+    it('includes every forward migration in db/migrations, including the legacy create_* files', async () => {
+      const migrationsDir = path.resolve(process.cwd(), 'db/migrations')
+      const legacyMigrations = [
+        'create_business_intelligence.sql',
+        'create_calendar_events.sql',
+        'create_contacts.sql',
+        'create_documents.sql',
+        'create_file_storage.sql',
+        'create_inbox_messages.sql',
+      ]
+      const forwardFiles = readdirSync(migrationsDir).filter(
+        (file) => file.endsWith('.sql') && !file.endsWith('.rollback.sql'),
+      )
+
+      const result = await migration.runMigrationsFromDirectory(migrationsDir)
+
+      expect(result.skipped).toEqual([])
+      expect([...result.applied].sort()).toEqual([...forwardFiles].sort())
+      for (const legacy of legacyMigrations) {
+        expect(result.applied).toContain(legacy)
+      }
+
+      const firstLegacyIndex = result.applied.findIndex(
+        (name) => !/^\d+_/.test(name),
+      )
+      expect(firstLegacyIndex).toBeGreaterThan(0)
+      const numericPrefixes = result.applied
+        .slice(0, firstLegacyIndex)
+        .map((name) => Number(name.slice(0, 3)))
+      expect(numericPrefixes).toEqual(
+        [...numericPrefixes].sort((a, b) => a - b),
+      )
+      expect(result.applied.slice(firstLegacyIndex)).toEqual(
+        [...legacyMigrations].sort(),
+      )
     })
   })
 
