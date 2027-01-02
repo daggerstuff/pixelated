@@ -75,30 +75,28 @@ try {
   console.warn('⚠️  Warning: Error trying to load .env file:', e.message)
 }
 
-// Handle EPIPE errors on stdout/stderr
+// Handle EPIPE errors on stdout/stderr without masking the build result.
+// A closed downstream pipe only means logs cannot be printed; the build's own
+// exit code must still decide whether the command succeeds.
 process.stdout.on('error', (error) => {
   if (error.code === 'EPIPE') {
-    // Parent process closed the pipe - exit gracefully
-    // This is not a fatal error, just means logs won't be printed
-    process.exit(0)
+    return
   }
   throw error
 })
 
 process.stderr.on('error', (error) => {
   if (error.code === 'EPIPE') {
-    // Parent process closed the pipe - exit gracefully
-    process.exit(0)
+    return
   }
   throw error
 })
 
-// Ignore SIGPIPE signal (common when piping to pager or when pipe closes)
-// This is more robust than trying to handle it in the error handler
-process.on('SIGPIPE', () => {
-  // Silently exit - the pipe was closed by parent process
-  process.exit(0)
-})
+// Ignore SIGPIPE (common when piping to a pager or when the consumer exits).
+// Do not exit 0 here: the build may still fail and must report that failure.
+if (process.platform !== 'win32') {
+  process.on('SIGPIPE', () => {})
+}
 
 // Spawn the actual Astro build.
 //
@@ -148,7 +146,11 @@ build.on('exit', (code, signal) => {
   const ensure = spawnSync('node', ['scripts/ci/ensure-server-entry.mjs'], {
     stdio: 'inherit',
   })
-  process.exit(ensure.status ?? 0)
+  if (ensure.error) {
+    console.error('Failed to run ensure-server-entry:', ensure.error)
+    process.exit(1)
+  }
+  process.exit(ensure.status ?? 1)
 })
 
 // Handle parent process termination gracefully

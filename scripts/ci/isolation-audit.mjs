@@ -24,17 +24,18 @@
  * Exit codes: 0 = isolated, 1 = order-dependent outcomes or config regression.
  */
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import {
   HERMETIC_TEST_TARGETS,
+  RELIABILITY_OUT_DIR,
   ROOT,
   readTestOutcomes,
   runVitestJson,
 } from './hermetic-slice.mjs'
 
-const OUT_DIR = resolve(ROOT, '.test-reliability')
+const OUT_DIR = RELIABILITY_OUT_DIR
 const ORDERED_REPORT = resolve(OUT_DIR, 'isolation-ordered.json')
 const SHUFFLED_REPORT = resolve(OUT_DIR, 'isolation-shuffled.json')
 // The single source of truth is the ROOT config; config/vitest.config.ts is
@@ -74,14 +75,18 @@ function main() {
 
   const structuralProblems = checkRunnerIsolation()
 
+  let orderedCode = 0
+  let shuffledCode = 0
   if (!noRun) {
+    rmSync(ORDERED_REPORT, { force: true })
+    rmSync(SHUFFLED_REPORT, { force: true })
     console.log('\n━━━ isolation audit: default order ━━━')
-    const orderedCode = runVitestJson(ORDERED_REPORT)
+    orderedCode = runVitestJson(ORDERED_REPORT)
     if (orderedCode !== 0) {
       console.warn(`⚠️  ordered run exited ${orderedCode}; failures recorded for comparison`)
     }
     console.log('\n━━━ isolation audit: shuffled order ━━━')
-    const shuffledCode = runVitestJson(SHUFFLED_REPORT, ['--sequence.shuffle'])
+    shuffledCode = runVitestJson(SHUFFLED_REPORT, ['--sequence.shuffle'])
     if (shuffledCode !== 0) {
       console.warn(`⚠️  shuffled run exited ${shuffledCode}; failures recorded for comparison`)
     }
@@ -96,6 +101,10 @@ function main() {
 
   const ordered = outcomeMap(ORDERED_REPORT)
   const shuffled = outcomeMap(SHUFFLED_REPORT)
+  if (ordered.size === 0 || shuffled.size === 0) {
+    console.error('Isolation-audit reports contain no test outcomes; refusing to pass.')
+    process.exit(1)
+  }
 
   /** @type {Array<{key: string, ordered: string, shuffled: string}>} */
   const orderDependent = []
@@ -150,6 +159,19 @@ function main() {
       '\n❌ Order-dependent outcomes found. These tests rely on execution ' +
         'order or on state left by other tests. Make each test set up its own ' +
         'fixtures and clean up in afterEach/afterAll.',
+    )
+    process.exit(1)
+  }
+  if (brokenInBoth.length > 0) {
+    console.error(
+      `\n❌ ${brokenInBoth.length} test outcome(s) failed in both orders. ` +
+        'A failing suite is not evidence of isolation; fix the tests.',
+    )
+    process.exit(1)
+  }
+  if (orderedCode !== 0 || shuffledCode !== 0) {
+    console.error(
+      `\n❌ Isolation runs exited non-zero (ordered=${orderedCode}, shuffled=${shuffledCode}); refusing to pass.`,
     )
     process.exit(1)
   }

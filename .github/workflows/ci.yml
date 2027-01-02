@@ -9,16 +9,33 @@ on:
     paths:
       - 'apps/web/src/**'
       - 'apps/web/public/**'
+      - 'apps/web/tests/**'
       - 'ai/**'
+      - 'agents/Dockerfile'
       - 'infra/docker/**'
+      - 'infra/Dockerfile'
+      - 'Dockerfile'
+      - 'packages/**'
+      - 'db/**'
       - 'scripts/**'
       - 'config/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - 'tsconfig.json'
       - 'pyproject.toml'
+      - 'astro.config.*'
+      - 'cloudflare.config.ts'
+      - 'wrangler.jsonc'
+      - 'uno.config.ts'
+      - 'vitest.config.ts'
       - '.editorconfig'
       - '.dockerignore'
+      - '.oxlintrc.json'
+      - '.oxfmtrc.jsonc'
+      - '.markdownlint.json'
+      - '.markdownlintignore'
+      - '.github/actions/**'
       - '.github/workflows/ci.yml'
   pull_request:
     branches: [staging]
@@ -69,7 +86,7 @@ jobs:
           if [ -s /tmp/changed_files.txt ]; then
             pnpm format:check:changed /tmp/changed_files.txt
           else
-            echo "No files changed in this commit; skipping formatting check."
+            echo "No files changed in the verified diff; skipping formatting check."
           fi
 
       - name: Check for unresolved imports
@@ -99,7 +116,8 @@ jobs:
         run: |
           # Blocking suite — fails CI on test failures. The full unbucketed
           # corpus hangs without Redis/Mongo/Auth0 (run 30737434511, exit 124)
-          # so only the core bucket runs here as a fast smoke.
+          # so CI runs the two disjoint blocking buckets defined in
+          # scripts/testing/blocking-test-runner.cjs.
           VITEST_BUCKET=core timeout 15m pnpm test:blocking
           VITEST_BUCKET=security timeout 10m pnpm test:blocking
 
@@ -162,11 +180,18 @@ jobs:
         id: trivy_summary
         run: |
           echo "Trivy step outcome: ${{ steps.trivy_scan.outcome }}"
-          if ! command -v jq >/dev/null 2>&1; then
-            echo "jq not installed; skip precise finding count."
-            exit 0
+          if command -v python3 >/dev/null 2>&1; then
+            findings="$(python3 -c 'import json; d=json.load(open("trivy-results.sarif", encoding="utf-8")); runs=d.get("runs") or []; print(len((runs[0].get("results") or []) if runs else []))')"
+          elif command -v jq >/dev/null 2>&1; then
+            findings="$(jq -r '.runs[0].results | length // 0' trivy-results.sarif)"
+          else
+            echo "::error::Neither python3 nor jq is available to parse trivy-results.sarif; refusing to skip the security summary."
+            exit 1
           fi
-          findings="$(jq -r '.runs[0].results | length // 0' trivy-results.sarif)"
+          if ! [[ "$findings" =~ ^[0-9]+$ ]]; then
+            echo "::error::Failed to parse CRITICAL/HIGH finding count from trivy-results.sarif (got '$findings')."
+            exit 1
+          fi
           echo "critical_or_high_findings=$findings" >> "$GITHUB_OUTPUT"
           if [[ "$findings" -gt 0 ]]; then
             echo "::warning::Trivy found ${findings} CRITICAL/HIGH vulnerabilities in image scan."
@@ -177,7 +202,15 @@ jobs:
       - name: Security gate (active)
         if: always() && hashFiles('trivy-results.sarif') != ''
         run: |
-          findings="${{ steps.trivy_summary.outputs.critical_or_high_findings || '0' }}"
+          if [[ "${{ steps.trivy_summary.outcome }}" != "success" ]]; then
+            echo "::error::Trivy summary step did not succeed; refusing to pass the security gate."
+            exit 1
+          fi
+          findings="${{ steps.trivy_summary.outputs.critical_or_high_findings }}"
+          if ! [[ "$findings" =~ ^[0-9]+$ ]]; then
+            echo "::error::Trivy gate could not read a numeric finding count (got '$findings')."
+            exit 1
+          fi
           if [[ "$findings" -gt 0 ]]; then
             echo "::error::Trivy gate: ${findings} CRITICAL/HIGH vulnerabilities detected. Failing build. Inspect at: https://github.com/${{ github.repository }}/security/code-scanning"
             exit 1

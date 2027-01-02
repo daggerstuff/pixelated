@@ -32,18 +32,21 @@
  * Exit codes: 0 = within budget, 1 = regression below the pinned budget.
  */
 
-import { renameSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { renameSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import {
   HERMETIC_COVERAGE_INCLUDES,
   HERMETIC_TEST_TARGETS,
+  RELIABILITY_OUT_DIR,
   ROOT,
   runVitest,
 } from './hermetic-slice.mjs'
 
-const COVERAGE_SUMMARY = resolve(ROOT, 'coverage/coverage-summary.json')
-const OUT_DIR = resolve(ROOT, '.test-reliability')
+const COVERAGE_SUMMARY = process.env.COVERAGE_SUMMARY_PATH
+  ? resolve(process.env.COVERAGE_SUMMARY_PATH)
+  : resolve(ROOT, 'coverage/coverage-summary.json')
+const OUT_DIR = RELIABILITY_OUT_DIR
 const BASELINE_PATH = resolve(import.meta.dirname, 'coverage-baseline.json')
 
 const METRICS = ['lines', 'statements', 'functions', 'branches']
@@ -74,7 +77,11 @@ function runCoverage() {
 /** @returns {Record<string, number>} percentage per metric */
 function readCoverage() {
   const summary = JSON.parse(readFileSync(COVERAGE_SUMMARY, 'utf8'))
-  const total = summary.total ?? {}
+  if (!summary || typeof summary.total !== 'object' || summary.total === null) {
+    console.error(`Coverage summary at ${COVERAGE_SUMMARY} has no "total" entry.`)
+    process.exit(1)
+  }
+  const total = summary.total
   /** @type {Record<string, number>} */
   const pct = {}
   for (const metric of METRICS) pct[metric] = Number(total[metric]?.pct ?? 0)
@@ -110,16 +117,20 @@ function main() {
   const update = args.includes('--update')
   const noRun = args.includes('--no-run')
 
+  let coverageExitCode = 0
   if (!noRun) {
+    rmSync(COVERAGE_SUMMARY, { force: true })
     console.log('\n━━━ coverage gate: run with coverage ━━━')
-    const code = runCoverage()
-    if (code !== 0 && !existsSync(COVERAGE_SUMMARY)) {
-      console.error(`Coverage run failed (exit ${code}) and no summary was produced.`)
-      process.exit(1)
+    coverageExitCode = runCoverage()
+    if (coverageExitCode !== 0) {
+      console.error(`Coverage run failed (exit ${coverageExitCode}).`)
     }
   }
   if (!existsSync(COVERAGE_SUMMARY)) {
-    console.error(`No coverage summary at ${COVERAGE_SUMMARY}.`)
+    console.error(
+      `No coverage summary at ${COVERAGE_SUMMARY}` +
+        (noRun ? '.' : ` (coverage run exited ${coverageExitCode}).`),
+    )
     process.exit(1)
   }
 
@@ -135,6 +146,12 @@ function main() {
   console.log(`  Scope: ${HERMETIC_TEST_TARGETS.join(', ')}\n`)
 
   if (update) {
+    if (coverageExitCode !== 0) {
+      console.error(
+        `Refusing to re-pin coverage from a failing coverage run (exit ${coverageExitCode}).`,
+      )
+      process.exit(1)
+    }
     // Floors keep a downward re-pin from gutting the gate later.
     const floors = {}
     for (const metric of METRICS) {
@@ -212,6 +229,7 @@ function main() {
       : '✅ Coverage within the pinned budget.',
     '',
   ].join('\n')
+  mkdirSync(OUT_DIR, { recursive: true })
   writeFileSync(resolve(OUT_DIR, 'coverage-summary.md'), `${summaryMd}\n`, 'utf8')
 
   if (regressions.length > 0) {
@@ -220,6 +238,13 @@ function main() {
     console.error(
       '\nAdd tests for the affected code, or — after an intentional change — ' +
         're-pin with `pnpm test:coverage:gate -- --update`.',
+    )
+    process.exit(1)
+  }
+
+  if (coverageExitCode !== 0) {
+    console.error(
+      `\n❌ Coverage run exited ${coverageExitCode}; test failures cannot pass the coverage gate.`,
     )
     process.exit(1)
   }

@@ -128,12 +128,19 @@ async function main() {
   const cliFiles = process.argv.slice(2).filter(Boolean)
   const files =
     cliFiles.length > 0
-      ? cliFiles.filter((f) => /\.(ts|tsx|js|jsx)$/.test(f))
+      ? cliFiles.filter((f) => /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/.test(f))
       : await glob(SCAN_GLOB, { ignore: SCAN_IGNORE })
 
   if (files.length === 0) {
-    console.log('No files matched the scan glob - nothing to check.')
-    return
+    if (cliFiles.length > 0) {
+      console.error(
+        `None of the ${cliFiles.length} provided file(s) are supported source files ` +
+          '(.ts/.tsx/.js/.jsx/.mjs/.cjs/.mts/.cts); refusing to pass.',
+      )
+      process.exit(1)
+    }
+    console.error(`No files matched the scan glob (${SCAN_GLOB}); refusing to pass.`)
+    process.exit(1)
   }
 
   const violations = []

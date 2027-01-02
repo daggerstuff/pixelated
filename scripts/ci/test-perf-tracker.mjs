@@ -38,15 +38,19 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const ROOT = resolve(import.meta.dirname, '../..')
-const OUT_DIR = resolve(ROOT, '.test-perf')
+const OUT_DIR = process.env.TEST_PERF_OUT_DIR
+  ? resolve(process.env.TEST_PERF_OUT_DIR)
+  : resolve(ROOT, '.test-perf')
 const RAW_REPORT = resolve(OUT_DIR, 'vitest-report.json')
 const SUMMARY_JSON = resolve(OUT_DIR, 'summary.json')
 const SUMMARY_MD = resolve(OUT_DIR, 'summary.md')
-const BASELINE_PATH = resolve(import.meta.dirname, 'test-perf-baseline.json')
+const BASELINE_PATH = process.env.TEST_PERF_BASELINE_PATH
+  ? resolve(process.env.TEST_PERF_BASELINE_PATH)
+  : resolve(import.meta.dirname, 'test-perf-baseline.json')
 
 /**
  * Hermetic slice of pure unit-test directories. Chosen because they run without
@@ -68,6 +72,7 @@ const MAX_TEST_TOLERANCE = 2.0
 const MIN_TOTAL_BUDGET_MS = 20_000
 const MIN_MAX_TEST_BUDGET_MS = 10_000
 
+/** @returns {number} vitest exit code (0 = success). */
 function runVitest() {
   mkdirSync(OUT_DIR, { recursive: true })
   console.log('Running test-performance slice with the JSON reporter...')
@@ -86,11 +91,11 @@ function runVitest() {
       ],
       { cwd: ROOT, encoding: 'utf8', stdio: 'inherit', env: { ...process.env, NODE_ENV: 'test' } },
     )
+    return 0
   } catch (error) {
-    // A failing test is a separate signal (CI runs the test suite elsewhere).
-    // Here we only care about timings, so warn but continue if a report exists.
-    if (!existsSync(RAW_REPORT)) throw error
-    console.warn('⚠️  Vitest reported failures; continuing with the timing report.')
+    const status = typeof error.status === 'number' ? error.status : 1
+    console.error(`Vitest exited with code ${status} during the test-performance slice.`)
+    return status
   }
 }
 
@@ -248,14 +253,32 @@ function main() {
   const update = args.includes('--update')
   const noRun = args.includes('--no-run')
 
+  if (!update && !existsSync(BASELINE_PATH)) {
+    console.error(
+      `No test-performance baseline at ${BASELINE_PATH}. ` +
+        'Run with --update to pin a baseline intentionally.',
+    )
+    process.exit(1)
+  }
+
+  let vitestExitCode = 0
   if (!noRun) {
-    runVitest()
-  } else if (!existsSync(RAW_REPORT)) {
-    console.error(`No report at ${RAW_REPORT}. Run without --no-run first.`)
+    rmSync(RAW_REPORT, { force: true })
+    vitestExitCode = runVitest()
+  }
+  if (!existsSync(RAW_REPORT)) {
+    console.error(
+      `No test-performance report at ${RAW_REPORT}` +
+        (noRun ? '.' : ` (vitest exited ${vitestExitCode}).`),
+    )
     process.exit(1)
   }
 
   const analysis = analyze()
+  if (analysis.totals.testCount === 0 || analysis.totals.fileCount === 0) {
+    console.error('Test-performance report contains no tests; refusing to pass.')
+    process.exit(1)
+  }
   const budget = budgetFor(analysis)
   renderConsole(analysis, budget)
 
@@ -272,6 +295,13 @@ function main() {
   writeFileSync(SUMMARY_JSON, `${JSON.stringify(summary, null, 2)}\n`, 'utf8')
 
   if (update) {
+    if (vitestExitCode !== 0 || analysis.totals.failedTests > 0) {
+      console.error(
+        `Refusing to re-pin test-performance baseline: ` +
+          `vitest exit=${vitestExitCode}, failedTests=${analysis.totals.failedTests}.`,
+      )
+      process.exit(1)
+    }
     const baseline = {
       $schema: 'Test-performance baseline for scripts/ci/test-perf-tracker.mjs',
       description:
@@ -311,6 +341,15 @@ function main() {
 
   writeFileSync(SUMMARY_MD, renderMarkdown(analysis, budget, regressions), 'utf8')
   console.log(`\nReports written to ${OUT_DIR}/ (summary.json, summary.md)`)
+
+  if (vitestExitCode !== 0 || analysis.totals.failedTests > 0) {
+    console.error(
+      `\n❌ Test-performance slice had failing tests ` +
+        `(vitest exit=${vitestExitCode}, failedTests=${analysis.totals.failedTests}); ` +
+        'a failing suite cannot pass the performance gate.',
+    )
+    process.exit(1)
+  }
 
   if (regressions.length > 0) {
     console.error('\n❌ Test-performance regressions detected:\n')

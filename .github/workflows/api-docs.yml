@@ -18,6 +18,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # Needed to dispatch ci.yml for the generated PR branch (see below).
+  actions: write
 
 jobs:
   openapi-drift:
@@ -26,6 +28,9 @@ jobs:
     timeout-minutes: 15
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      # GH_TOKEN at job level (see _shared-conventions.md); `gh workflow run`
+      # checks GH_TOKEN, not GITHUB_TOKEN.
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,6 +54,7 @@ jobs:
       - name: Verify no formatter drift
         run: node scripts/ci/format-changed.mjs <(echo api-docs/pe-openapi.json)
       - name: Open PR on drift
+        id: create-pr
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           branch: chore/api-docs-openapi-drift
@@ -61,3 +67,15 @@ jobs:
             authoritative API change record.
           commit-message: 'docs(api): regenerate pe OpenAPI schema from code'
           labels: 'documentation, api'
+
+      # GitHub suppresses workflow runs for events raised by GITHUB_TOKEN, so a
+      # PR created by create-pull-request never triggers pull_request CI.
+      # workflow_dispatch is exempt from that suppression: dispatch ci.yml for
+      # the generated branch so the PR still gets a CI run. If the repo later
+      # adopts a bot PAT (WORKFLOW_PAT) for this PR, the normal pull_request
+      # trigger takes over and this dispatch remains a harmless extra run.
+      - name: Dispatch CI for the generated PR branch
+        if: steps.create-pr.outputs.pull-request-number != ''
+        run: |
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref chore/api-docs-openapi-drift
+          echo "Dispatched ci.yml for chore/api-docs-openapi-drift (PR #${{ steps.create-pr.outputs.pull-request-number }}) because GITHUB_TOKEN-created PRs do not trigger pull_request workflows."

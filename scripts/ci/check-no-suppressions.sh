@@ -118,7 +118,9 @@ TOKENS_REGEX='@ts-ignore|eslint-disable|#\s*noqa|#\s*type:\s*ignore'
 # ---------------------------------------------------------------------------
 
 CLI_FILES=()
+CLI_MODE=0
 if [ "$#" -gt 0 ]; then
+    CLI_MODE=1
     for arg in "$@"; do
         ext="${arg##*.}"
         for e in "${SCAN_EXTENSIONS[@]}"; do
@@ -139,7 +141,11 @@ if [ "$#" -gt 0 ]; then
     done
 fi
 
-if [ ${#CLI_FILES[@]} -gt 0 ]; then
+if [ "$CLI_MODE" -eq 1 ]; then
+    if [ ${#CLI_FILES[@]} -eq 0 ]; then
+        printf 'No in-scope files among the provided arguments — nothing to check.\n'
+        exit 0
+    fi
     # De-dup while preserving order.
     SCAN_FILES=()
     while IFS= read -r file; do
@@ -179,20 +185,40 @@ else
     done
     find_args+=( -print \) )
 
+    FIND_OUT="$(mktemp)"
+    FIND_ERR="$(mktemp)"
+    trap 'rm -f "$FIND_OUT" "$FIND_ERR"' EXIT
+    ROOTS_SEEN=0
+    for root in "${SOURCE_ROOTS[@]}"; do
+        [ -d "$root" ] || continue
+        ROOTS_SEEN=$((ROOTS_SEEN + 1))
+        if ! find "$root" "${find_args[@]}" >> "$FIND_OUT" 2>> "$FIND_ERR"; then
+            printf '❌ find failed while scanning %s:\n' "$root" >&2
+            cat "$FIND_ERR" >&2
+            exit 2
+        fi
+    done
+    if [ "$ROOTS_SEEN" -eq 0 ]; then
+        printf '❌ None of the configured source roots exist (%s); refusing to pass.\n' \
+            "${SOURCE_ROOTS[*]}" >&2
+        exit 2
+    fi
+    if [ -s "$FIND_ERR" ]; then
+        printf '❌ find reported errors while scanning:\n' >&2
+        cat "$FIND_ERR" >&2
+        exit 2
+    fi
     SCAN_FILES=()
     while IFS= read -r file; do
         [[ -n "${file}" ]] && SCAN_FILES+=("${file}")
-    done < <(
-        for root in "${SOURCE_ROOTS[@]}"; do
-            [ -d "$root" ] || continue
-            find "$root" "${find_args[@]}" 2>/dev/null || true
-        done | sort -u
-    )
+    done < <(sort -u "$FIND_OUT")
+    rm -f "$FIND_OUT" "$FIND_ERR"
+    trap - EXIT
 fi
 
 if [ ${#SCAN_FILES[@]} -eq 0 ]; then
-    printf '✅ No files matched the scan glob — nothing to check.\n'
-    exit 0
+    printf '❌ No files matched the scan glob; refusing to pass silently.\n' >&2
+    exit 2
 fi
 
 # ---------------------------------------------------------------------------
@@ -200,8 +226,24 @@ fi
 # ---------------------------------------------------------------------------
 
 # Single grep -nE pass. -H ensures the filename prefix appears even on
-# single-file runs (grep -n prints `path:line:rest` per match).
-HITS=$(grep -nE -H -- "${TOKENS_REGEX}" "${SCAN_FILES[@]}" 2>/dev/null || true)
+# single-file runs (grep -n prints `path:line:rest` per match). grep exits 1
+# for "no matches" (a pass) and >1 for an actual error (must fail closed).
+GREP_ERR="$(mktemp)"
+GREP_STATUS=0
+HITS="$(grep -nE -H -- "${TOKENS_REGEX}" "${SCAN_FILES[@]}" 2>"$GREP_ERR")" || GREP_STATUS=$?
+if [ "$GREP_STATUS" -gt 1 ]; then
+    printf '❌ grep failed while scanning files:\n' >&2
+    cat "$GREP_ERR" >&2
+    rm -f "$GREP_ERR"
+    exit 2
+fi
+if [ -s "$GREP_ERR" ]; then
+    printf '❌ grep reported errors while scanning files:\n' >&2
+    cat "$GREP_ERR" >&2
+    rm -f "$GREP_ERR"
+    exit 2
+fi
+rm -f "$GREP_ERR"
 
 FILE_COUNT=${#SCAN_FILES[@]}
 

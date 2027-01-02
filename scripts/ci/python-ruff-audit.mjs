@@ -18,6 +18,14 @@ const EXCLUDES = ['ai/', 'foresight/', 'packages/sdk-python/']
 const args = process.argv.slice(2)
 const update = args.includes('--update')
 
+if (!update && !existsSync(BASELINE_PATH)) {
+  console.error(
+    `Error: Python ruff baseline not found at ${BASELINE_PATH}. ` +
+      'Refusing to self-create a baseline; run with --update to pin it intentionally.',
+  )
+  process.exit(1)
+}
+
 function countFindings(rule) {
   let stdout
   try {
@@ -41,7 +49,7 @@ for (const rule of RULES.split(',')) {
   current[rule] = countFindings(rule)
 }
 
-if (update || !existsSync(BASELINE_PATH)) {
+if (update) {
   writeFileSync(BASELINE_PATH, JSON.stringify(current, null, 2) + '\n')
   console.log('Baseline written:', JSON.stringify(current))
   process.exit(0)
