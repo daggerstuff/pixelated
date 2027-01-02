@@ -14,8 +14,9 @@
  * Adding a flag:
  *   1. Add an entry to `FEATURE_FLAG_REGISTRY` below with a default of `false`.
  *   2. Land the consumer in the same change, read via
- *      `isFeatureEnabled('myFlag')` — never read the env var directly at the
- *      call site.
+ *      `isFeatureEnabled('myFlag')` — export it (and `resolveFeatureFlag`) from
+ *      this module with the first flag, and never read the env var directly at
+ *      the call site.
  *   3. `pnpm lint:flags` fails if the flag has no references.
  */
 
@@ -34,7 +35,7 @@ export const FEATURE_FLAG_REGISTRY = {
   // references.
 } as const satisfies Record<string, FeatureFlagDefinition>
 
-export type FeatureFlagName = keyof typeof FEATURE_FLAG_REGISTRY
+type FeatureFlagName = keyof typeof FEATURE_FLAG_REGISTRY
 
 // Mapped alias, not `Record<FeatureFlagName, boolean>`: Record collapses to the
 // empty object type while the registry is empty, which trips lint.
@@ -58,8 +59,11 @@ export function evaluateFlag(
   return override ?? definition.default
 }
 
-/** Resolve a declared flag from `process.env`. Pure; export for testing. */
-export function resolveFeatureFlag(
+/**
+ * Resolve a declared flag from `process.env`. Pure; not exported until a flag
+ * exists, when the first consumer exports it alongside its test coverage.
+ */
+function resolveFeatureFlag(
   name: FeatureFlagName,
   env: Record<string, string | undefined> = process.env,
 ): boolean {
@@ -79,7 +83,10 @@ export function getFeatureFlags(
   return Object.fromEntries(entries) as FeatureFlags
 }
 
-/** Read a flag at runtime. Prefer this over caching `getFeatureFlags()`. */
-export function isFeatureEnabled(name: FeatureFlagName): boolean {
+/**
+ * Read a flag at runtime. Prefer this over caching `getFeatureFlags()`. Not
+ * exported until a flag exists, when the first consumer exports it.
+ */
+function isFeatureEnabled(name: FeatureFlagName): boolean {
   return resolveFeatureFlag(name)
 }
