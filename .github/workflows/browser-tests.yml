@@ -119,6 +119,9 @@ jobs:
             if [ ! -f "$file" ]; then
               echo "::error::Required browser test file not found: ${file}"
               MISSING_FILES=1
+            elif [ ! -s "$file" ]; then
+              echo "::error::Required browser test file is empty: ${file}"
+              MISSING_FILES=1
             else
               echo "✅ Found ${file}"
             fi
