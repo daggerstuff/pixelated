@@ -121,9 +121,9 @@ test.describe('Theme Performance Tests', () => {
       // Time the theme switch in-page so Playwright actionability latency is
       // not counted against the switch handler.
       const themeSwitchTime = await page.evaluate(() => {
-        const toggle = document.querySelector(
+        const toggle = document.querySelector<HTMLElement>(
           '[data-theme-toggle]',
-        ) as HTMLElement | null
+        )
         if (!toggle) throw new Error('Theme toggle not found')
         performance.mark('theme-switch-start')
         toggle.click()
@@ -146,20 +146,20 @@ test.describe('Theme Performance Tests', () => {
       // Observe layout shifts while the theme switches
       await page.evaluate(() => {
         const w = window as any
-        w.__themeLayoutShifts = { count: 0, value: 0 }
-        w.__themeLayoutObserver = new PerformanceObserver((list) => {
+        w.pixelatedThemeLayoutShifts = { count: 0, value: 0 }
+        w.pixelatedThemeLayoutObserver = new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) {
             const shift = entry as PerformanceEntry & {
               value?: number
               hadRecentInput?: boolean
             }
             if (!shift.hadRecentInput) {
-              w.__themeLayoutShifts.count++
-              w.__themeLayoutShifts.value += shift.value ?? 0
+              w.pixelatedThemeLayoutShifts.count++
+              w.pixelatedThemeLayoutShifts.value += shift.value ?? 0
             }
           }
         })
-        w.__themeLayoutObserver.observe({ entryTypes: ['layout-shift'] })
+        w.pixelatedThemeLayoutObserver.observe({ entryTypes: ['layout-shift'] })
       })
 
       await themeToggle.click()
@@ -167,10 +167,10 @@ test.describe('Theme Performance Tests', () => {
 
       const layoutMetrics = await page.evaluate(() => {
         const w = window as any
-        w.__themeLayoutObserver?.disconnect()
-        const result = w.__themeLayoutShifts
-        delete w.__themeLayoutObserver
-        delete w.__themeLayoutShifts
+        w.pixelatedThemeLayoutObserver?.disconnect()
+        const result = w.pixelatedThemeLayoutShifts
+        delete w.pixelatedThemeLayoutObserver
+        delete w.pixelatedThemeLayoutShifts
         return result
       })
 
@@ -185,25 +185,25 @@ test.describe('Theme Performance Tests', () => {
       // Observe attribute mutations while the theme switches
       await page.evaluate(() => {
         const w = window as any
-        w.__themeMutations = {
+        w.pixelatedThemeMutations = {
           mutationCount: 0,
           batchCount: 0,
           lastMutationTime: 0,
         }
-        w.__themeMutationObserver = new MutationObserver(
+        w.pixelatedThemeMutationObserver = new MutationObserver(
           (mutations: MutationRecord[]) => {
             const now = performance.now()
-            w.__themeMutations.mutationCount += mutations.length
+            w.pixelatedThemeMutations.mutationCount += mutations.length
 
             // Count batches (mutations within 16ms of each other)
-            if (now - w.__themeMutations.lastMutationTime > 16) {
-              w.__themeMutations.batchCount++
+            if (now - w.pixelatedThemeMutations.lastMutationTime > 16) {
+              w.pixelatedThemeMutations.batchCount++
             }
-            w.__themeMutations.lastMutationTime = now
+            w.pixelatedThemeMutations.lastMutationTime = now
           },
         )
 
-        w.__themeMutationObserver.observe(document.documentElement, {
+        w.pixelatedThemeMutationObserver.observe(document.documentElement, {
           attributes: true,
           attributeFilter: ['class', 'data-theme'],
           childList: false,
@@ -216,10 +216,10 @@ test.describe('Theme Performance Tests', () => {
 
       const domBatches = await page.evaluate(() => {
         const w = window as any
-        w.__themeMutationObserver?.disconnect()
-        const result = w.__themeMutations
-        delete w.__themeMutationObserver
-        delete w.__themeMutations
+        w.pixelatedThemeMutationObserver?.disconnect()
+        const result = w.pixelatedThemeMutations
+        delete w.pixelatedThemeMutationObserver
+        delete w.pixelatedThemeMutations
         return result
       })
 

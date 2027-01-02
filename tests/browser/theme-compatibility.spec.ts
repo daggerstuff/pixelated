@@ -429,7 +429,7 @@ test.describe('Theme Compatibility Tests', () => {
       // Measure layout performance during theme switch
       await page.evaluate(() => {
         performance.mark('theme-switch-start')
-        document.querySelector('[data-theme-toggle]')?.click()
+        document.querySelector<HTMLElement>('[data-theme-toggle]')?.click()
         performance.mark('theme-switch-end')
       })
 
