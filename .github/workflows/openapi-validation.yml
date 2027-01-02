@@ -10,11 +10,13 @@ on:
       - 'apps/web/src/pages/docs/api/**'
       - 'apps/web/src/content-store/docs/api/**'
       - 'apps/web/openapi/**'
+      - 'apps/web/src/lib/ai/bias-detection/python-service/**'
       - 'docs/api/**'
       - 'ai/docs/api/**'
       - '.spectral.yaml'
       - 'scripts/ci/validate-openapi.js'
       - 'scripts/ci/check-spectral-results.mjs'
+      - 'scripts/ci/spectral-fastapi.yaml'
       - '.github/workflows/openapi-validation.yml'
   push:
     branches:
@@ -25,11 +27,13 @@ on:
       - 'apps/web/src/pages/docs/api/**'
       - 'apps/web/src/content-store/docs/api/**'
       - 'apps/web/openapi/**'
+      - 'apps/web/src/lib/ai/bias-detection/python-service/**'
       - 'docs/api/**'
       - 'ai/docs/api/**'
       - '.spectral.yaml'
       - 'scripts/ci/validate-openapi.js'
       - 'scripts/ci/check-spectral-results.mjs'
+      - 'scripts/ci/spectral-fastapi.yaml'
       - '.github/workflows/openapi-validation.yml'
   schedule:
     # Run daily at 3:00 UTC to catch upstream OpenAPI rule changes
@@ -89,7 +93,7 @@ jobs:
   export-fastapi-schema:
     name: Export FastAPI OpenAPI Schema
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -109,12 +113,20 @@ jobs:
         working-directory: apps/web/src/lib/ai/bias-detection/python-service
         run: |
           set -euo pipefail
-          uv pip install --system -r requirements.txt
+          # The full requirements.txt pins the ML stack (e.g. spacy 3.8.14,
+          # which has no cp314 wheels); schema export only needs the app's
+          # import-time dependencies.
+          uv pip install --system --only-binary=:all: -r requirements-openapi.txt
 
       - name: Export FastAPI schemas
         working-directory: apps/web/src/lib/ai/bias-detection/python-service
         env:
           BIAS_DETECTION_DISABLE_SENTRY: 'true'
+          # Importing bias_detection.app constructs service objects whose
+          # SecurityManager requires these settings; schema export performs no
+          # encryption or external connections.
+          ENCRYPTION_PASSWORD: schema-export-placeholder
+          ENCRYPTION_SALT: schema-export-placeholder
           OUTPUT_DIR: ${{ github.workspace }}/openapi/generated
           PYTHONPATH: '.'
         run: |
@@ -145,7 +157,7 @@ jobs:
           # the standard OpenAPI ruleset instead.
           status=0
           npx --yes @stoplight/spectral-cli lint openapi/generated/fastapi-schema.json \
-            --ruleset spectral:oas \
+            --ruleset scripts/ci/spectral-fastapi.yaml \
             --format json > spectral-fastapi-results.json || status=$?
           node scripts/ci/check-spectral-results.mjs spectral-fastapi-results.json "$status"
 
