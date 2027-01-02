@@ -17,7 +17,9 @@
 #   1. validate-configs    — YAML/JSON syntax + schema checks + cross-validation
 #   2. validate-dataset    — DVC pull + dataset quality gate (min-quality 0.85);
 #                            needs AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY
-#                            repository secrets and is skipped on fork/Dependabot PRs
+#                            repository secrets. Skipped explicitly on fork/Dependabot
+#                            PRs; when the secrets are absent, the pull and quality
+#                            steps are skipped with a ::notice:: and step summary
 #   3. trainer-unit-tests  — Unit tests for DPO, GRPO, ORPO, and shared config
 #   4. trainer-integration  — Integration tests with mocked model loading
 #   5. docker-validate     — Dockerfile lint + docker-compose validation
@@ -198,15 +200,10 @@ jobs:
     timeout-minutes: 20
     # Repository secrets are not exposed to fork or Dependabot PRs. Skip the
     # job there explicitly instead of reporting a green no-op.
-    # The DVC remote credentials (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY)
-    # are not configured as repository secrets yet. Secrets cannot be read in a
-    # job-level `if`, so the job stays explicitly skipped until the owner adds
-    # them and sets the DVC_REMOTE_CONFIGURED repository variable.
     if: >-
-      vars.DVC_REMOTE_CONFIGURED == 'true' &&
-      (github.event_name != 'pull_request' ||
+      github.event_name != 'pull_request' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'))
+      github.actor != 'dependabot[bot]')
 
     steps:
       - name: Checkout
@@ -226,13 +223,34 @@ jobs:
       - name: Install DVC
         run: pip install 'dvc[s3]'
 
+      - name: Check DVC remote credentials
+        id: dvc-credentials
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${AWS_ACCESS_KEY_ID:-}" ] && [ -n "${AWS_SECRET_ACCESS_KEY:-}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "DVC credentials configured; DVC pull and dataset quality gate will run." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=DVC dataset validation skipped::AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY repository secrets are not configured; DVC pull and dataset quality gate were skipped."
+            {
+              echo "### DVC dataset validation skipped"
+              echo
+              echo "DVC pull and the dataset quality gate were **skipped** because the \`AWS_ACCESS_KEY_ID\` and \`AWS_SECRET_ACCESS_KEY\` repository secrets are not configured."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Pull dataset from DVC remote
+        if: steps.dvc-credentials.outputs.configured == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_REGION: us-west-2
         run: |
-          if [ -z "${AWS_ACCESS_KEY_ID}" ] || [ -z "${AWS_SECRET_ACCESS_KEY}" ]; then
+          if [ -z "${AWS_ACCESS_KEY_ID:-}" ] || [ -z "${AWS_SECRET_ACCESS_KEY:-}" ]; then
             echo "::error::DVC remote credentials are missing; set the AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY repository secrets."
             exit 1
           fi
@@ -240,6 +258,7 @@ jobs:
           dvc pull
 
       - name: Validate dataset quality
+        if: steps.dvc-credentials.outputs.configured == 'true'
         run: |
           set -euo pipefail
           echo "=== Dataset quality validation ==="
