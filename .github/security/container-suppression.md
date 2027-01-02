@@ -7,8 +7,8 @@ known risks in container image vulnerability scanning results.
 
 ## Scanning Tools
 
-| Tool                | Scope                                              | Job                                                        |
-| ------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| Tool                | Scope                                              | Job                                                         |
+| ------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
 | Trivy (image scan)  | Built app/agent image OS + library vulnerabilities | `build-images.yml` (`build-and-push`, `build-agent-images`) |
 | Trivy (config scan) | Dockerfile misconfigurations + secrets             | `security-deep.yml` (`dockerfile-config-scan`)              |
 
