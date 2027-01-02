@@ -1,0 +1,4 @@
+# Standard OpenAPI ruleset for schemas generated from internal services.
+# The repository .spectral.yaml adds public docs-site metadata rules (servers,
+# contact) that the generated FastAPI schema does not carry.
+extends: spectral:oas
